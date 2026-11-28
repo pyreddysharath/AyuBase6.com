@@ -27232,9 +27232,19 @@ html body #lab-results .lb-dash{display:block;text-align:center;margin:2px 0 12p
 html body #calculator-panel #custom-reminders-list > .med-item + .med-item:not(#ayu-x1):not(#ayu-x2){position:relative;margin-top:28px !important;overflow:visible !important}
 html body #calculator-panel #custom-reminders-list > .med-item + .med-item:not(#ayu-x1):not(#ayu-x2)::before{content:"–";position:absolute;left:0;right:0;top:-24px;height:18px;line-height:18px;text-align:center;font-weight:800;font-size:20px;color:var(--tl-0f766e,#13806c);opacity:.6;pointer-events:none}
 </style>
+<style id="medpic-20261129">
+html[data-ayu-bg] body #calculator-panel .med-form.med-form:not(#ayu-x1):not(#ayu-x2):not(#ayu-x3){background-color:rgba(255,255,255,.5) !important}
+html body .med-form .md-r-pic{display:grid;grid-template-columns:84px 1fr;align-items:center;gap:8px}
+html body .med-form .md-r-pic > .md-pic-v{grid-column:2}
+html body .med-form .md-pic-b{flex:1;display:inline-flex;align-items:center;gap:8px;border:1.5px dashed var(--tl-0d9488,#13806c);background:transparent;color:var(--tl-0f766e,#13806c);font:inherit;font-size:.86rem;font-weight:700;border-radius:12px;padding:9px 12px;cursor:pointer;min-width:0}
+html body .med-form .md-pic-v{display:flex;align-items:center;gap:8px;flex:none}
+html body .med-form .md-pic-v[hidden]{display:none}
+html body .med-form .md-pic-v img{width:44px;height:44px;object-fit:cover;border-radius:10px;border:2px solid var(--tl-0d9488,#13806c);cursor:pointer}
+html body .med-form .md-pic-x{border:0;background:none;color:var(--tl-0f766e,#13806c);font:inherit;font-size:1.1rem;font-weight:700;cursor:pointer;padding:4px}
+</style>
 <style id="lab-teal-20261129">
-html body #lab-results .lb-d:not(#ayu-x1):not(#ayu-x2){--hb:#86d6c4;--ht:#073f35;--bar:#13806c;--cnt:#0f6b5a;--cntt:#fff}
-html body #lab-results .lb-l:not(#ayu-x1):not(#ayu-x2){--hb:#c0eadf;--ht:#073f35;--bar:#13806c;--cnt:#0f6b5a;--cntt:#fff}
+html body #lab-results .lb-d:not(#ayu-x1):not(#ayu-x2){--hb:#1b836d;--ht:#fff;--bar:#1b836d;--cnt:#fff;--cntt:#1b836d}
+html body #lab-results .lb-l:not(#ayu-x1):not(#ayu-x2){--hb:#bfe3d9;--ht:#0b4a3d;--bar:#1b836d;--cnt:#1b836d;--cntt:#fff}
 html body #lab-results .lb-hd:not(#ayu-x1):not(#ayu-x2),html body #lab-results .lb-hd *:not(svg):not(path):not(#ayu-x1){color:#0d6354 !important}
 </style>
 </body>
@@ -30553,6 +30563,7 @@ html body #alerts-panel .med-item.open > .cri-hdr{display:none !important}
       b.innerHTML='<div class="mg-hr"><button type="button" class="mg-h" aria-expanded="'+(openG[k]?'true':'false')+'"><span class="mg-tt"><span class="mg-t"></span><span class="mg-sub"></span></span><span class="mg-c">'+CHEV+'</span></button>'+'<button type="button" class="md-x" aria-label="Remove this medicine">✕</button></div>'
         +'<div class="mg-b"'+(openG[k]?'':' hidden')+'>'
           +'<div class="md-row md-r-med"><span class="md-lbl">Medicine</span><input class="md-ctl md-med" maxlength="80" autocomplete="off" aria-label="Medicine"></div>'
+          +'<div class="md-row md-r-pic"><span class="md-lbl">Photo</span><button type="button" class="md-pic-b"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Add photo of medicine</span></button><span class="md-pic-v" hidden><img alt="Medicine photo"><button type="button" class="md-pic-x" aria-label="Remove photo">✕</button></span><input type="file" accept="image/*" class="md-pic-f" hidden></div>'
           +'<div class="md-row md-r-days" '+(weekly?'':'hidden')+'><span class="md-lbl">On days</span><div class="md-days" role="group" aria-label="On days"></div></div>'
           +'<div class="md-times"></div>'
           +'<button type="button" class="md-addtime"><span class="med-plus" aria-hidden="true">+</span><span>Add time</span></button>'
@@ -30567,6 +30578,19 @@ html body #alerts-panel .med-item.open > .cri-hdr{display:none !important}
       paintTitle(); paintSub(); b.className+=' mc'+(groups().map(function(x){ return gid(x[0]); }).indexOf(k)%3);
       toggle(b.querySelector('.mg-h'),b.querySelector('.mg-b'),null,k,openG);
       var mi=b.querySelector('.md-med'); mi.value=d.med||''; mi.addEventListener('input',function(){ d.med=mi.value; paintTitle(); });
+      (function(){
+        var pb=b.querySelector('.md-pic-b'), pf=b.querySelector('.md-pic-f'), pv=b.querySelector('.md-pic-v'), pl=pb.querySelector('span');
+        function cur(){ var h=g.filter(function(x){ return x.pic; })[0]; return h ? h.pic : ''; }
+        function paintPic(){ var p=cur(); pl.textContent=p ? 'Change' : 'Add photo of medicine'; pv.hidden=!p; if(p) pv.querySelector('img').src=p; }
+        paintPic();
+        pb.addEventListener('click',function(){ pf.click(); });
+        pv.querySelector('img').addEventListener('click',function(){ if(cur()) rxShow(cur()); });
+        pv.querySelector('.md-pic-x').addEventListener('click',function(){ g.forEach(function(x){ delete x.pic; }); paintPic(); });
+        pf.addEventListener('change',async function(){
+          var f=pf.files&&pf.files[0]; pf.value=''; if(!f) return;
+          try{ var cv=await rxCanvas(f), p=rxScale(cv,240,.55); g.forEach(function(x){ x.pic=p; }); paintPic(); }catch(e){ msg('Could not read that picture.'); }
+        });
+      })();
       var rm=b.querySelector('.md-x'); if(rm) rm.addEventListener('click',function(){ g.forEach(function(x){ doses.splice(doses.indexOf(x),1); }); draw(); });
       var dayBox=b.querySelector('.md-days');
       function drawDays(){
@@ -30705,6 +30729,7 @@ html body #alerts-panel .med-item.open > .cri-hdr{display:none !important}
             else { if(!/^\d{4}-\d{2}-\d{2}$/.test(m.untilDate||'')) return fail(med+': choose the last day.',gk,m.n); if(m.untilDate<today) return fail(med+': the last day is already past.',gk,m.n); x.untilDate=m.untilDate; x.tillDays=+m.tillDays>0 ? Math.floor(+m.tillDays) : 30; }
             x.until=untilOf(x,start);
           }
+          if(k===0){ var pc=g.filter(function(y){ return y.pic; })[0]; if(pc) x.pic=pc.pic; }
           out.push(x);
         }
       }
@@ -30866,8 +30891,10 @@ html body #alerts-panel .med-item.open > .cri-hdr{display:none !important}
         meds().forEach(function(it){
           var d=dataOf(it); if(!d.name || d.on===false) return;
           if(d.rx){ var rr=rxLoad(d.mid); if(rr&&rr.th) r.rx[d.mid]=rr.th; }
+          var gp={}; (d.doses||[]).forEach(function(x){ if(x.pic) gp[x.g]=x.pic; });
           (d.doses||[]).forEach(function(x){
             var at=toMin(x.time); if(at===null) return;
+            if(gp[x.g]) r.rx[d.mid+'d'+x.n]=gp[x.g];
             if(x.rep==='once' ? (x.date<today) : (x.until && x.until<today)) return;
             var c={id:d.mid+'d'+x.n,name:d.name,mode:'dates',med:true,notes:bodyText(x),times:[at],sound:x.muted ? 'none' : (x.sound||'xylophone'),vibrate:x.vibrate===true};
             if(x.rep==='once'){ c.sched='once'; c.date=x.date; }
