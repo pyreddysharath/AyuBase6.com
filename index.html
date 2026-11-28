@@ -26929,8 +26929,17 @@ html body #alerts-panel :is(#rem-alarm-card,#custom-reminders-card):not(#ayu-x1)
 
 <style id="hb-every-20261128">
 /* Health Breaks: pencil beside "Every …" and a list to choose the gap; lists and time fields in the section colour */
-html body #alerts-panel .alert-fixed-frequency-row .ayu-every-btn:not(#ayu-x1){display:inline-flex !important;align-items:center;justify-content:center;width:30px;height:30px;margin-left:10px;padding:0;border-radius:50%;border:1.5px solid var(--tl-0d9488,#41aad4);background:rgba(255,255,255,.75);color:var(--tl-0d9488,#41aad4);cursor:pointer;-webkit-tap-highlight-color:transparent}
-html body #alerts-panel .ayu-every-btn svg{width:15px;height:15px}
+html body #alerts-panel .alert-fixed-frequency-row .ayu-every-btn:not(#ayu-x1){display:inline-flex !important;align-items:center;justify-content:center;width:30px;height:30px;margin-left:6px;padding:0;border:0 !important;border-radius:0;background:none !important;box-shadow:none !important;color:var(--tl-0d9488,#41aad4);cursor:pointer;-webkit-tap-highlight-color:transparent}
+html body #alerts-panel .ayu-every-btn svg{width:20px;height:20px}
+html body #alerts-panel .alert-fixed-frequency-row{flex-wrap:wrap;position:relative;z-index:40}
+html body #alerts-panel .ayu-ev-in:not(#ayu-x1){display:inline-flex;align-items:center;gap:8px;margin-left:8px;position:relative;font-size:13px;font-weight:700;color:var(--tl-0f766e,#3c85a2)}
+html body #alerts-panel .ayu-ev-in[hidden],html body #alerts-panel .alert-fixed-frequency[hidden]{display:none !important}
+html body #alerts-panel .ayu-ev-val:not(#ayu-x1){display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 10px 0 14px;border-radius:12px;border:1.5px solid var(--tl-0d9488,#41aad4);background:#fff;color:var(--tl-0f766e,#1f6f88);font:inherit;cursor:pointer}
+html body #alerts-panel .ayu-ev-val b{font-size:1.35rem;font-weight:800;line-height:1;min-width:1.4em;text-align:center}
+html body #alerts-panel .ayu-ev-val i{font-style:normal;font-size:1rem;line-height:1}
+html body #alerts-panel .ayu-ev-menu:not(#ayu-x1){position:absolute;z-index:30;bottom:100%;top:auto;left:0;margin-bottom:4px;min-width:150px;max-height:210px;overflow:auto;background:#fff !important;opacity:1 !important;backdrop-filter:none !important;border:1.5px solid var(--tl-0d9488,#41aad4);border-radius:12px;box-shadow:0 8px 22px rgba(0,0,0,.2);padding:4px;display:flex;flex-direction:column}
+html body #alerts-panel .ayu-ev-o:not(#ayu-x1){border:0;background:none;font:inherit;font-weight:700;text-align:left;padding:9px 12px;border-radius:9px;color:var(--tl-0f766e,#1f6f88);cursor:pointer}
+html body #alerts-panel .ayu-ev-o.on:not(#ayu-x1){background:color-mix(in srgb,var(--tl-0d9488,#41aad4) 16%,#fff)}
 html body #alerts-panel .ayu-every-ed:not(#ayu-x1){display:flex;align-items:center;gap:10px;margin:0 0 12px 18px;font-weight:700;color:var(--tl-0f766e,#3c85a2)}
 html body #alerts-panel .ayu-every-ed[hidden]{display:none !important}
 html body #alerts-panel .ayu-every-ed select:not(#ayu-x1){font:inherit;font-weight:700;padding:7px 30px 7px 12px;border-radius:12px;border:1.5px solid var(--tl-0d9488,#41aad4) !important;background-color:#fff;color:var(--tl-0f766e,#3c85a2) !important}
@@ -26949,8 +26958,8 @@ html body #alerts-panel .alert-page[data-remtab="breaks"] :is(.reminder-custom-s
   function cur(k){ var o=load()[k]; if(o>0) return +o; try{ return alertState[k].minutes; }catch(e){ return 0; } }
   function paint(k){
     var c=document.getElementById(CARD[k]), r=c&&c.querySelector('.alert-fixed-frequency-row'); if(!r) return;
-    var t=r.querySelector('.alert-fixed-frequency'); if(t) t.textContent='Every '+lbl(cur(k));
-    var s=c.querySelector('.ayu-every-ed select'); if(s){ var m=cur(k); if(!s.querySelector('option[value="'+m+'"]')){ var o=document.createElement('option'); o.value=m; o.textContent=lbl(m); s.appendChild(o); } s.value=String(m); }
+    var t=r.querySelector('.alert-fixed-frequency'), ei=r.querySelector('.ayu-ev-in'); if(t) t.textContent=(ei && !ei.hidden)?'Every':'Every '+lbl(cur(k));
+    var iv=c.querySelector('.ayu-ev-in'); if(iv){ var mm=cur(k), hrs=(mm>=120 && mm%60===0); iv.querySelector('.ayu-ev-val b').textContent=hrs?(mm/60):mm; iv.querySelector('.ayu-ev-u').textContent=hrs?'hours':'minutes'; }
   }
   function apply(k,m){
     try{ alertState[k].minutes=m; if(typeof scheduleAlertTimer==='function') scheduleAlertTimer(k); }catch(e){}
@@ -26960,11 +26969,23 @@ html body #alerts-panel .alert-page[data-remtab="breaks"] :is(.reminder-custom-s
   function build(k){
     var c=document.getElementById(CARD[k]), r=c&&c.querySelector('.alert-fixed-frequency-row'); if(!r||r.dataset.ev) return; r.dataset.ev='1';
     var b=document.createElement('button'); b.type='button'; b.className='ayu-every-btn'; b.setAttribute('aria-label','Change how often'); b.setAttribute('aria-expanded','false'); b.innerHTML=PEN; r.appendChild(b);
-    var ed=document.createElement('div'); ed.className='ayu-every-ed'; ed.hidden=true; ed.innerHTML='<span>Every</span><select aria-label="Time between reminders"></select>';
-    var s=ed.querySelector('select'); OPTS.forEach(function(m){ var o=document.createElement('option'); o.value=m; o.textContent=lbl(m); s.appendChild(o); });
-    r.after(ed);
-    b.addEventListener('click',function(e){ e.stopPropagation(); ed.hidden=!ed.hidden; b.setAttribute('aria-expanded',String(!ed.hidden)); });
-    s.addEventListener('change',function(){ set(k,+s.value); ed.hidden=true; b.setAttribute('aria-expanded','false'); });
+    var t=r.querySelector('.alert-fixed-frequency');
+    var ed=document.createElement('span'); ed.className='ayu-ev-in'; ed.hidden=true;
+    ed.innerHTML='<button type="button" class="ayu-ev-val" aria-label="Time between reminders" aria-haspopup="listbox"><b></b><i aria-hidden="true">\u2304</i></button><span class="ayu-ev-u">minutes</span>';
+    r.insertBefore(ed,b);
+    var menu=null;
+    function closeMenu(){ if(menu){ menu.remove(); menu=null; } }
+    function show(on){ ed.hidden=!on; b.setAttribute('aria-expanded',String(on)); if(!on) closeMenu(); paint(k); }
+    ed.querySelector('.ayu-ev-val').addEventListener('click',function(e){
+      e.stopPropagation(); if(menu){ closeMenu(); return; }
+      menu=document.createElement('div'); menu.className='ayu-ev-menu'; menu.setAttribute('role','listbox');
+      var m0=cur(k); OPTS.concat(OPTS.indexOf(m0)<0?[m0]:[]).sort(function(x,y){return x-y;}).forEach(function(m){ var o=document.createElement('button'); o.type='button'; o.setAttribute('role','option'); o.className='ayu-ev-o'+(m===m0?' on':''); o.dataset.m=m; o.textContent=lbl(m); menu.appendChild(o); });
+      ed.appendChild(menu);
+      menu.addEventListener('click',function(ev){ var o=ev.target.closest('.ayu-ev-o'); if(!o) return; ev.stopPropagation(); set(k,+o.dataset.m); show(false); });
+    });
+    document.addEventListener('click',function(e){ if(!ed.hidden && !ed.contains(e.target) && !b.contains(e.target)) show(false); });
+    document.addEventListener('keydown',function(e){ if(e.key==='Escape' && !ed.hidden) show(false); });
+    b.addEventListener('click',function(e){ e.stopPropagation(); show(ed.hidden); });
     paint(k);
   }
   function all(){ Object.keys(CARD).forEach(function(k){ build(k); paint(k); }); }
@@ -27314,7 +27335,7 @@ html body .ayu-spill > button.ayu-spb:not(#q1):not(#q2):not(#q3):not(#q4):not(#q
 html body .ayu-spill > button.ayu-spb:not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12) svg{width:18px !important;height:18px !important;display:block !important}
 html body .ayu-spill > button.ayu-spb.ayu-spm:not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12){border-left:2px solid #fff !important}
 html body .ayu-spill > button.ayu-spb.ayu-spm.ayu-m:not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12){background:#8fa3b0 !important}
-html body .alert-sound-row .reminder-custom-select-trigger.ayu-sf:not(#s1):not(#s2):not(#s3):not(#s4):not(#s5):not(#s6):not(#s7):not(#s8):not(#s9):not(#s10):not(#s11):not(#s12),html body .alert-sound-row select.ayu-sf:not(#s1):not(#s2):not(#s3):not(#s4):not(#s5):not(#s6):not(#s7):not(#s8):not(#s9):not(#s10):not(#s11):not(#s12){height:30px !important;min-height:30px !important;padding-top:3px !important;padding-bottom:3px !important;box-sizing:border-box !important}
+html body .reminder-custom-select-trigger.ayu-sf:not(#s1):not(#s2):not(#s3):not(#s4):not(#s5):not(#s6):not(#s7):not(#s8):not(#s9):not(#s10):not(#s11):not(#s12),html body select.ayu-sf:not(#s1):not(#s2):not(#s3):not(#s4):not(#s5):not(#s6):not(#s7):not(#s8):not(#s9):not(#s10):not(#s11):not(#s12){height:30px !important;min-height:30px !important;padding-top:3px !important;padding-bottom:3px !important;box-sizing:border-box !important}
 html body .ayu-spill > button.ayu-spb:disabled:not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12){opacity:1 !important}
 html body .ayu-spill > button.ayu-spb:focus-visible:not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12){outline:2px solid #fff !important;outline-offset:-4px !important}
 </style>
