@@ -27143,7 +27143,6 @@ html body #ayu-checklist .ayu-cl-hdr .ayu-cl-edit{margin-left:0}
 <style id="notify-inline-20261128">
 /* Notify Me has no row of its own: the bell on the Daily Checklist title opens its fields right below the title */
 html body #routines-panel #ayu-checklist > #routines-notify-card[data-after]:not(#ayu-x1):not(#ayu-x2){background:none !important;border:0 !important;padding:0 !important;margin:4px 0 8px !important;box-shadow:none !important}
-html body #routines-panel #ayu-checklist > #routines-notify-card[data-after] > .rout-card-hdr:not(#ayu-x1):not(#ayu-x2):not(#ayu-x3){display:none !important}
 html body #routines-panel #ayu-checklist > #routines-notify-card[data-after].ayu-sec-off:not(#ayu-x1):not(#ayu-x2){display:none !important}
 /* Wake-Up Alarm: "When I stop or snooze" on one line */
 html body #routines-panel #chk-alarm .ayu-sub-hdr h3:not(#ayu-x1){flex-wrap:wrap}
@@ -27161,6 +27160,7 @@ html body #calculator-panel .med-reset-ask{--pr-c:var(--tl-0d9488,#13806c)}
 <script id="notify-inline-20261128-js">
 (function(){
   function $(i){ return document.getElementById(i); }
+  function nameIt(){ var h=document.querySelector('#routines-notify-card > .rout-card-hdr h2'); if(!h) return; for(var i=0;i<h.childNodes.length;i++){ var n=h.childNodes[i]; if(n.nodeType===3 && /Notify Me/.test(n.nodeValue)) n.nodeValue=n.nodeValue.replace('Notify Me','Notifications'); } }
   function keepOpen(){ var nc=$('routines-notify-card'); if(nc && nc.classList.contains('ayu-closed')) nc.classList.remove('ayu-closed'); }
   // the time under "Wake-Up Alarm" lines up with the title text
   function alignLeft(){
@@ -27197,10 +27197,31 @@ html body #calculator-panel .med-reset-ask{--pr-c:var(--tl-0d9488,#13806c)}
     row.hidden=!(inCalc && c.dataset.mode==='med' && medItems().length>0);
     if(row.hidden){ var a=document.querySelector('.med-reset-ask'); if(a) a.remove(); }
   }
-  function tick(){ keepOpen(); alignLeft(); medReset(); }
+  function tick(){ nameIt(); keepOpen(); alignLeft(); medReset(); }
   tick(); setInterval(tick,500); window.addEventListener('resize',alignLeft);
 })();
 </script>
+<style id="tint-cards-20261128">
+/* every section box takes its section colour, darker than the old white glass, so the text reads clearly over the scenery */
+html[data-ayu-bg] body #activity-panel :is(.card,.calc-card,.alert-card,.rout-card,.mind-card,.body-age-section,.activity-type-section):not(#ayu-x1):not(#ayu-x2):not(#ayu-x3){background-color:color-mix(in srgb,#2d6eb5 24%,rgba(255,255,255,.93)) !important}
+html[data-ayu-bg] body #nutrition-panel :is(.card,.calc-card,.alert-card,.rout-card,.mind-card,.body-age-section,.activity-type-section):not(#ayu-x1):not(#ayu-x2):not(#ayu-x3){background-color:color-mix(in srgb,#4f8f23 24%,rgba(255,255,255,.93)) !important}
+html[data-ayu-bg] body #mind-panel :is(.card,.calc-card,.alert-card,.rout-card,.mind-card,.body-age-section,.activity-type-section):not(#ayu-x1):not(#ayu-x2):not(#ayu-x3){background-color:color-mix(in srgb,#2685c9 24%,rgba(255,255,255,.93)) !important}
+html[data-ayu-bg] body #calculator-panel :is(.card,.calc-card,.alert-card,.rout-card,.mind-card,.body-age-section,.activity-type-section):not(#ayu-x1):not(#ayu-x2):not(#ayu-x3){background-color:color-mix(in srgb,#13806c 24%,rgba(255,255,255,.93)) !important}
+html[data-ayu-bg] body #routines-panel :is(.card,.calc-card,.alert-card,.rout-card,.mind-card,.body-age-section,.activity-type-section):not(#ayu-x1):not(#ayu-x2):not(#ayu-x3){background-color:color-mix(in srgb,#1a86b5 24%,rgba(255,255,255,.93)) !important}
+html[data-ayu-bg] body #alerts-panel .alert-page[data-remtab="breaks"] :is(.card,.calc-card,.alert-card,.rout-card,.mind-card,.body-age-section,.activity-type-section):not(#ayu-x1):not(#ayu-x2):not(#ayu-x3){background-color:color-mix(in srgb,#1a86b5 24%,rgba(255,255,255,.93)) !important}
+html[data-ayu-bg] body #alerts-panel .alert-page:not([data-remtab="breaks"]) :is(.card,.calc-card,.alert-card,.rout-card,.mind-card,.body-age-section,.activity-type-section):not(#ayu-x1):not(#ayu-x2):not(#ayu-x3){background-color:color-mix(in srgb,#6f8a3a 24%,rgba(255,255,255,.93)) !important}
+html[data-ayu-bg] body #alerts-panel #rem-alarm-card:not(#ayu-x1):not(#ayu-x2):not(#ayu-x3){background-color:transparent !important}
+html[data-ayu-bg][data-petal-card="e"] body #mind-panel .mind-card:not(#ayu-x1):not(#ayu-x2){background:color-mix(in srgb,#2685c9 24%,rgba(255,255,255,.93)) !important}
+html[data-ayu-bg] body #calculator-panel #lab-insights-card :is(.lab-top-box,.lab-rep-box):not(#ayu-x1):not(#ayu-x2):not(#ayu-x3){background-color:color-mix(in srgb,#13806c 24%,rgba(255,255,255,.93)) !important}
+/* Notify Me: a subsection of the Daily Checklist, "Notifications", with a bar before the title */
+html body #routines-panel #ayu-checklist > #routines-notify-card[data-after]:not(#ayu-x1):not(#ayu-x2):not(#ayu-x3){background-color:color-mix(in srgb,#1a86b5 14%,transparent) !important;border-radius:14px !important;padding:8px 12px 10px !important;margin:6px 0 10px !important}
+html body #routines-panel #ayu-checklist > #routines-notify-card[data-after] > .rout-card-hdr:not(#ayu-x1):not(#ayu-x2):not(#ayu-x3){display:flex !important;align-items:center;min-height:30px !important;margin:0 0 6px !important}
+html body #routines-panel #routines-notify-card[data-after] > .rout-card-hdr :is(.master-switch,.ayu-chev,h2 > svg){display:none !important}
+html body #routines-panel #routines-notify-card[data-after] > .rout-card-hdr h2:not(#ayu-x1):not(#ayu-x2):not(#ayu-x3)::before{content:"" !important;display:inline-block !important;width:4px !important;height:20px !important;border-radius:2px !important;background:var(--rout-2,#1a86b5) !important;margin-right:9px !important;vertical-align:-.3em !important}
+/* + Add treatment: at the left, under the tabs */
+html body #calculator-panel .med-addrow:not(#ayu-x1){justify-content:flex-start !important}
+html body #calculator-panel .med-addrow .ma-btn[data-t="med"]:not(#ayu-x1){flex:0 0 auto !important;justify-content:flex-start !important;padding-left:2px !important}
+</style>
 </body>
 
 <style id="reminders-time-arrows-and-fit-width-20261027">
