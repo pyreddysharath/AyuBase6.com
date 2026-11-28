@@ -23977,15 +23977,25 @@ html body select.ayu-own-list{pointer-events:none}
   var GC={};   // every group in the colour of its section
   function accent(sel){ try{ var el=document.createElement('i'); el.style.color='var(--footer-accent,#73961b)'; document.body.appendChild(el); var c=getComputedStyle(el).color; el.remove(); if(c && !/rgba?\(0, 0, 0(, 0)?\)|transparent/.test(c)) return c; }catch(e){} return '#73961b'; }   // the open section's colour
   function mark(){ document.querySelectorAll(SEL).forEach(function(s){ if(!s.classList.contains('ayu-own-list')) s.classList.add('ayu-own-list'); }); }
-  function close(){ var d=document.getElementById('ayu-snd'); if(d) d.remove(); try{ if(window.ayuTones) window.ayuTones.stop(); }catch(e){} }
-  // the small play button on every row of the list: plays that sound once, without choosing it
-  function ayuPlayRowSound(sel,v){
+  function close(){ var d=document.getElementById('ayu-snd'); if(d) d.remove(); stopRowSound(); }
+  // the small play button on every row of the list: plays that sound, tap again to stop (it also stops by itself after 4 s, when another row is played, or when the list closes)
+  var rowTimer=null, rowBtn=null;
+  var PL_I='<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M7.5 4.5v15l12-7.5z"/></svg>', ST_I='<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
+  function stopRowSound(){
+    clearTimeout(rowTimer); rowTimer=null;
+    try{ if(window.ayuTones) window.ayuTones.stop(); }catch(e){}
+    try{ var n=window.ayuNative; if(n && n.stopPreview) n.stopPreview(); }catch(e){}
+    if(rowBtn){ rowBtn.innerHTML=PL_I; rowBtn.title='Play'; rowBtn.setAttribute('aria-label','Play this sound'); rowBtn.classList.remove('ply'); rowBtn=null; }
+  }
+  function ayuPlayRowSound(sel,v,btn){
+    if(btn && rowBtn===btn){ stopRowSound(); return; }   // second tap = stop
+    stopRowSound();
     try{
-      if(window.ayuTones) window.ayuTones.stop();
       if(/(-al-tone|^clk-t-tone)$/.test(sel.id||'')){
-        var n=window.ayuNative; if(n && n.previewTone){ n.previewTone(v).catch(function(){}); } else if(window.ayuTones){ window.ayuTones.start(v,true); setTimeout(function(){ try{ window.ayuTones.stop(); }catch(e){} },3000); }
+        var n=window.ayuNative; if(n && n.previewTone){ n.previewTone(v).catch(function(){}); } else if(window.ayuTones){ window.ayuTones.start(v,true); }
       } else if(typeof window.playAlertPreset==='function') window.playAlertPreset(v);
     }catch(e){}
+    if(btn){ rowBtn=btn; btn.innerHTML=ST_I; btn.title='Stop'; btn.setAttribute('aria-label','Stop'); btn.classList.add('ply'); rowTimer=setTimeout(stopRowSound,4000); }
   }
   function open(sel){
     close();
@@ -24002,7 +24012,7 @@ html body select.ayu-own-list{pointer-events:none}
     d.addEventListener('click',function(e){
       e.stopPropagation();
       var pb=e.target.closest('.as-pl');
-      if(pb){ ayuPlayRowSound(sel,pb.dataset.p); return; }
+      if(pb){ ayuPlayRowSound(sel,pb.dataset.p,pb); return; }
       var b=e.target.closest('.as-o');
       if(b){ var v=b.dataset.v; close(); if(sel.value!==v){ sel.value=v; sel.dispatchEvent(new Event('change',{bubbles:true})); } return; }
       if(e.target===d || e.target.closest('.as-x')) close();
