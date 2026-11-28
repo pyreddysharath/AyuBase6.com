@@ -22598,7 +22598,7 @@ html body #routines-panel #chk-alarm.ayu-sec-off #wake-al-body:not(#ayu-x1),
 html body #routines-panel #routines-notify-card.ayu-sec-off #routines-remind-panel:not(#ayu-x1),
 html body #routines-panel #routines-notify-card.ayu-sec-off .rout-card-foot:not(#ayu-x1){display:none !important}
 html body #alerts-panel .ayu-rem-group .alert-card.ayu-sub-off > .alert-card-hdr .alert-card-chev:not(#ayu-x1){display:flex !important;visibility:hidden !important;pointer-events:none !important}
-html body #alerts-panel .ayu-rem-group .alert-card.ayu-sub-off:not(#reminder-hours-card) > :not(.alert-card-hdr):not(.ayu-desc):not(.sec-lotus-layer):not(#ayu-x1){display:none !important}
+html body #alerts-panel .ayu-rem-group .alert-card.ayu-sub-off.collapsed:not(#reminder-hours-card) > :not(.alert-card-hdr):not(.ayu-desc):not(.sec-lotus-layer):not(#ayu-x1){display:none !important}
 /* Health Breaks: its switch and chevron on the title row; no Turn on row */
 html body #alerts-panel #reminder-hours-card > .alert-card-hdr:not(#ayu-x1){display:none !important}
 html body #alerts-panel .ayu-part-title .ayu-hb-sw:not(#ayu-x1){margin-left:auto;flex:0 0 auto}
@@ -22615,7 +22615,7 @@ html body #alerts-panel .ayu-part-title + #reminder-hours-info:not(#ayu-x1){marg
   // a section that is off cannot be opened (its header does nothing except the switch and the i)
   document.addEventListener('click',function(e){
     var t=e.target; if(!t || !t.closest) return;
-    var hdr=t.closest('#routines-panel .ayu-sec-off > .ayu-sec-hdr, #alerts-panel .ayu-rem-group .alert-card.ayu-sub-off:not(#reminder-hours-card) > .alert-card-hdr');
+    var hdr=t.closest('#routines-panel .ayu-sec-off > .ayu-sec-hdr');   // Health Breaks sections open with the chevron even when off
     if(!hdr || t.closest('.master-switch, .alert-enabled-toggle, input, label, .ayu-i, .ayu-desc-btn, .calc-info-btn')) return;
     e.stopPropagation(); e.preventDefault();
   },true);
@@ -27256,6 +27256,17 @@ html body .med-form .mf-top:not(#ayu-x1):not(#ayu-x2):not(#ayu-x3) > .mf-bell{fl
 <style id="wakeleft-20261129">
 html body #routines-panel #chk-alarm .ayu-sub-hdr h3 .ayu-al-left:not(#ayu-x1):not(#ayu-x2):not(#ayu-x3){padding-left:35px !important}
 </style>
+<style id="sepafter-20261129">
+/* the notification window sits right under the name row; the separator line comes after it */
+html body .med-form .mf-sep{display:none;height:2px;margin:0 0 10px;background:linear-gradient(90deg,#23957a,rgba(35,149,122,0))}
+html body .med-form .mf-notif:not([hidden]) + .mf-sep{display:block}
+html body .med-form .mf-top:has(+ .mf-notif:not([hidden])):not(#ayu-x1):not(#ayu-x2){margin-bottom:6px;padding-bottom:0}
+html body .med-form .mf-top:has(+ .mf-notif:not([hidden])):not(#ayu-x1):not(#ayu-x2)::after{display:none !important}
+html body #routines-panel #ayu-checklist:has(> #routines-notify-card[data-after]:not(.ayu-sec-off)) > .ayu-cl-hdr:not(#ayu-x1):not(#ayu-x2){background-image:none !important}
+html body #routines-panel #ayu-checklist > #routines-notify-card[data-after]:not(.ayu-sec-off)::after{content:"";display:block;height:2px;margin:10px 0 0;background:linear-gradient(90deg,#1a86b5,rgba(26,134,181,0))}
+/* Health Breaks: the chevron shows whether the notification is on or off */
+html body #alerts-panel .ayu-rem-group .alert-card.ayu-sub-off:not(#reminder-hours-card) > .alert-card-hdr .alert-card-chev:not(#ayu-x1):not(#ayu-x2):not(#ayu-x3){visibility:visible !important;pointer-events:auto !important}
+</style>
 </body>
 
 <style id="reminders-time-arrows-and-fit-width-20261027">
@@ -30542,7 +30553,7 @@ html body #alerts-panel .med-item.open > .cri-hdr{display:none !important}
     function groups(){ var o=[],seen={}; doses.forEach(function(d){ var k=gid(d); if(!seen[k]){ seen[k]=[]; o.push(seen[k]); } seen[k].push(d); }); return o; }
     if(!existing && doses[0]) openG[gid(doses[0])]=true;   // a new medicine opens its first section to type in; a saved one starts collapsed
     // the notification block (Sound, Vibrate, Preview): once for the name
-    var bell=form.querySelector('.mf-bell'), np=form.querySelector('.mf-notif');
+    var bell=form.querySelector('.mf-bell'), np=form.querySelector('.mf-notif'); var mfSep=document.createElement('div'); mfSep.className='mf-sep'; np.after(mfSep);
     function paintFormBell(){ bell.innerHTML=snd.on ? BELL : BELLOFF; bell.classList.toggle('off',!snd.on); }
     bell.addEventListener('click',function(){ var o=np.hidden; np.hidden=!o; bell.classList.toggle('on',o); bell.setAttribute('aria-expanded',String(o)); });
     var nf=form.querySelector('.md-notify'); nf.checked=snd.on; nf.addEventListener('change',function(){ snd.on=nf.checked; paintFormBell(); }); paintFormBell();
