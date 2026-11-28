@@ -20490,7 +20490,7 @@ body.ayu-tour:not(#ayu-x1) #calculator-panel .calc-page[data-vittab] > .calc-car
     var c=cards(p); if(!c.bmi||!c.lab||!c.tracker||!c.med) return false;
     var bar=document.createElement('div'); bar.className='ayu-vit-tabs'; bar.setAttribute('role','tablist'); bar.setAttribute('aria-label','Health');
     TABS.forEach(function(x){ var b=document.createElement('button'); b.type='button'; b.dataset.t=x[0]; b.setAttribute('role','tab');
-      var ic=x[0]==='med' ? null : c[x[0]].querySelector('h2 .sec-logo svg'); b.innerHTML=(x[0]==='med' ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4.5V3h6v1.5"/><path d="M12 9v7M8.5 12.5h7"/></svg>' : (ic?ic.outerHTML:''))+'<span>'+x[1]+'</span>';
+      var ic=x[0]==='med' ? null : c[x[0]].querySelector('h2 .sec-logo svg'); b.innerHTML=(x[0]==='med' ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><text x="12" y="17" text-anchor="middle" font-size="8.5" font-weight="800" font-family="system-ui,sans-serif" fill="currentColor" stroke="none">Rx</text></svg>' : (ic?ic.outerHTML:''))+'<span>'+x[1]+'</span>';
       b.addEventListener('click',function(){ show(x[0],true); }); bar.appendChild(b); });
     bar.addEventListener('keydown',function(e){ if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft') return; var ids=TABS.map(function(x){return x[0];}), i=ids.indexOf(p.dataset.vittab); i=(i+(e.key==='ArrowRight'?1:TABS.length-1))%TABS.length; show(ids[i],true); bar.querySelector('[data-t='+ids[i]+']').focus(); });
     p.insertBefore(bar, c.bmi);
@@ -27074,6 +27074,26 @@ html body #routines-notify-card[data-after] .rout-card-hdr > .rout-info-btn:not(
   var d=$('start-my-day-card'); if(d) new MutationObserver(mk).observe(d,{childList:true});
 })();
 </script>
+<style id="rx-20261128">
+html body .med-form .mf-rx{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin:2px 0 8px}
+html body .med-form .rx-up{display:inline-flex;align-items:center;gap:8px;border:1.5px dashed var(--tl-0d9488,#13806c);background:transparent;color:var(--tl-0f766e,#13806c);font:inherit;font-size:.86rem;font-weight:700;border-radius:10px;padding:8px 12px;cursor:pointer}
+html body .med-form .rx-have button{border:0;background:none;color:var(--tl-0f766e,#13806c);font:inherit;font-size:.82rem;font-weight:700;text-decoration:underline;cursor:pointer;padding:4px 6px}
+html body .med-form .rx-msg{font-size:.8rem;opacity:.8;margin:0 0 8px}
+html body .med-form .rx-review{border:1px solid var(--tl-0d9488,#13806c);border-radius:12px;padding:10px;margin:0 0 10px}
+html body .med-form .rx-rv-h{font-weight:700;font-size:.86rem;margin-bottom:6px}
+html body .med-form .rx-row{display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-top:1px solid rgba(128,128,128,.2)}
+html body .med-form .rx-r-b{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+html body .med-form .rx-r-n{background:transparent !important;box-shadow:none !important;border:0;border-bottom:1px solid rgba(128,128,128,.3);background:transparent;color:inherit;font:inherit;font-weight:700;padding:2px 0}
+html body .med-form .rx-r-s{font-size:.78rem;opacity:.75}
+html body .med-form .rx-rv-a{display:flex;gap:10px;margin-top:8px}
+html body .med-form .rx-add{border:0;border-radius:10px;background:var(--tl-0d9488,#13806c);color:#fff;font:inherit;font-weight:700;padding:8px 14px;cursor:pointer}
+html body .med-form .rx-add:disabled{opacity:.5}
+html body .med-form .rx-no{border:0;background:none;color:inherit;font:inherit;cursor:pointer;padding:8px}
+html body .rx-badge{display:inline-block;margin-left:6px;font-size:.62rem;font-weight:800;color:#13806c;border:1px solid #13806c;border-radius:5px;padding:0 4px;vertical-align:middle}
+.rx-lightbox{position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;padding:16px}
+.rx-lightbox img{max-width:100%;max-height:100%;object-fit:contain;background:#fff;border-radius:6px}
+.rx-lb-x{position:absolute;top:10px;right:14px;border:0;background:none;color:#fff;font-size:2rem;cursor:pointer}
+</style>
 </body>
 
 <style id="reminders-time-arrows-and-fit-width-20261027">
@@ -30149,7 +30169,7 @@ html body #alerts-panel .med-item.open > .cri-hdr{display:none !important}
     try{
       if(window.ayuLeader===false) return;
       if(!('Notification' in window) || Notification.permission!=='granted') return;
-      if(typeof showNudgeNotification==='function') showNudgeNotification(data.name,bodyText(dose),{key:'med'+data.mid+'d'+dose.n,theme:'reminders',actions:ACTS});
+      if(typeof showNudgeNotification==='function') showNudgeNotification(data.name,bodyText(dose)+((dose.rep!=='once'&&dose.until&&Math.round((new Date(dose.until+'T00:00:00')-new Date(iso()+'T00:00:00'))/864e5)===7)?'\nEnds in 7 days. Time to refill?':''),{key:'med'+data.mid+'d'+dose.n,theme:'reminders',actions:ACTS});
     }catch(e){}
   }
   function stopMed(item){ if(item._medT){ clearInterval(item._medT); item._medT=null; } }
@@ -30226,6 +30246,7 @@ html body #alerts-panel .med-item.open > .cri-hdr{display:none !important}
     oPaint.apply(this,arguments);
     var m=isMed(data); item.classList.toggle('med-item',m);
     if(m){ var sub=item.querySelector('.cri-sub'); if(sub){ sub.innerHTML=medLines(data); sub.classList.add('med-lines'); } ensureBell(item); }
+    try{ var nm=item.querySelector('.cri-main > :first-child'); if(nm){ var o=nm.querySelector('.rx-badge'); if(o) o.remove(); if(m&&data.rx){ var bd=document.createElement('span'); bd.className='rx-badge'; bd.textContent='Rx'; bd.title='Prescription attached'; nm.append(bd); } } }catch(e){}
     sections();
   };
 
@@ -30283,6 +30304,50 @@ html body #alerts-panel .med-item.open > .cri-hdr{display:none !important}
     paintBell(item);
   }
   function foodName(v){ for(var i=0;i<FOODS.length;i++) if(FOODS[i][0]===v) return FOODS[i][1]; return ''; }
+  // ── Prescription helpers ──
+  var RXK='ayuBase6-rx-';
+  function rxLoad(mid){ try{ return JSON.parse(localStorage.getItem(RXK+mid)||'null'); }catch(e){ return null; } }
+  async function rxCanvas(file){
+    if(/pdf/i.test(file.type)||/\.pdf$/i.test(file.name)){
+      if(typeof pdfjsLib==='undefined') throw new Error('pdf');
+      pdfjsLib.GlobalWorkerOptions.workerSrc=new URL('lib/pdfjs/pdf.worker.min.js',document.baseURI).href;
+      var pdf=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false}).promise, pg=await pdf.getPage(1), vp=pg.getViewport({scale:2});
+      var c=document.createElement('canvas'); c.width=Math.ceil(vp.width); c.height=Math.ceil(vp.height); await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise; return c;
+    }
+    var url=URL.createObjectURL(file);
+    try{ var im=await new Promise(function(ok,no){ var i=new Image(); i.onload=function(){ ok(i); }; i.onerror=no; i.src=url; });
+      var k=Math.min(1,2400/Math.max(im.naturalWidth,im.naturalHeight)), c2=document.createElement('canvas'); c2.width=Math.round(im.naturalWidth*k); c2.height=Math.round(im.naturalHeight*k); var x=c2.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c2.width,c2.height); x.drawImage(im,0,0,c2.width,c2.height); return c2;
+    } finally { URL.revokeObjectURL(url); }
+  }
+  function rxScale(cv,max,q){ var k=Math.min(1,max/Math.max(cv.width,cv.height)), c=document.createElement('canvas'); c.width=Math.max(1,Math.round(cv.width*k)); c.height=Math.max(1,Math.round(cv.height*k)); c.getContext('2d').drawImage(cv,0,0,c.width,c.height); return c.toDataURL('image/jpeg',q); }
+  function rxPack(cv){ return {img:rxScale(cv,1200,.62),th:rxScale(cv,300,.6)}; }
+  function rxBig(cv){ return cv; }
+  function rxShow(src){
+    var o=document.createElement('div'); o.className='rx-lightbox'; o.setAttribute('role','dialog'); o.setAttribute('aria-label','Prescription');
+    o.innerHTML='<button type="button" class="rx-lb-x" aria-label="Close">×</button><img alt="Prescription">'; o.querySelector('img').src=src;
+    o.addEventListener('click',function(){ o.remove(); }); document.body.append(o);
+  }
+  window.ayuRxShow=rxShow;
+  var RX_TIMES={m:'08:00',a:'14:00',e:'18:00',n:'21:00'};
+  function rxParse(text){
+    var out=[], lines=String(text||'').split(/\r?\n/).map(function(x){ return x.replace(/[|_]+/g,' ').replace(/\s+/g,' ').trim(); }).filter(Boolean);
+    var FORM=/^(?:\d{1,2}\s*[.)\-]\s*)?(?:tab(?:let)?s?|cap(?:sule)?s?|syp|syrup|susp|inj|drops?|oint|cream|gel)\b\.?\s*/i;
+    lines.forEach(function(ln){
+      var m=FORM.exec(ln), hasF=!!m, rest=m ? ln.slice(m[0].length) : ln.replace(/^\d{1,2}\s*[.)]\s*/,'');
+      var pat=/(\b\d\s*-\s*\d\s*-\s*\d(?:\s*-\s*\d)?\b)|\b(OD|QD|BD|BID|TDS|TID|QID|HS)\b|\b(once|twice|thrice)\s+(?:a\s+|per\s+)?(?:daily|day)\b|\b(\d)\s*(?:times|x)\s*(?:a|per)?\s*day\b/i, f=pat.exec(ln);
+      if(!hasF && !f) return;
+      var nm=/^([A-Za-z][A-Za-z0-9\-]*(?:\s+[A-Za-z][A-Za-z0-9\-]*)?(?:\s+\d+(?:\.\d+)?\s*(?:mg|mcg|g|ml))?)/.exec(rest); if(!nm) return;
+      var name=nm[1].replace(/\s+(?:od|bd|tds|tid|qid|bid|hs|after|before|with|for|x|daily|once|twice|thrice)$/i,'').trim(); if(name.length<3) return;
+      var times=[], sure=true;
+      if(f && f[1]){ var d=f[1].replace(/\s/g,'').split('-').map(Number), ks=d.length===3?['m','a','n']:['m','a','e','n']; ks.forEach(function(k,ix){ if(d[ix]>0) times.push(RX_TIMES[k]); }); }
+      else if(f){ var w=(f[2]||f[3]||'').toLowerCase(), c=f[4]; var n=/^(od|qd|once|hs)$/.test(w)?1:/^(bd|bid|twice)$/.test(w)?2:/^(tds|tid|thrice)$/.test(w)?3:/^qid$/.test(w)?4:(+c||1); times=n===1?(w==='hs'?['21:00']:['08:00']):n===2?['08:00','20:00']:n===3?['08:00','14:00','21:00']:['08:00','12:00','16:00','20:00']; }
+      else { times=['08:00']; sure=false; }
+      var food=/\b(after|aft|a\/f|AF|pc)\b.*(food|meal)|\bafter\s+(food|meals?)\b|\bAF\b/i.test(ln)?'after':/\bbefore\s+(food|meals?)\b|\bBF\b|\bac\b/i.test(ln)?'before':/\bwith\s+(food|meals?)\b/i.test(ln)?'with':/\bempty\s+stomach\b/i.test(ln)?'empty':'';
+      var du=/(?:x|for|×)?\s*(\d{1,3})\s*(days?|weeks?|wks?|months?)\b/i.exec(ln), till=0; if(du){ var q=+du[1]; till=/^w/i.test(du[2])?q*7:/^m/i.test(du[2])?q*30:q; if(till<1||till>365) till=0; }
+      out.push({med:name,times:times.length?times:['08:00'],food:food,tillDays:till,sure:sure});
+    });
+    return out.slice(0,12);
+  }
   function openForm(existing){
     var l=list(); if(!l) return;
     if(existing){ l.querySelectorAll(':scope > .med-choose, :scope > .med-form, :scope > .custom-reminder-form').forEach(function(f){ f.remove(); }); }   // a treatment's own card can stay open next to the others
@@ -30302,6 +30367,8 @@ html body #alerts-panel .med-item.open > .cri-hdr{display:none !important}
         +'<div class="md-row ayu-vib-only"><span class="md-lbl">Vibrate</span><label class="master-switch" title="Vibrate"><input type="checkbox" class="md-vib" aria-label="Vibrate"></label></div>'
         +'<div class="md-prev-row"><button type="button" class="alert-preview-btn ayu-prev-btn md-prev">Preview notification</button><span class="ayu-prev-msg" hidden></span></div>'
       +'</div>'
+      +'<div class="mf-rx"><button type="button" class="rx-up"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><text x="12" y="17" text-anchor="middle" font-size="8.5" font-weight="800" font-family="system-ui,sans-serif" fill="currentColor" stroke="none">Rx</text></svg><span>Upload prescription</span></button><input type="file" class="rx-file" accept="image/*,application/pdf" hidden><span class="rx-have" hidden><button type="button" class="rx-view">View</button><button type="button" class="rx-del" aria-label="Remove prescription">Remove</button></span></div>'
+      +'<div class="rx-msg" role="status" hidden></div><div class="rx-review" hidden></div>'
       +'<div class="med-doses"></div>'
       +'<button type="button" class="med-add-dose"><span class="med-plus" aria-hidden="true">+</span><span>Add medicine</span></button>'
       +'<div class="med-msg" role="alert" hidden></div>'
@@ -30408,6 +30475,56 @@ html body #alerts-panel .med-item.open > .cri-hdr{display:none !important}
       });
       return s;
     }
+    // ── Prescription: attach a picture or PDF, read it on this phone, offer the medicines found ──
+    var rxCur=existing&&saved.rx ? rxLoad(saved.mid) : null, rxDirty=false;
+    var rxUp=form.querySelector('.rx-up'), rxFile=form.querySelector('.rx-file'), rxHave=form.querySelector('.rx-have'), rxMsg=form.querySelector('.rx-msg'), rxRev=form.querySelector('.rx-review');
+    function rxNote(t){ rxMsg.textContent=t||''; rxMsg.hidden=!t; }
+    function rxPaint(){ rxHave.hidden=!rxCur; rxUp.querySelector('span').textContent=rxCur ? 'Replace prescription' : 'Upload prescription'; }
+    rxPaint();
+    rxUp.addEventListener('click',function(){ rxFile.value=''; rxFile.click(); });
+    form.querySelector('.rx-view').addEventListener('click',function(){ if(rxCur) rxShow(rxCur.img); });
+    form.querySelector('.rx-del').addEventListener('click',function(){ rxCur=null; rxDirty=true; rxPaint(); rxNote(''); });
+    function rxLines(parsed){
+      rxRev.innerHTML='';
+      if(!parsed.length){ rxRev.hidden=true; rxNote('Attached. No medicines could be read; add them below.'); return; }
+      rxNote('Read on this phone. Nothing is uploaded.');
+      var h=document.createElement('div'); h.className='rx-rv-h'; h.textContent='Found '+parsed.length+' medicine'+(parsed.length>1?'s':'')+'. Tick the ones to add.'; rxRev.append(h);
+      parsed.forEach(function(p){
+        var r=document.createElement('label'); r.className='rx-row'; r.innerHTML='<input type="checkbox" checked><span class="rx-r-b"><input class="rx-r-n" maxlength="80" aria-label="Medicine name"><span class="rx-r-s"></span></span>';
+        r.querySelector('.rx-r-n').value=p.med;
+        r.querySelector('.rx-r-s').textContent=p.times.map(function(m){ return clock(m); }).join(', ')+(p.food?' · '+foodName(p.food):'')+(p.tillDays?' · '+p.tillDays+' days':'')+(p.sure?'':' · Not sure, please check');
+        r.querySelector('.rx-r-n').addEventListener('click',function(e){ e.preventDefault(); e.stopPropagation(); this.focus(); });
+        r._p=p; rxRev.append(r);
+      });
+      var a=document.createElement('div'); a.className='rx-rv-a'; a.innerHTML='<button type="button" class="rx-add"></button><button type="button" class="rx-no">Cancel</button>'; rxRev.append(a);
+      function cnt(){ var n=rxRev.querySelectorAll('.rx-row > input[type=checkbox]:checked').length; var b=a.querySelector('.rx-add'); b.textContent='Add '+n+' medicine'+(n===1?'':'s'); b.disabled=!n; }
+      rxRev.addEventListener('change',cnt); cnt();
+      a.querySelector('.rx-no').addEventListener('click',function(){ rxRev.hidden=true; rxRev.innerHTML=''; });
+      a.querySelector('.rx-add').addEventListener('click',function(){
+        var picks=[]; rxRev.querySelectorAll('.rx-row').forEach(function(r){ if(r.querySelector('input[type=checkbox]').checked){ var p=r._p; p.med=String(r.querySelector('.rx-r-n').value).trim()||p.med; picks.push(p); } });
+        if(doses.length===1 && !String(doses[0].med||'').trim()) doses.length=0;
+        picks.forEach(function(p){
+          var n0=doses.reduce(function(m,x){ return Math.max(m,x.n); },-1)+1, g='rx'+n0;
+          p.times.forEach(function(t,i){
+            var nd=newDose(n0+i,doses.length?doses[doses.length-1]:null,g); nd.med=p.med; nd.time=t; nd.food=p.food||''; if(p.tillDays){ nd.till='days'; nd.tillDays=p.tillDays; } doses.push(nd);
+          });
+          openG[g]=false;
+        });
+        if(!String(form.elements.name.value).trim() && picks[0]) form.elements.name.value='Prescription';
+        rxRev.hidden=true; rxRev.innerHTML=''; draw(); rxNote(picks.length+' added. Check the times, then Save.');
+      });
+      rxRev.hidden=false;
+    }
+    rxFile.addEventListener('change',async function(){
+      var f=rxFile.files&&rxFile.files[0]; if(!f) return;
+      rxRev.hidden=true; rxNote('Reading the prescription…'); rxUp.disabled=true;
+      try{
+        var cv=await rxCanvas(f); rxCur=rxPack(cv); rxDirty=true; rxPaint();
+        var txt=''; try{ rxNote('Reading the text on this phone…'); var r=await window.Tesseract.recognize(cv,'eng'); txt=(r.data&&r.data.text)||''; }catch(e){ txt=''; }
+        rxLines(rxParse(txt));
+      }catch(e){ console.error('RXERR',e&&e.stack||e); rxNote('This file could not be opened. Use a picture or a PDF.'); }
+      rxUp.disabled=false;
+    });
     draw();
     form.querySelector('.med-add-dose').addEventListener('click',function(){
       var n=doses.reduce(function(a,x){ return Math.max(a,x.n); },-1)+1, gs=groups(), lastG=gs[gs.length-1];
@@ -30421,9 +30538,9 @@ html body #alerts-panel .med-item.open > .cri-hdr{display:none !important}
     form.querySelector('.cancel-reminder').addEventListener('click',close);
     form.querySelector('.mf-chev').addEventListener('click',close);
     // Save and Cancel only show once something has been changed
-    var acts=form.querySelector('.reminder-form-actions'), base=JSON.stringify([form.elements.name.value,doses,snd]);
+    var acts=form.querySelector('.reminder-form-actions'), base=JSON.stringify([form.elements.name.value,doses,snd,0]);
     acts.hidden=!!existing;   // a new medicine shows Save and Cancel at once; an open one only after a change
-    var dirtyT=setInterval(function(){ if(!form.isConnected){ clearInterval(dirtyT); return; } acts.hidden=existing ? (JSON.stringify([form.elements.name.value,doses,snd])===base) : false; },300);
+    var dirtyT=setInterval(function(){ if(!form.isConnected){ clearInterval(dirtyT); return; } acts.hidden=existing ? (JSON.stringify([form.elements.name.value,doses,snd,rxDirty?1:0])===base) : false; },300);
     form.addEventListener('submit',function(e){
       e.preventDefault(); msg('');
       var name=String(form.elements.name.value).trim();
@@ -30449,8 +30566,9 @@ html body #alerts-panel .med-item.open > .cri-hdr{display:none !important}
         }
       }
       var all=[]; out.forEach(function(x){ if(all.indexOf(x.time)<0) all.push(x.time); });
-      var data={kind:'medicine',mid:saved.mid||newMid(),name:name,mode:'selected',times:all.sort(),days:[0,1,2,3,4,5,6],start:start,doses:out,sound:snd.sound,vibrate:snd.vibrate};
+      var midv=saved.mid||newMid(); var data={kind:'medicine',mid:midv,name:name,mode:'selected',times:all.sort(),days:[0,1,2,3,4,5,6],start:start,doses:out,sound:snd.sound,vibrate:snd.vibrate};
       if(!snd.on) data.on=false;
+      if(rxCur){ if(rxDirty){ try{ localStorage.setItem(RXK+midv,JSON.stringify(rxCur)); }catch(e){ msg('The prescription is too big to keep on this phone.'); return; } } data.rx=true; } else { try{ localStorage.removeItem(RXK+midv); }catch(e){} }
       var item=existing;
       if(!item){
         item=document.createElement('div'); item.className='custom-reminder-item';
@@ -30601,9 +30719,10 @@ html body #alerts-panel .med-item.open > .cri-hdr{display:none !important}
       var r=bp.apply(this,arguments); if(!r) return r;
       try{
         var remOn=typeof isMasterNotifyOn==='function' && isMasterNotifyOn(); if(!remOn) return r;
-        var today=iso();
+        var today=iso(); r.rx=r.rx||{};
         meds().forEach(function(it){
           var d=dataOf(it); if(!d.name || d.on===false) return;
+          if(d.rx){ var rr=rxLoad(d.mid); if(rr&&rr.th) r.rx[d.mid]=rr.th; }
           (d.doses||[]).forEach(function(x){
             var at=toMin(x.time); if(at===null) return;
             if(x.rep==='once' ? (x.date<today) : (x.until && x.until<today)) return;
@@ -30650,7 +30769,7 @@ html body #alerts-panel .med-item.open > .cri-hdr{display:none !important}
   function ensureRow(){
     var l=list(); if(!l || document.querySelector('.med-addrow')) return;
     var row=document.createElement('div'); row.className='med-addrow';
-    var PILLF='<svg viewBox="0 0 24 24" aria-hidden="true"><rect class="f" x="5" y="4" width="14" height="17" rx="2.5"/><path class="f" d="M9 4.5V3h6v1.5"/><path class="g" d="M12 9v7M8.5 12.5h7"/></svg>', CLOCKF='<svg viewBox="0 0 24 24" aria-hidden="true"><circle class="f" cx="12" cy="13" r="8"/><path class="g" d="M12 9v4l2.5 2"/><path class="e" d="M5 3.5L2.5 6M19 3.5L21.5 6"/></svg>';
+    var PILLF='<svg viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M6 3h9l4 4v14H6z"/><path class="g" d="M15 3v4h4"/><text class="g" x="12" y="17" text-anchor="middle" font-size="8.5" font-weight="800" font-family="system-ui,sans-serif" stroke="none">Rx</text></svg>', CLOCKF='<svg viewBox="0 0 24 24" aria-hidden="true"><circle class="f" cx="12" cy="13" r="8"/><path class="g" d="M12 9v4l2.5 2"/><path class="e" d="M5 3.5L2.5 6M19 3.5L21.5 6"/></svg>';
     row.innerHTML='<button type="button" class="ma-btn" data-t="med">'+PILLF+'<span>Add medicine</span></button><button type="button" class="ma-btn" data-t="rem">'+CLOCKF+'<span>Add reminder</span></button>';
     var ab=$('custom-reminder-add'); (ab && ab.parentNode===l.parentNode ? ab : l).after(row);
     row.querySelector('[data-t=med]').addEventListener('click',function(){ closeForms(); openForm(null); });
