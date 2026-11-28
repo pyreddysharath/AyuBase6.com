@@ -27095,6 +27095,51 @@ html body .rx-badge{display:inline-block;margin-left:6px;font-size:.62rem;font-w
 .rx-lb-x{position:absolute;top:10px;right:14px;border:0;background:none;color:#fff;font-size:2rem;cursor:pointer}
 </style>
 <style id="addtr-20261128">html body #calculator-panel .ma-btn[data-t="med"]{border:0 !important;background:none !important;box-shadow:none !important;outline:0}</style>
+<style id="bell-all-20261128">
+html body .ayu-bell{border:0;background:none;color:#6f8a3a;padding:4px;margin:0;display:inline-flex;align-items:center;justify-content:center;min-width:34px;min-height:34px;cursor:pointer;font:inherit;flex:none;-webkit-tap-highlight-color:transparent}
+html body .ayu-bell svg{width:22px;height:22px;display:block}
+html body .alert-page[data-remtab="breaks"] .ayu-bell{color:var(--tl-0d9488,#1a86b5)}
+html body #routines-panel .ayu-bell{color:var(--tl-0d9488,#1a86b5)}
+html body .alert-card-hdr > .master-switch,html body .alert-card-hdr .alert-enabled-toggle,html body .alert-card-hdr .ayu-on-lbl,
+html body .cri-hdr:not(.x) .master-switch:has(+ .ayu-bell),html body #chk-alarm .ayu-sub-hdr > .master-switch,html body #routines-notify-card .ayu-sec-hdr > .rout-master-switch,
+html body #ayu-checklist .ayu-cl-hdr :is(.ayu-cl-bell,.ayu-cl-sw,.ayu-cl-chev){display:none !important}
+html body #ayu-checklist .ayu-cl-hdr .ayu-bell{margin-left:auto;order:8 !important}
+html body #ayu-checklist .ayu-cl-hdr .ayu-cl-edit{order:9 !important}
+html body #chk-alarm .ayu-sub-hdr .ayu-bell{margin-left:auto}
+html body #ayu-checklist .ayu-cl-hdr .ayu-cl-edit{margin-left:0}
+</style>
+<script id="bell-all-20261128-js">
+(function(){
+  var ON='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a6 6 0 0 0-6 6c0 6-3 8-3 8h18s-3-2-3-8a6 6 0 0 0-6-6zM10 19a2 2 0 0 0 4 0z"/></svg>';
+  var OFF='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a6 6 0 0 0-6 6c0 6-3 8-3 8h18s-3-2-3-8a6 6 0 0 0-6-6zM10 19a2 2 0 0 0 4 0z"/><path d="M3.5 3.5l17 17" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>';
+  function nameOf(inp,fallback){ var a=inp.getAttribute('aria-label')||fallback||'Notifications'; return a.replace(/^Enable /,'').replace(/^Turn (the )?/,'').replace(/ on or off$/,''); }
+  function paint(b){
+    var i=b._in; if(!i||!i.isConnected) return; var on=i.checked;
+    if(b._on===on) return; b._on=on; b.innerHTML=on?ON:OFF; b.setAttribute('aria-pressed',String(on));
+    b.title=(b._nm||'Notifications')+(on?': on, tap to turn off':': off, tap to turn on'); b.setAttribute('aria-label',b.title);
+  }
+  function make(inp,nm){
+    var b=document.createElement('button'); b.type='button'; b.className='ayu-bell'; b._in=inp; b._nm=nm;
+    b.addEventListener('keydown',function(e){ e.stopPropagation(); });
+    return b;
+  }
+  function addAfter(lab,inp,nm){
+    if(!lab||!inp||(lab.nextElementSibling&&lab.nextElementSibling.classList.contains('ayu-bell'))) return;
+    var b=make(inp,nm); lab.after(b); paint(b);
+  }
+  function scan(){
+    document.querySelectorAll('.alert-card-hdr > .master-switch, .alert-card-hdr .alert-enabled-toggle, #chk-alarm .ayu-sub-hdr > .master-switch').forEach(function(l){ addAfter(l,l.querySelector('input'),nameOf(l.querySelector('input')||l)); });
+    document.querySelectorAll('.cri-hdr .master-switch').forEach(function(l){ if(l.closest('.med-item')) return; var i=l.querySelector('input'); addAfter(l,i,nameOf(i)); });
+    var h=document.querySelector('#ayu-checklist .ayu-cl-hdr'), i2=document.getElementById('routines-master-toggle');
+    if(h&&i2&&!h.querySelector('.ayu-bell')){ var ed=h.querySelector('.ayu-cl-edit'), b=make(i2,'Notify Me'); if(ed) h.insertBefore(b,ed); else h.append(b); paint(b); }
+    document.querySelectorAll('.ayu-bell').forEach(paint);
+  }
+  // a section header can swallow clicks on its way down, so the bell is caught first, at the document
+  document.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('.ayu-bell'); if(!b||!b._in) return; e.stopPropagation(); e.preventDefault(); b._in.click(); setTimeout(function(){ paint(b); },0); },true);
+  scan(); setInterval(scan,500);
+  document.addEventListener('change',function(){ setTimeout(scan,0); },true);
+})();
+</script>
 </body>
 
 <style id="reminders-time-arrows-and-fit-width-20261027">
