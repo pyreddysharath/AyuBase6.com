@@ -27294,8 +27294,8 @@ html body #routines-panel #ayu-checklist > #routines-notify-card[data-after]:not
 <style id="upd-logo-20261129">
 /* an app update waiting: the logo on a small white badge, at the top-right corner (backup due stays the orange dot) */
 html body #tab-backup.has-upd::after,html body #sec-backup > .footer-subtabs #subtab-app .fs-dot:not(#u1):not(#u2):not(#u3):not(#u4):not(#u5):not(#u6):not(#u7):not(#u8){width:13px !important;height:13px !important;border-radius:50% !important;background:#fff url(icons/ayubase6-logo.svg) center/150% no-repeat !important;box-shadow:0 0 0 1.5px #fff,0 0 3px rgba(0,0,0,.25) !important;animation:none !important;border:0 !important}
-html body #tab-backup.has-upd::after{top:-4px !important;right:calc(50% - 29px) !important}
-html body #sec-backup > .footer-subtabs #subtab-app .fs-dot:not(#u1):not(#u2):not(#u3):not(#u4):not(#u5):not(#u6):not(#u7):not(#u8){top:-8px !important;right:-4px !important}
+html body #tab-backup.has-upd::after{top:-2px !important;right:calc(50% - 16px) !important}
+html body #sec-backup > .footer-subtabs #subtab-app .fs-dot:not(#u1):not(#u2):not(#u3):not(#u4):not(#u5):not(#u6):not(#u7):not(#u8){top:-4.5px !important;right:-4.5px !important}
 </style>
 <style id="sound-pill-20261129">
 /* Play | Mute as one thick pill in the section colour, next to every Sound field */
@@ -27304,6 +27304,7 @@ html body .ayu-spill > button.ayu-spb:not(#q1):not(#q2):not(#q3):not(#q4):not(#q
 html body .ayu-spill > button.ayu-spb:not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12) svg{width:18px !important;height:18px !important;display:block !important}
 html body .ayu-spill > button.ayu-spb.ayu-spm:not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12){border-left:2px solid #fff !important}
 html body .ayu-spill > button.ayu-spb.ayu-spm.ayu-m:not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12){background:#8fa3b0 !important}
+html body .alert-sound-row .reminder-custom-select-trigger.ayu-sf:not(#s1):not(#s2):not(#s3):not(#s4):not(#s5):not(#s6):not(#s7):not(#s8):not(#s9):not(#s10):not(#s11):not(#s12),html body .alert-sound-row select.ayu-sf:not(#s1):not(#s2):not(#s3):not(#s4):not(#s5):not(#s6):not(#s7):not(#s8):not(#s9):not(#s10):not(#s11):not(#s12){height:30px !important;min-height:30px !important;padding-top:3px !important;padding-bottom:3px !important;box-sizing:border-box !important}
 html body .ayu-spill > button.ayu-spb:disabled:not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12){opacity:1 !important}
 html body .ayu-spill > button.ayu-spb:focus-visible:not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12){outline:2px solid #fff !important;outline-offset:-4px !important}
 </style>
@@ -27337,12 +27338,14 @@ html body .ayu-spill > button.ayu-spb:focus-visible:not(#q1):not(#q2):not(#q3):n
       var pl=sp.querySelector('button:not(.ayu-spm)');
       // a Mute button built later, or sitting beside the pill, joins it
       var nx=sp.nextElementSibling; if(isMute(nx) && !sp.querySelector('.ayu-spm')) sp.appendChild(nx);
+      sp.parentNode.querySelectorAll('select,.reminder-custom-select-trigger').forEach(function(f){ f.classList.add('ayu-sf'); });
       sp.querySelectorAll('button').forEach(function(b){
         b.classList.add('ayu-spb');
         if(isMute(b)){ b.classList.add('ayu-spm'); paintMute(b); } else paintPlay(b);
       });
-      var f=sp.parentNode.querySelector('select,.reminder-custom-select-trigger'); var h=f?f.getBoundingClientRect().height:0;
-      if(h>=30){ var v=Math.max(34,Math.min(44,Math.round(h))); if(sp.style.height!==v+'px') sp.style.height=v+'px'; }
+      // the pill is exactly as tall as the Sound field beside it (the one that is actually showing)
+      var h=0; sp.parentNode.querySelectorAll('select,.reminder-custom-select-trigger').forEach(function(f){ if(h) return; var r=f.getBoundingClientRect(); if(r.height>0 && getComputedStyle(f).display!=='none' && getComputedStyle(f).visibility!=='hidden') h=r.height; });
+      if(h>=24){ var v=Math.min(46,Math.round(h*2)/2); if(sp.style.height!==v+'px') sp.style.height=v+'px'; }
     });
   }
   tick(); setInterval(tick,400);
