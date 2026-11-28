@@ -16663,7 +16663,7 @@ html body #nutrition-panel #sec-gender{min-height:0 !important}
   sec('calculator','#calculator-panel .calc-card',0,C.vit,'<b>BMI</b>: set height and weight to see your BMI.');
   sec('calculator','#lab-insights-card',0,C.vit,'<b>Lab Insights</b>: upload one or many reports (lab, 2D Echo, TMT or scans, as PDFs or photos), or type values in. Reports are kept under each person by year and month, with a colour dot for how the readings look. The download button by the title (<b>Enable offline reading</b>) reads photos and scanned reports without internet.');
   sec('calculator','#tracker-card',0,C.vit,'<b>Tracker</b>: save readings over time and download them as a PDF.');
-  sec('calculator','#custom-reminders-card',0,C.vit,'<b>Medicine</b>: tap <b>Add treatment</b>: a name (a person or a treatment), then each medicine with its times, food and days. Taken, Snooze and Skip are on the notification, and <b>History</b> shows what was taken.');
+  sec('calculator','#custom-reminders-card',0,C.vit,'<b>Medicine</b>: tap <b>Add medicine</b>: a name (a person or a treatment), then each medicine with its times, food and days. Taken, Snooze and Skip are on the notification, and <b>History</b> shows what was taken.');
   // Footer: each icon, then the parts under it, one by one
   var FC='var(--footer-accent,#3272ab)';
   function ficon(id,text){ STEPS.push({tab:null,sel:'#tab-'+id,idx:0,c:FC,kind:'tab',html:'<p>'+text+'</p>'}); }
@@ -21060,7 +21060,7 @@ html body #calculator-panel .calc-page > .calc-card h2 .ayu-i{margin-left:6px !i
 <script id="tab-titles-20261105-js">
 (function(){
   function $(id){ return document.getElementById(id); }
-  var PERSONAL_INFO='<ul><li class="pi-med"><b>Add treatment</b>: a name (a person or a treatment), then each medicine with its times, food (before, after, with, empty stomach), days and how long. The bell sets the sound and vibration and turns the notifications on or off. The notification shows the name and the medicine; Taken, Snooze and Skip are on it. <b>History</b> shows what was taken, with Download PDF and Clear history (Undo for 5 seconds).</li>'
+  var PERSONAL_INFO='<ul><li class="pi-med"><b>Add medicine</b>: a name (a person or a treatment), then each medicine with its times, food (before, after, with, empty stomach), days and how long. The bell sets the sound and vibration and turns the notifications on or off. The notification shows the name and the medicine; Taken, Snooze and Skip are on it. <b>History</b> shows what was taken, with Download PDF and Clear history (Undo for 5 seconds).</li>'
     +'<li class="pi-rem"><b>Add reminder</b>: your own reminder with a name, how often or at set times, the days and the sound.</li>'
     +'<li class="pi-rem"><b>Frequency</b>: <b>Only Once</b>, <b>Daily</b>, <b>Weekly</b>, <b>Monthly</b> or <b>Yearly</b>.</li>'
     +'<li class="pi-rem"><b>Weekly</b> reminds every week on the days you pick; <b>Monthly</b> on the days of the month you pick (a day the month does not have, like the 31st, reminds on its last day); <b>Yearly</b> on the same day every year. Add one or more times for it.</li>'
@@ -26959,6 +26959,8 @@ html body #custom-reminders-card[data-mode] > .alert-card-hdr:not(#ayu-x1), html
 html body #calculator-panel #custom-reminders-card .med-form .mf-name:not(#ayu-x1){background:none !important;border-radius:0 !important}
 html body #custom-reminders-card[data-mode="rem"] .pi-med:not(#ayu-x1), html body #custom-reminders-card[data-mode="med"] .pi-rem:not(#ayu-x1){display:none !important}
 html body #custom-reminders-card[data-mode="med"] > .ayu-part-title:not(#ayu-x1){display:none !important}
+html body #calculator-panel #custom-reminders-card[data-mode="med"]:not(#ayu-x1):not(#ayu-x2):not(#ayu-x3){background:none !important;background-color:transparent !important;border:0 !important;box-shadow:none !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;padding:0 !important}
+html body #calculator-panel #custom-reminders-card[data-mode="med"] .med-addrow .ma-btn:not(#ayu-x1):not(#ayu-x2):not(#ayu-x3){background:transparent !important}
 html body #calculator-panel #custom-reminders-card[data-mode="med"] .med-sec-h.med-h-med{margin-top:0}
 html body #calculator-panel #custom-reminders-card[data-mode="med"]{--alert-1:var(--tl-134e4a,#13806c);--alert-2:var(--tl-0d9488,#1b836d);--alert-3:var(--tl-5eead4,#7fd1c0);--alert-4:var(--tl-ccfbf1,#dff3ee);display:block !important;margin:0 !important;padding:0 !important}
 </style>
@@ -30420,8 +30422,8 @@ html body #alerts-panel .med-item.open > .cri-hdr{display:none !important}
     form.querySelector('.mf-chev').addEventListener('click',close);
     // Save and Cancel only show once something has been changed
     var acts=form.querySelector('.reminder-form-actions'), base=JSON.stringify([form.elements.name.value,doses,snd]);
-    acts.hidden=true;
-    var dirtyT=setInterval(function(){ if(!form.isConnected){ clearInterval(dirtyT); return; } acts.hidden=(JSON.stringify([form.elements.name.value,doses,snd])===base); },300);
+    acts.hidden=!!existing;   // a new medicine shows Save and Cancel at once; an open one only after a change
+    var dirtyT=setInterval(function(){ if(!form.isConnected){ clearInterval(dirtyT); return; } acts.hidden=existing ? (JSON.stringify([form.elements.name.value,doses,snd])===base) : false; },300);
     form.addEventListener('submit',function(e){
       e.preventDefault(); msg('');
       var name=String(form.elements.name.value).trim();
@@ -30649,7 +30651,7 @@ html body #alerts-panel .med-item.open > .cri-hdr{display:none !important}
     var l=list(); if(!l || document.querySelector('.med-addrow')) return;
     var row=document.createElement('div'); row.className='med-addrow';
     var PILLF='<svg viewBox="0 0 24 24" aria-hidden="true"><rect class="f" x="5" y="4" width="14" height="17" rx="2.5"/><path class="f" d="M9 4.5V3h6v1.5"/><path class="g" d="M12 9v7M8.5 12.5h7"/></svg>', CLOCKF='<svg viewBox="0 0 24 24" aria-hidden="true"><circle class="f" cx="12" cy="13" r="8"/><path class="g" d="M12 9v4l2.5 2"/><path class="e" d="M5 3.5L2.5 6M19 3.5L21.5 6"/></svg>';
-    row.innerHTML='<button type="button" class="ma-btn" data-t="med">'+PILLF+'<span>Add treatment</span></button><button type="button" class="ma-btn" data-t="rem">'+CLOCKF+'<span>Add reminder</span></button>';
+    row.innerHTML='<button type="button" class="ma-btn" data-t="med">'+PILLF+'<span>Add medicine</span></button><button type="button" class="ma-btn" data-t="rem">'+CLOCKF+'<span>Add reminder</span></button>';
     var ab=$('custom-reminder-add'); (ab && ab.parentNode===l.parentNode ? ab : l).after(row);
     row.querySelector('[data-t=med]').addEventListener('click',function(){ closeForms(); openForm(null); });
     row.querySelector('[data-t=rem]').addEventListener('click',function(){ closeForms(); oAdd.call(window); });
