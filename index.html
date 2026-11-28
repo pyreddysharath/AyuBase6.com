@@ -20266,7 +20266,7 @@ html body #chk-alarm > .ayu-al-body{margin-left:16px}
   function setup(){
     group();
     var rp=document.querySelector('#routines-panel .rout-page'); if(rp) addButton('routines-panel', rp.lastElementChild, checksSections);
-    var ap=$('custom-reminders-card'); if(ap){ var last=ap.parentNode.lastElementChild; addButton('alerts-panel', last, remSections); }
+    var ap=$('custom-reminders-card'), apg=document.querySelector('#alerts-panel .alert-page'); if(ap && apg){ addButton('alerts-panel', apg.lastElementChild, remSections); }
     // after a reset: back on the same tab, with a short note
     var a=null; try{ a=JSON.parse(sessionStorage.getItem('ayuAfterReset')||'null'); sessionStorage.removeItem('ayuAfterReset'); }catch(e){}
     if(a && a.tab){ setTimeout(function(){
@@ -27138,6 +27138,67 @@ html body #ayu-checklist .ayu-cl-hdr .ayu-cl-edit{margin-left:0}
   document.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('.ayu-bell'); if(!b||!b._in) return; e.stopPropagation(); e.preventDefault(); b._in.click(); setTimeout(function(){ paint(b); },0); },true);
   scan(); setInterval(scan,500);
   document.addEventListener('change',function(){ setTimeout(scan,0); },true);
+})();
+</script>
+<style id="notify-inline-20261128">
+/* Notify Me has no row of its own: the bell on the Daily Checklist title opens its fields right below the title */
+html body #routines-panel #ayu-checklist > #routines-notify-card[data-after]:not(#ayu-x1):not(#ayu-x2){background:none !important;border:0 !important;padding:0 !important;margin:4px 0 8px !important;box-shadow:none !important}
+html body #routines-panel #ayu-checklist > #routines-notify-card[data-after] > .rout-card-hdr:not(#ayu-x1):not(#ayu-x2):not(#ayu-x3){display:none !important}
+html body #routines-panel #ayu-checklist > #routines-notify-card[data-after].ayu-sec-off:not(#ayu-x1):not(#ayu-x2){display:none !important}
+/* Wake-Up Alarm: "When I stop or snooze" on one line */
+html body #routines-panel #chk-alarm .ayu-sub-hdr h3:not(#ayu-x1){flex-wrap:wrap}
+html body #routines-panel #chk-alarm .ayu-sub-hdr h3 .ayu-al-left:not(#ayu-x1){flex:0 0 100%;box-sizing:border-box}
+html body #routines-panel #wake-al-body .ayu-follow-row .ayu-al-lbl:not(#ayu-x1){white-space:nowrap !important;font-size:.84rem !important}
+html body #routines-panel #wake-al-body .ayu-follow-row:not(#ayu-x1){gap:6px}
+/* the plus of Add treatment: thick, in the colour of its text */
+html body #calculator-panel .ma-btn[data-t="med"]:not(#ayu-x1) svg{width:20px;height:20px}
+html body #calculator-panel .ma-btn[data-t="med"]:not(#ayu-x1) svg .g,html body #calculator-panel .ma-btn[data-t="med"]:not(#ayu-x1) svg path{stroke:currentColor !important;stroke-width:3.4 !important;stroke-linecap:round !important;fill:none !important}
+html body #calculator-panel .med-reset-row{display:flex;justify-content:flex-end;margin:12px 0 6px}
+html body #calculator-panel .med-reset-row[hidden]{display:none !important}
+html body #calculator-panel .med-reset-row .ayu-page-reset{--pr-c:var(--tl-0d9488,#13806c)}
+html body #calculator-panel .med-reset-ask{--pr-c:var(--tl-0d9488,#13806c)}
+</style>
+<script id="notify-inline-20261128-js">
+(function(){
+  function $(i){ return document.getElementById(i); }
+  function keepOpen(){ var nc=$('routines-notify-card'); if(nc && nc.classList.contains('ayu-closed')) nc.classList.remove('ayu-closed'); }
+  // the time under "Wake-Up Alarm" lines up with the title text
+  function alignLeft(){
+    var h=document.querySelector('#chk-alarm .ayu-sub-hdr h3'); if(!h) return;
+    var sm=h.querySelector('.ayu-al-left'), sp=h.querySelector(':scope > span'); if(!sm||!sp||!sp.getBoundingClientRect().width) return;
+    sm.style.paddingLeft='0px';
+    var d=Math.round(sp.getBoundingClientRect().left-sm.getBoundingClientRect().left);
+    if(d>0) sm.style.paddingLeft=d+'px';
+  }
+  // Treatment: Reset shows once there is at least one treatment, and clears the treatments
+  var row=null;
+  function medItems(){ var c=$('custom-reminders-card'); return c && c.closest('#calculator-panel') ? [].slice.call(c.querySelectorAll('#custom-reminders-list .med-item')) : []; }
+  function mkRow(){
+    row=document.createElement('div'); row.className='ayu-page-reset-row med-reset-row'; row.hidden=true;
+    row.innerHTML='<button type="button" class="ayu-page-reset" title="Reset" aria-label="Reset treatments"><svg class="reset-lucide-icon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg><span>Reset</span></button>';
+    row.querySelector('button').addEventListener('click',function(){
+      var old=row.parentNode.querySelector('.med-reset-ask'); if(old){ old.remove(); return; }
+      var d=document.createElement('div'); d.className='ayu-pr-ask med-reset-ask'; d.setAttribute('role','dialog');
+      d.innerHTML='<p><b>Reset Treatment?</b> This deletes all your treatments.</p><div class="pr-btns"><button type="button" class="pr-no">Cancel</button><button type="button" class="pr-yes">Reset</button></div>';
+      d.querySelector('.pr-no').addEventListener('click',function(){ d.remove(); });
+      d.querySelector('.pr-yes').addEventListener('click',function(){
+        var oc=window.confirm; window.confirm=function(){ return true; };
+        try{ medItems().forEach(function(it){ var mid=''; try{ mid=JSON.parse(it.dataset.reminder||'{}').mid; }catch(e){} var x=it.querySelector('.custom-reminder-delete'); if(x) x.click(); if(mid){ try{ localStorage.removeItem('ayuBase6-rx-'+mid); }catch(e){} } }); }finally{ window.confirm=oc; }
+        d.remove();
+      });
+      row.after(d);
+    });
+  }
+  function medReset(){
+    var c=$('custom-reminders-card'); if(!c) return;
+    if(!row) mkRow();
+    var inCalc=!!c.closest('#calculator-panel');
+    if(inCalc && row.previousElementSibling!==c) c.after(row);
+    row.hidden=!(inCalc && c.dataset.mode==='med' && medItems().length>0);
+    if(row.hidden){ var a=document.querySelector('.med-reset-ask'); if(a) a.remove(); }
+  }
+  function tick(){ keepOpen(); alignLeft(); medReset(); }
+  tick(); setInterval(tick,500); window.addEventListener('resize',alignLeft);
 })();
 </script>
 </body>
