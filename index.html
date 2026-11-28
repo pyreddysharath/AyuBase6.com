@@ -16404,7 +16404,7 @@ html body #tracker-card #tracker-select { padding-right:38px !important; }
   function refreshDot(){
     var c=changedGroups(), tab=document.getElementById('tab-backup'), on=c.length>0;
     if(typeof window.ayuAppDot==='function'){ try{ on=!!window.ayuAppDot(c); }catch(e){} }   // the Android app: update waiting, or backup due
-    if(tab) tab.classList.toggle('needs-backup',on); return c;
+    if(tab){ tab.classList.toggle('needs-backup',on); var uu=false; try{ uu=!!(window.ayuUpdDot && window.ayuUpdDot()); }catch(e){} tab.classList.toggle('has-upd',uu); } return c;
   }
   window.ayuBackupRefreshDot=refreshDot; window.ayuChangedGroups=changedGroups;
   window.ayuBackupSig=function(){ try{ return GROUPS.map(function(g){ return fp(g); }).join('|'); }catch(e){ return ''; } };   // changes whenever any saved setting changes
@@ -16628,12 +16628,12 @@ html body #nutrition-panel #sec-gender{min-height:0 !important}
   sec('routines','#start-my-day-card',0,C.checks,'<b>My Day Plan</b>: set your wake-up time, any time in 24 hours: tap the lock, then slide the bar. It locks again by itself. Every check below is timed from it. Outside 4–10 AM it becomes a shift schedule, with meals, light and sleep adjusted.',{care:'checks'});
   sec('routines','#chk-alarm',0,C.checks,'<b>Wake-up Alarm</b>: rings at your wake-up time on the days you choose (or Once), with its sound, vibrate, ring time and snooze. <b>When I stop or snooze</b> moves your day to the time you actually get up. <b>Preview notification</b> shows exactly how it rings.',{care:'checks'});
   sec('routines','#ayu-checklist',0,C.checks,'<b>Daily Checklist</b>: your checks for the day, in four parts.',{care:'checks'});
-  sec('routines','#routines-notify-card',0,C.checks,'<b>Notify Me</b>: reminders for the checks below: when to remind you, on which days, the sound (or mute), Read aloud and Vibrate.',{care:'checks'});
+  sec('routines','#routines-notify-card',0,C.checks,'<b>Notifications</b>: tap the bell next to Daily Checklist and this opens right below it: when to remind you, on which days, the sound, Read aloud and Vibrate.',{care:'checks'});
   sec('routines','#ayu-checklist .ayu-cl-part',0,C.checks,'<b>Morning</b>: tick each check off. Tap the i for how to do it and why.',{care:'checks'});
   sec('routines','#ayu-checklist .ayu-cl-part',1,C.checks,'<b>Afternoon</b>: fruits and lunch, with the same ticks and tips.',{care:'checks'});
   sec('routines','#ayu-checklist .ayu-cl-part',2,C.checks,'<b>Evening</b>: snacks, hobby or play time, exercise or outdoor play, dinner, a light walk after it, and family time.',{care:'checks'});
   sec('routines','#ayu-checklist .ayu-cl-part',3,C.checks,'<b>Night</b>: checks to wind down, including <b>Wind-down breathing (4-7-8)</b> before sleep. Ticks start fresh each day.',{care:'checks'});
-  sec('routines','#alerts-panel .ayu-sub-tabs.care',0,C.checks,'<b>Health Breaks</b>: gentle nudges through the day. Each part has its own switch.',{care:'hb'});
+  sec('routines','#alerts-panel .ayu-sub-tabs.care',0,C.checks,'<b>Health Breaks</b>: gentle nudges through the day. Tap a part’s bell to turn it on or off, and the arrow to open its settings.',{care:'hb'});
   sec('routines','#alert-card-break',0,C.rem,'<b>Health Breaks → Eyes (20-20-20)</b>: a short eye break at regular intervals. Each part has its own switch, hours, days, sound, Read aloud and Vibrate.',{care:'hb'});
   sec('routines','#alert-card-walk',0,C.rem,'<b>Walk</b>: a reminder to get up and move.',{care:'hb'});
   sec('routines','#alert-card-drink',0,C.rem,'<b>Water</b>: a reminder to drink water.',{care:'hb'});
@@ -16661,14 +16661,14 @@ html body #nutrition-panel #sec-gender{min-height:0 !important}
   tab('calculator','.tab-btn.calculator',C.vit,'Your numbers in one place.');
   sec('calculator','.ayu-vit-tabs',0,C.vit,'<b>Four sections</b>: BMI, Lab Insights, Tracker and Treatment. Tap an icon to open one.');
   sec('calculator','#calculator-panel .calc-card',0,C.vit,'<b>BMI</b>: set height and weight to see your BMI.');
-  sec('calculator','#lab-insights-card',0,C.vit,'<b>Lab Insights</b>: upload one or many reports (lab, 2D Echo, TMT or scans, as PDFs or photos), or type values in. Reports are kept under each person by year and month, with a colour dot for how the readings look. The download button by the title (<b>Enable offline reading</b>) reads photos and scanned reports without internet.');
+  sec('calculator','#lab-insights-card',0,C.vit,'<b>Lab Insights</b>: upload one or many reports (lab, 2D Echo, TMT or scans, as PDFs or photos), or type values in. Reports are kept under each person in <b>My Reports</b>, by year and month, with a colour dot for how the readings look, and <b>Download PDF</b> saves them all. The download button by the title (<b>Enable offline reading</b>) reads photos and scanned reports without internet.');
   sec('calculator','#tracker-card',0,C.vit,'<b>Tracker</b>: save readings over time and download them as a PDF.');
-  sec('calculator','#custom-reminders-card',0,C.vit,'<b>Treatment</b>: tap <b>Add treatment</b>: a name (a person or a treatment), then each medicine with its times, food and days. Taken, Snooze and Skip are on the notification, and <b>History</b> shows what was taken.');
+  sec('calculator','#custom-reminders-card',0,C.vit,'<b>Treatment</b>: tap <b>Add treatment</b>: a name (a person or a treatment). Tap the bell by the name for its notification sound. <b>Upload prescription</b> reads a photo or PDF on your phone and offers the medicines it finds. Or tap <b>Add medicine</b>: its times, food and days, and <b>Add medicine photo</b> so the notification shows which one it is. Taken, Snooze and Skip are on the notification, a refill note appears a week before it ends, and <b>History</b> shows what was taken.');
   // Footer: each icon, then the parts under it, one by one
   var FC='var(--footer-accent,#3272ab)';
   function ficon(id,text){ STEPS.push({tab:null,sel:'#tab-'+id,idx:0,c:FC,kind:'tab',html:'<p>'+text+'</p>'}); }
   function fsec(foot,sub,text){ STEPS.push({tab:null,sel:'#sec-'+(sub||foot),idx:0,c:FC,kind:'sec',foot:foot,sub:sub,html:'<p>'+text+'</p>'}); }
-  ficon('backup','<b>Backup &amp; Restore</b>: the first icon at the bottom. Its dot means a backup is due.');
+  ficon('backup','<b>Backup &amp; Restore</b>: the first icon at the bottom. An orange dot means a backup is due; a small AyuBase6 logo means an app update is waiting.');
   fsec('backup','bkp','<b>Backup &amp; Restore</b>: save your data to a file and restore it later or on another device.'+(window.AYU_ANDROID?' The app can also back up to your Google account by itself.':''));
   fsec('backup','offline','<b>Save Offline</b>: keep pages and videos on this device to use AyuBase6 without internet.');
   fsec('backup','app',window.AYU_ANDROID?'<b>App Updates</b>: your app version, Check for update, <b>Download</b> when a new version is ready. A new version is also shown every 2 hours until you download it.':'<b>Download App</b>: the Android app, which sends reminders and alarms with the app closed.');
@@ -24568,11 +24568,13 @@ html body #sec-backup [id^="subtab-"] .fst-ic:not(#ayu-x1){flex:0 0 14px;width:1
     if(open() && due() && get('ayuBkpSeen')!==sig()) set('ayuBkpSeen',sig());   // seen: the dot goes until something changes again
     var b=bkpOn(), u=updOn(), tab=$('tab-backup');
     if(tab && tab.classList.contains('needs-backup')!==(b||u)) tab.classList.toggle('needs-backup',b||u);
+    if(tab && tab.classList.contains('has-upd')!==u) tab.classList.toggle('has-upd',u);   // an app update waiting: the logo instead of the orange dot
     var db=document.querySelector('#subtab-bkp .fs-dot'), da=document.querySelector('#subtab-app .fs-dot');
     if(db && db.classList.contains('on')!==b) db.classList.toggle('on',b);
     if(da && da.classList.contains('on')!==u) da.classList.toggle('on',u);
   }
   window.ayuAppDot=function(){ return bkpOn() || updOn(); };
+  window.ayuUpdDot=updOn;
   window.ayuDotsEnforce=enforce;
   var paintWas=window.ayuAppDotsPaint;
   if(typeof paintWas==='function') window.ayuAppDotsPaint=function(){ try{ paintWas.apply(this,arguments); }catch(e){} enforce(); };
@@ -27281,6 +27283,11 @@ html body #routines-panel #ayu-checklist > #routines-notify-card[data-after]:not
 html body #routines-notify-card select.ayu-own-list:not(#ayu-x1):not(#ayu-x2){flex:1 1 0 !important;min-width:0 !important;overflow:hidden !important}
 html body #routines-notify-card select.ayu-own-list selectedcontent:not(#ayu-x1){display:block !important;min-width:0 !important;overflow:hidden !important;text-overflow:ellipsis !important;white-space:nowrap !important}
 html body #routines-notify-card select.ayu-own-list::picker-icon{flex:0 0 12px !important;margin-left:6px !important}
+</style>
+<style id="upd-logo-20261129">
+/* an app update waiting: the logo, the size of the dot (backup due stays the orange dot) */
+html body #tab-backup.has-upd::after{width:7px !important;height:7px !important;border-radius:0 !important;background:url(icons/ayubase6-logo.svg) center/contain no-repeat !important;box-shadow:none !important;animation:none !important;filter:drop-shadow(0 0 1px #fff)}
+@media (min-width:900px){html body #tab-backup.has-upd::after{width:5px !important;height:5px !important}}
 </style>
 </body>
 
