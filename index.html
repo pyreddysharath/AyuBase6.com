@@ -26180,6 +26180,23 @@ async function resolvePerson(name,fname,asked){
 }
 
 /* ───────── adding files ───────── */
+async function thumbOf(f){
+  var bm=await createImageBitmap(f), k=Math.min(1,640/Math.max(bm.width,bm.height)), c=document.createElement('canvas');
+  c.width=Math.max(1,Math.round(bm.width*k)); c.height=Math.max(1,Math.round(bm.height*k));
+  c.getContext('2d').drawImage(bm,0,0,c.width,c.height); try{ bm.close(); }catch(e){}
+  return c.toDataURL('image/jpeg',.6);
+}
+function showRepImg(id){
+  var f=findRep(id); if(!f||!f.r.img) return;
+  var o=document.createElement('div'); o.className='mp-pop'; o.setAttribute('role','dialog'); o.setAttribute('aria-modal','true'); o.setAttribute('aria-label','Report image');
+  o.innerHTML='<div class="mp-card"><img alt="'+esc(f.r.title)+'"><div class="mp-btns">'+(urls[id]?'<a class="mp-open" href="'+esc(urls[id])+'" target="_blank" rel="noopener">Open file</a>':'')+'<button type="button" class="mp-cls">Close</button></div></div>';
+  o.querySelector('img').src=f.r.img;
+  function close(){ o.remove(); document.removeEventListener('keydown',key); }
+  function key(e){ if(e.key==='Escape') close(); }
+  o.addEventListener('click',function(e){ if(e.target===o) close(); });
+  o.querySelector('.mp-cls').addEventListener('click',close);
+  document.addEventListener('keydown',key); document.body.append(o);
+}
 var busy=false;
 async function ingest(files){
   if(busy){ setStatus('Still reading the earlier files — please wait.'); return; }
@@ -26191,7 +26208,7 @@ async function ingest(files){
       try{
         var text=await fileText(f);
         if(text.replace(/\s/g,'').length<20){ failed.push(f.name+' (no text found)'); continue; }
-        var rep=build(text,f), p=await resolvePerson(rep.name,f.name,asked);
+        var rep=build(text,f); if(/^image\//.test(f.type||'')){ try{ rep.img=await thumbOf(f); }catch(e){} } var p=await resolvePerson(rep.name,f.name,asked);
         delete rep.name; p.reports.push(rep); lastPid=p.id; urls[rep.id]=URL.createObjectURL(f);
         var y=rep.date.slice(0,4), mo=rep.date.slice(5,7);
         closed[p.id+'|'+y]=false; closed[p.id+'|'+y+'|'+mo]=false; openP[p.id]=true; repOpen=true; openRep[rep.id]=files.length===1;
@@ -26268,7 +26285,7 @@ function repHtml(p,r,alt){
     +'<span class="lb-pa"><span class="lb-acts"><button type="button" class="lb-ib" data-act="edit-r" data-id="'+r.id+'" aria-label="Edit" title="Edit">'+PEN+'</button>'
     +(urls[r.id]?'<a class="lb-ib lb-file" href="'+esc(urls[r.id])+'" target="_blank" rel="noopener" aria-label="Open file" title="Open file">'+FILE+'</a>':'')
     +'<button type="button" class="lb-ib lb-del" data-act="del-r" data-id="'+r.id+'" aria-label="Delete report" title="Delete">'+TRASH+'</button></span>'+chev()+'</span></span>'
-    +'<span class="lb-rsub">'+esc(shortDate(r.date))+'<span class="lb-badge '+sc+'">'+esc(bt)+'</span></span></summary><div class="lb-rbody">'+repBody(p,r)+'</div></details>';
+    +'<span class="lb-rsub">'+esc(shortDate(r.date))+'<span class="lb-badge '+sc+'">'+esc(bt)+'</span>'+(r.img?'<button type="button" class="lb-th" data-act="show-img" data-id="'+r.id+'" aria-label="Show the attached image" title="Show image"><img alt="" src="'+r.img+'"></button>':'')+'</span></summary><div class="lb-rbody">'+repBody(p,r)+'</div></details>';
 }
 function personHtml(p){
   var ed=editing&&editing.k==='p'&&editing.id===p.id, byY={}, ys;
@@ -26356,6 +26373,7 @@ if(host){
     if(a){
       var act=a.getAttribute('data-act'), id=a.getAttribute('data-id');
       if(act==='toggle-all'){ e.preventDefault(); repOpen=!repOpen; render(); return; }
+      if(act==='show-img'){ e.preventDefault(); e.stopPropagation(); showRepImg(id); return; }
       if(act==='edit-p'||act==='edit-r'){ e.preventDefault(); e.stopPropagation(); if(act==='edit-r') openRep[id]=true; editing={k:act==='edit-p'?'p':'r',id:id}; render(); var i=document.querySelector('#lab-results .lb-in'); if(i){ i.focus(); i.select(); } return; }
       if(act==='save-edit'){ e.preventDefault(); saveEdit(); return; }
       if(act==='cancel-edit'){ e.preventDefault(); editing=null; render(); return; }
@@ -27519,6 +27537,16 @@ html body #alerts-panel .med-form .med-add-dose .med-plus:not(#mf1):not(#mf2):no
 html body #alerts-panel .med-form .med-all-row:not(#mf1):not(#mf2):not(#mf3):not(#mf4):not(#mf5):not(#mf6):not(#mf7):not(#mf8){display:flex;justify-content:flex-end;margin:8px 0 0}
 html body #alerts-panel .med-form .med-all-row[hidden]:not(#mf1):not(#mf2):not(#mf3):not(#mf4):not(#mf5):not(#mf6):not(#mf7):not(#mf8){display:none}
 html body #alerts-panel .med-form .med-all:not(#mf1):not(#mf2):not(#mf3):not(#mf4):not(#mf5):not(#mf6):not(#mf7):not(#mf8){display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border:0;border-radius:15px;background:color-mix(in srgb,var(--footer-accent,#0f766e) 18%,#fff);color:var(--footer-accent,#0f766e);font:inherit;font-size:.8rem;font-weight:800;cursor:pointer}
+</style>
+<style id="lab-polish-20261129">
+html body #lab-results .lb-rep.lb-a:not(#lq1):not(#lq2):not(#lq3):not(#lq4):not(#lq5):not(#lq6){background:color-mix(in srgb,var(--footer-accent,#13806c) 12%,#fff) !important}
+html body #lab-results .lb-rep.lb-b:not(#lq1):not(#lq2):not(#lq3):not(#lq4):not(#lq5):not(#lq6){background:color-mix(in srgb,var(--footer-accent,#13806c) 22%,#fff) !important}
+html body #lab-results .lb-rtop .lb-rn:not(#lq1):not(#lq2):not(#lq3):not(#lq4):not(#lq5):not(#lq6){font-size:.72rem !important;line-height:1.25}
+html body #lab-results .lb-phdr.lb-wrap .lb-pn:not(#lq1):not(#lq2):not(#lq3):not(#lq4):not(#lq5):not(#lq6),html body #lab-results .lb-pn:not(#lq1):not(#lq2):not(#lq3):not(#lq4):not(#lq5):not(#lq6){font-size:.78rem !important;line-height:1.25}
+html body #lab-results .lb-rsub:not(#lq1):not(#lq2):not(#lq3):not(#lq4):not(#lq5):not(#lq6){display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+html body #lab-results .lb-th:not(#lq1):not(#lq2):not(#lq3):not(#lq4):not(#lq5):not(#lq6){margin-left:auto;padding:0;width:34px;height:34px;border:2px solid var(--footer-accent,#13806c);border-radius:8px;overflow:hidden;background:#fff;cursor:pointer;display:block}
+html body #lab-results .lb-th img:not(#lq1):not(#lq2):not(#lq3):not(#lq4):not(#lq5):not(#lq6){width:100%;height:100%;object-fit:cover;display:block}
+.mp-open{font:inherit;font-weight:700;font-size:.9rem;border-radius:12px;padding:9px 14px;border:2px solid var(--footer-accent,#0f766e);color:var(--footer-accent,#0f766e);text-decoration:none;background:#fff}
 </style>
 </body>
 
