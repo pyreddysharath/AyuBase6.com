@@ -16,6 +16,9 @@ srv=socketserver.TCPServer(('127.0.0.1',0),H); port=srv.server_address[1]
 threading.Thread(target=srv.serve_forever,daemon=True).start()
 FREEZE="*,*::before,*::after{animation:none !important;transition:none !important;caret-color:transparent !important}"
 def tab(pg,t): pg.locator('text=%s >> visible=true'%t).first.click(); pg.wait_for_timeout(700)
+DUMP=os.environ.get('DUMP')
+PROPS=['display','position','top','left','right','bottom','width','height','margin-top','margin-right','margin-bottom','margin-left','padding-top','padding-right','padding-bottom','padding-left','color','background-color','background-image','border-top-width','border-top-color','border-right-width','border-bottom-width','border-bottom-color','border-left-width','border-radius','font-size','font-weight','font-family','line-height','letter-spacing','text-align','opacity','visibility','overflow-x','overflow-y','flex-direction','flex-wrap','justify-content','align-items','gap','z-index','transform','box-shadow','text-decoration-line','white-space','cursor','pointer-events','content']
+DJS='''(P)=>{const o=[];let n=0;document.querySelectorAll('body *').forEach(e=>{if(n++>9000||/^(SCRIPT|STYLE|PATH|DEFS)$/i.test(e.tagName))return;const c=getComputedStyle(e),r=[];for(const p of P)r.push(c.getPropertyValue(p));const b=getComputedStyle(e,'::before').content,a=getComputedStyle(e,'::after').content;o.push((e.id||e.tagName+'.'+String(e.className&&e.className.baseVal!==undefined?e.className.baseVal:e.className).slice(0,40))+'|'+r.join('~')+'|'+b+'|'+a)});return o}'''
 def snap(pg,name):
     # wait until two pictures in a row are identical (things still settling), at most 8 tries
     prev=None
@@ -24,6 +27,8 @@ def snap(pg,name):
         if img==prev: break
         prev=img
     open(os.path.join(cur,name+'.png'),'wb').write(img)
+    if DUMP:
+        os.makedirs(DUMP,exist_ok=True); import json; json.dump(pg.evaluate(DJS,PROPS),open(os.path.join(DUMP,name+'.json'),'w'))
 def run(pg,tag):
     pg.goto('http://127.0.0.1:%d/index.html'%port); pg.wait_for_timeout(3500); pg.add_style_tag(content=FREEZE)
     for t in ('BODY','FOOD','MIND'): tab(pg,t); snap(pg,'%s-%s'%(tag,t.lower()))
