@@ -14,3 +14,6 @@
 
 Rules for new code: styles go in the piece of the tab they affect; no `!important` and no `:not(#x1)` id stacking in new styles.
 Restore points: branches `stable-v321` (last version before this structure) and `stable-2026-11-29`.
+
+Build: `python3 tools/build.py` writes the minified `index.html` (comments and whitespace out of styles and scripts; no renaming, rules keep their order). `--dev` writes it readable. Needs `cd tools && npm install` once.
+Performance: `python3 tools/perf.py <label>` (start-up on a slowed-down phone) and `python3 tools/perf.py compare <a> <b>`; results are kept in `tests/perf/`.
