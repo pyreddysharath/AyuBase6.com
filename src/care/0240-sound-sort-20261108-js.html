@@ -40,7 +40,7 @@
   window.ayuSoundUnify=unify;
   function all(){ document.querySelectorAll(SEL).forEach(unify); }
   var busy=false;
-  new MutationObserver(function(){ if(busy) return; busy=true; setTimeout(function(){ all(); busy=false; },60); }).observe(document.body,{subtree:true,childList:true});
+  new MutationObserver(function(ms){ if(busy) return; if(!ms.some(function(m){ var t=m.target; if(t.tagName==='SELECT'||t.tagName==='OPTGROUP') return true; for(var i=0;i<m.addedNodes.length;i++){ var n=m.addedNodes[i]; if(n.nodeType===1&&(/^(SELECT|OPTION|OPTGROUP)$/.test(n.tagName)||n.querySelector('select'))) return true; } return false; })) return; busy=true; setTimeout(function(){ all(); busy=false; },60); }).observe(document.body,{subtree:true,childList:true});
   all(); document.addEventListener('DOMContentLoaded',all); window.addEventListener('load',all);
 })();
 </script>
