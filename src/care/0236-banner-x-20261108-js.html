@@ -7,6 +7,7 @@
     b.addEventListener('click',function(e){ e.preventDefault(); e.stopPropagation(); el.classList.add('ayu-tipx-closed'); el.dataset.tipxText=el.textContent.replace(/×$/,''); });
     el.classList.add('ayu-tipx-host'); el.appendChild(b);
   }
+  var pend=0;
   function scan(){ document.querySelectorAll(SEL).forEach(add); }
   // shown again later (a switch turned on again): it appears again, with its ×
   new MutationObserver(function(list){
@@ -19,10 +20,10 @@
       }
       if(m.type==='childList'){
         if(t.matches && t.matches(SEL) && !t.querySelector(':scope > .ayu-tipx')){ if(t.dataset.tipxText!==t.textContent) t.classList.remove('ayu-tipx-closed'); again=true; }   // a new message
-        else if(m.addedNodes.length) again=true;
+        else for(var i=0;i<m.addedNodes.length;i++){ var a=m.addedNodes[i]; if(a.nodeType===1 && ((a.matches&&a.matches(SEL)) || (a.querySelector&&a.querySelector(SEL)))){ again=true; break; } }
       }
     });
-    if(again) scan();
+    if(again && !pend){ pend=1; setTimeout(function(){ pend=0; scan(); },50); }
   }).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','style'],attributeOldValue:true});
   scan(); var n=0, iv=setInterval(function(){ scan(); if(++n>20) clearInterval(iv); },500);
 })();

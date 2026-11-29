@@ -15,7 +15,7 @@
   function group(id){ return GROUPS.filter(function(g){ return g.id===id; })[0]; }
   function read(g){ var d={}; g.keys.forEach(function(k){ try{ var v=localStorage.getItem(k); if(v!==null) d[k]=v; }catch(e){} }); return d; }
   function fp(g){ var d=read(g), s=JSON.stringify(g.keys.map(function(k){ return [k,d[k]||'']; })), h=5381; for(var i=0;i<s.length;i++) h=((h<<5)+h+s.charCodeAt(i))|0; return String(h); }
-  function hasVitals(){ try{ var o=JSON.parse(localStorage.getItem('ayu_vitals_tracker_v1')||'{}'); return !!o && Object.keys(o).length>0; }catch(e){ return false; } }
+
   function stored(){ try{ return JSON.parse(localStorage.getItem(FP_KEY)||'{}')||{}; }catch(e){ return {}; } }
   function remember(ids){ var m=stored(); ids.forEach(function(id){ m[id]=fp(group(id)); }); try{ localStorage.setItem(FP_KEY,JSON.stringify(m)); }catch(e){} }
   function status(msg,cls){ var el=document.getElementById('backup-status'); if(!el) return; el.textContent=msg||''; el.className='backup-status'+(cls?' '+cls:''); }

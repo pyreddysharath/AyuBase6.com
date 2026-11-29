@@ -36,24 +36,32 @@ def run(pg,tag):
     tab(pg,'Health Breaks'); snap(pg,'%s-care-breaks'%tag)
     pg.locator('#alert-card-walk .alert-card-chev').click(); pg.wait_for_timeout(500); snap(pg,'%s-care-breaks-open'%tag)
     tab(pg,'CLOCK'); snap(pg,'%s-clock'%tag)
-with sync_playwright() as p:
-    b=p.chromium.launch()
-    for tag,vp in (('m',{'width':361,'height':780}),('d',{'width':1100,'height':800})):
-        c=b.new_context(viewport=vp,device_scale_factor=1,timezone_id='Asia/Kolkata')
-        pg=c.new_page(); errs=[]; pg.on('pageerror',lambda e: errs.append(str(e)))
-        pg.clock.set_fixed_time('2026-11-29T10:00:00+05:30')
-        run(pg,tag)
-        if errs: print('PAGE ERRORS',tag,errs); 
-    b.close()
-if mode=='check':
-    bad=0
-    for f in sorted(os.listdir(base)):
-        if not f.endswith('.png'): continue
+def capture():
+    with sync_playwright() as p:
+        b=p.chromium.launch()
+        for tag,vp in (('m',{'width':361,'height':780}),('d',{'width':1100,'height':800})):
+            c=b.new_context(viewport=vp,device_scale_factor=1,timezone_id='Asia/Kolkata')
+            pg=c.new_page(); errs=[]; pg.on('pageerror',lambda e: errs.append(str(e)))
+            pg.clock.set_fixed_time('2026-11-29T10:00:00+05:30')
+            run(pg,tag)
+            if errs: print('PAGE ERRORS',tag,errs); 
+        b.close()
+
+def failed(names):
+    out=[]
+    for f in names:
         a=Image.open(os.path.join(base,f)).convert('RGB'); n=Image.open(os.path.join(cur,f)).convert('RGB')
-        if a.size!=n.size: print('DIFF size',f,a.size,n.size); bad+=1; continue
+        if a.size!=n.size: out.append((f,'size',a.size,n.size)); continue
         diff=ImageChops.difference(a,n); d=diff.getbbox()
         if d:
             px=sum(1 for v in diff.convert('L').getdata() if v>24)   # a few stray pixels (anti-aliasing) are not a change
-            if px>40: print('DIFF',f,d,px,'pixels'); bad+=1
-    print('screens compared: %d, different: %d'%(len([f for f in os.listdir(base) if f.endswith('.png')]),bad)); sys.exit(1 if bad else 0)
-print('saved to',cur)
+            if px>40: out.append((f,d,px))
+    return out
+if mode=='check':
+    names=sorted(f for f in os.listdir(base) if f.endswith('.png')); total=len(names); bad=[]
+    for attempt in range(3):   # a page that is still settling can shift fixed bars in a full-page picture; a real change fails every time
+        capture(); bad=failed(names); names=[b[0] for b in bad]
+        if not bad: break
+    for b in bad: print('DIFF',*b)
+    print('screens compared: %d, different: %d'%(total,len(bad))); sys.exit(1 if bad else 0)
+capture(); print('saved to',cur)

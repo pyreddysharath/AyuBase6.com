@@ -92,11 +92,7 @@
   }
 
   // ── the list: names, and "Medicine" / "Reminders" sections ──
-  function medSub(d){
-    var names=[]; (d.doses||[]).forEach(function(x){ var m=String(x.med||'').trim(); if(m && names.indexOf(m)<0) names.push(m); });
-    var nm=names.length>2 ? names.slice(0,2).join(', ')+' +'+(names.length-2) : names.join(', ');
-    var t=timesSub(d); return nm ? nm+' · '+t : t;
-  }
+
   // the closed row: one line per medicine, with its times
   function medLines(d){
     var order=[], by={};
@@ -106,17 +102,7 @@
       return '<span class="ml"><b>'+esc(k)+'</b>'+ts.join('')+'</span>';
     }).join('');
   }
-  function timesSub(d){
-    var ds=d.doses||[], seen={}, times=[];
-    ds.slice().sort(function(a,b){ return (toMin(a.time)||0)-(toMin(b.time)||0); }).forEach(function(x){ if(!seen[x.time]){ seen[x.time]=1; times.push(clock(x.time)); } });
-    var s=times.join(' · '), weekly=ds.filter(function(x){ return x.rep!=='once'; });
-    if(!weekly.length){ var dts=ds.map(function(x){ return fmtDate(x.date); }).filter(Boolean); return s+' · '+(dts.length ? dts[0]+' · ' : '')+'only once'; }
-    var days=weekly[0].days||[], same=weekly.every(function(x){ return JSON.stringify((x.days||[]).slice().sort())===JSON.stringify(days.slice().sort()); });
-    var dl=(same && R()) ? R().daysLabel(days) : ''; if(dl) s+=dl; else s+=same ? ' · every day' : '';
-    var ends=weekly.map(function(x){ return x.until; }).filter(Boolean).sort();
-    if(ends.length) s+=' · till '+fmtDate(ends[ends.length-1]);
-    return s;
-  }
+
   function sections(){
     var l=list(); if(!l) return;
     var nm=0, nr=0; items().forEach(function(it){ if(it.classList.contains('med-item')) nm++; else nr++; });
@@ -170,7 +156,7 @@
   // ── the Medicine form ──
   var SOUND_OPTS=function(){ return (typeof window.ayuToneOptions==='function' ? window.ayuToneOptions().replace(/<optgroup label="Your own">[\s\S]*?<\/optgroup>/,'').replace(/<option value="none">[^<]*<\/option>/,'') : '<option value="xylophone">Xylophone</option><option value="chime">Chime</option><option value="drop">Water Drop</option><option value="drum">Drum</option>'); };
   var WHEN_T={morning:'08:00',noon:'13:00',evening:'18:00',night:'21:00'}, FREQ_T={1:['08:00'],2:['08:00','20:00'],3:['08:00','14:00','21:00']};
-  function whenOf(t){ var m=toMin(t); if(m===null) return ''; return m>=300&&m<720 ? 'morning' : m>=720&&m<1020 ? 'noon' : m>=1020&&m<1260 ? 'evening' : 'night'; }
+
   function newDose(n,prev,g){
     var t='08:00'; if(prev){ var m=toMin(prev.time)||480; t=p2(Math.floor(((m+720)%1440)/60))+':'+p2((m+720)%60); }
     return {n:n,g:g||('g'+n),med:'',time:t,rep:'week',days:[0,1,2,3,4,5,6],date:iso(),till:'days',tillDays:30,until:'',untilDate:'',food:'',muted:prev ? !!prev.muted : false,sound:prev ? prev.sound : 'xylophone',vibrate:prev ? prev.vibrate===true : false};
@@ -215,7 +201,7 @@
   }
   function rxScale(cv,max,q){ var k=Math.min(1,max/Math.max(cv.width,cv.height)), c=document.createElement('canvas'); c.width=Math.max(1,Math.round(cv.width*k)); c.height=Math.max(1,Math.round(cv.height*k)); c.getContext('2d').drawImage(cv,0,0,c.width,c.height); return c.toDataURL('image/jpeg',q); }
   function rxPack(cv){ return {img:rxScale(cv,1200,.62),th:rxScale(cv,300,.6)}; }
-  function rxBig(cv){ return cv; }
+
   function rxShow(src){
     var o=document.createElement('div'); o.className='rx-lightbox'; o.setAttribute('role','dialog'); o.setAttribute('aria-label','Prescription');
     o.innerHTML='<button type="button" class="rx-lb-x" aria-label="Close">×</button><img alt="Prescription">'; o.querySelector('img').src=src;

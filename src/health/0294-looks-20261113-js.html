@@ -8,27 +8,7 @@
   function subIcons(){ Object.keys(IC).forEach(function(k){ var t=$('subtab-'+k); if(!t || t.querySelector('.fs-ic')) return; t.insertAdjacentHTML('afterbegin','<svg class="fs-ic" viewBox="0 0 24 24" aria-hidden="true">'+IC[k]+'</svg>'); }); }
   // Age, Height, Weight: − / + and a number to type
   var NUM=[['body-age-slider','yrs'],['food-age-slider','yrs'],['height-slider','cm'],['weight-slider','kg'],['calc-height-slider','cm'],['calc-weight-slider','kg']];
-  function addNum(id,unit){
-    var s=$(id); if(!s || s.dataset.ayuNum) return; s.dataset.ayuNum='1';
-    var row=document.createElement('div'); row.className='ayu-num';
-    row.innerHTML='<button type="button" data-d="-1" aria-label="Less">−</button><input type="number" inputmode="numeric" aria-label="'+(s.getAttribute('aria-label')||unit)+'"><span class="ayu-num-u">'+unit+'</span><button type="button" data-d="1" aria-label="More">+</button>';
-    s.after(row);
-    var inp=row.querySelector('input');
-    function lim(v){ var mn=+s.min||0, mx=+s.max||100; return Math.max(mn,Math.min(mx,Math.round(v))); }
-    function set(v){ if(isNaN(v)) { inp.value=s.value; return; } v=lim(v); inp.value=v; if(+s.value===v) return; s.value=v; s.dispatchEvent(new Event('input',{bubbles:true})); s.dispatchEvent(new Event('change',{bubbles:true})); }
-    function sync(){ if(document.activeElement!==inp && inp.value!==String(s.value)) inp.value=s.value; inp.min=s.min; inp.max=s.max; }
-    s.addEventListener('input',sync); setInterval(sync,700); sync();
-    inp.addEventListener('change',function(){ set(parseFloat(inp.value)); });
-    inp.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); inp.blur(); } });
-    inp.addEventListener('focus',function(){ try{ inp.select(); }catch(e){} });
-    row.querySelectorAll('button').forEach(function(b){
-      var d=+b.dataset.d, t=null, iv=null;
-      function stop(){ clearTimeout(t); clearInterval(iv); t=iv=null; }
-      b.addEventListener('pointerdown',function(e){ e.preventDefault(); set(+s.value+d); stop(); t=setTimeout(function(){ iv=setInterval(function(){ set(+s.value+d); },90); },450); });
-      ['pointerup','pointerleave','pointercancel'].forEach(function(n){ b.addEventListener(n,stop); });
-      b.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); set(+s.value+d); } });
-    });
-  }
+
   function run(){ subIcons(); }   // Age, Height and Weight now have a scroll wheel (fixes-20261113b)
   run(); var n=0, iv=setInterval(function(){ run(); if(++n>20) clearInterval(iv); },500);
 })();

@@ -1207,50 +1207,6 @@ html body #tab-btns .tab-btn.mind.active .tab-btn-icon path[stroke="white"]:not(
 
 <script>
 // ════════════════════════════════════════════════
-//  BACKGROUND SCATTERED ICONS
-// ════════════════════════════════════════════════
-/* Emoji backgrounds (food / gym icons) — switched off; the lotus petals replace them.
-(function(){
-  const icons=['🥦','🥕','🍅','🌿','🥬','🍋','🍎','🥭','🍇','🌾','🫛','🧅','🍆','🥒','🌱',
-               '🍗','🥚','🐟','🦐','🍖','🫘','🌰','🥥','🍌','🍊','🍉','🫑','🥝'];
-  const wrap = document.getElementById('bg-icons');
-  if(!wrap) return;
-  for(let i=0;i<45;i++){
-    const s=document.createElement('span');
-    s.textContent=icons[i%icons.length];
-    s.style.left=Math.random()*98+'%';
-    s.style.top=Math.random()*98+'%';
-    s.style.fontSize=(1.4+Math.random()*1.6)+'rem';
-    s.style.opacity=(.07+Math.random()*.1).toFixed(2);
-    s.style.setProperty('--r', Math.round(Math.random()*60-30)+'deg');
-    s.style.animationDuration=(7+Math.random()*7).toFixed(2)+'s';
-    s.style.animationDelay=(-Math.random()*8).toFixed(2)+'s';
-    wrap.appendChild(s);
-  }
-})();
-
-// Same treatment for the Body tab — exercise/yoga icons instead of food.
-(function(){
-  const icons=['🏋️','🧘','🤸','🏃','💪','🤾','🚴','🏊','🤺','🥋',
-               '⛹️','🧘‍♀️','🤸‍♂️','🏃‍♀️','🚶','🦵','🧘‍♂️','🥇','🤼','🏃‍♂️'];
-  const wrap = document.getElementById('body-bg-icons');
-  if(!wrap) return;
-  for(let i=0;i<45;i++){
-    const s=document.createElement('span');
-    s.textContent=icons[i%icons.length];
-    s.style.left=Math.random()*98+'%';
-    s.style.top=Math.random()*98+'%';
-    s.style.fontSize=(1.4+Math.random()*1.6)+'rem';
-    s.style.opacity=(.07+Math.random()*.1).toFixed(2);
-    s.style.setProperty('--r', Math.round(Math.random()*60-30)+'deg');
-    s.style.animationDuration=(7+Math.random()*7).toFixed(2)+'s';
-    s.style.animationDelay=(-Math.random()*8).toFixed(2)+'s';
-    wrap.appendChild(s);
-  }
-})();
-*/
-
-// ════════════════════════════════════════════════
 //  AGE DATA
 // ════════════════════════════════════════════════
 const AGE_GROUPS=[
@@ -1859,10 +1815,7 @@ function addLabRow(refId, value){
   if(existing){ existing.value=value; } else { if(!labManualSeq) labManualSeq=++labFileSeq; labRows.push({refId, value}); }
   renderLabRows();
 }
-function removeLabRow(refId){
-  labRows=labRows.filter(r=>r.refId!==refId);
-  renderLabRows();
-}
+
 function renderLabRows(){ renderLabResults(); }
 // Delete one entry ("<group>|<test>" or "<group>|other:<n>"); Undo puts it back for 5 seconds.
 function labDeleteEntry(key, secEl){
@@ -2035,16 +1988,7 @@ document.getElementById('lab-results')?.addEventListener('toggle',e=>{
 // opens the file itself in a new tab. Kept only in this browser tab.
 let labFileUrl=null;
 let labUploadGeneration=0; // Only the latest upload may publish results.
-function showLabFileLink(file){
-  const a=document.getElementById('lab-file-link');
-  if(!a) return;
-  if(labFileUrl) URL.revokeObjectURL(labFileUrl);
-  labFileUrl=URL.createObjectURL(file);
-  a.href=labFileUrl;
-  a.title='Open '+file.name;
-  a.setAttribute('aria-label','Open '+file.name+' in a new tab');
-  a.style.display='inline-flex';
-}
+
 function hideLabFileLink(){
   const a=document.getElementById('lab-file-link');
   if(labFileUrl){ URL.revokeObjectURL(labFileUrl); labFileUrl=null; }
@@ -2285,18 +2229,7 @@ function toggleLabDisclaimer(){
   body.style.display=isOpen?'none':'block';
   if(btn) btn.classList.toggle('active', !isOpen);
 }
-function resetBmiToDefault(){
-  const hEl=document.getElementById('calc-height-slider'), wEl=document.getElementById('calc-weight-slider');
-  hEl.value=hEl.min; wEl.value=wEl.min;
-  calcHeightTouched=false; calcWeightTouched=false;
-  document.getElementById('calc-height-val').textContent='';
-  document.getElementById('calc-weight-val').textContent='';
-  updateSliderFill(hEl,'var(--calc-2)');
-  updateSliderFill(wEl,'var(--calc-2)');
-  updateCalcFigure();
-  document.getElementById('calc-bmi-wrap').style.display='none';
-  if(window.ayuTrackerRender) window.ayuTrackerRender();
-}
+
 function resetLabToDefault(){
   if(!confirm('Reset Lab Insights back to its defaults? This clears any lab values you\'ve added.')) return;
   ++labUploadGeneration; // Ignore any report still being read.
@@ -3087,24 +3020,7 @@ function rebuildGroceries(){
 //  (at weekly grocery quantities) and compares them to
 //  the weekly target for the selected age group/gender.
 // ════════════════════════════════════════════════
-function computeTotals(){
-  const t={Calories:0,Protein:0,Carbs:0,Fat:0,Fiber:0,VitC:0,VitA:0,Calcium:0,Iron:0,Magnesium:0,Potassium:0};
-  SECTIONS.forEach(sec=>{
-    const sel=checked[sec.key]; if(!sel||!sel.size) return;
-    const freq=effectiveFreq(sec.key);
-    (displayed[sec.key]||[]).forEach(item=>{
-      if(!sel.has(item.id)) return;
-      const grams=item.serving.amount*freq, s=grams/100, p=item.per100g;
-      t.Calories +=(p.calories ||0)*s; t.Protein  +=(p.protein  ||0)*s;
-      t.Carbs    +=(p.carbs    ||0)*s; t.Fat      +=(p.fat      ||0)*s;
-      t.Fiber    +=(p.fiber    ||0)*s; t.VitC     +=(p.vitC     ||0)*s;
-      t.VitA     +=(p.vitA     ||0)*s; t.Calcium  +=(p.calcium  ||0)*s;
-      t.Iron     +=(p.iron     ||0)*s; t.Magnesium+=(p.magnesium||0)*s;
-      t.Potassium+=(p.potassium||0)*s;
-    });
-  });
-  return t;
-}
+
 function fmtQty(item,grams,key){
   if(key==='fruits'){
     const pw={u1:150,u2:120,u3:250,u4:100,u5:150,u6:150,u9:1000,u10:300,u13:2000,u14:800,u15:150,u16:100,u19:130,u20:100,u21:60,u22:35,u29:8};
@@ -7382,19 +7298,7 @@ const alertState={};
   alertState[key]={ enabled:true, minutes:ALERT_DEFAULTS[key].minutes, sound:ALERT_DEFAULTS[key].sound, muted:false, notify:false, timerId:null };
 });
 
-function onAlertTimeChange(key){
-  const slider=document.getElementById('alert-'+key+'-time');
-  // Fixed-frequency reminders have no interval field in the DOM; preserve the configured interval.
-  const fixedMinutes={break:20,walk:45,drink:60};
-  let own=0; try{ own=+((JSON.parse(localStorage.getItem('ayuBase6-hb-every')||'{}')||{})[key])||0; }catch(e){}   // the gap the person chose (pencil next to Every …)
-  const val=own||(fixedMinutes[key] ?? (slider ? +slider.value : ALERT_DEFAULTS[key].minutes));
-  if(slider) slider.value=String(val);
-  alertState[key].minutes=val;
-  const valEl=document.getElementById('alert-'+key+'-time-val');   // not present with the dropdown; don't let a missing label stop the timer being rescheduled
-  if(valEl) valEl.textContent=val+' min';
-  if (slider && slider.tagName === 'INPUT' && slider.type === 'range') updateSliderFill(slider,'var(--alert-2)');
-  scheduleAlertTimer(key);
-}
+
 function onAlertSoundChange(key){
   alertState[key].sound=document.getElementById('alert-'+key+'-sound').value;
 }
@@ -7699,30 +7603,14 @@ function showEyeReminderNotification(){
     key:'break', actions:nudgeDisableActions()
   });
 }
-function startEyeTimer(){
-  if(eyeTimer.running) return;
-  eyeTimer.running=true;
-  eyeTimer.endAt=Date.now()+EYE_TIMER_SECS*1000;
-  eyeTimerTick();
-  const tick=()=>eyeTimerTick();
-  try{
-    const src='var i=setInterval(function(){postMessage(1)},1000);onmessage=function(e){if(e.data==="stop"){clearInterval(i);close();}}';
-    const url=URL.createObjectURL(new Blob([src],{type:'text/javascript'}));
-    const w=new Worker(url); w.onmessage=tick; eyeTimer.worker=w; eyeTimer.workerUrl=url;
-  }catch(e){ eyeTimer.iv=setInterval(tick,1000); }
-}
+
 function stopEyeTimerLoop(){
   if(eyeTimer.worker){ try{ eyeTimer.worker.postMessage('stop'); eyeTimer.worker.terminate(); }catch(e){} eyeTimer.worker=null; }
   if(eyeTimer.workerUrl){ try{ URL.revokeObjectURL(eyeTimer.workerUrl); }catch(e){} eyeTimer.workerUrl=null; }
   if(eyeTimer.iv){ clearInterval(eyeTimer.iv); eyeTimer.iv=null; }
   eyeTimer.running=false;
 }
-function eyeTimerTick(){
-  if(!eyeTimer.running) return;
-  const left=Math.max(0, Math.ceil((eyeTimer.endAt-Date.now())/1000));
-  if(left<=0){ finishEyeTimer(); return; }
-  paintEyeTimer(left);
-}
+
 function paintEyeTimer(left){
   showNudgeNotification('Eyes · '+left+'s left', '⏱ Look at something 20 feet away…\n\u00A0\n'+left+' seconds to go', eyeTimerNotifyOpts({
     actions:[{action:'cancel', title:'Cancel'}], onclick:()=>{}
@@ -7735,30 +7623,14 @@ function finishEyeTimer(){
   showNudgeNotification('Eyes · Done ✅', 'Great job — you can look back at your screen now.', eyeTimerNotifyOpts());
   setEyeMockTimer('✅ Done — look back at the screen', 'done');
 }
-function cancelEyeTimer(){
-  if(!eyeTimer.running) return;
-  stopEyeTimerLoop();
-  showNudgeNotification('Eyes', 'Timer cancelled. Click here to try again.', eyeTimerNotifyOpts({ onclick:()=>startEyeTimer() }));
-  setEyeMockTimer('▶ Start 20s timer', '');
-}
+
 // In-app version of the same thing (used when real notifications aren't allowed).
 function setEyeMockTimer(text, cls){
   const btn=document.getElementById('alert-break-mock-timer');
   if(!btn) return;
   btn.textContent=text; btn.className='notif-mock-timer-btn'+(cls?' '+cls:'');
 }
-function attachMockEyeTimer(){
-  const mock=document.getElementById('alert-break-notif-mock');
-  if(!mock) return;
-  let btn=document.getElementById('alert-break-mock-timer');
-  if(!btn){
-    btn=document.createElement('button');
-    btn.type='button'; btn.id='alert-break-mock-timer';
-    btn.onclick=()=>startEyeTimer();
-    const holder=mock.querySelector('.notif-mock-text'); if(holder) holder.appendChild(btn);
-  }
-  if(!eyeTimer.running) setEyeMockTimer('▶ Start 20s timer','');
-}
+
 // ── Pop-up notification window ──
 // A small window the page draws itself, so the lotus can sit behind the text and
 // the 20s countdown can tick live inside it. Title (bold) + text, and for Eyes an
@@ -8322,12 +8194,7 @@ function toggleMasterNotify(errorHintId){
 // Clicking the bell both opens the settings panel AND, if the person
 // hasn't been asked yet, triggers the actual permission prompt right away
 // — so enabling notifications doesn't need a second click inside the panel.
-function handleNotifBellClick(){
-  showFooterSection('notifications');
-  if(typeof Notification!=='undefined' && Notification.permission==='default'){
-    toggleMasterNotify();
-  }
-}
+
 // Chrome (and most Chromium browsers) treat a page opened directly as a
 // local file — double-clicked, or dragged into the browser, i.e. a
 // file:// address — as a restricted, non-persistent origin for the
@@ -8840,12 +8707,7 @@ function initRoutinesChecklist(){
     });
   });
 }
-function resetRoutinesChecklist(){
-  if(!confirm("Reset today's Checks?")) return;
-  const state={ date:new Date().toDateString(), checked:{} };
-  saveRoutinesState(state);
-  document.querySelectorAll('.rout-cb').forEach(cb=>{ cb.checked=false; });
-}
+
 function toggleRoutineInfo(key){
   const panel=document.getElementById('rout-info-'+key);
   if(!panel) return;
@@ -9274,17 +9136,7 @@ const WARMUP_DURATION = {
 // Rotates a 10-exercise window through the shared pool, offset by day
 // index, so each of the 7 days pulls a different mix — same pool for
 // every age group, only the day's starting offset changes.
-function warmupForDay(ageId, dayIndex, count){
-  const pool = WARMUP_POOL;
-  const n = pool.length;
-  const c = count || 10;
-  const start = (dayIndex * 2) % n;
-  const picked = [];
-  for (let i = 0; i < c; i++){
-    picked.push(pool[(start + i) % n]);
-  }
-  return picked;
-}
+
 
 // Exactly 10 exercises for the day: the day's 5 fixed thematic exercises
 // (routineIds) always included, topped up with non-overlapping picks from
@@ -9381,12 +9233,7 @@ const YOGA_DOSAGE = {
 };
 
 // Returns the full 19-pose list for any age, each with that age's dosage.
-function yogaForAge(ageId){
-  return YOGA_POSES.map(p => {
-    const [sets, dur] = (YOGA_DOSAGE[p.kind][ageId] || YOGA_DOSAGE[p.kind].adult).split('|');
-    return { name: p.name, sanskrit: p.sanskrit, sets, dur };
-  });
-}
+
 
 // Exactly 5 poses for the day, rotating through the full 19-pose set
 // (so the full library is reached across the week) — dosage still comes

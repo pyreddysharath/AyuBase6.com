@@ -107,20 +107,8 @@
     if(!L.length) return '<option value="">No voices on this device</option>';
     return L.map(function(x){ var r=ready(list,x[0]); return '<option value="'+x[0]+'" data-g="'+(r?'ready':'net')+'"'+(x[0]===cur?' selected':'')+'>'+x[1]+(x[2]?' – '+x[2]:'')+(r?'':' (needs internet)')+'</option>'; }).join('');
   }
-  function voiceLabel(v,k){
-    var reg=REG[(String(v.lang).split(/[-_]/)[1]||'').toUpperCase()]||String(v.lang).split(/[-_]/)[1]||'';
-    var t=v.name ? v.name.replace(/^(Microsoft|Google|Apple)\s+/i,'').replace(/\s+Online \(Natural\)/i,'') : (reg||'Voice')+' · voice '+k;
-    if(v.g && t.toLowerCase().indexOf(v.g.toLowerCase())<0) t+=' – '+v.g;
-    if(v.net) t+=' (needs internet)';
-    return t;
-  }
-  function voiceOptions(list,l,cur){
-    var seen={};
-    return '<option value="">Default</option>'+of(list,l).map(function(v){
-      var r=String(v.lang).split(/[-_]/)[1]||''; seen[r]=(seen[r]||0)+1;
-      return '<option value="'+esc(v.id)+'"'+(v.id===cur?' selected':'')+'>'+esc(voiceLabel(v,seen[r]))+'</option>';
-    }).join('');
-  }
+
+
   // the language tag the phone / browser gets (e.g. te-IN), from the best voice of that language
   function tagFor(l){ var v=voices ? of(voices,L2(l))[0] : null; return v ? v.lang : (l||''); }
   function say(text,voice,lang){
