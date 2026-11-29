@@ -30871,6 +30871,46 @@ html body #alerts-panel .med-item.open > .cri-hdr{display:none !important}
     });
     return out.slice(0,12);
   }
+  // A printed prescription table (Drug Name | Composition | Frequency | Duration | Special Instructions): the drug name is read from the Drug Name column only, never the Composition
+  function rxTable(words){
+    var W=(words||[]).map(function(w){ var b=w.bbox||{}; return {t:String(w.text||'').trim(), x0:b.x0, x1:b.x1, y0:b.y0, y1:b.y1}; }).filter(function(w){ return w.t && isFinite(w.x0) && isFinite(w.y0); });
+    if(W.length<10) return [];
+    function first(re){ return W.filter(function(w){ return re.test(w.t); })[0]; }
+    var hd=first(/^drug$/i), fr=first(/^frequency$/i), du=first(/^duration$/i); if(!hd||!fr||!du) return [];
+    var co=first(/^composition$/i), sp=first(/^special$/i), h=Math.max(8,hd.y1-hd.y0);
+    if(Math.abs(fr.y0-hd.y0)>3*h || Math.abs(du.y0-hd.y0)>3*h) return [];
+    var xL=hd.x0-h, xC=co?co.x0-h*.5:1e9, xF=fr.x0-h*.5, xD=du.x0-h*.5, xS=(sp&&Math.abs(sp.y0-hd.y0)<4*h)?sp.x0-h*.5:1e9;
+    var FORM=/^(tab(?:let)?s?|cap(?:sule)?s?|syp|syrup|susp(?:ension)?|inj(?:ection)?|drops?|oint(?:ment)?|cream|gel|powder|spray|lotion)$/i;
+    var anchors=W.filter(function(w){ return FORM.test(w.t.replace(/[^A-Za-z]/g,'')) && w.x1<xL+h*2 && w.y0>hd.y1; }).sort(function(a,b){ return a.y0-b.y0; });
+    var ded=[]; anchors.forEach(function(a){ if(!ded.length || Math.abs(a.y0-ded[ded.length-1].y0)>h*1.5) ded.push(a); }); anchors=ded;
+    if(!anchors.length) return [];
+    var cy=function(w){ return (w.y0+w.y1)/2; };
+    var hdBottom=hd.y1; W.forEach(function(w){ if(/^(no|medicine|instructions?|type|of|ss?\.?)$/i.test(w.t) && w.y0<anchors[0].y0-h*.3 && w.y0>hd.y0-h && (w.x1<xL+h*2 || w.x0>=xS-h)) hdBottom=Math.max(hdBottom,w.y1); });
+    var pitch=anchors.length>1?(cy(anchors[anchors.length-1])-cy(anchors[0]))/(anchors.length-1):h*6;
+    var endY=cy(anchors[anchors.length-1])+pitch/2;
+    W.forEach(function(w){ if(/^\(?apply$/i.test(w.t) && w.y0>cy(anchors[anchors.length-1])) endY=Math.min(endY,w.y0-1); });
+    var rows=[];
+    anchors.forEach(function(a,i){
+      var top=i===0?hdBottom:(cy(anchors[i-1])+cy(a))/2, bot=i===anchors.length-1?endY:(cy(a)+cy(anchors[i+1]))/2, col={d:[],f:[],u:[],s:[]};
+      W.forEach(function(w){ var c=cy(w), cx=(w.x0+w.x1)/2; if(c<top||c>bot||cx<xL) return;
+        if(cx<Math.min(xC,xF)) col.d.push(w); else if(cx>=xC&&cx<xF) return; else if(cx>=xF&&cx<xD) col.f.push(w); else if(cx>=xD&&cx<xS) col.u.push(w); else if(cx>=xS) col.s.push(w); });
+      function txt(a2){ a2.sort(function(p,q){ var dy=cy(p)-cy(q); return Math.abs(dy)>h*.6?dy:(p.x0-q.x0); }); return a2.map(function(w){ return w.t; }).join(' ').replace(/\s+/g,' ').trim(); }
+      rows.push({d:txt(col.d),f:txt(col.f),u:txt(col.u),s:txt(col.s)});
+    });
+    var out=[];
+    rows.forEach(function(r){
+      var nm=r.d.replace(/\s+[-–—]\s+.*$/,'').replace(/\b(strip|bottle|box|pack|packet|vial|tube|sachet|jar|pouch|carton|blister)\b.*$/i,'').replace(/\(\s*by\b.*$/i,'').replace(/[\s\-–,(]+$/,'').trim();
+      if(nm.length<3) return;
+      nm=nm.split(' ').map(function(t){ if(/^\d+(?:\.\d+)?(?:mg|mcg|g|ml|iu)$/i.test(t)) return t.toLowerCase(); if(/^[A-Z0-9&]{2,}$/.test(t) && /[A-Z]/.test(t)) return t.charAt(0)+t.slice(1).toLowerCase(); return t; }).join(' ');
+      var all=r.f+' '+r.s, times=[], sure=true, m=/\(?\b(\d)\s*-\s*(\d)\s*-\s*(\d)(?:\s*-\s*(\d))?\b\)?/.exec(r.f);
+      if(m){ var d=m.slice(1).filter(function(x){ return x!==undefined; }).map(Number), ks=d.length===3?['m','a','n']:['m','a','e','n']; ks.forEach(function(k,ix){ if(d[ix]>0) times.push(RX_TIMES[k]); }); }
+      else { var q=/\b(\d)\s*-?\s*daily\b/i.exec(r.f), n=q?+q[1]:0; if(/bed\s*time|night/i.test(all)) times=['21:00']; else if(/morning/i.test(all)) times=['08:00']; else if(/lunch|noon/i.test(all)) times=['14:00']; else if(n===2) times=['08:00','20:00']; else if(n>=3) times=['08:00','14:00','21:00']; else if(n===1) times=['08:00']; else { times=['08:00']; sure=false; } }
+      var food=/\bafter\s+(?:food|meals?|lunch|dinner|breakfast)\b/i.test(all)?'after':/\bbefore\s+(?:food|meals?|lunch|dinner|breakfast)\b/i.test(all)?'before':/\bwith\s+(?:food|meals?)\b/i.test(all)?'with':/\bempty\s+stomach\b/i.test(all)?'empty':'';
+      var du2=/(\d{1,3})\s*(days?|weeks?|wks?|months?)\b/i.exec(r.u), till=0; if(du2){ var qn=+du2[1]; till=/^w/i.test(du2[2])?qn*7:/^m/i.test(du2[2])?qn*30:qn; if(till<1||till>365) till=0; }
+      out.push({med:nm,times:times,food:food,tillDays:till,sure:sure});
+    });
+    return out.slice(0,12);
+  }
   function openForm(existing){
     var l=list(); if(!l) return;
     if(existing){ l.querySelectorAll(':scope > .med-choose, :scope > .med-form, :scope > .custom-reminder-form').forEach(function(f){ f.remove(); }); }   // a treatment's own card can stay open next to the others
@@ -31061,8 +31101,9 @@ html body #alerts-panel .med-item.open > .cri-hdr{display:none !important}
       rxRev.hidden=true; rxNote('Reading the prescription…'); rxUp.disabled=true;
       try{
         var cv=await rxCanvas(f); rxCur=rxPack(cv); rxDirty=true; rxPaint();
-        var txt=''; try{ rxNote('Reading the text on this phone…'); var r=await window.Tesseract.recognize(cv,'eng'); txt=(r.data&&r.data.text)||''; }catch(e){ txt=''; }
-        rxLines(rxParse(txt));
+        var txt='', wds=[]; try{ rxNote('Reading the text on this phone…'); var r=await window.Tesseract.recognize(cv,'eng'); txt=(r.data&&r.data.text)||''; wds=(r.data&&r.data.words)||[]; }catch(e){ txt=''; }
+        var tbl=[]; try{ tbl=rxTable(wds); }catch(e){ tbl=[]; }
+        rxLines(tbl.length?tbl:rxParse(txt));
       }catch(e){ console.error('RXERR',e&&e.stack||e); rxNote('This file could not be opened. Use a picture or a PDF.'); }
       rxUp.disabled=false;
     });
