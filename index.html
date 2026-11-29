@@ -3799,9 +3799,9 @@ window.AYU_THEME=THEME;window.ayuThemeApply=function(){var o=document.getElement
 <style id="wake-zone-center-20261124">html body .wake-zone-label:not(#ayu-x1):not(#ayu-x2){text-align:center !important}</style>
 <style id="boot-hide-20261124">html.ayu-boot body{visibility:hidden}</style>
 <script id="boot-hide-20261124-js">
-/* Keep the page hidden until the last-used tab and open sections are in place, so nothing jumps on start-up (never longer than 2.5 s) */
+/* Keep the page hidden until the last-used tab and open sections are in place, so nothing jumps on start-up (never longer than 5 s) */
 (function(){var d=document.documentElement;d.classList.add('ayu-boot');var done=false;function show(){if(done)return;done=true;d.classList.remove('ayu-boot');}
-window.addEventListener('load',function(){setTimeout(show,450);});setTimeout(show,2500);})();
+window.addEventListener('load',function(){var f=(document.fonts&&document.fonts.ready)?document.fonts.ready:Promise.resolve();Promise.race([f,new Promise(function(r){setTimeout(r,1500)})]).then(function(){setTimeout(show,450);});});setTimeout(show,5000);})();
 </script>
 <style id="logo-early">
 /* ── AyuBase6 logo: lotus-and-drop mark + fixed wordmark (the same on every tab) ── */
@@ -27833,13 +27833,14 @@ html body #routines-panel #ayu-checklist > .ayu-cl-part .rout-cb:checked:not(#x1
 html body #routines-panel #ayu-checklist > .ayu-cl-part .rout-check > span:not(.cl-st):not(#x1):not(#x2):not(#x3):not(#x4):not(#x5):not(#x6):not(#x7):not(#x8){flex:1 1 auto;min-width:0;font-size:.86rem;line-height:1.25}
 html body #routines-panel #ayu-checklist > .ayu-cl-part .rout-check:has(.rout-cb:checked) > span:not(.cl-st):not(#x1):not(#x2):not(#x3):not(#x4):not(#x5):not(#x6):not(#x7):not(#x8){text-decoration:line-through;text-decoration-color:#5a7a8c}
 html body #routines-panel #ayu-checklist > .ayu-cl-part .rout-time:not(#x1):not(#x2):not(#x3):not(#x4):not(#x5):not(#x6):not(#x7):not(#x8){display:none !important}
-html body #routines-panel #ayu-checklist > .ayu-cl-part .rout-time.cl-x:not(#x1):not(#x2):not(#x3):not(#x4):not(#x5):not(#x6):not(#x7):not(#x8){display:block !important;font-size:.72rem;margin-top:1px}
+html body #routines-panel #ayu-checklist > .ayu-cl-part .cl-d:not(#x1):not(#x2):not(#x3):not(#x4):not(#x5):not(#x6):not(#x7):not(#x8){display:block !important;font-size:.72rem;margin-top:1px;opacity:.85}
 html body #routines-panel #ayu-checklist > .ayu-cl-part .cl-st:not(#x1):not(#x2):not(#x3):not(#x4):not(#x5):not(#x6):not(#x7):not(#x8){flex:0 0 auto;order:3;margin-left:auto;white-space:nowrap;font-size:.72rem;opacity:.8;text-decoration:none !important;padding-left:6px}
 html body #routines-panel #ayu-checklist > .ayu-cl-part .rout-info-btn:not(#x1):not(#x2):not(#x3):not(#x4):not(#x5):not(#x6):not(#x7):not(#x8){flex:0 0 13px !important;width:13px !important;min-width:13px !important;height:13px !important;font-size:9.5px !important;margin:0 0 0 6px !important;display:inline-flex !important;vertical-align:middle;position:relative;top:-1px;order:2}
 </style>
 <script id="cl-list-20261129-js">
 (function(){
   var T=/(\d{1,2}:\d{2})\s?([AP]M)/i, q=0;
+  function nm0(l){ var s=l.querySelector(':scope > span:not(.cl-st)'); return s ? { s:s, x:s.querySelector(':scope > .cl-d') } : null; }
   function paint(){
     q=0;
     document.querySelectorAll('#ayu-checklist > .ayu-cl-part').forEach(function(p){
@@ -27853,7 +27854,8 @@ html body #routines-panel #ayu-checklist > .ayu-cl-part .rout-info-btn:not(#x1):
         var row=l.parentElement, m=T.exec(t.textContent||''), st=row.querySelector(':scope > .cl-st');
         if(!st){ st=document.createElement('span'); st.className='cl-st'; row.appendChild(st); }
         var want=m ? m[1]+' '+m[2].toUpperCase() : ''; if(st.textContent!==want) st.textContent=want;
-        t.classList.toggle('cl-x',/,/.test(t.textContent||''));
+        var dm=/\)?\s*[AP]M\s*,\s*([^)]*)\)?\s*$/i.exec(t.textContent||''), dt=dm?dm[1].trim():'', dd=nm0(l);
+        if(dd){ if(dt){ if(!dd.x){ dd.x=document.createElement('span'); dd.x.className='cl-d'; dd.s.appendChild(dd.x); } if(dd.x.textContent!==dt) dd.x.textContent=dt; } else if(dd.x) dd.x.remove(); }
       });
     });
   }
