@@ -11142,9 +11142,10 @@ function getAlertAudioCtx(){
 }
 function playAlertPreset(name){
   const preset=ALERT_SOUNDS[name]; if(!preset) return;
+  window.__apN=(window.__apN||0)+1; window.__apOsc=[]; window.__apDur=0;
   try{
     const ctx=getAlertAudioCtx();
-    let t=ctx.currentTime;
+    let t=ctx.currentTime; const t0=t;
     preset.notes.forEach(n=>{
       if(n.f>0){
         const osc=ctx.createOscillator(), gain=ctx.createGain();
@@ -11153,10 +11154,11 @@ function playAlertPreset(name){
         gain.gain.exponentialRampToValueAtTime(0.25,t+0.01);
         gain.gain.exponentialRampToValueAtTime(0.0001,t+n.d);
         osc.connect(gain); gain.connect(ctx.destination);
-        osc.start(t); osc.stop(t+n.d+0.02);
+        osc.start(t); osc.stop(t+n.d+0.02); window.__apOsc.push(osc);
       }
       t+=n.d+0.03;
     });
+    window.__apDur=t-t0;
   }catch(e){ /* Web Audio unavailable — sound just won't play */ }
 }
 
@@ -26600,7 +26602,7 @@ html body #alerts-panel #custom-reminders-card .custom-reminder-form .rf-snd .rf
   if(typeof op==='function' && !op._sys) {
     window.playAlertPreset=function(name){
       var n=String(name||'');
-      if(window.ayuNative && window.ayuNative.previewTone && (n.indexOf('content://')===0 || n==='phone')){ try{ window.ayuNative.previewTone(n).catch(function(){}); }catch(e){} return; }
+      if(window.ayuNative && window.ayuNative.previewTone && (n.indexOf('content://')===0 || n==='phone')){ window.__apN=(window.__apN||0)+1; window.__apDur=4; try{ window.ayuNative.previewTone(n).catch(function(){}); }catch(e){} return; }
       return op.apply(this,arguments);
     };
     window.playAlertPreset._sys=true;
@@ -27395,6 +27397,15 @@ html body .ayu-spill > button.ayu-spb:focus-visible:not(#q1):not(#q2):not(#q3):n
     b.setAttribute('aria-label',m?'Unmute':'Mute');
   }
   function paintPlay(b){ if(b.querySelector('.ayu-pi')) return; b.innerHTML=/\u25A0/.test(b.textContent)?STOP:PLAY; }
+  // every Play button that plays a sound turns into Stop while it plays; tap again to stop (buttons with their own stop are left alone)
+  var SELF='button[id$="-al-play"], #clk-t-play, button.ayu-al-play', PP=null, ppTimer=null;
+  function ppStop(){ clearTimeout(ppTimer); ppTimer=null; (window.__apOsc||[]).forEach(function(o){ try{ o.stop(); }catch(e){} }); window.__apOsc=[]; try{ var nv=window.ayuNative; if(nv && nv.stopPreview) nv.stopPreview(); }catch(e){} if(PP){ PP.dataset.pp=''; PP.textContent='\u25B6'; PP=null; } }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest && e.target.closest(PLAYS); if(!b || b.matches(SELF)) return;
+    if(b.dataset.pp==='1'){ e.stopImmediatePropagation(); e.preventDefault(); ppStop(); return; }
+    var n0=window.__apN||0;
+    setTimeout(function(){ if((window.__apN||0)===n0) return; ppStop(); PP=b; b.dataset.pp='1'; b.textContent='\u25A0'; ppTimer=setTimeout(ppStop,Math.max(1200,(window.__apDur||1)*1000+150)); },0);
+  },true);
   function tick(){
     document.querySelectorAll(PLAYS).forEach(function(pl){
       if(!pl.closest('.ayu-spill')){
@@ -27651,6 +27662,20 @@ html body #alerts-panel #custom-reminders-list .med-form .mf-thm:not(#mf1):not(#
 html body #alerts-panel #custom-reminders-list .med-form .mf-thm[hidden]:not(#mf1):not(#mf2):not(#mf3):not(#mf4):not(#mf5):not(#mf6):not(#mf7):not(#mf8){display:none !important}
 html body #alerts-panel #custom-reminders-list .med-form .mf-thm button:not(#mf1):not(#mf2):not(#mf3):not(#mf4):not(#mf5):not(#mf6):not(#mf7):not(#mf8){border:0;background:none;font:inherit;font-size:.85rem;font-weight:700;color:var(--footer-accent,#0f766e);padding:8px 18px;text-align:left;cursor:pointer}
 html body #alerts-panel #custom-reminders-list .med-form .mf-thm button.dd:not(#mf1):not(#mf2):not(#mf3):not(#mf4):not(#mf5):not(#mf6):not(#mf7):not(#mf8){color:#b91c1c}
+</style>
+<style id="treat-compact-20261129">
+/* compact treatment: smaller thumbnail, tighter spacing */
+html body #alerts-panel #custom-reminders-list .med-form .mf-card:not(#mf1):not(#mf2):not(#mf3):not(#mf4):not(#mf5):not(#mf6):not(#mf7):not(#mf8){padding:7px 10px !important;margin:0 0 8px !important}
+html body #alerts-panel #custom-reminders-list .med-form .mf-card .mf-top > .mf-th:not(#mf1):not(#mf2):not(#mf3):not(#mf4):not(#mf5):not(#mf6):not(#mf7):not(#mf8){flex:0 0 30px;width:30px;height:30px;border-radius:6px}
+html body #alerts-panel #custom-reminders-list .med-form .mf-card .mf-top:not(#mf1):not(#mf2):not(#mf3):not(#mf4):not(#mf5):not(#mf6):not(#mf7):not(#mf8){margin:0 0 4px !important;padding-bottom:0 !important}
+html body #alerts-panel #custom-reminders-list .med-form .mf-card .mf-notif:not(#mf1):not(#mf2):not(#mf3):not(#mf4):not(#mf5):not(#mf6):not(#mf7):not(#mf8){margin:0 0 6px !important;padding:4px 8px 6px !important}
+html body #alerts-panel #custom-reminders-list .med-form .mf-medh:not(#mf1):not(#mf2):not(#mf3):not(#mf4):not(#mf5):not(#mf6):not(#mf7):not(#mf8){margin:4px 0 4px !important}
+html body #alerts-panel #custom-reminders-list .med-form .mf-card .mf-sep:not(#mf1):not(#mf2):not(#mf3):not(#mf4):not(#mf5):not(#mf6):not(#mf7):not(#mf8){margin:0 0 4px !important}
+html body #alerts-panel #custom-reminders-list .med-form .mg:not(#mf1):not(#mf2):not(#mf3):not(#mf4):not(#mf5):not(#mf6):not(#mf7):not(#mf8){padding:7px 10px !important;margin:0 0 6px !important}
+html body #alerts-panel #custom-reminders-list .med-form  .md-row:not(#mf1):not(#mf2):not(#mf3):not(#mf4):not(#mf5):not(#mf6):not(#mf7):not(#mf8){margin-top:4px;margin-bottom:0}
+html body #alerts-panel #custom-reminders-list .med-form  .med-sec-t:not(#mf1):not(#mf2):not(#mf3):not(#mf4):not(#mf5):not(#mf6):not(#mf7):not(#mf8){margin:18px 0 8px !important}
+html body #alerts-panel #custom-reminders-list .med-form  :is(.mf-add-treat,.mf-add-treat2):not(#mf1):not(#mf2):not(#mf3):not(#mf4):not(#mf5):not(#mf6):not(#mf7):not(#mf8){margin:0 0 6px !important}
+html body #alerts-panel #custom-reminders-list .med-form  .med-all-row:not(#mf1):not(#mf2):not(#mf3):not(#mf4):not(#mf5):not(#mf6):not(#mf7):not(#mf8){margin:0 !important}
 </style>
 <style id="med-times-20261129">
 html body #alerts-panel .med-form .ts.ts-multi:not(#mf1):not(#mf2):not(#mf3):not(#mf4):not(#mf5):not(#mf6):not(#mf7):not(#mf8){background:color-mix(in srgb,var(--footer-accent,#0f766e) 8%,#fff) !important;border:1.5px solid color-mix(in srgb,var(--footer-accent,#0f766e) 35%,#fff) !important;border-radius:14px !important;padding:10px 10px 2px !important;margin:0 0 10px !important;position:relative}
@@ -31200,7 +31225,7 @@ html body #alerts-panel .med-item.open > .cri-hdr{display:none !important}
     function rxLines(parsed){
       rxRev.innerHTML='';
       if(!parsed.length){ rxRev.hidden=true; rxNote('Attached. No medicines could be read; add them below.'); return; }
-      rxNote('Read on this phone. Nothing is uploaded.');
+      rxNote('');
       var pt=rxPatient(rxTxt); if(pt){ var pe=document.createElement('div'); pe.className='rx-pt'; pe.textContent=pt; rxRev.append(pe); }
       var h=document.createElement('div'); h.className='rx-rv-h'; h.textContent='Found '+parsed.length+' medicine'+(parsed.length>1?'s':'')+'. Tick the ones to add.'; rxRev.append(h);
       parsed.forEach(function(p){
@@ -31234,7 +31259,7 @@ html body #alerts-panel .med-item.open > .cri-hdr{display:none !important}
       rxRev.hidden=true; rxNote('Reading the prescription…'); rxUp.disabled=true;
       try{
         var cv=await rxCanvas(f); rxCur=rxPack(cv); rxDirty=true; rxPaint();
-        var txt='', wds=[]; try{ rxNote('Reading the text on this phone…'); var r=await window.Tesseract.recognize(cv,'eng'); txt=(r.data&&r.data.text)||''; wds=(r.data&&r.data.words)||[]; }catch(e){ txt=''; }
+        var txt='', wds=[]; try{ rxNote('Processing the file…'); var r=await window.Tesseract.recognize(cv,'eng'); txt=(r.data&&r.data.text)||''; wds=(r.data&&r.data.words)||[]; }catch(e){ txt=''; }
         rxTxt=txt; var tbl=[]; try{ tbl=rxTable(wds); }catch(e){ tbl=[]; }
         
         rxLines(tbl.length?tbl:rxParse(txt));
