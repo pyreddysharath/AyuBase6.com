@@ -31063,6 +31063,7 @@ html body #alerts-panel .med-item.open > .cri-hdr{display:none !important}
           +'<div class="md-row md-r-days" '+(weekly?'':'hidden')+'><span class="md-lbl">On days</span><div class="md-days" role="group" aria-label="On days"></div></div>'
           +'<div class="md-times"></div>'
           +'<button type="button" class="md-addtime"><span class="med-plus" aria-hidden="true">+</span><span>Add another time</span></button>'
+          +'<div class="md-row md-r-note"><span class="md-lbl">Notes</span><input class="md-ctl md-note" maxlength="100" autocomplete="off" placeholder="Add a note" aria-label="Notes"></div>'
         +'</div>';
       var title=b.querySelector('.mg-t'), sub=b.querySelector('.mg-sub'); function paintTitle(){ title.textContent=d.med ? d.med : 'Medicine'; }
       function paintSub(){
@@ -31073,6 +31074,7 @@ html body #alerts-panel .med-item.open > .cri-hdr{display:none !important}
       }
       paintTitle(); paintSub(); b.className+=' mc'+(groups().map(function(x){ return gid(x[0]); }).indexOf(k)%3);
       toggle(b.querySelector('.mg-h'),b.querySelector('.mg-b'),null,k,openG);
+      var ni=b.querySelector('.md-note'); ni.value=(g.filter(function(x){ return x.note; })[0]||{}).note||''; ni.addEventListener('input',function(){ g.forEach(function(x){ x.note=ni.value; }); });
       var mi=b.querySelector('.md-med'); mi.value=d.med||''; mi.addEventListener('input',function(){ d.med=mi.value; paintTitle(); });
       (function(){
         var pb=b.querySelector('.md-pic-b'), pf=b.querySelector('.md-pic-f'), pv=b.querySelector('.md-pic-v'), pl=pb.querySelector('span');
@@ -31234,6 +31236,7 @@ html body #alerts-panel .med-item.open > .cri-hdr{display:none !important}
             x.until=untilOf(x,start);
           }
           if(k===0){ var pc=g.filter(function(y){ return y.pic; })[0]; if(pc) x.pic=pc.pic; }
+          var nt=String(d.note||'').trim().slice(0,100); if(nt) x.note=nt;
           out.push(x);
         }
       }
