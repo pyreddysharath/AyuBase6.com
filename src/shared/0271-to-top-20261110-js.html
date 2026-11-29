@@ -1,0 +1,30 @@
+<script id="to-top-20261110-js">
+(function(){
+  var COL={activity:'#3272ab',nutrition:'#5a9326'}, GAP=10, SIZE=46;
+  function mk(id,label,path){ var b=document.createElement('button'); b.type='button'; b.id=id; b.className='ayu-jump'; b.setAttribute('aria-label',label); b.title=label;
+    b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>'; return b; }
+  var up=mk('ayu-totop','Back to top','M12 19V5M5 12l7-7 7 7'), down=mk('ayu-tobottom','Go to the bottom','M12 5v14M5 12l7 7 7-7');
+  function go(y){ try{ window.scrollTo({top:y,behavior:'smooth'}); }catch(e){ window.scrollTo(0,y); } }
+  up.addEventListener('click',function(){ go(0); up.blur(); });
+  down.addEventListener('click',function(){ go(document.documentElement.scrollHeight); down.blur(); });
+  function tab(){ for(var k in COL){ var p=document.getElementById(k+'-panel'); if(p && getComputedStyle(p).display!=='none') return k; } return ''; }
+  function show(b,on){ b.classList.toggle('on',on); b.tabIndex=on?0:-1; b.setAttribute('aria-hidden',on?'false':'true'); }
+  var raf=0;
+  function upd(){
+    raf=0; if(!up.isConnected){ document.body.appendChild(down); document.body.appendChild(up); }
+    var H=window.innerHeight, y=window.scrollY, t=tab(), f=document.querySelector('footer'), lift=24, footIn=false, side=false;
+    if(f){ var r=f.getBoundingClientRect(); side=r.height<20;   // wide screens: the footer icons sit in the side menu, always in view
+      if(!side && r.top<H){ footIn=true; lift=Math.max(24,H-r.top+12); } }   // stay above the footer when it is in view
+    var room=lift<H-90;   // hidden when the open footer fills the screen
+    var onUp=!!t && room && y>H, onDown=!!t && !side && !footIn && document.documentElement.scrollHeight-(y+H)>H*0.5;
+    if(t){ up.style.setProperty('--totop',COL[t]); down.style.setProperty('--totop',COL[t]); }
+    down.style.bottom=lift+'px';
+    up.style.bottom=(onDown ? lift+SIZE+GAP : lift)+'px';
+    show(up,onUp); show(down,onDown);
+  }
+  function soon(){ if(!raf) raf=requestAnimationFrame(upd); }
+  window.addEventListener('scroll',soon,{passive:true}); window.addEventListener('resize',soon);
+  document.addEventListener('click',function(){ setTimeout(soon,60); setTimeout(soon,600); },true);
+  if(document.body) upd(); else document.addEventListener('DOMContentLoaded',upd);
+})();
+</script>

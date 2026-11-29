@@ -1,0 +1,27 @@
+<script id="reminders-requested-final-order-and-exercise-placement">
+(function(){
+  function applyRequestedReminderLayout(){
+    const page=document.querySelector('#alerts-panel .alert-page');
+    if(!page)return;
+    const ids=['alert-card-drink','alert-card-walk','alert-card-break','alert-card-posture','alert-card-stretch','alert-card-breathe','alert-card-break-ex'];
+    ids.forEach(id=>{const card=document.getElementById(id);if(card)page.appendChild(card)});
+    const custom=document.getElementById('custom-reminders-card');if(custom)page.appendChild(custom);
+    const ex=document.getElementById('alert-card-break-ex');
+    if(ex){
+      const wrap=ex.querySelector('.eye-ex-wrap');
+      const schedule=ex.querySelector('.per-reminder-schedule');
+      const stage=wrap&&wrap.querySelector('.eye-ex-stage');
+      const sessions=wrap&&[...wrap.querySelectorAll('.alert-row')].find(row=>/Sessions per day/i.test(row.textContent||''));
+      if(wrap&&schedule&&stage){
+        // Keep the video/stage first, then Schedule, then Sessions per day and remaining controls.
+        stage.after(schedule);
+      } else if(wrap&&schedule&&sessions){
+        sessions.before(schedule);
+      }
+    }
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',applyRequestedReminderLayout,{once:true});
+  else applyRequestedReminderLayout();
+})();
+</script>
+

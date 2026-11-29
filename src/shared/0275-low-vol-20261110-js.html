@@ -1,0 +1,60 @@
+<script id="low-vol-20261110-js">
+/* In the app: when an alarm or reminder with sound is on but the phone's volume for it is low, say so in that section. */
+(function(){
+  function $(i){ return document.getElementById(i); }
+  function N(){ return window.ayuNative && typeof window.ayuNative.soundCheck==='function' ? window.ayuNative : null; }
+  var busy=false, again=false, tm=0, closed={}, shown=false;
+  function note(id, anchor, where, html){
+    var el=$(id);
+    if(!html){ delete closed[id]; }   // the volume is fine again: a later low volume shows the note again
+    if(!html || !anchor || closed[id]){ if(el) el.remove(); return; }
+    shown=true;
+    if(!el){ el=document.createElement('div'); el.id=id; el.className='ayu-lowvol'; el.setAttribute('role','status'); }
+    if(el.dataset.h!==html){ el.dataset.h=html; el.innerHTML=html+'<button type="button" class="lv-x" aria-label="Close" title="Close">×</button>';
+      el.querySelector('.lv-x').addEventListener('click',function(){ closed[id]=true; el.remove(); }); }
+    if(where==='before'){ if(anchor.previousElementSibling!==el) anchor.parentNode.insertBefore(el,anchor); }
+    else if(anchor.firstElementChild!==el) anchor.insertBefore(el,anchor.firstElementChild);
+  }
+  function low(v,m){ return m>0 && v<=Math.max(1,Math.round(m*0.3)); }
+  function alarmMsg(r){
+    if(r.dnd==='none') return '🔕 <span><b>Do Not Disturb</b> is on and silences alarms too.</span>';
+    return low(r.alarmVol,r.alarmMax) ? '🔈 <span>Your phone’s <b>alarm volume is low</b> ('+r.alarmVol+' of '+r.alarmMax+'). Turn it up so you hear the alarm.</span>' : '';
+  }
+  function notifMsg(r){
+    if(r.ringer==='silent') return '🔕 <span>Your phone is on <b>silent</b>, so reminders make no sound.</span>';
+    if(r.ringer==='vibrate') return '📳 <span>Your phone is on <b>vibrate</b>, so reminders make no sound.</span>';
+    if(r.dnd && r.dnd!=='off') return '🔕 <span><b>Do Not Disturb</b> is on, so reminders stay quiet.</span>';
+    return low(r.notifVol,r.notifMax) ? '🔈 <span>Your phone’s <b>notification volume is low</b> ('+r.notifVol+' of '+r.notifMax+'). Turn it up so you hear reminders.</span>' : '';
+  }
+  function check(){
+    var n=N(); if(!n) return;
+    if(busy){ again=true; return; } busy=true;
+    n.soundCheck().then(function(r){
+      r=r||{}; shown=false; var A=alarmMsg(r), M=notifMsg(r), list=[]; try{ list=window.ayuAlarmList ? window.ayuAlarmList() : []; }catch(e){}
+      var withSound=function(id){ return list.some(function(a){ return (id==='wake' ? a.id==='wake' : a.id!=='wake') && a.tone!=='none'; }); };
+      // Checks → Wake-up Alarm
+      var wb=$('wake-al-body'); note('lv-wake', wb, 'top', withSound('wake') ? A : '');
+      // Clock → Alarm (any alarm that is on, with sound)
+      var rl=$('rem-alarm-list'); note('lv-rem', rl, 'before', withSound('rem') ? A : '');
+      // Clock → Timer (its sound is not "No sound")
+      var tt=$('clk-t-tone'), tr=tt && tt.closest('.ayu-al-row'); note('lv-timer', tr, 'before', (tt && tt.value!=='none') ? A : '');
+      // Checks → Daily Checklist notifications
+      var cs=$('chk-sound'), csr=cs && cs.closest('.chk-row'), nt=$('routines-master-toggle');
+      note('lv-checks', csr, 'before', (nt && nt.checked && cs && cs.value!=='none') ? M : '');
+      // Reminders → Health Breaks: any section switched on
+      var hb=$('alert-card-break'), anyHb=[].some.call(document.querySelectorAll('#alerts-panel .alert-card .alert-enabled-toggle input'),function(i){ return i.checked; });
+      note('lv-hb', hb, 'before', anyHb ? M : '');
+    }).catch(function(){}).then(function(){ busy=false; if(again){ again=false; soon(); } });
+  }
+  function soon(){ clearTimeout(tm); tm=setTimeout(check,500); }
+  function start(){ if(!N()) return; soon(); }
+  document.addEventListener('change',function(e){ if(e.target && e.target.closest && e.target.closest('#alerts-panel, #routines-panel')) soon(); },true);
+  document.addEventListener('ayu-alarm-changed',soon);
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden) soon(); });
+  window.addEventListener('focus',soon);
+  setTimeout(start,2500);
+  // while a note is shown, look again every 3 seconds so it goes away as soon as the volume is turned up
+  setInterval(function(){ if(!document.hidden && shown) start(); },3000);
+  setInterval(function(){ if(!document.hidden && !shown) start(); },30000);
+})();
+</script>

@@ -1,0 +1,46 @@
+<script id="sound-sort-20261108-js">
+(function(){
+  // Every Sound list (Reminders, Checks, Clock, Timer): the same names, the same groups and the same order.
+  // Groups: System (the phone's own sounds, app only), App (AyuBase6's sounds), Your own. Each group A to Z; "No sound" and "Silent" last.
+  var SEL='select[id$="-sound"]:not(#eye-ex-count):not(#eye-ex-days), select[id$="-tone"], select[name="sound"], #chk-sound';
+  var NAMES={rise:'Rising Chime',alarm:'Classic Alarm',bell:'Soft Bell',chime:'Chime',marimba:'Marimba Pop',xylophone:'Xylophone',ping:'Ping',bubble:'Bubble',drop:'Water Drop',drum:'Drum',footsteps:'Footsteps',splash:'Splash'};
+  var GL={'phone':'System','system':'System','ayubase6 tones':'App','app':'App','your own':'Your own'}, GO={'System':0,'App':1,'Your own':2};
+  function last(o){ return /^(none|silent|upload)$/i.test(o.value) || /^(silent|upload a sound)/i.test(o.textContent.trim()); }
+  function key(o){ return o.textContent.trim().toLowerCase(); }
+  function sortIn(parent){
+    var os=[].filter.call(parent.children,function(c){ return c.tagName==='OPTION'; }); if(os.length<2) return false;
+    var want=os.slice().sort(function(a,b){ var la=last(a), lb=last(b); if(la!==lb) return la?1:-1; return key(a).localeCompare(key(b),undefined,{numeric:true}); });
+    if(want.every(function(o,i){ return o===os[i]; })) return false;
+    var at=os[os.length-1].nextSibling; want.forEach(function(o){ parent.insertBefore(o,at); }); return true;
+  }
+  function unify(s){
+    var v=s.value, ch=false, app=null;
+    if(!/-tone$/.test(s.id||'')){   // Notify Me, Health Breaks, Personal: the same sounds as the Alarm list
+      var ag=s.querySelector('optgroup[label="App"],optgroup[label="AyuBase6 tones"]');
+      [['rise','Rising Chime'],['alarm','Classic Alarm']].forEach(function(t){ if(!s.querySelector('option[value="'+t[0]+'"]')){ var o=document.createElement('option'); o.value=t[0]; o.textContent=t[1]; (ag||s).appendChild(o); ch=true; } });
+      [].slice.call(s.querySelectorAll('option[value="footsteps"],option[value="splash"]')).forEach(function(o){ if(o.value!==v){ o.remove(); ch=true; } });
+    }
+    [].forEach.call(s.querySelectorAll('option'),function(o){ var n=NAMES[o.value]; if(n && o.textContent!==n){ o.textContent=n; ch=true; } });
+    [].forEach.call(s.querySelectorAll('optgroup'),function(g){ var n=GL[String(g.label).toLowerCase()]; if(n && g.label!==n){ g.label=n; ch=true; } if(g.label==='App') app=g; });
+    var loose=[].filter.call(s.children,function(c){ return c.tagName==='OPTION' && NAMES[c.value] && !last(c); });   // plain AyuBase6 sounds: they go in the App group
+    if(loose.length){
+      if(!app){ app=document.createElement('optgroup'); app.label='App'; s.insertBefore(app,loose[0]); }
+      loose.forEach(function(o){ app.appendChild(o); }); ch=true;
+    }
+    var gs=[].filter.call(s.children,function(c){ return c.tagName==='OPTGROUP'; });
+    var want=gs.slice().sort(function(a,b){ return (GO[a.label]==null?9:GO[a.label])-(GO[b.label]==null?9:GO[b.label]); });
+    if(!want.every(function(g,i){ return g===gs[i]; })){ var first=s.querySelector(':scope > optgroup'); want.forEach(function(g){ s.insertBefore(g,first); }); ch=true; }
+    if(sortIn(s)) ch=true;
+    gs.forEach(function(g){ if(sortIn(g)) ch=true; });
+    var tail=[].filter.call(s.children,function(c){ return c.tagName==='OPTION'; });   // No sound / Silent stay after the groups
+    if(tail.length && s.lastElementChild!==tail[tail.length-1]){ tail.forEach(function(o){ s.appendChild(o); }); ch=true; }
+    if(ch){ s.value=v; try{ s.dispatchEvent(new CustomEvent('ayu-options-sorted')); }catch(e){} }
+    return ch;
+  }
+  window.ayuSoundUnify=unify;
+  function all(){ document.querySelectorAll(SEL).forEach(unify); }
+  var busy=false;
+  new MutationObserver(function(){ if(busy) return; busy=true; setTimeout(function(){ all(); busy=false; },60); }).observe(document.body,{subtree:true,childList:true});
+  all(); document.addEventListener('DOMContentLoaded',all); window.addEventListener('load',all);
+})();
+</script>

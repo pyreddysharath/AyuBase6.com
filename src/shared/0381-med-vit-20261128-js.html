@@ -1,0 +1,60 @@
+<script id="med-vit-20261128-js">
+(function(){
+  var home=null;
+  function $(i){ return document.getElementById(i); }
+  function place(){
+    var c=$('custom-reminders-card'), p=document.querySelector('#calculator-panel .calc-page'), pan=$('calculator-panel'); if(!c||!p) return;
+    if(!home) home={par:c.parentNode,next:$('reminders-notif-banner')};
+    var tour=document.body.classList.contains('ayu-tour'), want=(p.dataset.vittab==='med' || tour) && pan && pan.style.display!=='none';
+    if(want){
+      if(c.parentNode!==p){ var bar=p.querySelector('.ayu-vit-tabs'); if(tour) p.appendChild(c); else p.insertBefore(c, bar ? bar.nextSibling : p.firstChild); }
+      c.dataset.mode='med';
+    } else {
+      if(c.parentNode!==home.par){ home.par.insertBefore(c, home.next && home.next.parentNode===home.par ? home.next : null); }
+      c.dataset.mode='rem';
+    }
+  }
+  window.ayuMedPlace=place;
+  // the Reminders page rules, repeated for the same card when it sits under Vitals (olive shades become Vitals teal)
+  function hsl(r,g,b){ r/=255;g/=255;b/=255; var mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,h=0,s=0,d=mx-mn; if(d){ s=l>.5?d/(2-mx-mn):d/(mx+mn); h=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4; h*=60; } return [h,s,l]; }
+  function rgb(h,s,l){ var a=s*Math.min(l,1-l); function f(n){ var k=(n+h/30)%12; return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))); } return [f(0),f(8),f(4)]; }
+  function tint(css){ css=css.replace(/#([0-9a-fA-F]{6})\b/g,function(m,h){ var r=parseInt(h.substr(0,2),16),g=parseInt(h.substr(2,2),16),b=parseInt(h.substr(4,2),16),x=hsl(r,g,b); if(x[0]>=55 && x[0]<=115 && x[1]>.12){ var c=rgb(166,Math.max(x[1],.55),x[2]); return '#'+c.map(function(v){ return ('0'+v.toString(16)).slice(-2); }).join(''); } return m; }); return css.replace(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/g,function(m,r,g,b){ var x=hsl(+r,+g,+b); if(x[0]>=55 && x[0]<=115 && x[1]>.12){ var c=rgb(166,Math.max(x[1],.55),x[2]); return m.slice(0,m.indexOf('('))+'('+c.join(', '); } return m; }); }
+  function parts(s){ var o=[],d=0,cur=''; for(var i=0;i<s.length;i++){ var ch=s[i]; if(ch==='('||ch==='[') d++; else if(ch===')'||ch===']') d--; if(ch===','&&d===0){ o.push(cur); cur=''; } else cur+=ch; } o.push(cur); return o; }
+  var CARDCLS=/\.(med-|mf-|cri-|custom-reminder|ma-btn|rf-|rd-ed|ayu-speak|day-chip|selected-time|add-selected|save-reminder|cancel-reminder|reminder-custom-select)/;
+  function sel(s,root){
+    var k=[];
+    parts(s).forEach(function(x){
+      x=x.trim();
+      if(/\.alert-page|data-remtab|\.ayu-rem-group/.test(x)) return;
+      if(x.indexOf('#alerts-panel')>-1){
+        if(!/#alerts-panel(\s+[.#\[a-z:]|\s*>)/i.test(x) && !(root && /#alerts-panel$/.test(x))) return;
+        if(/#rem-alarm-card|#reminder-hours-card/.test(x)){ if(x.indexOf('#custom-reminders-card')<0) return; x=x.replace(/#rem-alarm-card,?|#reminder-hours-card,?/g,'').replace(/,\)/g,')').replace(/#alerts-panel\s+:is\(#custom-reminders-card\)/g,'#calculator-panel #custom-reminders-card'); }
+        k.push(x.replace(/#alerts-panel/g,'#calculator-panel #custom-reminders-card'));
+      } else if(CARDCLS.test(x) && x.indexOf('#calculator-panel')<0){
+        k.push('html body #calculator-panel #custom-reminders-card '+x.replace(/^(html(\[[^\]]*\])?\s+)?(body\s+)?/,''));
+      }
+    });
+    return k.join(',');
+  }
+  function conv(r){
+    if(r.type===1){ var sl=sel(r.selectorText,/--med-/.test(r.style.cssText)); return sl ? sl+'{'+tint(r.style.cssText)+'}' : ''; }
+    if(r.type===4||r.type===12){ var o=''; for(var i=0;i<r.cssRules.length;i++) o+=conv(r.cssRules[i]); return o ? '@'+(r.type===4?'media ':'supports ')+(r.conditionText||r.media.mediaText)+'{'+o+'}' : ''; }
+    return '';
+  }
+  function clone(){
+    if($('med-vit-clone-20261128')) return;
+    var out='';
+    for(var i=0;i<document.styleSheets.length;i++){
+      var ss=document.styleSheets[i]; if(ss.ownerNode && ss.ownerNode.id==='med-vit-clone-20261128') continue;
+      var rs; try{ rs=ss.cssRules; }catch(e){ continue; }
+      for(var j=0;j<rs.length;j++){ try{ out+=conv(rs[j]); }catch(e){} }
+    }
+    var st=document.createElement('style'); st.id='med-vit-clone-20261128'; st.textContent=out; document.body.appendChild(st);
+  }
+  function go(){ try{ clone(); }catch(e){} place(); }
+  if(document.readyState==='complete') setTimeout(go,50); else window.addEventListener('load',function(){ setTimeout(go,50); });
+  var pan=$('calculator-panel'); if(pan) new MutationObserver(place).observe(pan,{attributes:true,attributeFilter:['style']});
+  new MutationObserver(place).observe(document.body,{attributes:true,attributeFilter:['class']});
+  var sw=window.switchTab; if(typeof sw==='function') window.switchTab=function(){ var r=sw.apply(this,arguments); setTimeout(place,0); setTimeout(place,300); return r; };
+})();
+</script>

@@ -1,0 +1,149 @@
+<script id="tab-order-20261122-js">
+(function(){
+  var KEY='ayuBase6-tab-order', DEF=['activity','nutrition','mind','calculator','routines','alerts'];
+  function bar(){ return document.getElementById('tab-btns'); }
+  function btn(t){ return document.querySelector('#tab-btns .tab-btn.'+t); }
+  function load(){ try{ var a=JSON.parse(localStorage.getItem(KEY)||'null'); if(Array.isArray(a)) return fix(a); }catch(e){} return DEF.slice(); }
+  function fix(a){ var o=[]; a.forEach(function(t){ if(DEF.indexOf(t)>=0 && o.indexOf(t)<0) o.push(t); }); DEF.forEach(function(t){ if(o.indexOf(t)<0) o.push(t); }); return o; }
+  function save(a){ try{ if(a.join()===DEF.join()) localStorage.removeItem(KEY); else localStorage.setItem(KEY,JSON.stringify(a)); }catch(e){} }
+  function apply(a){
+    var b=bar(), u=document.getElementById('tab-underline'); if(!b) return;
+    a.forEach(function(t,i){ var e=btn(t); if(e){ b.insertBefore(e,u||null); e.style.order=String(i+1); } });   // the page's own CSS gives every tab a fixed 'order', so set it here too
+    try{ var act=document.querySelector('#tab-btns .tab-btn.active'); if(act && typeof positionTabUnderline==='function') positionTabUnderline(act); }catch(e){}
+  }
+  function label(t){ var e=btn(t); return e ? e.textContent.replace(/\s+/g,' ').trim() : t; }
+  var COL={activity:'#2b6aa6',nutrition:'#4f8a22',mind:'#2685c9',calculator:'#13806c',routines:'#1a86b5',alerts:'#6f8a3a'};   // the deep shade of each section
+  function colour(t){ return COL[t]||'#64748b'; }
+  function render(){
+    var box=document.getElementById('sec-taborder'); if(!box) return;
+    var a=load(), h='<p class="to-note">Drag \u2630 to reorder.</p>';
+    a.forEach(function(t,i){
+      h+='<div class="to-row" data-t="'+t+'" style="background:'+colour(t)+';border-color:'+colour(t)+';color:#fff"><span class="to-grip" aria-hidden="true">\u2630</span><i class="to-dot" style="background:#fff"></i><span class="to-nm">'+label(t)+'</span>'
+       +'</div>';
+    });
+    h+='<button type="button" class="to-reset"'+(a.join()===DEF.join()?' disabled':'')+'>Reset To Default</button>';
+    box.innerHTML=h;
+  }
+  // drag a row by its handle in Settings > Tab Order
+  function listDrag(box){
+    var cur=null;
+    function down(x,y,target){
+      var g=target.closest&&target.closest('.to-grip'); if(!g) return false; var row=g.closest('.to-row'); if(!row) return false;
+      var rows=[].slice.call(box.querySelectorAll('.to-row')), from=rows.indexOf(row), R=rows.map(function(r){ return r.getBoundingClientRect(); });
+      cur={row:row,rows:rows,from:from,to:from,y0:y,R:R}; row.classList.add('to-lifted'); return true;
+    }
+    function move(y){
+      var c=cur, dy=y-c.y0; c.row.style.transform='translateY('+dy+'px)';
+      var mid=c.R[c.from].top+c.R[c.from].height/2+dy, to=0; c.rows.forEach(function(r,i){ if(i!==c.from && mid>c.R[i].top+c.R[i].height/2) to++; }); c.to=to;
+      var step=c.R[1].top-c.R[0].top;
+      c.rows.forEach(function(r,i){ if(i===c.from) return; var sh=0; if(c.from<to && i>c.from && i<=to) sh=-step; if(c.from>to && i>=to && i<c.from) sh=step; r.style.transform=sh?'translateY('+sh+'px)':''; });
+    }
+    function up(){
+      var c=cur; if(!c) return; cur=null;
+      c.rows.forEach(function(r){ r.style.transform=''; r.classList.remove('to-lifted'); });
+      if(c.to!==c.from){ var a=load(), k=a.splice(c.from,1)[0]; a.splice(c.to,0,k); save(a); apply(a); }
+      render();
+    }
+    box.addEventListener('pointerdown',function(e){ if(e.pointerType==='touch') return; if(down(e.clientX,e.clientY,e.target)) e.preventDefault(); });
+    window.addEventListener('pointermove',function(e){ if(cur && e.pointerType!=='touch') move(e.clientY); });
+    window.addEventListener('pointerup',function(e){ if(e.pointerType!=='touch') up(); });
+    box.addEventListener('touchstart',function(e){ var t=e.touches[0]; if(t && down(t.clientX,t.clientY,e.target)) e.preventDefault(); },{passive:false});
+    window.addEventListener('touchmove',function(e){ if(!cur) return; e.preventDefault(); move(e.touches[0].clientY); },{passive:false});
+    window.addEventListener('touchend',up); window.addEventListener('touchcancel',up);
+  }
+  // ── reorder on the tab bar: hold a tab (it lifts, the others get a dashed outline in their own colour), then drop it on one — or just tap one ──
+  var pk=null, gh=null, skipClick=false;
+  function keyOf(b){ return DEF.filter(function(t){ return b.classList.contains(t); })[0]; }
+  function allTabs(){ return [].slice.call(document.querySelectorAll('#tab-btns .tab-btn')); }
+  function enterPick(b){
+    exitPick(); pk=b; b.classList.add('to-pick');
+    allTabs().forEach(function(x){ if(x!==b){ x.style.setProperty('--to-c',colour(keyOf(x))); x.classList.add('to-tgt'); } });
+    document.body.classList.add('to-picking');
+    try{ if(navigator.vibrate) navigator.vibrate(15); }catch(x){}
+  }
+  function exitPick(){
+    killGhost(); pk=null; document.body.classList.remove('to-picking');
+    allTabs().forEach(function(x){ x.classList.remove('to-tgt','to-pick','to-over'); x.style.removeProperty('--to-c'); });
+  }
+  function killGhost(){ if(gh){ gh.remove(); gh=null; } }
+  function dropOn(t){
+    var bs=allTabs(), f=bs.indexOf(pk), to=bs.indexOf(t); exitPick();
+    if(f<0 || to<0 || f===to) return;
+    var keys=bs.map(keyOf), k=keys.splice(f,1)[0]; keys.splice(to,0,k);
+    save(keys); apply(keys); try{ render(); }catch(x){}
+  }
+  function startGhost(x,y){
+    if(!pk) return; var r=pk.getBoundingClientRect();
+    gh=pk.cloneNode(true); gh.removeAttribute('id'); gh.classList.remove('to-pick'); gh.classList.add('to-ghost');
+    gh.style.cssText='left:'+r.left+'px;top:'+r.top+'px;width:'+r.width+'px;height:'+r.height+'px';
+    gh.__o={x:x,y:y,l:r.left,t:r.top}; document.body.appendChild(gh);
+  }
+  function overTab(x,y){ var e=document.elementFromPoint(x,y), t=e&&e.closest&&e.closest('#tab-btns .tab-btn'); return (t && t!==pk && t.classList.contains('to-tgt')) ? t : null; }
+  function dragTo(x,y){
+    if(!gh) return; var o=gh.__o; gh.style.left=(o.l+x-o.x)+'px'; gh.style.top=(o.t+y-o.y)+'px';
+    var t=overTab(x,y); allTabs().forEach(function(b){ b.classList.toggle('to-over',b===t); });
+  }
+  function release(x,y){
+    if(!gh) return; var t=overTab(x,y); killGhost(); skipClick=true; setTimeout(function(){ skipClick=false; },450);
+    allTabs().forEach(function(b){ b.classList.remove('to-over'); });
+    if(t) dropOn(t);          // otherwise the tab stays lifted: tap a dashed tab to place it
+  }
+  function wire(){
+    var b=bar(); if(!b || b.__toDrag) return; b.__toDrag=1;
+    var hold=null, pend=null;
+    function clear(){ clearTimeout(hold); hold=null; pend=null; }
+    function down(x,y,t,type){
+      if(pk) return;      // already lifted: taps are handled by the click handler
+      pend={t:t,x:x,y:y,type:type};
+      if(type==='touch') hold=setTimeout(function(){ if(pend){ var p=pend; pend=null; enterPick(p.t); startGhost(p.x,p.y); } },300);
+    }
+    function move(x,y,ev){
+      if(gh){ ev.preventDefault(); dragTo(x,y); return; }
+      if(!pend) return;
+      var mv=Math.hypot(x-pend.x,y-pend.y);
+      if(pend.type==='mouse'){ if(mv>8){ var p=pend; pend=null; enterPick(p.t); startGhost(p.x,p.y); dragTo(x,y); } }
+      else if(mv>12) clear();
+    }
+    function end(x,y){ if(gh) release(x,y); clear(); }
+    b.addEventListener('pointerdown',function(e){ if(e.pointerType!=='mouse' || e.button!==0) return; var t=e.target.closest('.tab-btn'); if(t) down(e.clientX,e.clientY,t,'mouse'); });
+    window.addEventListener('pointermove',function(e){ if(e.pointerType==='mouse') move(e.clientX,e.clientY,e); },{passive:false});
+    window.addEventListener('pointerup',function(e){ if(e.pointerType==='mouse') end(e.clientX,e.clientY); });
+    b.addEventListener('touchstart',function(e){ var t=e.target.closest('.tab-btn'), f=e.touches[0]; if(t && f && e.touches.length===1) down(f.clientX,f.clientY,t,'touch'); else clear(); },{passive:true});
+    window.addEventListener('touchmove',function(e){ var f=e.touches[0]; if(f) move(f.clientX,f.clientY,e); },{passive:false});
+    window.addEventListener('touchend',function(e){ var f=e.changedTouches[0]; end(f?f.clientX:-1,f?f.clientY:-1); });
+    window.addEventListener('touchcancel',function(){ killGhost(); clear(); });
+    window.addEventListener('keydown',function(e){ if(e.key==='Escape' && pk) exitPick(); });
+    b.addEventListener('contextmenu',function(e){ if(gh || pend || pk) e.preventDefault(); });
+    // taps while a tab is lifted: a dashed tab takes its place; the lifted tab (or anything else) cancels
+    b.addEventListener('click',function(e){
+      if(skipClick){ skipClick=false; e.preventDefault(); e.stopImmediatePropagation(); return; }
+      if(!pk) return;
+      var t=e.target.closest('.tab-btn'); e.preventDefault(); e.stopImmediatePropagation();
+      if(t && t!==pk) dropOn(t); else exitPick();
+    },true);
+    document.addEventListener('click',function(e){ if(pk && !(e.target.closest && e.target.closest('#tab-btns')) && !skipClick) exitPick(); },true);
+  }
+  function build(){
+    var sec=document.getElementById('sec-settings'), tabs=sec && sec.querySelector(':scope > .footer-subtabs'); if(!tabs) return false;
+    if(document.getElementById('sec-taborder')) return true;
+    var b=document.createElement('button'); b.type='button'; b.className='footer-subtab'; b.id='subtab-taborder'; b.setAttribute('role','tab'); b.setAttribute('onclick',"showFooterSub('settings','taborder')"); b.innerHTML='Tab Order<i class="fs-dot"></i>';
+    tabs.appendChild(b);
+    var d=document.createElement('div'); d.className='footer-sub'; d.id='sec-taborder'; d.style.display='none'; sec.appendChild(d);
+    listDrag(d);
+    d.addEventListener('click',function(e){
+      var x=e.target.closest('button'); if(!x) return;
+      if(x.classList.contains('to-reset')){ save(DEF.slice()); apply(DEF); render(); return; }
+    });
+    try{ FOOTER_SUBS.settings.push('taborder'); }catch(e){}
+    var o=window.showFooterSub;
+    window.showFooterSub=function(p,s){ var r=o.apply(this,arguments); if(p==='settings' && s==='taborder') render(); return r; };
+    return true;
+  }
+  wire();
+  var a0=load(); apply(a0);
+  // the first tab opens at start (unless a notification or a link asked for a section)
+  try{ if(a0[0]!=='activity' && !/[?&#](section|tab|nudge)=/.test(location.search+location.hash) && typeof switchTab==='function') switchTab(a0[0]); }catch(e){}
+  var n=0, iv=setInterval(function(){ if(build() || ++n>40) clearInterval(iv); },250);
+  window.addEventListener('load',function(){ try{ apply(load()); }catch(e){} });
+})();
+</script>

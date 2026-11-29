@@ -1,0 +1,33 @@
+<script id="help-tabs-20261104-js">
+/* Help: Download App (website) | Troubleshooting | Feedback. The notification test is the first part of Troubleshooting. */
+(function(){
+  function $(id){ return document.getElementById(id); }
+  function setup(){
+    var tr=$('sec-trouble'), ck=$('sec-check'); if(!tr || !ck || tr.dataset.ayuMerged) return;
+    tr.dataset.ayuMerged='1';
+    // Two closed sections, like Download App: Notifications (the test) and Common problems
+    function part(id,title){ var d=document.createElement('details'); d.className='app-part'; d.dataset.part=id; d.id='hlp-'+id;
+      d.innerHTML='<summary>'+title+'</summary><div class="app-part-b"></div>'; return d; }
+    var pN=part('notifications','Test Notifications'), pP=part('problems','Common problems'), sep=document.createElement('hr'); sep.className='app-sep'; pN.open=true;
+    var bP=pP.querySelector('.app-part-b'), bN=pN.querySelector('.app-part-b');
+    [].slice.call(tr.childNodes).forEach(function(n){ bP.appendChild(n); });
+    [].slice.call(ck.childNodes).forEach(function(n){ bN.appendChild(n); });
+    tr.appendChild(pN); tr.appendChild(sep); tr.appendChild(pP);
+    // a notification problem (the dot on Help): open the test
+    try{ var th=$('tab-help'); if(th && th.classList.contains('has-prob')) pN.open=true; }catch(e){}
+    var tb=$('subtab-check'); if(tb) tb.remove();
+    ck.remove();
+    try{
+      FOOTER_SUBS.help=FOOTER_SUBS.help.filter(function(s){ return s!=='check'; });
+      FOOTER_ALIAS.check=['help','trouble'];
+      if(footerSubNow.help==='check') footerSubNow.help='trouble';
+    }catch(e){}
+  }
+  setup(); setTimeout(setup,500);
+  // A link to the notification test opens Troubleshooting at its Notifications part.
+  var orig=window.showFooterSection;
+  if(typeof orig==='function'){
+    window.showFooterSection=function(id){ var r=orig.apply(this,arguments); if(id==='check'){ setTimeout(function(){ var h=$('hlp-notifications'); if(h){ h.open=true; try{ h.scrollIntoView({block:'center',behavior:'smooth'}); }catch(e){} } },150); } return r; };
+  }
+})();
+</script>

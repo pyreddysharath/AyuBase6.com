@@ -1,0 +1,22 @@
+<script id="slider-lock-20261124-js">
+/* Age, height and weight sliders (Body, Food, Vitals) start locked, like Wake-up time: tap the lock to change, it locks again after 10 seconds */
+(function(){
+  var IDS=['body-age-slider','food-age-slider','height-slider','weight-slider','calc-height-slider','calc-weight-slider'];
+  var LK='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>', LKO='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 017.5-2"/></svg>';
+  function setup(id){
+    var sl=document.getElementById(id); if(!sl || sl.dataset.lk) return; sl.dataset.lk='1';
+    var nm=/age/.test(id)?'Age':/height/.test(id)?'Height':'Weight', lt=0;
+    var row=document.createElement('div'); row.className='ayu-sl-row'; sl.before(row); row.appendChild(sl);
+    var lk=document.createElement('button'); lk.type='button'; lk.className='ayu-sl-lock'; row.appendChild(lk);
+    function set(on){ clearTimeout(lt); sl.disabled=on; lk.classList.toggle('open',!on); lk.innerHTML=on?LK:LKO;
+      lk.setAttribute('aria-pressed',String(!on)); lk.setAttribute('aria-label',on?nm+' is locked. Tap to change it':nm+' can be changed. Tap to lock it');
+      if(!on) lt=setTimeout(function(){ set(true); },10000); }
+    function bump(){ if(!sl.disabled){ clearTimeout(lt); lt=setTimeout(function(){ set(true); },10000); } }
+    lk.addEventListener('click',function(){ set(!sl.disabled); });
+    sl.addEventListener('input',bump); sl.addEventListener('change',bump);
+    set(true);
+  }
+  function run(){ IDS.forEach(setup); }
+  run(); if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',run); setInterval(run,1500);
+})();
+</script>

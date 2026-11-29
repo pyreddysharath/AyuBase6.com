@@ -1,0 +1,394 @@
+<script id="ayu-install-js">
+(function(){
+  // One shared note, used by every notification "i" button.
+  var NOTE='<strong>Notification controls</strong><ul>'
+    +'<li>Use the section switch to control one reminder, or <b>Enable All Notifications</b>/<b>Disable All Notifications</b> for every section.</li>'
+    +'<li><b>Preview notification</b> shows an example only; it does not change reminder settings. Dismiss a shown preview, or choose <b>Disable all notifications</b> on it to turn every reminder off.</li></ul>'
+    +'<strong>Delivery requirements</strong><ul>'
+    +'<li>Allow notifications when your browser asks. Keep AyuBase6 open in a browser tab or installed app; closing it pauses scheduled reminders.</li>'
+    +'<li>On iPhone/iPad, add the page to the Home Screen (Share → Add to Home Screen) and open it there.</li>'
+    +'<li>Battery saving or a locked device may delay reminders.</li></ul>'; 
+  var REM_NOTE='<strong>Notification controls</strong><ul>'
+    +'<li>Each section’s switch turns that reminder on or off.</li>'
+    +'<li><b>Enable/Disable All Notifications</b> switches every section at once.</li>'
+    +'<li><b>Preview notification</b> is only an example and changes no settings.</li>'
+    +'<li>On a shown preview, <b>Disable all notifications</b> turns every reminder off.</li></ul>'
+    +'<strong>Delivery requirements</strong><ul>'
+    +'<li>Allow notifications when your browser asks.</li>'
+    +'<li>Keep AyuBase6 open in a browser tab or installed app — closing it pauses reminders.</li>'
+    +'<li>On iPhone/iPad, add it to the Home Screen (Share → Add to Home Screen) and open it from there.</li>'
+    +'<li>Battery saver or a locked device may delay reminders.</li></ul>';
+  var SEC_NOTE='<ul><li>Use this section’s switch to turn its reminder on or off.</li>'
+    +'<li><b>Preview notification</b> is only an example and changes no settings.</li>'
+    +'<li>Reminders run only while AyuBase6 is open in a browser tab or installed app.</li>'
+    +'</ul>';
+  document.querySelectorAll('.notif-info').forEach(function(el){ if(el.id!=='install-help') el.innerHTML=(el.id==='master-notif-info'?REM_NOTE:NOTE); });
+  // Each section's own "i" panel also carries the notification notes, under a separate title.
+  ['drink','walk','break','posture','stretch','breathe','break-ex'].forEach(function(k){
+    var task=document.getElementById('alert-'+k+'-task'); if(!task||task.querySelector('.section-notif-note')) return;
+    var d=document.createElement('div'); d.className='section-notif-note';
+    d.innerHTML='<strong class="section-notif-title">Notifications</strong>'+SEC_NOTE;
+    task.appendChild(d);
+  });
+  window.toggleNotifInfo=function(btn,id){
+    var p=document.getElementById(id); if(!p) return;
+    var open=p.style.display==='none';
+    p.style.display=open?'block':'none';
+    if(btn){ btn.classList.toggle('active',open); btn.setAttribute('aria-expanded',String(open)); }
+  };
+
+  // Install app: use the browser prompt when available; otherwise show instructions inline (never a modal).
+  var deferred=null;
+  // Install state. The page cannot see an uninstall, so nothing is trusted from storage:
+  //   'app'       running inside the installed app window -> certainly installed
+  //   'installed' the browser reports the app when asked live (getInstalledRelatedApps), or it was just installed
+  //   'prompt'    the browser is offering its install box -> certainly not installed
+  //   'unknown'   no signal (iPhone/Safari, other browsers, or no answer yet) -> generic wording
+  var liveFound=false, promptSeen=false, justInstalled=false;
+  try{ localStorage.removeItem('ayuBase6-app-installed'); }catch(e){}
+  window.ayuDetectInstalled=function(){
+    try{
+      var mm=function(q){ return !!(window.matchMedia && matchMedia('(display-mode: '+q+')').matches); };
+      return !!(mm('standalone')||mm('minimal-ui')||mm('window-controls-overlay')||navigator.standalone===true||/^android-app:/.test(document.referrer||''));
+    }catch(e){ return false; }
+  };
+  window.ayuInstallState=function(){
+    if(window.ayuDetectInstalled()) return 'app';
+    if(justInstalled) return 'installed';
+    if(promptSeen) return 'prompt';
+    if(liveFound) return 'installed';
+    return 'unknown';
+  };
+  // Ask the browser now (not a saved answer); wait at most 0.7 s.
+  window.ayuResolveState=function(){
+    if(window.ayuDetectInstalled()||!navigator.getInstalledRelatedApps) return Promise.resolve(window.ayuInstallState());
+    return new Promise(function(done){
+      var fin=false, finish=function(){ if(!fin){ fin=true; done(window.ayuInstallState()); } };
+      setTimeout(finish,700);
+      try{ navigator.getInstalledRelatedApps().then(function(l){ liveFound=!!(l&&l.length); finish(); }).catch(finish); }catch(e){ finish(); }
+    });
+  };
+  window.ayuResolveState();
+  var installed=function(){ var st=window.ayuInstallState(); return st==='app'||st==='installed'; };
+  var installedMessage=function(st){
+    return st==='installed' ? '<b>AyuBase6 appears to be installed.</b> Open it from your home screen or app window.'
+                            : '<b>AyuBase6 is installed.</b> Keep it open so reminders keep running.';
+  };
+  var refresh=function(){
+    var row=document.getElementById('install-row'); if(row) row.style.display='flex';
+    var routinesRow=document.getElementById('routines-install-row'); if(routinesRow) routinesRow.style.display='flex';
+    var btn=document.getElementById('install-app-btn');
+    var routinesBtn=document.getElementById('routines-install-app-btn');
+    var addLabel='Install App';
+    var addHtml='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg><span class="install-label">'+addLabel+'</span>';
+    if(btn){btn.innerHTML=addHtml;btn.disabled=false;btn.setAttribute('aria-label',addLabel);btn.title=addLabel;}
+    if(routinesBtn){routinesBtn.innerHTML=addHtml;routinesBtn.disabled=false;routinesBtn.setAttribute('aria-label',addLabel);routinesBtn.title=addLabel;}
+  };
+  window.addEventListener('beforeinstallprompt',function(e){ e.preventDefault(); deferred=e; promptSeen=true; justInstalled=false; liveFound=false; refresh(); });
+  window.addEventListener('appinstalled',function(){ deferred=null; promptSeen=false; justInstalled=true; refresh(); });
+  var installSteps=function(){
+    var ua=navigator.userAgent||'';
+    var ios=/iPhone|iPad|iPod/.test(ua) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+    var android=/Android/i.test(ua);
+    var safari=/Safari/i.test(ua) && !/Chrome|CriOS|Edg|OPR|Firefox/i.test(ua);
+    if(android) return 'Open the browser menu (⋮) and choose <b>Install app</b> or <b>Add to Home screen</b>.';
+    if(ios) return 'Tap the <b>Share</b> button, then choose <b>Add to Home Screen</b>.';
+    if(safari) return 'In Safari, choose <b>File → Add to Dock</b>.';
+    return '<ul class="inst-opts"><li>Use the install icon in the address bar</li><li>Or use the browser menu → <b>Install AyuBase6</b></li></ul>If neither appears, this browser may not support installing.';
+  };
+  window.installApp=function(section){
+    section = section === 'routines' ? 'routines' : 'reminders';
+    var help=document.getElementById(section==='routines'?'routines-install-help':'install-help');
+    var otherHelp=document.getElementById(section==='routines'?'install-help':'routines-install-help');
+    if(otherHelp) otherHelp.style.display='none';
+    if(!help) return Promise.resolve();
+    var show=function(html){ help.innerHTML=html; help.style.display='block'; };
+    var promptNow=function(){
+      var p=deferred; deferred=null;
+      try{ p.prompt(); Promise.resolve(p.userChoice).catch(function(){}).then(refresh); return true; }catch(e){ return false; }
+    };
+    var st=window.ayuInstallState();
+    if(st==='app'){ show(installedMessage('app')); return Promise.resolve(); }
+    if(st==='prompt' && deferred && promptNow()) return Promise.resolve();
+    return window.ayuResolveState().then(function(st2){
+      if(st2==='app'||st2==='installed'){ show(installedMessage(st2)); return; }
+      if(st2==='prompt' && deferred && promptNow()) return;
+      show(installSteps());
+    });
+  };
+  refresh();
+
+  // Opened by tapping a reminder while the app was closed: carry out that tap.
+  setTimeout(function(){
+    var m=/^#nudge=([^&]*)(?:&action=(.*))?$/.exec(location.hash||'');
+    if(!m) return;
+    try{ if(typeof handleNudgeClick==='function') handleNudgeClick(decodeURIComponent(m[1]), decodeURIComponent(m[2]||'')); }catch(e){}
+    try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){}
+  },1200);
+})();
+</script>
+
+<style>
+.alert-info-btn,.calc-info-btn,.notif-info-btn{width:22px!important;height:22px!important;min-width:22px!important;min-height:22px!important;font-size:12px!important;line-height:20px!important}
+.alert-card-hdr{gap:10px}
+.master-notif-info-btn{width:18px!important;height:18px!important;min-width:18px!important;min-height:18px!important;font-size:10px!important;line-height:16px!important;padding:0!important}
+.alert-enabled-toggle{display:flex;align-items:center;gap:8px;margin-left:auto;font-size:12px;color:var(--text-muted,#64748b);white-space:nowrap}
+.alert-enabled-toggle input{appearance:none;width:34px;height:19px;border-radius:20px;background:var(--fb-cbd5e1,#cbd5e1);position:relative;cursor:pointer;transition:background .2s;margin:0}
+.alert-enabled-toggle input:before{content:"";position:absolute;width:15px;height:15px;left:2px;top:2px;border-radius:50%;background:white;transition:transform .2s}
+.alert-enabled-toggle input:checked{background:var(--alert-2,var(--fc-0891b2,#0891b2))}
+.alert-enabled-toggle input:checked:before{transform:translateX(15px)}
+.reminder-install-row{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+.nudges-actions{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+.custom-reminder-form{border-top:1px solid rgba(100,116,139,.2);padding:14px 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.custom-reminder-form label{display:flex;flex-direction:column;gap:5px;font-size:13px}
+.custom-reminder-form input,.custom-reminder-form select{width:100%;box-sizing:border-box;min-height:40px;padding:8px 10px;border:1px solid var(--fb-cbd5e1,#cbd5e1);border-radius:9px;background:rgba(255,255,255,.8);color:var(--fb-1e293b,#1e293b)}
+.custom-reminder-form .wide{grid-column:1/-1}
+.custom-reminder-form .save-reminder{justify-self:start;padding:9px 18px;border:0;border-radius:9px;background:var(--alert-2,var(--fc-0891b2,#0891b2));color:white;font-weight:600}
+.custom-reminder-item{padding:10px 0;border-bottom:1px solid rgba(100,116,139,.18);display:flex;justify-content:space-between;gap:10px;align-items:center}
+.custom-reminder-item{position:relative;padding:12px 62px 10px 0;align-items:flex-start}.custom-reminder-edit{position:absolute;right:30px;top:5px;border:1px solid var(--alert-2,var(--fc-0891b2,#0891b2));background:transparent;color:var(--alert-2,var(--fc-0891b2,#0891b2));border-radius:7px;padding:3px 8px;cursor:pointer;font-size:12px}.custom-reminder-delete{position:absolute;top:5px;right:0;width:24px;height:24px;display:flex;align-items:center;justify-content:center;border:0;border-radius:50%;padding:0!important;background:rgba(100,116,139,.14);font-size:20px;line-height:1;cursor:pointer;color:inherit}
+@media(max-width:520px){.custom-reminder-form{grid-template-columns:1fr}.custom-reminder-form .wide{grid-column:auto}.nudges-actions>*{flex:1 1 auto}.alert-card-hdr{flex-wrap:wrap}}
+.master-notif-row{flex:0 0 100%;display:flex;align-items:center;justify-content:center;gap:7px;order:2;width:100%}
+.nudges-actions{row-gap:10px;display:flex;flex-direction:column;align-items:stretch;width:100%}.reminders-reset-row{display:flex;justify-content:flex-end;width:100%}.master-notif-row{justify-content:flex-start!important;padding-left:2px}.reminder-install-row{justify-content:flex-start!important}
+.alert-enabled-toggle input:checked{background:var(--alert-2,var(--fc-0891b2,#0891b2))!important}
+.alert-info-btn:not(.active):hover{background:#fff!important;color:var(--alert-2)!important;border-color:var(--alert-2)!important}
+.custom-reminder-form .save-reminder{background:var(--alert-2,var(--fc-0891b2,#0891b2))!important}
+.reminder-frequency-fields{display:block}
+.reminder-frequency-fields>label{display:flex;flex-direction:column;gap:7px;font-size:13px}
+.duration-clock-trigger{display:block;text-align:left;min-height:40px;padding:8px 10px;border:1px solid var(--fb-cbd5e1,#cbd5e1);border-radius:9px;background:rgba(255,255,255,.8);color:var(--fb-1e293b,#1e293b);cursor:pointer}
+.duration-picker{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px;margin-top:8px;border:1px solid rgba(100,116,139,.3);border-radius:10px;background:rgba(255,255,255,.94)}
+.duration-picker[hidden]{display:none}.duration-clock-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}.duration-clock-fields label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--alert-2,var(--fc-0891b2,#0891b2))}.duration-clock-fields select{min-height:42px;border:1px solid var(--alert-2,var(--fc-0891b2,#0891b2));border-radius:9px;padding:8px;background:white;color:var(--fb-1e293b,#1e293b)}.duration-clock-preview{margin-top:12px;text-align:center;font-weight:700;color:var(--alert-2,var(--fc-0891b2,#0891b2))}.selected-times-list{display:grid;gap:7px}.selected-time-row{display:flex;gap:8px;align-items:center}.selected-time-btn{flex:1}.remove-selected-time,.add-selected-time{border:1px solid var(--alert-2,var(--fc-0891b2,#0891b2));border-radius:9px;padding:8px 12px;background:transparent;color:var(--alert-2,var(--fc-0891b2,#0891b2));cursor:pointer}.remove-selected-time{font-size:18px;min-width:38px}.add-selected-time{margin-top:8px}.reminder-form-actions{display:flex;gap:8px;align-items:center}.custom-reminder-form .cancel-reminder{border:1px solid var(--alert-2,var(--fc-0891b2,#0891b2));border-radius:9px;padding:9px 18px;background:transparent;color:var(--alert-2,var(--fc-0891b2,#0891b2));cursor:pointer}
+.duration-picker label{display:flex;flex-direction:column;gap:5px;font-size:12px}
+.duration-picker select{min-height:38px;padding:6px;border:1px solid var(--fb-cbd5e1,#cbd5e1);border-radius:8px;background:white}
+.duration-total{grid-column:1/-1;margin:0;font-size:12px}
+.duration-done{grid-column:1/-1;justify-self:start;border:0;border-radius:8px;padding:8px 16px;background:var(--alert-2,var(--fc-0891b2,#0891b2));color:white;cursor:pointer}
+</style>
+<script>
+(function(){
+  function addSwitches(){
+    const cards=[...document.querySelectorAll('#alerts-panel .alert-card')].filter(c=>c.id!=='alert-card-schedule'&&c.id!=='custom-reminders-card');
+    cards.forEach(card=>{
+      const title=(card.querySelector('h2')?.innerText||'').trim();
+      if(!/Eyes \(20-20-20\)|^Walk$|^Water$|^Posture$|^Stretch$|^Breathing$|Eyes \(Exercise\)/i.test(title)) return;
+      const key=card.id.replace('alert-card-','');
+      if(card.querySelector('.alert-enabled-toggle')) return;
+      const hdr=card.querySelector('.alert-card-hdr'); if(!hdr)return;
+      const label=document.createElement('label');label.className='alert-enabled-toggle';
+      label.innerHTML='<input type="checkbox" aria-label="Enable '+title.replace(/"/g,'')+'" />';
+      const input=label.querySelector('input');
+      const mainSwitchId=({drink:'alert-drink-notify',walk:'alert-walk-notify',break:'alert-break-notify',posture:'alert-posture-notify',stretch:'alert-stretch-notify',breathe:'alert-breathe-notify','eye-ex':'eye-ex-notify'})[key];
+      const mainSwitch=mainSwitchId ? document.getElementById(mainSwitchId) : null;
+      input.checked=mainSwitch ? mainSwitch.checked : !!(window.alertState && window.alertState[key] && window.alertState[key].enabled);
+      card.classList.toggle('alert-disabled',!input.checked);
+      input.addEventListener('change',()=>{
+        if(mainSwitch && mainSwitch.checked!==input.checked){
+          mainSwitch.checked=input.checked;
+          mainSwitch.dispatchEvent(new Event('change',{bubbles:true}));
+        } else {
+          if(window.alertState && window.alertState[key]) window.alertState[key].enabled=input.checked;
+          card.classList.toggle('alert-disabled',!input.checked);
+          if(typeof window.scheduleAlertTimer==='function'){try{window.scheduleAlertTimer(key)}catch(e){}}
+        }
+      });
+      const infoBtn=hdr.querySelector('.alert-info-btn'); if(infoBtn) hdr.insertBefore(label,infoBtn.nextSibling); else hdr.appendChild(label);
+    });
+    // Deterministically arrange the whole Reminders panel, not just the four cards.
+    // The action buttons share .alert-page with the cards, so explicitly place them last.
+    const page=document.querySelector('#alerts-panel .alert-page');
+    if(page){
+      const directCards=[...page.querySelectorAll(':scope > .alert-card')];
+      const find=(re)=>directCards.find(c=>re.test((c.querySelector('h2')?.innerText||'').trim()));
+      const ordered=[find(/Eyes \(20-20-20\)/i),find(/^Walk$/i),find(/^Water$/i),find(/^Posture$/i),find(/^Stretch$/i),find(/^Breathing$/i),find(/Eyes \(Exercise\)/i)].filter(Boolean);
+      const custom=document.getElementById('custom-reminders-card');
+      const bottomIds=['reminders-notif-banner','reminders-notif-error','master-notif-info','install-row','install-help'];
+      const bottom=bottomIds.map(id=>document.getElementById(id)).filter(el=>el && el.parentElement===page);
+      const topCard=document.getElementById('reminder-hours-card');
+      const reserved=new Set([topCard,...ordered,custom,...bottom].filter(Boolean));
+      const remaining=[...page.children].filter(el=>!reserved.has(el));
+      // Re-append in explicit order so repeated calls cannot reverse cards or lift actions.
+      [...(topCard && topCard.parentElement===page ? [topCard] : []), ...ordered, ...(custom && custom.parentElement===page ? [custom] : []), ...remaining, ...bottom]
+        .filter(Boolean).forEach(el=>page.appendChild(el));
+    }
+  }
+  let customReminderCounter=0;
+  function stopReminderTimers(item){if(item._reminderTimer)clearInterval(item._reminderTimer);if(item._reminderTimeout)clearTimeout(item._reminderTimeout);(item._reminderTimeouts||[]).forEach(clearTimeout);(item._reminderTimers||[]).forEach(clearInterval)}
+  function daysLabel(days){
+    if(!Array.isArray(days)||days.length===0||days.length===7)return '';
+    const s=[...days].sort((a,b)=>a-b).join(',');
+    if(s==='1,2,3,4,5')return ' · Weekdays';
+    if(s==='0,6')return ' · Weekends';
+    const N=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+    return ' · '+[1,2,3,4,5,6,0].filter(d=>days.includes(d)).map(d=>N[d]).join(', ');
+  }
+  // Notes: a little rich text (bold, italic, underline, bullets). Only these tags are ever kept.
+  const D_OK={B:1,STRONG:1,I:1,EM:1,U:1,BR:1,UL:1,OL:1,LI:1,DIV:1,P:1};
+  function notesClean(src){
+    src=String(src||''); if(!/<\/?[a-z][^>]*>/i.test(src)) src=src.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
+    const t=document.createElement('template'); t.innerHTML=src;
+    (function walk(n){ [...n.childNodes].forEach(c=>{ if(c.nodeType===3) return; if(c.nodeType!==1){ c.remove(); return; } walk(c); if(!D_OK[c.tagName]) c.replaceWith(...c.childNodes); else [...c.attributes].forEach(a=>c.removeAttribute(a.name)); }); })(t.content);
+    return t.innerHTML;
+  }
+  function notesText(html){
+    const s=notesClean(html).replace(/<br\s*\/?>/gi,'\n').replace(/<\/(div|p|li)>/gi,'\n').replace(/<li>/gi,'• ').replace(/<[^>]+>/g,'');
+    const ta=document.createElement('textarea'); ta.innerHTML=s; return ta.value.replace(/\n{3,}/g,'\n\n').trim();
+  }
+  window.ayuNotesText=notesText; window.ayuNotesClean=notesClean;
+  function openNotesPopup(title,html){
+    const ov=document.createElement('div'); ov.className='tp-overlay';
+    ov.innerHTML='<div class="tp-dialog rd-dialog" role="dialog" aria-modal="true"><div class="tp-title"></div><div class="rd-view"></div><div class="rd-close-row"><button type="button" class="rd-close">Close</button></div></div>';
+    ov.querySelector('.tp-title').textContent=title||'Notes'; ov.querySelector('.rd-dialog').setAttribute('aria-label',title||'Notes');
+    const v=ov.querySelector('.rd-view'), c=notesClean(html); if(notesText(c)) v.innerHTML=c; else { v.textContent='Nothing entered yet.'; v.classList.add('rd-empty'); }
+    const close=()=>{ ov.remove(); document.removeEventListener('keydown',esc,true); }; const esc=e=>{ if(e.key==='Escape'){ e.stopPropagation(); close(); } };
+    ov.addEventListener('click',e=>{ if(e.target===ov) close(); }); ov.querySelector('.rd-close').addEventListener('click',close); document.addEventListener('keydown',esc,true);
+    document.body.append(ov); ov.querySelector('.rd-close').focus();
+  }
+  function formatClock(v){const [hh,mm]=v.split(':').map(Number);return (hh%12||12)+':'+String(mm).padStart(2,'0')+' '+(hh>=12?'PM':'AM')}
+  window.addCustomReminderForm=function(editItem){
+    const list=document.getElementById('custom-reminders-list'); if(!list)return;
+    list.querySelectorAll('.custom-reminder-form').forEach(f=>{const it=f.closest('.custom-reminder-item');f.remove();if(it&&it!==editItem){it.classList.remove('open');const h=it.querySelector('.cri-hdr');if(h)h.setAttribute('aria-expanded','false');startReminder(it)}});
+    const existing=editItem||null; if(existing)stopReminderTimers(existing);
+    const saved=existing?JSON.parse(existing.dataset.reminder||'{}'):{};
+    const form=document.createElement('form');form.className='custom-reminder-form';
+    form.innerHTML='<label class="wide"><span class="rf-l">Reminder name</span><input name="name" required maxlength="80" placeholder="e.g. Medicines, school pickup"></label>'+ 
+      '<div class="wide rem-notes"><span class="rd-lbl rf-l">Notes</span><div class="rd-box"><div class="rd-bar"><button type="button" data-c="bold" aria-label="Bold" title="Bold"><b>B</b></button><button type="button" data-c="italic" aria-label="Italic" title="Italic"><i>I</i></button><button type="button" data-c="underline" aria-label="Underline" title="Underline"><u>U</u></button><button type="button" data-c="insertUnorderedList" aria-label="Bullet list" title="Bullet list">•≡</button><button type="button" class="rd-pop" aria-label="Show the notes in a pop-up" title="Show in a pop-up"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><div class="rd-ed" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Notes" data-ph="Optional, e.g. dose or place"></div></div><input type="hidden" name="notes"></div>'+ 
+      '<label class="wide"><span class="rf-l">Frequency</span><select name="frequency-mode"><option value="once">Only Once</option><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="yearly">Yearly</option>'+(saved.mode==='regular'?'<option value="regular">Every few minutes or hours</option>':'')+'</select></label>'+ 
+      '<div class="wide reminder-frequency-fields"></div>'+ 
+      '<div class="wide repeat-on"><div class="repeat-on-title rf-l">On these days</div><div class="day-chips" role="group" aria-label="On these days"></div><div class="day-quick"><button type="button" data-q="all">Daily</button><button type="button" data-q="week">Weekdays</button><button type="button" data-q="wkend">Weekends</button></div></div>'+
+      '<label class="rf-sound"><span class="rf-l">Sound</span><span class="rf-snd"><select name="sound">'+(typeof window.ayuToneOptions==='function'?window.ayuToneOptions().replace(/<optgroup label="Your own">[\s\S]*?<\/optgroup>/,'').replace(/<option value="none">[^<]*<\/option>/,''):'<option value="xylophone">Xylophone</option><option value="chime">Chime</option><option value="drop">Water Drop</option><option value="drum">Drum</option>')+'</select><button type="button" class="alert-icon-btn rf-play" title="Preview sound" aria-label="Preview sound">\u25B6</button><button type="button" class="alert-icon-btn rf-mute" title="Mute" aria-label="Mute"></button></span></label>'+ 
+      '<div class="wide reminder-form-actions"><button class="save-reminder" type="submit">Save</button><button class="cancel-reminder" type="button">Cancel</button></div>';
+    const freq=form.querySelector('[name="frequency-mode"]'), fields=form.querySelector('.reminder-frequency-fields');
+    // Frequency: Only Once · Daily · Weekly · Monthly · Yearly. Stored as before: Daily = "selected" times every day, the others = "dates" with their schedule.
+    const mode={get value(){return freq.value==='regular'?'regular':freq.value==='daily'?'selected':'dates'},addEventListener(a,b){freq.addEventListener(a,b)}};
+    form.elements.name.value=saved.name||''; form.elements.notes.value=notesClean(saved.notes); form.elements.sound.value=saved.sound||'xylophone'; if(!form.elements.sound.value) form.elements.sound.value='xylophone'; freq.value=saved.mode==='regular'?'regular':saved.mode==='dates'?(['once','weekly','monthly','yearly'].indexOf(saved.sched)>=0?saved.sched:'once'):((Array.isArray(saved.days)&&saved.days.length&&saved.days.length<7)?'weekly':'daily');
+    (function(){ const ed=form.querySelector('.rd-ed'), hid=form.elements.notes, MAXD=1000; ed.innerHTML=hid.value; let last=ed.innerHTML;
+      const warn=()=>{ let w=form.querySelector('.rd-warn'); if(!w){ w=document.createElement('div'); w.className='rd-warn'; w.setAttribute('role','alert'); ed.closest('.rd-box').insertAdjacentElement('afterend',w); } w.textContent='Notes are limited to 1000 characters. The extra text was removed.'; };
+      const unwarn=()=>{ const w=form.querySelector('.rd-warn'); if(w) w.remove(); };
+      const sync=()=>{ let rej=false; if(notesText(ed.innerHTML).length>MAXD){ rej=true; warn(); ed.innerHTML=last; const r=document.createRange(); r.selectNodeContents(ed); r.collapse(false); const sl=getSelection(); sl.removeAllRanges(); sl.addRange(r); } last=ed.innerHTML; if(!rej && notesText(ed.innerHTML).length<MAXD) unwarn(); hid.value=notesText(ed.innerHTML)?notesClean(ed.innerHTML):''; };
+      ed.addEventListener('input',sync);
+      ed.addEventListener('paste',e=>{ e.preventDefault(); let tx=(e.clipboardData||window.clipboardData).getData('text/plain'); const sel=String(getSelection()), room=MAXD-notesText(ed.innerHTML).length+sel.length; if(tx.length>room){ tx=tx.slice(0,Math.max(0,room)); warn(); } if(tx) document.execCommand('insertText',false,tx); });
+      form.querySelectorAll('.rd-bar button[data-c]').forEach(b=>{ b.addEventListener('mousedown',e=>e.preventDefault()); b.addEventListener('click',()=>{ ed.focus(); document.execCommand(b.dataset.c); sync(); form.dispatchEvent(new Event('input',{bubbles:true})); }); });
+      form.querySelector('.rd-pop').addEventListener('click',()=>openNotesPopup(String(form.elements.name.value).trim()||'Notes',hid.value));
+    })();
+    let chosenTimes=(saved.times||[]).slice(); if(!chosenTimes.length)chosenTimes=['09:00'];
+    let duration=Number(saved.duration)||15;
+    // Days of the week this reminder repeats on (0 = Sunday ... 6 = Saturday); every day unless the person changes it.
+    let days=Array.isArray(saved.days)&&saved.days.length?saved.days.filter(n=>n>=0&&n<=6):[0,1,2,3,4,5,6]; if(!days.length)days=[0,1,2,3,4,5,6];
+    const DAY_ORDER=[1,2,3,4,5,6,0], DAY_LETTER={1:'M',2:'T',3:'W',4:'T',5:'F',6:'S',0:'S'}, DAY_FULL={1:'Monday',2:'Tuesday',3:'Wednesday',4:'Thursday',5:'Friday',6:'Saturday',0:'Sunday'};
+    const chipBox=form.querySelector('.day-chips');
+    function drawDays(){
+      chipBox.innerHTML='';
+      DAY_ORDER.forEach(d=>{const b=document.createElement('button');b.type='button';b.className='day-chip';b.textContent=DAY_LETTER[d];b.setAttribute('aria-label',DAY_FULL[d]);b.setAttribute('aria-pressed',String(days.includes(d)));
+        b.addEventListener('click',()=>{if(days.includes(d)){if(days.length>1)days=days.filter(x=>x!==d)}else days=[...days,d];drawDays()});chipBox.append(b)});
+      (function(){ var sel=days.slice().sort().join(','); form.querySelectorAll('.day-quick button').forEach(function(b){ var want=b.dataset.q==='week'?'1,2,3,4,5':b.dataset.q==='wkend'?'0,6':'0,1,2,3,4,5,6'; var on=sel===want; b.classList.toggle('on',on); b.setAttribute('aria-pressed',String(on)); }); })();
+    }
+    drawDays();
+    form.querySelectorAll('.day-quick button').forEach(b=>b.addEventListener('click',()=>{days=b.dataset.q==='week'?[1,2,3,4,5]:b.dataset.q==='wkend'?[6,0]:[0,1,2,3,4,5,6];drawDays()}));
+    // On chosen dates: Only once (a date) · Weekly (the days) · Monthly (days of the month) · Yearly (a date)
+    const todayISO=()=>{const t=new Date();return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
+    let sched=['once','weekly','monthly','yearly'].indexOf(saved.sched)>=0?saved.sched:'once', onDay=saved.date||todayISO(), mdays=Array.isArray(saved.mdays)&&saved.mdays.length?saved.mdays.filter(n=>n>=1&&n<=31):[new Date().getDate()];
+    const repeatOn=form.querySelector('.repeat-on');
+    const schedHtml=()=>'<div class="sched-extra"></div>';
+    function drawSched(){
+      const ex=fields.querySelector('.sched-extra'); if(!ex)return;
+      if(repeatOn)repeatOn.hidden=sched!=='weekly';
+      if(sched==='once'||sched==='yearly'){
+        ex.innerHTML='<label class="sched-date"><span>Date</span><input type="date" name="sdate" aria-label="Date"></label><p class="sched-note">'+(sched==='once'?'':'Reminds on this day every year. 29 February reminds on 28 February in other years.')+'</p>';
+        const di=ex.querySelector('input'); di.value=onDay; di.addEventListener('change',()=>{if(di.value)onDay=di.value});
+      } else if(sched==='monthly'){
+        ex.innerHTML='<div class="mday-grid" role="group" aria-label="Days of the month"></div><p class="sched-note">Reminds on these days every month. A day a month does not have (like the 31st) reminds on its last day.</p>';
+        const g=ex.querySelector('.mday-grid');
+        const draw=()=>{g.innerHTML='';for(let i=1;i<=31;i++){const b=document.createElement('button');b.type='button';b.textContent=i;b.setAttribute('aria-pressed',String(mdays.includes(i)));b.setAttribute('aria-label','Day '+i);b.addEventListener('click',()=>{if(mdays.includes(i)){if(mdays.length>1)mdays=mdays.filter(x=>x!==i)}else mdays=[...mdays,i].sort((a,b)=>a-b);draw()});g.append(b)}};
+        draw();
+      } else ex.innerHTML='';
+    }
+    function renderFrequency(){
+      if(['once','weekly','monthly','yearly'].indexOf(freq.value)>=0)sched=freq.value;
+      if(repeatOn)repeatOn.hidden=!(freq.value==='weekly'||freq.value==='regular');
+      if(mode.value==='regular'){
+        fields.innerHTML='<label>Time <button type="button" class="duration-clock-trigger" aria-haspopup="dialog"></button></label>';
+        const btn=fields.querySelector('.duration-clock-trigger');
+        function showDuration(){btn.textContent=durationLabel(duration)} showDuration();
+        btn.addEventListener('click',()=>openDurationPicker(duration,v=>{duration=v;showDuration()}));
+      } else {
+        fields.innerHTML=(mode.value==='dates'?schedHtml():'')+'<div class="selected-times-wrap"><span class="st-lbl">Time</span><div class="st-col"><div class="selected-times-list"></div><button type="button" class="add-selected-time"><b class="plus-t">+</b> Add time</button></div></div>';
+        if(mode.value==='dates')drawSched();
+        const timesList=fields.querySelector('.selected-times-list');
+        function drawTimes(){timesList.innerHTML='';chosenTimes.forEach((t,i)=>{const row=document.createElement('div');row.className='selected-time-row';const b=document.createElement('button');b.type='button';b.className='duration-clock-trigger selected-time-btn';b.textContent=formatClock(t);b.addEventListener('click',()=>openTimePicker('custom',t,v=>{chosenTimes[i]=v;drawTimes()},'Select time'));const rm=document.createElement('button');rm.type='button';rm.className='remove-selected-time';rm.textContent='×';rm.setAttribute('aria-label','Remove time');rm.disabled=chosenTimes.length===1;rm.addEventListener('click',()=>{chosenTimes.splice(i,1);drawTimes()});row.append(b,rm);timesList.append(row)})}
+        fields._once=function(){const one=mode.value==='dates'&&sched==='once';if(one&&chosenTimes.length>1)chosenTimes=chosenTimes.slice(0,1);fields.querySelector('.add-selected-time').hidden=one;drawTimes()};fields._once();fields.querySelector('.add-selected-time').addEventListener('click',()=>{chosenTimes.push('09:00');drawTimes();const b=timesList.lastElementChild?.querySelector('button');if(b)b.click()});
+      }
+    }
+    mode.addEventListener('change',renderFrequency);renderFrequency();
+    form.querySelector('.cancel-reminder').addEventListener('click',()=>{form.remove();if(existing){existing.classList.remove('open');const h=existing.querySelector('.cri-hdr');if(h)h.setAttribute('aria-expanded','false');startReminder(existing)}});
+    // an open reminder: Save stays grey until something is changed
+    const saveBtn=form.querySelector('.save-reminder');
+    form.querySelector('.rf-play').addEventListener('click',()=>{try{playAlertPreset(form.elements.sound.value)}catch(e){}});
+    let muted=!!saved.muted; const muteBtn=form.querySelector('.rf-mute'), SPK_ON='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>', SPK_OFF='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z" fill="currentColor"/><path d="M22 9l-6 6M16 9l6 6"/></svg>';
+    const paintMute=()=>{muteBtn.classList.toggle('muted',muted);muteBtn.innerHTML=muted?SPK_OFF:SPK_ON;muteBtn.title=muted?'Unmute':'Mute';muteBtn.setAttribute('aria-label',muteBtn.title)}; paintMute();
+    muteBtn.addEventListener('click',()=>{muted=!muted;paintMute()});
+    (()=>{const snd=form.elements.sound&&form.elements.sound.closest('label');if(!snd||form.querySelector('.ayu-vib-fld'))return;const v=document.createElement('div');v.className='ayu-vib-fld ayu-vib-only';v.innerHTML='<span>Vibrate</span><label class="master-switch" title="Vibrate"><input type="checkbox" name="vibrate" aria-label="Vibrate"></label>';const sv=existing?JSON.parse(existing.dataset.reminder||'{}'):{};v.querySelector('input').checked=('vibrate' in sv)?sv.vibrate!==false:false;snd.after(v)})();
+    const stateNow=()=>JSON.stringify([form.elements.speak?[form.elements.speak.checked,form.elements.speak.checked?form.elements.voice.value:'',form.elements.speak.checked&&form.elements.speakLang?form.elements.speakLang.value:'']:[!!saved.speak,saved.speak?(saved.voice||''):'',saved.speak?(saved.speakLang||''):''],mode.value==='dates'?[sched,onDay,mdays.join(',')]:0,String(form.elements.name.value).trim(),String(form.elements.notes.value).trim(),mode.value,mode.value==='regular'?duration:0,mode.value!=='regular'?[...new Set(chosenTimes)].sort():[],form.elements.sound.value,[...days].sort((a,b)=>a-b),form.elements.vibrate?form.elements.vibrate.checked:false,muted]);
+    const stateStart=stateNow();
+    const checkDirty=()=>{if(existing)saveBtn.disabled=stateNow()===stateStart};
+    ['input','change','click'].forEach(ev=>form.addEventListener(ev,()=>setTimeout(checkDirty,0)));
+    new MutationObserver(()=>checkDirty()).observe(form,{childList:true,subtree:true,characterData:true});
+    checkDirty();
+    form.addEventListener('submit',function(e){
+      e.preventDefault();const d=new FormData(form);const item=existing||document.createElement('div');if(!existing){item.className='custom-reminder-item';item.dataset.reminderId=String(++customReminderCounter)}
+      stopReminderTimers(item);
+      const data={speak:form.elements.speak?form.elements.speak.checked:false,voice:form.elements.voice?form.elements.voice.value:'',speakLang:form.elements.speakLang?form.elements.speakLang.value:'',name:String(d.get('name')).trim(),notes:notesText(String(d.get('notes')||''))?notesClean(d.get('notes')):'',mode:mode.value,duration:duration,times:mode.value!=='regular'?[...new Set(mode.value==='dates'&&sched==='once'?chosenTimes.slice(0,1):chosenTimes)].sort():[],sound:d.get('sound'),days:(freq.value==='weekly'||freq.value==='regular')?[...days].sort((a,b)=>a-b):[0,1,2,3,4,5,6],vibrate:form.elements.vibrate?form.elements.vibrate.checked:false};
+      if(mode.value==='dates'){data.sched=sched;if(sched==='once'||sched==='yearly')data.date=onDay;if(sched==='monthly')data.mdays=mdays.slice().sort((a,b)=>a-b)}
+      if(muted)data.muted=true;
+      if(saved.on===false)data.on=false;
+      item.dataset.reminder=JSON.stringify(data);
+      item.classList.remove('open');form.remove();window.ayuRemPaint(item,data);
+      if(!existing)list.append(item);startReminder(item);
+      if('Notification' in window && Notification.permission==='default') Notification.requestPermission().catch(()=>{});
+    });
+    if(existing){existing.classList.add('open');const h=existing.querySelector('.cri-hdr');if(h)h.setAttribute('aria-expanded','true');(existing.querySelector('.cri-body')||existing).append(form)} else {list.append(form);form.querySelector('input[name="name"]').focus()}
+  };
+  function durationLabel(total){total=Math.max(1,Math.min(1440,Number(total)||1));const h=Math.floor(total/60),m=total%60;return (h?h+' hour'+(h===1?'':'s'):'')+(h&&m?' ':'')+(m?m+' minute'+(m===1?'':'s'):'')}
+  function openDurationPicker(current,onSelect,opt){
+    opt=opt||{};const MIN=Math.max(1,opt.min||1);
+    const ov=document.createElement('div');ov.className='tp-overlay';
+    ov.innerHTML='<div class="tp-dialog duration-clock-dialog" role="dialog" aria-modal="true" aria-label="Choose reminder interval"><div class="tp-title">Repeat every</div><div class="duration-dials"><section class="duration-dial-section"><div class="duration-dial-heading">Hours</div><div class="duration-dial duration-hour-dial" role="group" aria-label="Choose hours"><div class="duration-dial-hand"></div><div class="duration-dial-center"></div></div><div class="duration-dial-value duration-hour-value"></div></section><section class="duration-dial-section"><div class="duration-dial-heading">Minutes</div><div class="duration-dial duration-minute-dial" role="slider" aria-label="Choose minutes" aria-valuemin="0" aria-valuemax="59" tabindex="0"><div class="duration-dial-hand"></div><div class="duration-dial-center"></div></div><div class="duration-dial-value duration-minute-value"></div></section></div><div class="duration-clock-preview"></div><div class="tp-actions"><button type="button" class="tp-btn dur-cancel">Cancel</button><button type="button" class="tp-btn tp-ok dur-ok">OK</button></div></div>';document.body.append(ov);
+    const hourDial=ov.querySelector('.duration-hour-dial'),minuteDial=ov.querySelector('.duration-minute-dial');
+    let hours=Math.floor(current/60),minutes=current%60;
+    function addDialButton(dial,value,label,ring,count){
+      const b=document.createElement('button');b.type='button';b.className='duration-dial-number'+(ring?' inner':'');b.textContent=label;b.dataset.value=value;b.setAttribute('aria-label',label+(dial===hourDial?' hours':' minutes'));
+      const positionIndex=dial===minuteDial?value/5:(value%count);const angle=positionIndex*Math.PI*2/count-Math.PI/2;const radius=ring?23:44;
+      b.style.left=(50+Math.cos(angle)*radius)+'%';b.style.top=(50+Math.sin(angle)*radius)+'%';
+      b.addEventListener('click',()=>{if(dial===hourDial)hours=value;else minutes=value;draw()});dial.append(b);
+    }
+    // Hours: all 24 values on two clear 12-position rings (00–11 outside, 12–23 inside).
+    for(let i=0;i<24;i++)addDialButton(hourDial,i,String(i).padStart(2,'0'),i>=12,12);
+    // Minutes: 12 clock positions, in five-minute increments from 00 through 55.
+    for(let i=0;i<60;i+=5)addDialButton(minuteDial,i,String(i).padStart(2,'0'),false,12);
+    function chooseMinuteFromPointer(e){const r=minuteDial.getBoundingClientRect(),x=e.clientX-(r.left+r.width/2),y=e.clientY-(r.top+r.height/2);if(Math.hypot(x,y)<14)return;let a=Math.atan2(y,x)+Math.PI/2;if(a<0)a+=Math.PI*2;minutes=Math.round(a/(Math.PI*2)*60)%60;draw()}
+    minuteDial.addEventListener('click',e=>{if(e.target.closest('.duration-dial-number'))return;chooseMinuteFromPointer(e)});
+    minuteDial.addEventListener('keydown',e=>{if(e.key==='ArrowUp'||e.key==='ArrowRight'){e.preventDefault();minutes=(minutes+1)%60;draw()}else if(e.key==='ArrowDown'||e.key==='ArrowLeft'){e.preventDefault();minutes=(minutes+59)%60;draw()}});
+    function draw(){
+      hourDial.querySelectorAll('.duration-dial-number').forEach(b=>{const v=Number(b.dataset.value);b.classList.toggle('selected',v===hours);b.setAttribute('aria-pressed',String(v===hours));});
+      minuteDial.querySelectorAll('.duration-dial-number').forEach(b=>{const v=Number(b.dataset.value);b.classList.toggle('selected',v===Math.floor(minutes/5)*5);b.setAttribute('aria-pressed',String(v===Math.floor(minutes/5)*5));});
+      hourDial.querySelector('.duration-dial-hand').style.transform='translate(-50%,-100%) rotate('+(hours%12*30)+'deg)';
+      minuteDial.querySelector('.duration-dial-hand').style.transform='translate(-50%,-100%) rotate('+(minutes*6)+'deg)';
+      ov.querySelector('.duration-hour-value').textContent=hours+' hour'+(hours===1?'':'s');
+      ov.querySelector('.duration-minute-value').textContent=String(minutes).padStart(2,'0')+' minute'+(minutes===1?'':'s');
+      minuteDial.setAttribute('aria-valuenow',minutes);
+      const n=Math.min(1440,Math.max(1,hours*60+minutes)),low=hours*60+minutes<MIN;ov.querySelector('.duration-clock-preview').textContent=low?'At least '+durationLabel(MIN):(opt.label?opt.label(n):'Every '+durationLabel(n));ov.querySelector('.dur-ok').disabled=low;
+    }
+    const close=()=>ov.remove();ov.querySelector('.dur-cancel').onclick=close;ov.addEventListener('click',e=>{if(e.target===ov)close()});ov._ayuKb={kind:'dur',get:()=>[hours,minutes],set:(H,M)=>{hours=H;minutes=M;draw()}};ov.querySelector('.dur-ok').onclick=()=>{let n=hours*60+minutes;if(n>1440)n=1440;if(!n)n=1;if(n<MIN)return;onSelect(n);close()};if(opt.title){ov.querySelector('.tp-title').textContent=opt.title;ov.querySelector('.tp-dialog').setAttribute('aria-label',opt.title)}draw();
+  }
+  window.ayuDurationPicker=openDurationPicker;
+  function startReminder(item){
+    const data=JSON.parse(item.dataset.reminder||'{}');if(!data.name||data.on===false)return;
+    item.dataset.startedAt=item.dataset.startedAt||String(Date.now());   // repeating reminders count from this moment (Android app)
+    const notify=()=>{try{if(Array.isArray(data.days)&&data.days.length&&!data.days.includes(new Date().getDay()))return;if(window.ayuLeader===false)return;if(data.sound!=='none'&&'Notification'in window&&Notification.permission==='granted')(typeof showNudgeNotification==='function'?showNudgeNotification(data.name,notesText(data.notes)||'It is time for your reminder.',{key:'custom-'+item.dataset.reminderId}):new Notification(data.name,{body:notesText(data.notes)||'It is time for your reminder.',tag:'ayubase6-custom-'+item.dataset.reminderId+'-'+Date.now()}))}catch(_){}};
+    if(data.mode==='regular')item._reminderTimer=setInterval(notify,Math.max(1,Number(data.duration)||1)*60000);
+    else if(data.mode==='dates')item._reminderTimer=setInterval(()=>{const n=new Date(),hm=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');if(!(data.times||[]).includes(hm)||!window.ayuOnDate(data,n))return;const k=n.toDateString()+hm;if(item._lastFire===k)return;item._lastFire=k;notify()},15000);
+    else {item._reminderTimeouts=[];item._reminderTimers=[];data.times.forEach(t=>{const [hh,mm]=t.split(':').map(Number),now=new Date(),next=new Date();next.setHours(hh,mm,0,0);if(next<=now)next.setDate(next.getDate()+1);const delay=next-now;item._reminderTimeouts.push(setTimeout(()=>{notify();item._reminderTimers.push(setInterval(notify,24*60*60*1000))},delay))})}
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',addSwitches);else addSwitches();
+  setTimeout(addSwitches,700);
+  window.__ayuRem={startReminder:startReminder,stopReminderTimers:stopReminderTimers,daysLabel:daysLabel,durationLabel:durationLabel,formatClock:formatClock,bump:function(n){ if(n>customReminderCounter) customReminderCounter=n; }};
+})();
+</script>
+

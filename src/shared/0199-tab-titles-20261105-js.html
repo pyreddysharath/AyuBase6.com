@@ -1,0 +1,50 @@
+<script id="tab-titles-20261105-js">
+(function(){
+  function $(id){ return document.getElementById(id); }
+  var PERSONAL_INFO='<ul><li class="pi-med"><b>Add treatment</b>: a name (a person or a treatment), then each medicine with its times, food (before, after, with, empty stomach), days and how long. The bell sets the sound and vibration and turns the notifications on or off. The notification shows the name and the medicine; Taken, Snooze and Skip are on it. <b>History</b> shows what was taken, with Download PDF and Clear history (Undo for 5 seconds).</li><li class="pi-med"><b>Upload prescription</b>: pick a photo or PDF of a prescription. It is read on your phone, then the medicines it finds are offered with their times, food and days. Check them, change anything, and save.</li>'
+    +'<li class="pi-rem"><b>Add reminder</b>: your own reminder with a name, how often or at set times, the days and the sound.</li>'
+    +'<li class="pi-rem"><b>Frequency</b>: <b>Only Once</b>, <b>Daily</b>, <b>Weekly</b>, <b>Monthly</b> or <b>Yearly</b>.</li>'
+    +'<li class="pi-rem"><b>Weekly</b> reminds every week on the days you pick; <b>Monthly</b> on the days of the month you pick (a day the month does not have, like the 31st, reminds on its last day); <b>Yearly</b> on the same day every year. Add one or more times for it.</li>'
+    +'<li>Tap a reminder to open and change it; × deletes it (Undo for 5 seconds).</li>'
+    +'<li>On the website they arrive while AyuBase6 is open; the Android app sends them even when it is closed.</li></ul>';
+  function title(host, tabBtn, name){
+    if(!host || host.querySelector(':scope > .ayu-part-title')) return host ? host.querySelector(':scope > .ayu-part-title') : null;
+    var h=document.createElement('h2'); h.className='ayu-part-title';
+    var ic=tabBtn && tabBtn.querySelector('svg'); if(ic) h.appendChild(ic.cloneNode(true));
+    var s=document.createElement('span'); s.textContent=name; h.appendChild(s);
+    host.insertBefore(h, host.firstChild);
+    return h;
+  }
+  function setup(){
+    var bar=document.querySelector('#alerts-panel .ayu-rem-tabs'), vbar=document.querySelector('#calculator-panel .ayu-vit-tabs');
+    if(!bar || !vbar) return false;
+    var asvg=bar.querySelector('[data-t="alarm"] svg'); if(asvg && !asvg.querySelector('.ayu-fill')){ var ci=document.createElementNS('http://www.w3.org/2000/svg','circle'); ci.setAttribute('class','ayu-fill'); ci.setAttribute('cx','12'); ci.setAttribute('cy','13'); ci.setAttribute('r','7'); asvg.insertBefore(ci, asvg.firstChild); }
+    // tooltips (useful on a computer) and names for screen readers
+    [].forEach.call(document.querySelectorAll('.ayu-rem-tabs button, .ayu-vit-tabs button'),function(b){ var t=(b.querySelector('span')||{}).textContent||''; if(t){ b.title=t; b.setAttribute('aria-label',t); } });
+    var B=function(t){ return bar.querySelector('[data-t="'+t+'"]'); };
+    // Health Breaks: its i moves from the Turn on row to the title
+    var grp=document.querySelector('#alerts-panel .ayu-rem-group'), hb=title(grp, B('breaks'), 'Health Breaks');
+    var hi=$('reminder-hours-info-btn'); if(hb && hi && hi.parentNode!==hb) hb.appendChild(hi);
+    // Alarm: its i (and its text) move up next to the title
+    var al=$('rem-alarm-card'), at=title(al, B('alarm'), 'Alarm');
+    var ai=$('rem-al-ibtn'), ainfo=$('rem-al-info');
+    if(at && ai && ai.parentNode!==at){ at.appendChild(ai); if(ainfo){ ainfo.classList.add('ayu-part-info'); at.after(ainfo); } }
+    // Personal Reminders: a title and an i of its own
+    var pc=$('custom-reminders-card'), pt=title(pc, B('personal'), 'Personal Reminders');
+    if(pt && !$('custom-rem-info-btn')){
+      var ib=document.createElement('button'); ib.type='button'; ib.className='calc-info-btn ayu-i'; ib.id='custom-rem-info-btn'; ib.textContent='i';
+      ib.title='About Personal Reminders'; ib.setAttribute('aria-label','About Personal Reminders'); ib.setAttribute('aria-expanded','false'); ib.setAttribute('aria-controls','custom-rem-info');
+      ib.style.setProperty('--ii-c','rgb(115, 150, 27)');
+      var p=document.createElement('div'); p.className='calc-task ayu-part-info'; p.id='custom-rem-info'; p.hidden=true; p.innerHTML=PERSONAL_INFO;
+      ib.addEventListener('click',function(){ p.hidden=!p.hidden; ib.setAttribute('aria-expanded',String(!p.hidden)); });
+      pt.appendChild(ib); pt.after(p);
+    }
+    // Vitals: the i next to the title
+    [['lab-insights-card','lab-info-btn'],['tracker-card','tracker-info-btn']].forEach(function(x){
+      var c=$(x[0]), h=c && c.querySelector('.calc-card-hdr h2'), b=$(x[1]); if(h && b && b.parentNode!==h) h.appendChild(b);
+    });
+    return !!(hb && at && pt);
+  }
+  var n=0,iv=setInterval(function(){ if(setup()||++n>60) clearInterval(iv); },250);
+})();
+</script>

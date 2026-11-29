@@ -1,0 +1,73 @@
+<script id="reset-ask-20261104-js">
+(function(){
+  var SEL='.tab-panel .bf-reset-btn, .tab-panel .reset-icon-btn';
+  var TEXT={
+    'body-reset-btn':'Reset Body? Age and activity choices go back to the start.',
+    'food-reset-btn':'Reset Food? Age, gender, height, weight, diet and fasting choices go back to the start.',
+    'lab-reset-btn':'Reset Lab Insights? This clears any lab values you’ve added.',
+    'tracker-reset-btn':'Reset the Tracker? This deletes all saved readings on this device.'
+  };
+  function text(b){
+    if(TEXT[b.id]) return TEXT[b.id];
+    if(b.closest('#start-my-day-reset')) return 'Reset My Day Plan? The wake-up time goes back to 6:30 AM, and Alarm and Notify Me are turned off with their first settings.';
+    if(b.closest('#reminder-hours-card, .reminders-reset-row')) return 'Reset Reminders? Health Breaks, days and every reminder’s settings go back to their defaults.';
+    var h=b.closest('.calc-card,.rout-card,.alert-card'); h=h&&h.querySelector('h2');
+    return 'Reset '+(h?h.textContent.trim():'this section')+'? Its settings go back to their defaults.';
+  }
+  function close(){ document.querySelectorAll('.ayu-reset-ask').forEach(function(x){ x.remove(); }); }
+  function ask(b){
+    close();
+    var host=b.closest('.bf-inline-reset,.ayu-day-reset,.reminder-hours-foot,.page-reset-row,.bf-reset-row,.trk-actions')||b.parentElement;
+    var d=document.createElement('div'); d.className='ayu-reset-ask'; d.setAttribute('role','alertdialog');
+    d.innerHTML='<p></p><div class="ra-btns"><button type="button" class="ra-no">Cancel</button><button type="button" class="ra-yes">Reset</button></div>';
+    d.querySelector('p').textContent=text(b);
+    host.after(d);
+    d.querySelector('.ra-no').addEventListener('click',function(e){ e.stopPropagation(); close(); try{ b.focus(); }catch(_){} });
+    d.querySelector('.ra-yes').addEventListener('click',function(e){
+      e.stopPropagation(); close();
+      var oc=window.confirm; window.confirm=function(){ return true; };   // the reset's own question is answered here
+      b.__ayuOk=true; try{ b.click(); }finally{ b.__ayuOk=false; window.confirm=oc; }
+      setTimeout(sync,50);
+    });
+    try{ d.scrollIntoView({block:'nearest',behavior:'smooth'}); }catch(_){}
+    try{ d.querySelector('.ra-yes').focus({preventScroll:true}); }catch(_){}
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest(SEL); if(!b || b.__ayuOk || b.disabled) return;
+    e.preventDefault(); e.stopImmediatePropagation(); ask(b);
+  },true);
+
+  // Start My Day and Reminders: Reset is greyed out until something there differs from the first settings.
+  function dayDirty(){
+    try{
+      var w=document.getElementById('wake-time-slider'); if(w && String(w.value)!=='390') return true;
+      var a=JSON.parse(localStorage.getItem('ayuBase6-routine-alarm')||'null');
+      if(a && (a.on || (a.tone&&a.tone!=='rise') || (a.ring!=null&&+a.ring!==1) || (a.snoozeMin!=null&&+a.snoozeMin!==10) || (a.snoozeMax!=null&&+a.snoozeMax!==3) || (a.keys&&a.keys!=='stop') || (a.lock&&a.lock!=='snooze') || a.once || (Array.isArray(a.days)&&a.days.length&&a.days.length!==7))) return true;
+      if(typeof routineNotificationsEnabled==='function' && routineNotificationsEnabled()) return true;
+      if(typeof routineRemindMode==='function' && routineRemindMode()!=='start') return true;
+      if(window.ayuDays && window.ayuDays.get('chk').slice().sort().join()!=='1,2,3,4,5') return true;
+    }catch(e){}
+    return false;
+  }
+  function remDirty(){
+    try{
+      var h=JSON.parse(localStorage.getItem('ayuBase6-reminder-hours')||'null');
+      if(h && ((h.start&&h.start!=='08:00') || (h.end&&h.end!=='20:00'))) return true;
+      if(window.ayuDays && window.ayuDays.get('rem').slice().sort().join()!=='1,2,3,4,5') return true;
+      if(typeof alertState!=='undefined' && typeof ALERT_DEFAULTS!=='undefined'){
+        for(var k in ALERT_DEFAULTS){ var s=alertState[k]; if(!s) continue; if(s.sound!==ALERT_DEFAULTS[k].sound || s.muted || (s.minutes&&+s.minutes!==ALERT_DEFAULTS[k].minutes)) return true; }
+      }
+      if(typeof eyeExState!=='undefined'){ if(+eyeExState.count!==2 || +eyeExState.days!==4 || eyeExState.sound!=='xylophone' || eyeExState.muted) return true; }
+    }catch(e){}
+    return false;
+  }
+  function sync(){
+    [[document.querySelector('#start-my-day-reset .reset-icon-btn'),dayDirty],[document.querySelector('#reminder-hours-card .reset-icon-btn, .reminders-reset-row .reset-icon-btn'),remDirty]].forEach(function(x){
+      var b=x[0]; if(!b) return; var on=!!x[1](); if(b.disabled===!on) return;
+      b.disabled=!on; b.setAttribute('aria-disabled',on?'false':'true');
+    });
+  }
+  ['input','change','click'].forEach(function(t){ document.addEventListener(t,function(){ setTimeout(sync,0); setTimeout(sync,300); },true); });
+  setInterval(sync,800); setTimeout(sync,300); setTimeout(sync,1500);
+})();
+</script>

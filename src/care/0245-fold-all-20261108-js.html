@@ -1,0 +1,45 @@
+<script id="fold-all-20261108-js">
+(function(){
+  function $(i){ return document.getElementById(i); }
+  // up = fold the open ones; turned over = open the ones that are on
+  var ICON='<svg viewBox="0 0 14 14" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l4-4 4 4"/><path d="M3 11.5l4-4 4 4"/></svg>';
+  var GROUPS={
+    hb:{ title:function(){ var c=$('reminder-hours-card'), t=c && c.previousElementSibling; return (t && t.classList.contains('ayu-part-title')) ? t : null; },
+      list:function(){ return ['alert-card-break','alert-card-walk','alert-card-drink','alert-card-posture','alert-card-stretch','alert-card-breathe','alert-card-break-ex'].map(function(id){ var c=$(id); return c && {
+        open:!c.classList.contains('collapsed'), on:!!(c.querySelector('.alert-enabled-toggle input')||{}).checked, chev:c.querySelector('.alert-card-chev') }; }).filter(Boolean); } },
+    mdp:{ title:function(){ return document.querySelector('#start-my-day-card .wake-control-hdr'); },
+      list:function(){ return [['chk-alarm','wake-al-on']].concat($('ayu-checklist') ? [] : [['routines-notify-card','routines-master-toggle']]).map(function(p){ var s=$(p[0]); return s && {
+        open:!s.classList.contains('ayu-closed'), on:!!($(p[1])||{}).checked, chev:s.querySelector(':scope > .ayu-sec-hdr .ayu-chev') }; }).filter(Boolean); } }
+  };
+  function paint(k){
+    var g=GROUPS[k], b=g.btn; if(!b || Date.now()<(g.hold||0)) return;   // just clicked: the sections are still opening / closing
+    var L=g.list(), anyOpen=L.some(function(x){ return x.open; }), anyOn=L.some(function(x){ return x.on; });
+    var act=anyOpen ? 'collapse' : 'expand';
+    b.dataset.act=act; b.disabled=!anyOpen && !anyOn;
+    var t=act==='collapse' ? 'Collapse all' : 'Expand the sections that are on'; b.title=t; b.setAttribute('aria-label',t);
+  }
+  function run(k){
+    var g=GROUPS[k], L=g.list(), anyOpen=L.some(function(x){ return x.open; });
+    L.forEach(function(x){ if(!x.chev) return; if(anyOpen ? x.open : (x.on && !x.open)) x.chev.click(); });
+    // the icon turns over at once (the sections take a moment)
+    var b=g.btn, act=anyOpen ? 'expand' : 'collapse', t=act==='collapse' ? 'Collapse all' : 'Expand the sections that are on';
+    b.dataset.act=act; b.disabled=false; b.title=t; b.setAttribute('aria-label',t);
+    g.hold=Date.now()+900; setTimeout(function(){ g.hold=0; paint(k); },950);
+  }
+  function setup(){
+    var done=true;
+    Object.keys(GROUPS).forEach(function(k){
+      var g=GROUPS[k], t=g.title(); if(!t){ done=false; return; }
+      if(!g.btn){ var b=document.createElement('button'); b.type='button'; b.className='ayu-fold-all'; b.innerHTML=ICON;
+        b.addEventListener('click',function(e){ e.preventDefault(); e.stopPropagation(); run(k); }); t.appendChild(b); g.btn=b; }
+      paint(k);
+    });
+    return done;
+  }
+  function all(){ Object.keys(GROUPS).forEach(function(x){ paint(x); }); }
+  document.addEventListener('click',function(){ [100,500].forEach(function(t){ setTimeout(all,t); }); },true);
+  document.addEventListener('change',function(){ [100,800].forEach(function(t){ setTimeout(all,t); }); },true);
+  try{ localStorage.removeItem('ayuBase6-fold'); }catch(e){}   // the earlier whole-card fold
+  var n=0, iv=setInterval(function(){ if(setup() || ++n>40) clearInterval(iv); },300);
+})();
+</script>

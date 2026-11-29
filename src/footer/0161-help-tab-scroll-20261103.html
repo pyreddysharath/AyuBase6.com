@@ -1,0 +1,25 @@
+<script id="help-tab-scroll-20261103">
+(function(){
+  // Tapping a Help tab brings the whole text into view, scrolling down only as far as putting the footer icon row just under the top bar.
+  // Used by every footer section: show the whole open section, scrolling at most until the icon row is at the top.
+  function go(){
+    try{
+      var sec=[].filter.call(document.querySelectorAll('footer .footer-acc-body'),function(x){ return x.style.display==='block'; })[0]; if(!sec) return;
+      var nav=document.getElementById('app-nav'), row=document.getElementById('footer-tabs-row'); if(!row) return;
+      var side=window.matchMedia('(min-width:900px)').matches && row.parentElement===nav;
+      var navH=(nav && /sticky|fixed/.test(getComputedStyle(nav).position)) ? Math.max(0,nav.getBoundingClientRect().bottom) : 0, vh=window.innerHeight, pad=16;   // phones: the top bar scrolls away, so it takes no room
+      var sub=[].filter.call(sec.querySelectorAll('.footer-sub'),function(x){ return x.getClientRects().length>0; })[0]||sec;   // the visible tab
+      var bottom=sub.getBoundingClientRect().bottom, need=bottom-(vh-pad);            // how far the page must move to show the end of the text
+      var foot=row.closest('footer')||row;
+      var cap=side? sec.getBoundingClientRect().top-24 : foot.getBoundingClientRect().top-navH;   // the most it may move: the start of the footer (the line above How it works) under the top bar
+      var d=Math.min(need,cap); if(d>2) window.scrollBy({top:d,behavior:'smooth'});
+    }catch(e){}
+  }
+  window.ayuFooterFit=go;
+  document.addEventListener('toggle',function(e){ if(e.target.matches && e.target.matches('footer details') && e.target.open) setTimeout(go,60); },true);
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('footer .footer-subtab'); if(!b) return;
+    setTimeout(go,120); setTimeout(go,700);   // again once pieces such as the notification test have added their rows
+  },true);
+})();
+</script>

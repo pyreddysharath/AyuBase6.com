@@ -1,0 +1,47 @@
+<script id="hb-every-js-20261128">
+(function(){
+  var KEY='ayuBase6-hb-every', CARD={break:'alert-card-break',walk:'alert-card-walk',drink:'alert-card-drink',posture:'alert-card-posture',stretch:'alert-card-stretch',breathe:'alert-card-breathe'};
+  var OPTS=[5,10,15,20,25,30,45,60,90,120,180,240];
+  var PEN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>';
+  function load(){ try{ return JSON.parse(localStorage.getItem(KEY)||'{}')||{}; }catch(e){ return {}; } }
+  function lbl(m){ return (m>=120 && m%60===0) ? (m/60)+' hours' : m+' minutes'; }
+  function cur(k){ var o=load()[k]; if(o>0) return +o; try{ return alertState[k].minutes; }catch(e){ return 0; } }
+  function paint(k){
+    var c=document.getElementById(CARD[k]), r=c&&c.querySelector('.alert-fixed-frequency-row'); if(!r) return;
+    var t=r.querySelector('.alert-fixed-frequency'), ei=r.querySelector('.ayu-ev-in'); if(t) t.textContent=(ei && !ei.hidden)?'Every':'Every '+lbl(cur(k));
+    var iv=c.querySelector('.ayu-ev-in'); if(iv){ var mm=cur(k), hrs=(mm>=120 && mm%60===0); iv.querySelector('.ayu-ev-val b').textContent=hrs?(mm/60):mm; iv.querySelector('.ayu-ev-u').textContent=hrs?'hours':'minutes'; }
+  }
+  function apply(k,m){
+    try{ alertState[k].minutes=m; if(typeof scheduleAlertTimer==='function') scheduleAlertTimer(k); }catch(e){}
+    try{ document.dispatchEvent(new Event('ayu-reminders-changed')); if(window.ayuNative && typeof window.ayuNative.sync==='function') setTimeout(window.ayuNative.sync,200); }catch(e){}
+  }
+  function set(k,m){ var o=load(); o[k]=m; try{ localStorage.setItem(KEY,JSON.stringify(o)); }catch(e){} apply(k,m); paint(k); }
+  function build(k){
+    var c=document.getElementById(CARD[k]), r=c&&c.querySelector('.alert-fixed-frequency-row'); if(!r||r.dataset.ev) return; r.dataset.ev='1';
+    var b=document.createElement('button'); b.type='button'; b.className='ayu-every-btn'; b.setAttribute('aria-label','Change how often'); b.setAttribute('aria-expanded','false'); b.innerHTML=PEN; r.appendChild(b);
+    var t=r.querySelector('.alert-fixed-frequency');
+    var ed=document.createElement('span'); ed.className='ayu-ev-in'; ed.hidden=true;
+    ed.innerHTML='<button type="button" class="ayu-ev-val" aria-label="Time between reminders" aria-haspopup="listbox"><b></b><i aria-hidden="true">\u2304</i></button><span class="ayu-ev-u">minutes</span>';
+    r.insertBefore(ed,b);
+    var menu=null;
+    function closeMenu(){ if(menu){ menu.remove(); menu=null; } }
+    function show(on){ ed.hidden=!on; b.setAttribute('aria-expanded',String(on)); if(!on) closeMenu(); paint(k); }
+    ed.querySelector('.ayu-ev-val').addEventListener('click',function(e){
+      e.stopPropagation(); if(menu){ closeMenu(); return; }
+      menu=document.createElement('div'); menu.className='ayu-ev-menu'; menu.setAttribute('role','listbox');
+      var m0=cur(k); OPTS.concat(OPTS.indexOf(m0)<0?[m0]:[]).sort(function(x,y){return x-y;}).forEach(function(m){ var o=document.createElement('button'); o.type='button'; o.setAttribute('role','option'); o.className='ayu-ev-o'+(m===m0?' on':''); o.dataset.m=m; o.textContent=lbl(m); menu.appendChild(o); });
+      ed.appendChild(menu);
+      menu.addEventListener('click',function(ev){ var o=ev.target.closest('.ayu-ev-o'); if(!o) return; ev.stopPropagation(); set(k,+o.dataset.m); show(false); });
+    });
+    document.addEventListener('click',function(e){ if(!ed.hidden && !ed.contains(e.target) && !b.contains(e.target)) show(false); });
+    document.addEventListener('keydown',function(e){ if(e.key==='Escape' && !ed.hidden) show(false); });
+    b.addEventListener('click',function(e){ e.stopPropagation(); show(ed.hidden); });
+    paint(k);
+  }
+  function all(){ Object.keys(CARD).forEach(function(k){ build(k); paint(k); }); }
+  function start(){ var o=load(); Object.keys(o).forEach(function(k){ if(CARD[k] && o[k]>0) apply(k,+o[k]); }); all(); }
+  start(); var n=0,iv=setInterval(function(){ all(); if(++n>20) clearInterval(iv); },500);
+  window.addEventListener('ayu-restored',function(){ start(); });
+  document.addEventListener('ayu-hb-every-reset',all);
+})();
+</script>

@@ -1,0 +1,55 @@
+<script id="sound-pill-20261129-js">
+(function(){
+  var PLAY='<svg class="ayu-pi" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7.5 4.5v15l12-7.5z"/></svg>';
+  var STOP='<svg class="ayu-pi" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
+  var ON='<svg class="ayu-pi" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
+  var OFF='<svg class="ayu-pi" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3z"/><path d="M16 9l5 6M21 9l-5 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
+  var PLAYS='#alerts-panel button[id$="-play"], #routines-panel button[id$="-play"], #mind-play, button.md-play, button.rf-play, button.ayu-al-play, button.chk-play[id$="-play"], button.mt-play[id="mind-play"]';
+  var MUTE='button[id$="-mute"], button.md-mute, button.rf-mute, button.mt-mute, button.ayu-al-mute';
+  function isMute(b){ return !!(b && b.tagName==='BUTTON' && b.matches(MUTE)); }
+  function muted(b){
+    if(b.querySelector('.ayu-pi')) return b.dataset.m==='1';
+    return /\u{1F507}/u.test(b.textContent) || b.classList.contains('muted') || !!b.querySelector('path[d^="M22 9"],path[d^="M16 9"],path[d^="M21 9"]');
+  }
+  function paintMute(b){
+    var m=muted(b), had=b.querySelector('.ayu-pi') && b.dataset.m===(m?'1':'0');
+    if(!had){ b.innerHTML=m?OFF:ON; b.dataset.m=m?'1':'0'; }
+    b.classList.toggle('ayu-m',m); if(!b.title||/^(mute|unmute)$/i.test(b.title)) b.title=m?'Unmute':'Mute';
+    b.setAttribute('aria-label',m?'Unmute':'Mute');
+  }
+  function paintPlay(b){ if(b.querySelector('.ayu-pi')) return; b.innerHTML=/\u25A0/.test(b.textContent)?STOP:PLAY; }
+  // every Play button that plays a sound turns into Stop while it plays; tap again to stop (buttons with their own stop are left alone)
+  var SELF='button[id$="-al-play"], #clk-t-play, button.ayu-al-play', PP=null, ppTimer=null;
+  function ppStop(){ clearTimeout(ppTimer); ppTimer=null; (window.__apOsc||[]).forEach(function(o){ try{ o.stop(); }catch(e){} }); window.__apOsc=[]; try{ var nv=window.ayuNative; if(nv && nv.stopPreview) nv.stopPreview(); }catch(e){} if(PP){ PP.dataset.pp=''; PP.textContent='\u25B6'; PP=null; } }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest && e.target.closest(PLAYS); if(!b || b.matches(SELF)) return;
+    if(b.dataset.pp==='1'){ e.stopImmediatePropagation(); e.preventDefault(); ppStop(); return; }
+    var n0=window.__apN||0;
+    setTimeout(function(){ if((window.__apN||0)===n0) return; ppStop(); PP=b; b.dataset.pp='1'; b.textContent='\u25A0'; ppTimer=setTimeout(ppStop,Math.max(1200,(window.__apDur||1)*1000+150)); },0);
+  },true);
+  function tick(){
+    document.querySelectorAll(PLAYS).forEach(function(pl){
+      if(!pl.closest('.ayu-spill')){
+        if(isMute(pl)) return;
+        var sp=document.createElement('span'); sp.className='ayu-spill'; pl.parentNode.insertBefore(sp,pl); sp.appendChild(pl); pl.classList.add('ayu-spb');
+      }
+    });
+    document.querySelectorAll('.ayu-spill').forEach(function(sp){
+      var pl=sp.querySelector('button:not(.ayu-spm)');
+      // a Mute button built later, or sitting beside the pill, joins it
+      var nx=sp.nextElementSibling; if(isMute(nx) && !sp.querySelector('.ayu-spm')) sp.appendChild(nx);
+      sp.parentNode.querySelectorAll('select,.reminder-custom-select-trigger').forEach(function(f){ f.classList.add('ayu-sf'); });
+      var fw=sp.previousElementSibling; if(fw && (fw.tagName==='SELECT' || fw.classList.contains('reminder-custom-select-wrap'))) fw.classList.add('ayu-sfw');
+      sp.querySelectorAll('button').forEach(function(b){
+        b.classList.add('ayu-spb');
+        if(isMute(b)){ b.classList.add('ayu-spm'); paintMute(b); } else paintPlay(b);
+      });
+      // the pill is exactly as tall as the Sound field beside it (the one that is actually showing)
+      var h=0; sp.parentNode.querySelectorAll('select,.reminder-custom-select-trigger').forEach(function(f){ if(h) return; var r=f.getBoundingClientRect(); if(r.height>0 && getComputedStyle(f).display!=='none' && getComputedStyle(f).visibility!=='hidden') h=r.height; });
+      if(h>=24){ var v=Math.min(46,Math.round(h*2)/2); if(sp.style.height!==v+'px') sp.style.height=v+'px'; }
+    });
+  }
+  tick(); setInterval(tick,400);
+  document.addEventListener('click',function(e){ if(e.target.closest && e.target.closest('.ayu-spill')) setTimeout(tick,30); },true);
+})();
+</script>

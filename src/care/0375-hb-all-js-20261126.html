@@ -1,0 +1,30 @@
+<script id="hb-all-js-20261126">
+(function(){
+  var UP='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 11l6-6 6 6"/><path d="M6 19l6-6 6 6"/></svg>';
+  var DOWN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 5l6 6 6-6"/><path d="M6 13l6 6 6-6"/></svg>';
+  function on(c){ var t=c.querySelector('.alert-enabled-toggle input'); return !!(t&&t.checked); }
+  function cards(){ return [].slice.call(document.querySelectorAll('#alerts-panel .ayu-rem-group .alert-card:not(#reminder-hours-card)')).filter(function(c){ return c.querySelector('.alert-enabled-toggle input'); }); }
+  function paint(){
+    var b=document.getElementById('ayu-hb-all'); if(!b) return;
+    var en=cards().filter(on), open=en.some(function(c){ return !c.classList.contains('collapsed'); });
+    b.disabled=!en.length; b.dataset.mode=open?'collapse':'expand';
+    var txt=open?'Collapse all':'Expand all'; b.innerHTML=open?UP:DOWN; b.setAttribute('aria-label',txt+' sections that are on'); b.title=txt;
+  }
+  function install(){
+    var g=document.querySelector('#alerts-panel .ayu-rem-group'); if(!g||document.getElementById('ayu-hb-all')) { paint(); return; }
+    var bar=document.createElement('div'); bar.className='ayu-hb-allbar';
+    var b=document.createElement('button'); b.type='button'; b.id='ayu-hb-all'; b.className='ayu-hb-allbtn';
+    b.addEventListener('click',function(){
+      var collapse=b.dataset.mode==='collapse';
+      cards().filter(on).forEach(function(c){ if(c.classList.contains('collapsed')===collapse) return; var h=c.querySelector('.alert-card-hdr'); if(h) h.click(); });
+      setTimeout(paint,0);
+    });
+    bar.appendChild(b); g.insertBefore(bar,g.firstChild); paint();
+  }
+  install(); var n=0,iv=setInterval(function(){ install(); if(++n>40) clearInterval(iv); },500);
+  setInterval(paint,700);
+  document.addEventListener('change',function(){ setTimeout(paint,0); setTimeout(paint,350); },true);
+  document.addEventListener('click',function(){ setTimeout(paint,0); },true);
+})();
+</script>
+

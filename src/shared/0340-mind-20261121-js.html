@@ -1,0 +1,107 @@
+<script id="mind-20261121-js">
+(function(){
+  var K='ayuBase6-mind', PEN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></svg>';
+  function $(i){ return document.getElementById(i); }
+  function load(){ var o=null; try{ o=JSON.parse(localStorage.getItem(K)||'null'); }catch(e){} o=(o && typeof o==='object') ? o : {}; if(!Array.isArray(o.del)) o.del=[]; if(!o.txt||typeof o.txt!=='object') o.txt={}; if(!Array.isArray(o.add)) o.add=[]; if(typeof o.on!=='boolean') o.on=false; if(!(o.at>=0&&o.at<1440)) o.at=600; if(!o.sound) o.sound='xylophone'; if(typeof o.vibrate!=='boolean') o.vibrate=false; return o; }
+  function save(o){ try{ localStorage.setItem(K,JSON.stringify(o)); }catch(e){} sync(); }
+  function sync(){ try{ if(window.ayuNative && typeof window.ayuNative.sync==='function') setTimeout(window.ayuNative.sync,200); }catch(e){} }
+  function hm(m){ return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'); }
+  function mm(t){ var x=/^(\d{1,2}):(\d{2})$/.exec(t||''); return x ? (+x[1])*60+(+x[2]) : null; }
+  function fmt(t){ return typeof window.fmt12==='function' ? window.fmt12(t) : t; }
+  function cards(){ return [].slice.call(document.querySelectorAll('#mind-panel .mind-page > .mind-card:not(#mind-alert-card)')); }
+  function lists(){ return cards().map(function(c){ return c.querySelector('.mind-topic-list'); }); }
+  function esc(t){ return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
+
+  // items: the built-in ones get a fixed id from their place
+  function tag(){
+    lists().forEach(function(ul,ci){ if(!ul) return; [].forEach.call(ul.children,function(li,i){
+      if(li.dataset.mid) return;
+      if(li.classList.contains('mt-user')) return;
+      li.dataset.mid='b'+ci+'_'+i; li.dataset.base=li.textContent.trim();
+      li.innerHTML='<span class="mt-txt"></span>'; li.firstChild.textContent=li.dataset.base;
+      li.appendChild(pen(li));
+    }); });
+  }
+  function pen(li){ var b=document.createElement('button'); b.type='button'; b.className='mt-pen'; b.innerHTML=PEN; b.title='Edit or remove'; b.setAttribute('aria-label','Edit or remove this thought'); b.addEventListener('click',function(e){ e.preventDefault(); e.stopPropagation(); form(li); }); return b; }
+  function apply(){
+    var o=load();
+    lists().forEach(function(ul,ci){ if(!ul) return;
+      [].slice.call(ul.querySelectorAll('li.mt-user')).forEach(function(li){ li.remove(); });
+      [].forEach.call(ul.children,function(li){ var id=li.dataset.mid; if(!id) return; var t=o.txt[id]; li.querySelector('.mt-txt').textContent=(t!==undefined?t:li.dataset.base); li.hidden=o.del.indexOf(id)>=0; li.style.display=li.hidden?'none':''; });
+      o.add.forEach(function(a){ if(a.card!==ci) return; var li=document.createElement('li'); li.className='mt-user'; li.dataset.mid=a.id; li.innerHTML='<span class="mt-txt"></span>'; li.firstChild.textContent=a.txt; li.appendChild(pen(li)); ul.appendChild(li); });
+    });
+    var rs=document.querySelector('#mind-panel .mt-reset'); if(rs) rs.hidden=!(o.del.length||o.add.length||Object.keys(o.txt).length);
+  }
+  function closeForms(){ [].forEach.call(document.querySelectorAll('#mind-panel .mt-form'),function(f){ f.remove(); }); [].forEach.call(document.querySelectorAll('#mind-panel li.mt-editing'),function(l){ l.classList.remove('mt-editing'); l.style.display=l.hidden?'none':''; }); }
+  function form(li,ci){
+    closeForms();
+    var o=load(), isNew=!li, id=isNew?null:li.dataset.mid, cur=isNew?'':(o.txt[id]!==undefined?o.txt[id]:(li.dataset.base||li.querySelector('.mt-txt').textContent));
+    var f=document.createElement('div'); f.className='mt-form';
+    f.innerHTML='<textarea maxlength="300" aria-label="Thought" placeholder="Write a thought"></textarea><p class="mt-msg" hidden></p><div class="mt-btns"><button type="button" class="mt-save">Save</button><button type="button" class="mt-no">Cancel</button>'+(isNew?'':'<button type="button" class="mt-rm" title="Remove" aria-label="Remove this thought"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button>')+'</div>';
+    var ta=f.querySelector('textarea'); ta.value=cur;
+    if(isNew){ var ul=lists()[ci]; ul.after(f); } else { li.style.display='none'; li.classList.add('mt-editing'); li.after(f); }
+    ta.focus();
+    f.querySelector('.mt-no').addEventListener('click',closeForms);
+    f.querySelector('.mt-save').addEventListener('click',function(){
+      var t=ta.value.trim(), msg=f.querySelector('.mt-msg'); if(!t){ msg.textContent='Write the thought, or Remove it.'; msg.hidden=false; return; }
+      var x=load();
+      if(isNew){ var nid='u'+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36); x.add.push({id:nid,card:ci,txt:t}); }
+      else if(li.classList.contains('mt-user')){ x.add.forEach(function(a){ if(a.id===id) a.txt=t; }); }
+      else if(t!==li.dataset.base) x.txt[id]=t; else delete x.txt[id];
+      save(x); closeForms(); apply();
+    });
+    var rm=f.querySelector('.mt-rm'); if(rm) rm.addEventListener('click',function(){
+      var x=load();
+      if(li.classList.contains('mt-user')) x.add=x.add.filter(function(a){ return a.id!==id; }); else if(x.del.indexOf(id)<0) x.del.push(id);
+      save(x); closeForms(); apply();
+    });
+  }
+  function addButtons(){
+    cards().forEach(function(c,ci){ if(c.querySelector('.mt-add')) return; var b=document.createElement('button'); b.type='button'; b.className='mt-add'; b.textContent='+ Add a thought'; b.addEventListener('click',function(){ form(null,ci); }); c.appendChild(b); });
+    var pg=document.querySelector('#mind-panel .mind-page'); if(pg && !pg.querySelector('.mt-reset')){ var r=document.createElement('div'); r.className='mt-reset'; r.hidden=true; r.innerHTML='<button type="button">Reset the thoughts</button>';
+      r.firstChild.addEventListener('click',function(){ if(!confirm('Bring back the original thoughts? Your changes and added thoughts are removed.')) return; var x=load(); x.del=[]; x.txt={}; x.add=[]; save(x); closeForms(); apply(); }); pg.appendChild(r); }
+  }
+  // the alert card
+  function toneList(){
+    var h=(typeof window.ayuToneOptions==='function') ? window.ayuToneOptions() : '<optgroup label="App"><option value="xylophone">Xylophone</option><option value="chime">Chime</option></optgroup>';
+    return h.replace(/<optgroup label="Your own">[\s\S]*?<\/optgroup>/,'').replace(/<option value="none">[^<]*<\/option>/,'');
+  }
+  function alertCard(){
+    var pg=document.querySelector('#mind-panel .mind-page'); if(!pg || $('mind-alert-card')) return !!$('mind-alert-card');
+    var o=load(), c=document.createElement('div'); c.className='mind-card'; c.id='mind-alert-card';
+    c.innerHTML='<div class="mind-card-hdr"><span class="mind-icon">🔔</span><h2>Daily Thought</h2><label class="master-switch" title="Daily thought alert"><input type="checkbox" id="mind-on" aria-label="Daily thought alert"></label></div>'
+      +'<div class="mt-opts">'
+      +'<div class="mt-row"><span class="mt-lbl">Time</span><button type="button" class="mt-time" id="mind-time"></button></div>'
+      +'<div class="mt-row"><span class="mt-lbl">Sound</span><select id="mind-sound" aria-label="Sound"></select><button type="button" class="mt-play" id="mind-play" title="Play" aria-label="Play the sound">▶</button><button type="button" class="mt-play mt-mute" id="mind-mute" title="Mute" aria-label="Mute"></button></div>'
+      +'<div class="mt-row mt-vib"><span class="mt-lbl">Vibrate</span><label class="master-switch" title="Vibrate"><input type="checkbox" id="mind-vib" aria-label="Vibrate"></label></div>'
+      +'<div class="alert-row alert-preview-row"><button type="button" class="alert-preview-btn ayu-prev-btn" id="mind-prev">Preview notification</button><span class="ayu-prev-msg" hidden></span></div></div>';
+    pg.insertBefore(c,pg.firstChild);
+    var on=$('mind-on'), tm=$('mind-time'), sd=$('mind-sound'), vb=$('mind-vib'), mu=$('mind-mute');
+    var SPK_ON='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>', SPK_OFF='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z" fill="currentColor"/><path d="M22 9l-6 6M16 9l6 6"/></svg>';
+    function paintMute(m){ mu.classList.toggle('muted',!!m); mu.innerHTML=m?SPK_OFF:SPK_ON; mu.title=m?'Unmute':'Mute'; sd.disabled=!!m; }
+    sd.innerHTML=toneList(); if(!sd.querySelector('option[value="'+o.sound+'"]')) o.sound='xylophone';
+    on.checked=o.on; c.classList.toggle('mt-on',o.on); tm.textContent=fmt(hm(o.at)); sd.value=o.sound; vb.checked=o.vibrate; paintMute(o.muted);
+    mu.addEventListener('click',function(){ var x=load(); x.muted=!x.muted; save(x); paintMute(x.muted); });
+    on.addEventListener('change',function(){ var x=load(); x.on=on.checked; c.classList.toggle('mt-on',x.on); save(x); });
+    tm.addEventListener('click',function(){ var pk=window.openTimePicker; if(typeof pk!=='function') return; var x=load(); pk('custom',hm(x.at),function(v){ var m=mm(v); if(m===null) return; var y=load(); y.at=m; save(y); tm.textContent=fmt(hm(m)); },'Daily thought — time'); var ov=document.querySelectorAll('.tp-overlay'); if(ov.length) ov[ov.length-1].classList.add('mind-tp'); });
+    sd.addEventListener('change',function(){ var x=load(); x.sound=sd.value; save(x); });
+    $('mind-play').addEventListener('click',function(){ try{ var v=sd.value; playAlertPreset(/^([a-z]{1,12}|content:\/\/\S{1,300})$/.test(v) ? v : 'xylophone'); }catch(e){} });
+    vb.addEventListener('change',function(){ var x=load(); x.vibrate=vb.checked; save(x); });
+    $('mind-prev').addEventListener('click',function(){   // the real notification, with today's thought
+      var th='Take a slow breath. You don’t have to solve everything today.';
+      try{ var r=window.ayuMindRules&&window.ayuMindRules(); if(r&&r.items&&r.items.length){ var d=Math.floor((Date.now()-new Date().getTimezoneOffset()*-60000)/86400000); th=r.items[((d%r.items.length)+r.items.length)%r.items.length]; } }catch(e){}
+      if(window.ayuPreviewNote) window.ayuPreviewNote('Mind',th,'mind','preview-mind',[],'mind');
+    });
+    return true;
+  }
+  // for the phone: the alert's time, sound, vibration and every thought that is showing
+  window.ayuMindRules=function(){
+    var o=load(); if(!o.on) return null;
+    var items=[]; lists().forEach(function(ul){ if(!ul) return; [].forEach.call(ul.children,function(li){ if(li.hidden||li.style.display==='none'&&!li.classList.contains('mt-editing')) return; var t=(li.querySelector('.mt-txt')||li).textContent.trim(); if(t) items.push(t.slice(0,300)); }); });
+    if(!items.length) return null;
+    return { on:true, at:o.at, sound:o.muted?'none':(/^([a-z]{1,12}|content:\/\/\S{1,300})$/.test(o.sound)?o.sound:'xylophone'), vibrate:!!o.vibrate, items:items };
+  };
+  function go(){ tag(); addButtons(); apply(); alertCard(); }
+  var n=0, iv=setInterval(function(){ go(); if(++n>20) clearInterval(iv); },300); go();
+})();
+</script>

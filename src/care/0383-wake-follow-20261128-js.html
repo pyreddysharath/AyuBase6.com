@@ -1,0 +1,31 @@
+<script id="wake-follow-20261128-js">
+(function(){
+  function $(i){ return document.getElementById(i); }
+  function on(){ try{ return localStorage.getItem('ayuBase6-wake-follow')!=='0'; }catch(e){ return true; } }
+  function mk(){
+    var body=$('wake-al-body'); if(!body || body.querySelector('.ayu-follow-row')) return;
+    var row=document.createElement('div'); row.className='ayu-al-row ayu-follow-row';
+    row.innerHTML='<span class="ayu-al-lbl">When I stop or snooze</span><label class="master-switch" title="Move my day to when I get up"><input type="checkbox" id="wake-follow" aria-label="When I stop or snooze: move my day to when I get up"></label>';
+    var info=document.createElement('div'); info.id='rout-info-follow'; info.className='calc-task rout-info-panel'; info.style.display='none';
+    info.innerHTML='<b>When I stop or snooze</b> moves your day to when you get up: when you stop or snooze the Wake-Up Alarm, today’s activities and their reminders move to the time you actually got up. Tomorrow starts again from the alarm time. Turn it off to keep every activity fixed to the wake-up time.';
+    var b=document.createElement('button'); b.type='button'; b.className='calc-info-btn rout-info-btn ayu-sec-i'; b.textContent='i';
+    b.title='About When I stop or snooze'; b.setAttribute('aria-label','About When I stop or snooze'); b.setAttribute('aria-expanded','false'); b.setAttribute('aria-controls','rout-info-follow');
+    b.addEventListener('click',function(e){ e.stopPropagation(); var o=info.style.display==='none'; info.style.display=o?'block':'none'; b.classList.toggle('active',o); b.setAttribute('aria-expanded',String(o)); });
+    row.querySelector('.ayu-al-lbl').after(b);
+    body.prepend(info); body.prepend(row);
+    var cb=row.querySelector('input'); cb.checked=on();
+    cb.addEventListener('change',function(){ try{ if(cb.checked) localStorage.removeItem('ayuBase6-wake-follow'); else localStorage.setItem('ayuBase6-wake-follow','0'); }catch(e){} if(window.ayuWakeFollowChanged) window.ayuWakeFollowChanged(); });
+    row.addEventListener('click',function(e){ e.stopPropagation(); });
+  }
+  // Notify Me sits under the Daily Checklist
+  function moveNotify(){
+    var box=$('ayu-checklist'), nc=$('routines-notify-card'); if(!box||!nc||!box.querySelector('.ayu-cl-sw')||!$('start-my-day-reset')) return;
+    if(nc.dataset.after) return;
+    var hd=box.querySelector(':scope > .ayu-cl-hdr'); hd.after(nc); nc.dataset.after='1'; nc.classList.add('ayu-in-day');
+    var vc=$('routines-vibrate-card'); if(vc) nc.after(vc);
+  }
+  function tick(){ mk(); moveNotify(); }
+  var n=0, iv=setInterval(function(){ tick(); if(++n>120) clearInterval(iv); },300);
+  var d=$('start-my-day-card'); if(d) new MutationObserver(mk).observe(d,{childList:true});
+})();
+</script>

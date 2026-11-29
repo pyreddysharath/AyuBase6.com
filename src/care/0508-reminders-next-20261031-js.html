@@ -1,0 +1,60 @@
+<script id="reminders-next-20261031-js">
+(function(){
+  'use strict';
+  var CARDS=[['break','int'],['walk','int'],['drink','int'],['posture','int'],['stretch','int'],['breathe','int'],['break-ex','ex']];
+  var DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  function clock12(d){ var h=d.getHours(), m=d.getMinutes(); return (h%12||12)+':'+(m<10?'0':'')+m+' '+(h>=12?'PM':'AM'); }
+  function dayNo(d){ return Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5); }
+  function label(ts){
+    var d=new Date(ts), diff=dayNo(d)-dayNo(new Date());
+    return (diff<=0 ? '' : diff===1 ? 'tomorrow ' : DAYS[d.getDay()]+' ')+clock12(d);
+  }
+  // the next time an interval reminder fires: From, then every N minutes up to To, rebuilt each day
+  function nextInterval(key){
+    var st=(typeof alertState!=='undefined')&&alertState[key];
+    if(!st||!st.enabled||!window.ayuReminderSlots) return null;
+    return window.ayuReminderSlots.next(key,Date.now());
+  }
+  // the next listed time on a chosen weekday (Eyes (Exercise) is a clock alarm, not an interval)
+  function nextExercise(){
+    var s=(typeof eyeExState!=='undefined')?eyeExState:null; if(!s||!s.enabled||!s.times||!s.weekdays) return null;
+    var now=new Date(), times=s.times.slice().sort();
+    for(var d=0;d<8;d++){
+      var day=new Date(now.getFullYear(),now.getMonth(),now.getDate()+d);
+      if(s.weekdays.indexOf(day.getDay())<0) continue;
+      for(var i=0;i<times.length;i++){
+        var p=String(times[i]).split(':').map(Number); if(p.length<2||isNaN(p[0])||isNaN(p[1])) continue;
+        var dt=new Date(day.getFullYear(),day.getMonth(),day.getDate(),p[0],p[1]);
+        if(dt.getTime()>now.getTime()) return dt.getTime();
+      }
+    }
+    return null;
+  }
+  function ensure(key){
+    var hdr=document.querySelector('#alert-card-'+key+' .alert-card-hdr'); if(!hdr) return null;
+    var el=document.getElementById('next-'+key); if(el) return el;
+    var h2=hdr.querySelector('h2'); if(!h2) return null;
+    var w=document.createElement('div'); w.className='nx-wrap';
+    h2.parentNode.insertBefore(w,h2); w.appendChild(h2);
+    el=document.createElement('div'); el.className='nx'; el.id='next-'+key; el.hidden=true; w.appendChild(el);
+    return el;
+  }
+  function render(){
+    CARDS.forEach(function(c){
+      var key=c[0], el=ensure(key); if(!el) return;
+      var ts=c[1]==='ex' ? nextExercise() : nextInterval(key);
+      if(!ts){ el.hidden=true; return; }
+      el.textContent='Next: '+label(ts); el.hidden=false;
+      // start exactly under the title text (after the icon)
+      var h2=el.parentNode.querySelector('h2'), tx=h2&&h2.querySelector('.section-title-text');
+      if(h2&&tx){ var hr=h2.getBoundingClientRect(), tr=tx.getBoundingClientRect(); if(hr.width>0) el.style.marginLeft=Math.round((tr.left-hr.left)*10)/10+'px'; }
+    });
+  }
+  document.addEventListener('ayu-reminders-changed',function(){ setTimeout(render,0); });
+  ['change','click','input'].forEach(function(ev){ document.addEventListener(ev,function(){ setTimeout(render,60); },true); });
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden) render(); });
+  setInterval(render,10000);
+  render(); setTimeout(render,400);
+})();
+</script>
+

@@ -1,0 +1,155 @@
+<script id="downloads-20261105-js">
+(function(){
+  function $(id){ return document.getElementById(id); }
+  function mb(b){ return (b/1048576).toFixed(1)+' MB'; }
+  // ── a deleted entry: an Undo row in its place for 5 seconds ──
+  window.ayuUndoAt=function(parent, before, text, restore, tag){
+    if(!parent) return null;
+    var row=document.createElement(tag||'div'); row.className='ayu-undo-row'; row.setAttribute('role','status');
+    row.innerHTML='<span></span><button type="button">Undo</button>'; row.firstChild.textContent=text;
+    parent.insertBefore(row, before||null);
+    var t=setTimeout(function(){ row.remove(); },5000);
+    if(window.ayuSwipeAway) window.ayuSwipeAway(row,function(){ clearTimeout(t); row.remove(); });
+    row.querySelector('button').addEventListener('click',function(e){ e.preventDefault(); e.stopPropagation(); clearTimeout(t); row.remove(); restore(); });
+    return row;
+  };
+
+  // ── footer: Download App and Save Offline move next to Backup & Restore ──
+  var TABS=[['app','Download App'],['bkp','Backup & Restore'],['offline','Save Offline']];   // Download App (App Updates in the phone app) comes first
+  function setupFooter(){
+    var sec=$('sec-backup'); if(!sec) return false;
+    if(sec.querySelector(':scope > .footer-subtabs')) return true;
+    var app=$('sec-app');   // the Download App part (not in the phone app); it may arrive later, see adoptApp()
+    var bkp=document.createElement('div'); bkp.className='footer-sub'; bkp.id='sec-bkp';
+    [].slice.call(sec.childNodes).forEach(function(n){ bkp.appendChild(n); });
+    var off=document.createElement('div'); off.className='footer-sub'; off.id='sec-offline'; off.style.display='none';
+    var bar=document.createElement('div'); bar.className='footer-subtabs'; bar.setAttribute('role','tablist');
+    var subs=[];
+    TABS.forEach(function(t){
+      if(t[0]==='app' && !app){ return; }
+      subs.push(t[0]);
+      var b=$('subtab-'+t[0]);
+      if(!b){ b=document.createElement('button'); b.type='button'; b.className='footer-subtab'; b.id='subtab-'+t[0]; b.setAttribute('role','tab'); b.innerHTML=t[1]+'<i class="fs-dot"></i>'; }
+      b.setAttribute('onclick',"showFooterSub('backup','"+t[0]+"')"); bar.appendChild(b);
+    });
+    sec.appendChild(bar);
+    sec.appendChild(bkp); sec.appendChild(off);
+    if(app){ app.style.display='none'; sec.appendChild(app); }
+    try{
+      FOOTER_SUBS.backup=subs;
+      FOOTER_SUBS.help=FOOTER_SUBS.help.filter(function(s){ return s!=='app'; });
+      if(footerSubNow.help==='app') delete footerSubNow.help;
+      FOOTER_ALIAS.app=['backup','app']; FOOTER_ALIAS.download=['backup','app']; FOOTER_ALIAS.offline=['backup','offline']; FOOTER_ALIAS.restore=['backup','bkp'];
+    }catch(e){}
+    // opening the icon: Backup & Restore when a backup is due (the amber dot), else the first tab
+    if(typeof window.showFooterSection==='function' && !window.showFooterSection.__ayuBk){
+      var orig=window.showFooterSection;
+      window.showFooterSection=function(id){
+        if(id==='backup'){ try{ if(!footerSubNow.backup) footerSubNow.backup=FOOTER_SUBS.backup[0]; }catch(e){} }
+        return orig.apply(this,arguments);
+      };
+      window.showFooterSection.__ayuBk=true;
+    }
+    if(typeof window.showFooterSub==='function' && !window.showFooterSub.__ayuOff){
+      var os=window.showFooterSub;
+      window.showFooterSub=function(p,s){ var r=os.apply(this,arguments); if(p==='backup' && s==='offline') paintOffline(); return r; };
+      window.showFooterSub.__ayuOff=true;
+    }
+    return true;
+  }
+  // Download App (made by the app-download script, at first under Help): move it here as the first tab
+  function adoptApp(){
+    var sec=$('sec-backup'), bar=sec && sec.querySelector(':scope > .footer-subtabs'), app=$('sec-app'); if(!bar || !app) return false;
+    if(app.parentNode!==sec){
+      var b=$('subtab-app'); if(!b){ b=document.createElement('button'); b.type='button'; b.className='footer-subtab'; b.id='subtab-app'; b.setAttribute('role','tab'); b.innerHTML='Download App<i class="fs-dot"></i>'; }
+      b.setAttribute('onclick',"showFooterSub('backup','app')"); bar.insertBefore(b,bar.firstChild);
+      app.style.display='none'; sec.appendChild(app);
+      try{
+        if(FOOTER_SUBS.backup.indexOf('app')<0) FOOTER_SUBS.backup.unshift('app');
+        FOOTER_SUBS.help=FOOTER_SUBS.help.filter(function(s){ return s!=='app'; });
+        if(footerSubNow.help==='app') delete footerSubNow.help;
+        FOOTER_ALIAS.app=['backup','app']; FOOTER_ALIAS.download=['backup','app'];
+      }catch(e){}
+    }
+    return true;
+  }
+  var n=0,iv=setInterval(function(){ var a=setupFooter(); var b=adoptApp(); if((a&&b)||++n>120) clearInterval(iv); },250);
+
+  // ── Save Offline: what is on this device, with Remove; or Save ──
+  var asking=null;
+  async function videoState(k){
+    var set=(typeof MEDIA_SETS!=='undefined') && MEDIA_SETS[k]; if(!set) return null;
+    var vids=set.files.filter(function(f){ return f.video; }); if(!vids.length) return null;
+    var total=set.files.reduce(function(a,f){ return a+(f.bytes||0); },0), have=0, haveBytes=0, cache=null;
+    try{ cache=await caches.open(typeof AYU_MEDIA_CACHE!=='undefined'?AYU_MEDIA_CACHE:'ayubase6-media-v2'); }catch(e){}
+    for(var i=0;i<set.files.length;i++){ var f=set.files[i], hit=null; try{ hit=cache && await cache.match(ayuMediaKey(f.url)); }catch(e){} if(hit){ haveBytes+=f.bytes||0; if(f.video) have++; } }
+    return { k:k, name:(k==='yoga'?'Yoga':'Exercise')+' videos', where:'Body → '+(k==='yoga'?'Yoga':'Exercise'), total:total, count:vids.length, have:have, haveBytes:haveBytes, busy:!!(typeof ayuSaving!=='undefined' && ayuSaving[k]) };
+  }
+  async function removeVideos(k){
+    var set=MEDIA_SETS[k]; if(!set) return;
+    try{ var c=await caches.open(typeof AYU_MEDIA_CACHE!=='undefined'?AYU_MEDIA_CACHE:'ayubase6-media-v2'); for(var i=0;i<set.files.length;i++) await c.delete(ayuMediaKey(set.files[i].url)); }catch(e){}
+    try{ localStorage.removeItem('ayu-offline-saved-'+k); }catch(e){}
+    try{ if(typeof ayuOfflineRefresh==='function') ayuOfflineRefresh(k); }catch(e){}
+  }
+  var painting=false, again=false, poll=null;
+  async function paintOffline(){
+    var box=$('sec-offline'); if(!box) return;
+    if(painting){ again=true; return; } painting=true;
+    try{
+      if(!('caches' in window)){ box.innerHTML='<p class="off-note">This browser can’t keep files for offline use.</p>'; return; }
+      var rows=[], busy=false;
+      for(var k of ['exercise','yoga']){ var v=await videoState(k); if(v){ rows.push(v); if(v.busy) busy=true; } }
+      var ocr=window.ayuOcr ? { k:'ocr', name:'Lab Insights reader', where:'reads photos and scanned reports without internet', total:window.ayuOcr.bytes, ready:await window.ayuOcr.ready(), busy:window.ayuOcr.busy() } : null;
+      if(ocr && ocr.busy) busy=true;
+      var html='<p class="off-note" style="margin-top:0">Saved items stay on this device and work without internet. Remove them to free space; you can save them again any time.</p>';
+      rows.forEach(function(v){
+        var all=v.have===v.count, some=v.have>0;
+        var sub=v.busy ? 'Saving…' : all ? '✓ Saved · '+mb(v.haveBytes||v.total) : some ? v.have+' of '+v.count+' saved · '+mb(v.haveBytes) : 'Not saved · '+mb(v.total);
+        html+=(asking===v.k?askHtml(v.k,v.name):'')+'<div class="off-row" data-k="'+v.k+'"><div class="off-main"><span class="off-name">'+v.name+'</span><span class="off-sub'+(all&&!v.busy?' ok':'')+'">'+sub+' · '+v.where+'</span></div>'
+          +(v.busy?'<button type="button" class="off-btn" disabled>Saving…</button>'
+            :(some?'<button type="button" class="off-btn rm" data-act="rm">Remove</button>':'')+(!all?'<button type="button" class="off-btn" data-act="save">'+(some?'Save the rest':'Save')+'</button>':''))+'</div>';
+      });
+      if(ocr){
+        var sub2=ocr.busy?'Saving…':ocr.ready?'✓ Saved · '+mb(ocr.total):'Not saved · '+mb(ocr.total);
+        html+=(asking==='ocr'?askHtml('ocr',ocr.name):'')+'<div class="off-row" data-k="ocr"><div class="off-main"><span class="off-name">'+ocr.name+'</span><span class="off-sub'+(ocr.ready&&!ocr.busy?' ok':'')+'">'+sub2+' · '+ocr.where+'</span></div>'
+          +(ocr.busy?'<button type="button" class="off-btn" disabled>Saving…</button>':ocr.ready?'<button type="button" class="off-btn rm" data-act="rm">Remove</button>':'<button type="button" class="off-btn" data-act="save">Save</button>')+'</div>';
+      }
+      if(!rows.length && !ocr) html+='<p class="off-note">Nothing to save offline yet.</p>';
+      box.innerHTML=html;
+      clearTimeout(poll); if(busy) poll=setTimeout(paintOffline,800);
+    } finally { painting=false; if(again){ again=false; paintOffline(); } }
+  }
+  function askHtml(k,name){ return '<div class="off-ask" data-k="'+k+'"><span>Remove '+name+' from this device?</span><button type="button" class="yes" data-act="rm-yes">Remove</button><button type="button" class="no" data-act="rm-no">Cancel</button></div>'; }
+  document.addEventListener('click',async function(e){
+    var b=e.target.closest && e.target.closest('#sec-offline [data-act]'); if(!b) return;
+    var k=(b.closest('[data-k]')||{}).dataset.k, act=b.dataset.act;
+    if(act==='rm'){ asking=k; paintOffline(); return; }
+    if(act==='rm-no'){ asking=null; paintOffline(); return; }
+    if(act==='rm-yes'){ asking=null; if(k==='ocr'){ if(window.ayuOcr) await window.ayuOcr.remove(); } else await removeVideos(k); paintOffline(); return; }
+    if(act==='save'){
+      if(k==='ocr'){ if(window.ayuOcr){ var p=window.ayuOcr.enable(); setTimeout(paintOffline,100); await p; } }
+      else if(typeof ayuSaveOffline==='function'){ var p2=ayuSaveOffline(k); setTimeout(paintOffline,100); await p2; }
+      paintOffline();
+    }
+  });
+  window.ayuPaintOffline=paintOffline;
+
+  // Backup & Restore: its i moves to the "Include in Save and Restore" heading (the title is the tab now)
+  (function(){ var t=0, iv2=setInterval(function(){ var b=$('backup-info-btn'), h=document.querySelector('#sec-bkp .backup-pick-title'); if(b && h){ if(b.parentNode!==h) h.appendChild(b); var p=$('backup-info'), pick=$('backup-pick'); if(p && pick && p.nextElementSibling!==pick) pick.before(p); clearInterval(iv2); } else if(++t>60) clearInterval(iv2); },250); })();
+  // Body → Exercise / Yoga "Save for offline": ask first, with what it is and its size
+  window.ayuAskOffline=async function(k, btn){
+    var box=btn && btn.closest('.media-offline'); if(!box || typeof MEDIA_SETS==='undefined' || !MEDIA_SETS[k]){ if(typeof ayuSaveOffline==='function') ayuSaveOffline(k); return; }
+    var ex=box.querySelector('.media-offline-ask'); if(ex){ ex.remove(); return; }
+    var set=MEDIA_SETS[k], vids=set.files.filter(function(f){ return f.video; }), left=0, cache=null;
+    try{ cache=await caches.open(typeof AYU_MEDIA_CACHE!=='undefined'?AYU_MEDIA_CACHE:'ayubase6-media-v2'); }catch(e){}
+    for(var i=0;i<set.files.length;i++){ var f=set.files[i], hit=null; try{ hit=cache && await cache.match(ayuMediaKey(f.url)); }catch(e){} if(!hit || (typeof ayuStale!=='undefined' && ayuStale[k] && ayuStale[k].has(f.url))) left+=f.bytes||0; }
+    var name=k==='yoga'?'yoga':'exercise';
+    var d=document.createElement('div'); d.className='media-offline-ask'; d.setAttribute('role','dialog'); d.setAttribute('aria-label','Save the '+name+' videos for offline?');
+    d.innerHTML='<p><b>Save the '+name+' videos for offline?</b></p><p>Lets you play the '+vids.length+' '+name+' videos without internet. They download once ('+mb(left||set.files.reduce(function(a,f){ return a+(f.bytes||0); },0))+') and stay on this device. Remove them any time in <b>Backup &amp; Restore → Save Offline</b>.</p>'
+      +'<div class="oa-btns"><button type="button" class="oa-yes">Save</button><button type="button" class="oa-no">Cancel</button></div>';
+    box.appendChild(d);
+    d.querySelector('.oa-yes').addEventListener('click',function(){ d.remove(); ayuSaveOffline(k); });
+    d.querySelector('.oa-no').addEventListener('click',function(){ d.remove(); });
+  };
+})();
+</script>

@@ -1,0 +1,100 @@
+<script id="care-tabs-20261117-js">
+(function(){
+  var CK='ayuCareTab', RK='ayuRemTab2', $=function(i){ return document.getElementById(i); };
+  var CT=[['checks','My Day Plan','M22 7h-9v2h9V7zm0 8h-9v2h9v-2zM5.54 11L2 7.46l1.41-1.41 2.12 2.12 4.24-4.24 1.41 1.41L5.54 11zm0 8L2 15.46l1.41-1.41 2.12 2.12 4.24-4.24 1.41 1.41L5.54 19z'],
+          ['hb','Health Breaks','M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z']];
+  var RT=[['alarm','Alarm','M22 5.72l-4.6-3.86-1.29 1.53 4.6 3.86L22 5.72zM7.88 3.39L6.6 1.86 2 5.71l1.29 1.53 4.59-3.85zM12.5 8H11v6l4.75 2.85.75-1.23-4-2.37V8zM12 4c-4.97 0-9 4.03-9 9s4.02 9 9 9a9 9 0 000-18zm0 16c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z'],
+          ['timer','Timer','M15 1H9v2h6V1zm-4 13h2V8h-2v6zm8.03-6.61l1.42-1.42c-.43-.51-.9-.99-1.41-1.41l-1.42 1.42A8.962 8.962 0 0012 4c-4.97 0-9 4.03-9 9s4.02 9 9 9a8.994 8.994 0 007.03-14.61zM12 20c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z'],
+          ['stopwatch','Stopwatch','M9 1h6v2H9V1zm3 5a8 8 0 100 16 8 8 0 000-16zm0 14a6 6 0 110-12 6 6 0 010 12zm-.9-9.5v4.2l3.1 1.8.75-1.25-2.45-1.45V10.5h-1.4zM19.03 7.39l1.42-1.42-1.41-1.41-1.42 1.42 1.41 1.41z'],
+          ['world','World Clock','M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z'],
+          ['personal','Reminders','M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z']];
+  var CLOCK=/^(alarm|timer|stopwatch|world)$/, REM=/^(personal|alarm|timer|stopwatch|world)$/;
+  var care=(function(){ try{ return localStorage.getItem(CK)==='hb'?'hb':'checks'; }catch(e){ return 'checks'; } })();
+  var rsub=(function(){ try{ var v=localStorage.getItem(RK); return REM.test(v||'')?v:'alarm'; }catch(e){ return 'alarm'; } })();
+  var L=window.ayuRemTab;            // the older switch: shows Health Breaks, Personal or the Clock card
+  var oc=null, internal=false;
+  function pg(){ return document.querySelector('#alerts-panel .alert-page'); }
+  function save(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+  function mark(){
+    document.querySelectorAll('.ayu-sub-tabs.care button').forEach(function(b){ var on=b.dataset.k===care; b.setAttribute('aria-selected',String(on)); b.tabIndex=on?0:-1; });
+    document.querySelectorAll('.ayu-sub-tabs.rem5 button').forEach(function(b){ var on=b.dataset.k===rsub; b.setAttribute('aria-selected',String(on)); b.tabIndex=on?0:-1; });
+  }
+  function title(t){ var h=document.querySelector('#alerts-panel > .ayu-content-page-title'); if(h && h.textContent!==t) h.textContent=t; }
+  // Reminders: one part at a time
+  function showRem(t,persist){
+    if(!REM.test(t||'')) t='personal';
+    rsub=t; if(persist!==false) save(RK,t);
+    if(L) L(t==='personal'?'personal':'alarm',persist!==false);
+    if(CLOCK.test(t) && oc) oc(t);
+    mark();
+  }
+  // Care: Checks, or Health Breaks (which live in the Reminders page, shown here)
+  function applyView(tab){
+    var ap=$('alerts-panel'), rp=$('routines-panel'), p=pg(); if(!ap||!rp||!p) return;
+    if(tab==='routines'){
+      if(care==='hb'){
+        rp.style.display='none'; rp.classList.remove('active'); ap.style.display='block'; ap.classList.add('active');
+        if(L) L('breaks',false); title('Care');
+        try{ if(typeof updateRemindersNotifBanner==='function') updateRemindersNotifBanner(); if(typeof syncEyeExStageSize==='function') requestAnimationFrame(syncEyeExStageSize); }catch(e){}
+      }
+    } else if(tab==='alerts'){
+      title('Reminders'); showRem(rsub,false);
+    }
+    mark();
+  }
+  var orig=window.switchTab;
+  window.switchTab=function(tab,o){
+    if(tab==='routines' && !internal && !(o&&o.keep)) care='checks';   // a link to a Checks item shows Checks
+    var r=orig.apply(this,arguments);
+    try{ applyView(tab); }catch(e){}
+    return r;
+  };
+  function careGo(v,persist){
+    care=(v==='hb')?'hb':'checks'; if(persist!==false) save(CK,care); mark();
+    internal=true; try{ window.switchTab('routines'); }finally{ internal=false; }
+    window.scrollTo(0,0);
+  }
+  window.ayuCareView=function(v){ care=(v==='hb')?'hb':'checks'; mark(); if(typeof currentActiveTab!=='undefined' && currentActiveTab==='routines'){ internal=true; try{ window.switchTab('routines'); }finally{ internal=false; } } };
+  window.ayuRemTab=function(t,persist){ if(t==='breaks'){ careGo('hb',persist!==false); return; } showRem(t,persist); };
+  // the bars
+  function bar(list,cls,label,pick){
+    var b=document.createElement('div'); b.className='ayu-sub-tabs '+cls; b.setAttribute('role','tablist'); b.setAttribute('aria-label',label);
+    list.forEach(function(x){ var bt=document.createElement('button'); bt.type='button'; bt.dataset.k=x[0]; bt.setAttribute('role','tab'); bt.title=x[1];
+      bt.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+x[2]+'"/></svg><span>'+x[1]+'</span>';
+      bt.addEventListener('click',function(){ pick(x[0]); }); b.appendChild(bt); });
+    b.addEventListener('keydown',function(e){ if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft') return; var ks=list.map(function(x){return x[0];}), cur=b.querySelector('[aria-selected="true"]'), i=ks.indexOf(cur&&cur.dataset.k); i=(i+(e.key==='ArrowRight'?1:ks.length-1))%ks.length; pick(ks[i]); var nb=b.querySelector('[data-k="'+ks[i]+'"]'); if(nb) nb.focus(); e.preventDefault(); });
+    return b;
+  }
+  function setup(){
+    var p=pg(), rp=document.querySelector('#routines-panel .rout-page'); if(!p||!rp) return false;
+    if(!rp.querySelector('.ayu-sub-tabs')) rp.insertBefore(bar(CT,'care','Care',function(k){ careGo(k,true); }), rp.firstChild);
+    if(!p.querySelector('.ayu-sub-tabs.rem5')){
+      var r5=bar(RT,'rem5','Reminders',function(k){ showRem(k,true); }); p.insertBefore(r5,p.firstChild);
+      p.insertBefore(bar(CT,'care','Care',function(k){ careGo(k,true); }), r5.nextSibling);
+    }
+    // the bars stay at the top, right after the older (hidden) bar, whatever an ordering script does
+    if(p && !p._ayuCareFirst){ p._ayuCareFirst=1;
+      var fix=function(){ var old=p.querySelector(':scope > .ayu-rem-tabs'), r5=p.querySelector(':scope > .ayu-sub-tabs.rem5'), cb=p.querySelector(':scope > .ayu-sub-tabs.care'); if(!r5||!cb) return;
+        var anchor=old||null, want=[r5,cb], at=old?old.nextElementSibling:p.firstElementChild;
+        if(want[0]===at && want[1]===want[0].nextElementSibling) return;
+        mo.disconnect(); var ref=old?old.nextSibling:p.firstChild; p.insertBefore(r5,ref); p.insertBefore(cb,r5.nextSibling); mo.observe(p,{childList:true}); };
+      var mo=new MutationObserver(fix); mo.observe(p,{childList:true}); fix(); }
+    mark(); return true;
+  }
+  setup();
+  // the clock's own tab function arrives later: wrap it, so Alarm / Timer / Stopwatch / World Clock follow the bar
+  var n=0, iv=setInterval(function(){
+    var ok=setup();
+    if(!oc && window.ayuClockTab && !window.ayuClockTab.__care){ oc=window.ayuClockTab; var w=function(t){ oc(t); if(CLOCK.test(t)){ rsub=t; save(RK,t); if(L) L('alarm',true); mark(); } }; w.__care=1; window.ayuClockTab=w; if(CLOCK.test(rsub)) oc(rsub); }
+    if((ok && oc) || ++n>60) clearInterval(iv);
+  },250);
+  // a notification tap opens the right place
+  var prev=window.nudgeShowSection;
+  if(typeof prev==='function') window.nudgeShowSection=function(key){
+    try{ var k=String(key||''); if(k.indexOf('routine-')!==0){ if(/^alarm-rem/.test(k)) { if(typeof currentActiveTab!=='undefined' && currentActiveTab!=='alerts') window.switchTab('alerts'); showRem('alarm',false); } else if(/^custom/.test(k)){ if(typeof currentActiveTab!=='undefined' && currentActiveTab!=='alerts') window.switchTab('alerts'); showRem('personal',false); } else careGo('hb',false); } }catch(e){}
+    return prev.apply(this,arguments);
+  };
+  // the page opens on the last part used
+  mark();
+})();
+</script>

@@ -1,0 +1,31 @@
+<script id="bodyfood-reset-inline-20261103-js">
+(function(){
+  // The Body and Food reset buttons sit right under the last question (not at the end of the page), aligned to the right.
+  function move(btnId,afterSel){
+    var b=document.getElementById(btnId), a=document.querySelector(afterSel); if(!b||!a) return false;
+    var row=document.createElement('div'); row.className='bf-inline-reset'; a.after(row); row.appendChild(b); return true;
+  }
+  function go(){ var ok1=move('body-reset-btn','#activity-panel .activity-type-section'), ok2=move('food-reset-btn','#sec-fast'); return ok1&&ok2; }
+  var n=0,t=setInterval(function(){ if(go()||++n>40) clearInterval(t); },150);
+  // The reset buttons are greyed out until something above them has been changed.
+  function dirtyBody(){
+    var a=document.getElementById('body-age-slider'); if(a&&String(a.value)!=='5') return true;
+    if(document.querySelector('#chk-exercise:checked,#chk-yoga:checked')) return true;
+    var r=document.querySelectorAll('input[name="len-exercise"]:checked,input[name="len-yoga"]:checked'); for(var i=0;i<r.length;i++) if(r[i].value!=='standard') return true;
+    return false;
+  }
+  function dirtyFood(){
+    var a=document.getElementById('food-age-slider'); if(a&&String(a.value)!=='5') return true;
+    try{ if(typeof foodGender!=='undefined'&&foodGender) return true; if((typeof heightTouched!=='undefined'&&heightTouched)||(typeof weightTouched!=='undefined'&&weightTouched)) return true; }catch(e){}
+    if(window.ayuFasting && window.ayuFasting()) return true;
+    return !!document.querySelector('.dpill input:checked');
+  }
+  function sync(){
+    [['body-reset-btn',dirtyBody,'Reset Body'],['food-reset-btn',dirtyFood,'Reset Food']].forEach(function(d){
+      var b=document.getElementById(d[0]); if(!b) return; var on=!!d[1](); b.disabled=!on; b.title=on?d[2]:d[2]+' (nothing to reset yet)';
+    });
+  }
+  ['input','change','click'].forEach(function(ev){ document.addEventListener(ev,function(){ setTimeout(sync,0); setTimeout(sync,250); },true); });
+  setInterval(sync,700); sync();
+})();
+</script>

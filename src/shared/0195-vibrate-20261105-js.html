@@ -1,0 +1,97 @@
+<script id="vibrate-20261105-js">
+(function(){
+  var APP=!!window.AYU_ANDROID, PHONE=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent||'');
+  var CAN=APP || (PHONE && typeof navigator.vibrate==='function');
+  if(CAN) document.documentElement.classList.add('ayu-can-vib');
+  var K='ayuBase6-vibrate', HB=['break','walk','drink','posture','stretch','breathe','eyeex'];
+  function load(){ try{ var o=JSON.parse(localStorage.getItem(K)||'{}'); return (o && typeof o==='object') ? o : {}; }catch(e){ return {}; } }
+  function save(o){ try{ localStorage.setItem(K,JSON.stringify(o)); }catch(e){} try{ document.dispatchEvent(new Event('ayu-alarm-changed')); }catch(e){} }
+  function notifyOn(){ var t=document.getElementById('routines-master-toggle'); return !!(t && t.checked); }
+  var MAIN={'break':'alert-break-notify',walk:'alert-walk-notify',drink:'alert-drink-notify',posture:'alert-posture-notify',stretch:'alert-stretch-notify',breathe:'alert-breathe-notify',eyeex:'eye-ex-notify'};
+  function mainOn(k){ var t=document.getElementById(MAIN[k]); return !!(t && t.checked); }
+  function masterOn(){ try{ return typeof isMasterNotifyOn==='function' && !!isMasterNotifyOn(); }catch(e){ return false; } }
+  // not set yet: Vibrate follows the section's own switch (off until that is on), like Checks follows Notify Me
+  function wakeOn(){ var t=document.getElementById('wake-al-on'); return !!(t && t.checked); }
+  function on(k){ var o=load(); if(!(k in o)) return false; return o[k]!==false; }   // Vibrate is off until it is turned on   // Checks: Vibrate is off until it is turned on
+  function set(k,v){ var o=load(); o[k]=!!v; save(o); }
+  function customOn(id){ var it=document.querySelector('#custom-reminders-list .custom-reminder-item[data-reminder-id="'+String(id).replace(/"/g,'')+'"]'); if(!it) return masterOn(); try{ var d=JSON.parse(it.dataset.reminder||'{}'); return ('vibrate' in d) ? d.vibrate!==false : false; }catch(e){ return false; } }
+  // key of a notification: "break" "walk" "drink" "eyeex", "routine-…", "custom-<id>"
+  window.ayuVibrate={
+    can:CAN,
+    on:function(key){ key=String(key||'').replace(/^preview-/,''); if(key==='mind'){ try{ var mr=window.ayuMindRules&&window.ayuMindRules(); return mr?!!mr.vibrate:true; }catch(e){ return true; } } if(/^routine/.test(key)) return on('chk'); if(HB.indexOf(key)>=0) return on(key); var m=key.match(/^custom-?(.+)$/); if(m) return customOn(m[1]); return true; },
+    chk:function(){ return on('chk'); },
+    wake:function(){ return on('wake'); },   // Checks → Wake-up Alarm: its own Vibrate
+    set:function(k,v){ set(String(k),v); }
+  };
+  // the phone app: the switches travel with the rules (only to the phone, not to the server)
+  window.ayuVibrateApply=function(r){
+    if(!r) return r;
+    (r.reminders||[]).forEach(function(x){ x.vibrate=on(x.key); });
+    if(r.exercise) r.exercise.vibrate=on('eyeex');
+    if(r.checks) r.checks.vibrate=on('chk');
+    (r.custom||[]).forEach(function(x){ x.vibrate=customOn(x.id); });
+    return r;
+  };
+  function sw(id,label,checked,onChange){
+    var l=document.createElement('label'); l.className='master-switch'; l.title=label;
+    l.innerHTML='<input type="checkbox"'+(id?' id="'+id+'"':'')+' aria-label="'+label+'">';
+    var i=l.querySelector('input'); i.checked=checked; i.addEventListener('change',function(){ onChange(i.checked); }); return l;
+  }
+  function mainVib(){ var o=load(); return ('hbm' in o) ? o.hbm!==false : false; }   // Vibrate is off until it is turned on
+  function paintHB(){
+    var m=document.querySelector('#rh-vibrate input'); if(m) m.checked=mainVib();   // its own switch: a section's Vibrate does not change it
+    HB.forEach(function(k){ var e=document.querySelector('[data-vib-key="'+k+'"] input'); if(e) e.checked=on(k); });
+  }
+  function setup(){
+    var ok=true;
+    // Checks → My Day Plan: after Notify Me
+    var nm=document.getElementById('routines-notify-card');
+    if(nm && !document.getElementById('routines-vibrate-card')){
+      var c=document.createElement('div'); c.id='routines-vibrate-card'; c.className='rout-card ayu-in-day ayu-vib-only';
+      c.innerHTML='<div class="rout-card-hdr"><h2>'+'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="3" width="8" height="18" rx="2"/><path d="M4 8v8M2 10v4M20 8v8M22 10v4"/></svg>'+' Vibrate</h2></div>';
+      c.firstChild.appendChild(sw('routines-vibrate-toggle','Vibrate for My Day Plan alarm and notifications',on('chk'),function(v){ set('chk',v); }));
+      var sw0=c.querySelector('.master-switch'); sw0.classList.add('rout-master-switch');
+      // follows Notify Me: turning it on turns Vibrate on, turning it off turns Vibrate off
+      var nt=document.getElementById('routines-master-toggle'), vt=c.querySelector('input');
+      if(nt && !nt._ayuVib){ nt._ayuVib=1; nt.addEventListener('change',function(){ setTimeout(function(){ if(nt.checked) return; set('chk',false); if(vt) vt.checked=false; },0); }); }
+      nm.after(c);
+      // Notify Me is moved into My Day Plan by another script: Vibrate follows it
+      var keep=function(){ var v=document.getElementById('routines-vibrate-card'); if(v && nm.nextElementSibling!==v) nm.after(v); };
+      new MutationObserver(keep).observe(document.getElementById('routines-panel')||document.body,{childList:true,subtree:true});
+    } else if(!nm) ok=false;
+    var nb=document.querySelector('#routines-notify-card .rout-card-hdr h2 svg');
+    if(nb && !nb.dataset.ayuOutline){ var nw=document.createElementNS('http://www.w3.org/2000/svg','svg'); nw.setAttribute('viewBox','0 0 24 24'); nw.setAttribute('fill','none'); nw.setAttribute('stroke','currentColor'); nw.setAttribute('stroke-width','2'); nw.setAttribute('stroke-linecap','round'); nw.setAttribute('stroke-linejoin','round'); nw.setAttribute('aria-hidden','true'); nw.dataset.ayuOutline='1'; if(nb.getAttribute('class')) nw.setAttribute('class',nb.getAttribute('class'));
+      nw.innerHTML='<path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/>'; nb.replaceWith(nw); }
+    // Health Breaks: after On these days, for all its sections
+    var days=document.getElementById('rh-days');
+    if(days && !document.getElementById('rh-vibrate')){
+      var r=document.createElement('div'); r.id='rh-vibrate'; r.className='ayu-vib-line ayu-vib-only';
+      r.innerHTML='<span class="ayu-on-lbl">Vibrate</span>';
+      r.appendChild(sw('','Vibrate for all Health Breaks',mainVib(),function(v){ var o=load(); o.hbm=!!v; HB.forEach(function(k){ o[k]=v; }); save(o); paintHB(); }));
+      days.after(r);
+    } else if(!days) ok=false;
+    // each Health Breaks section: after Sound
+    [['break','alert-card-break'],['walk','alert-card-walk'],['drink','alert-card-drink'],['posture','alert-card-posture'],['stretch','alert-card-stretch'],['breathe','alert-card-breathe'],['eyeex','alert-card-break-ex']].forEach(function(p){
+      var card=document.getElementById(p[1]), snd=card && card.querySelector('.alert-sound-line'); if(!snd){ ok=false; return; }
+      if(card.querySelector('[data-vib-key]')) return;
+      var name=(card.querySelector('h2 .section-title-text')||{}).textContent||'';
+      var row=document.createElement('div'); row.className='alert-row ayu-vib-line ayu-vib-only'; row.dataset.vibKey=p[0];
+      row.innerHTML='<div class="alert-row-lbl dotted-lbl">Vibrate</div>';
+      row.appendChild(sw('','Vibrate for '+name,on(p[0]),function(v){ set(p[0],v); paintHB(); }));
+      snd.after(row);
+    });
+    return ok;
+  }
+  var last=null;
+  function follow(){
+    if(!last){ last={}; HB.forEach(function(k){ last[k]=mainOn(k); }); last.hbm=masterOn(); return; }
+    var o=load(), ch=false;
+    HB.forEach(function(k){ var v=mainOn(k); if(v!==last[k]){ last[k]=v; if(!v){ o[k]=false; ch=true; } } });   // a section switched off: its Vibrate off too
+    if(ch){ save(o); paintHB(); }
+  }
+  function soon(){ [60,600,2600].forEach(function(t){ setTimeout(follow,t); }); }
+  document.addEventListener('change',function(e){ var t=e.target; if(t && t.closest && t.closest('#alerts-panel')) soon(); },true);
+  document.addEventListener('click',function(e){ var t=e.target; if(t && t.closest && t.closest('#alerts-panel')) soon(); },true);
+  var n=0,iv=setInterval(function(){ if(setup()||++n>40){ clearInterval(iv); setTimeout(function(){ follow(); paintHB(); },300); } },250);
+})();
+</script>

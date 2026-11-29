@@ -1,0 +1,161 @@
+<script id="tracker-custom-date-picker-20261030">
+(function () {
+  'use strict';
+  var field, display, popup, monthCursor, today, selected;
+  function pad(n){ return n < 10 ? '0' + n : String(n); }
+  function ymd(d){ return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()); }
+  function parseYmd(s){ var a=(s||'').split('-').map(Number); return a.length===3 && a[0] ? new Date(a[0],a[1]-1,a[2]) : new Date(); }
+  function fmt(d){ return d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}); }
+  function refreshToday(){ var n=new Date(); today=new Date(n.getFullYear(),n.getMonth(),n.getDate()); }
+  function close(){ if(popup) popup.hidden=true; if(display) display.setAttribute('aria-expanded','false'); var en=document.getElementById('tracker-entry'); if(en) en.style.paddingBottom=''; }
+  function render(){
+    if(!popup) return;
+    refreshToday();
+    var y=monthCursor.getFullYear(), m=monthCursor.getMonth();
+    var atLatest=(y>today.getFullYear()||(y===today.getFullYear()&&m>=today.getMonth()));   // no later month to go to
+    var first=new Date(y,m,1), offset=(first.getDay()+6)%7;
+    var days=new Date(y,m+1,0).getDate();
+    var html='<div class="trk-cal-head"><button type="button" class="trk-cal-nav" data-cal="prev" aria-label="Previous month">‹</button><button type="button" class="trk-cal-month" data-cal="jump" aria-haspopup="dialog" aria-label="Choose year, month and day">'+monthCursor.toLocaleDateString('en-GB',{month:'long',year:'numeric'})+' <svg viewBox="0 0 12 8" width="11" height="8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 1.5l5 5 5-5"/></svg></button>'+(atLatest?'<span class="trk-cal-nav-spacer" aria-hidden="true"></span>':'<button type="button" class="trk-cal-nav" data-cal="next" aria-label="Next month">›</button>')+'</div>';
+    html+='<div class="trk-cal-grid trk-cal-week">'+['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(function(x){return '<span>'+x+'</span>';}).join('')+'</div>';
+    html+='<div class="trk-cal-grid">';
+    for(var i=0;i<offset;i++) html+='<span class="trk-cal-empty"></span>';
+    for(var d=1;d<=days;d++){
+      var date=new Date(y,m,d), key=ymd(date), disabled=date>today, isSelected=selected&&key===ymd(selected), isToday=key===ymd(today);
+      html+='<button type="button" class="trk-cal-day'+(disabled?' future':'')+(isSelected?' selected':'')+(isToday?' today':'')+'" data-date="'+key+'"'+(disabled?' disabled aria-disabled="true"':'')+'>'+d+'</button>';
+    }
+    html+='</div>';
+    popup.innerHTML=html;
+  }
+  function sync(){
+    refreshToday();
+    if(!field.value || field.value>ymd(today)) field.value=ymd(today);
+    selected=parseYmd(field.value);
+    if(display) display.value=fmt(selected);
+  }
+  function place(){
+    if(!popup||popup.hidden) return;
+    var entry=document.getElementById('tracker-entry');
+    // Directly under the date field, left edges aligned, kept inside the entry area.
+    var avail=Math.min(entry.clientWidth, innerWidth-32);
+    popup.style.width=Math.min(296,avail)+'px';
+    var w=popup.offsetWidth, maxLeft=Math.max(0,entry.clientWidth-w);
+    popup.style.left=Math.max(0,Math.min(display.offsetLeft,maxLeft))+'px';
+    var top=display.offsetTop+display.offsetHeight+4;
+    popup.style.top=top+'px';
+    // Make room for the calendar inside the card so it is never cut off and the page can scroll to it.
+    entry.style.paddingBottom='';
+    var natural=entry.offsetHeight, over=top+popup.offsetHeight+10-natural;
+    entry.style.paddingBottom=over>0?over+'px':'';
+  }
+  function bottomLimit(){
+    // Top edge of anything fixed to the bottom of the screen (the footer bar), else the window bottom.
+    var el=document.elementFromPoint(Math.round(innerWidth/2),innerHeight-6), lim=innerHeight;
+    while(el && el!==document.body && el!==document.documentElement){
+      if(getComputedStyle(el).position==='fixed'){ lim=Math.min(lim,el.getBoundingClientRect().top); break; }
+      el=el.parentElement;
+    }
+    return lim;
+  }
+  function reveal(){
+    if(!popup||popup.hidden) return;
+    var r=popup.getBoundingClientRect(), d=display.getBoundingClientRect();
+    var need=r.bottom+12-bottomLimit();
+    if(need>0){ window.scrollBy({top:Math.min(need,Math.max(0,d.top-12)),behavior:'smooth'}); }
+  }
+  function open(){
+    sync(); monthCursor=new Date(selected.getFullYear(),selected.getMonth(),1);
+    render(); popup.hidden=false; display.setAttribute('aria-expanded','true');
+    place(); reveal();
+  }
+  // ---- year -> month -> day chooser (one step after the other) ----
+  var MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  var jump={y:0,m:0,d:1,step:'year'};
+  function dim(y,m){ return new Date(y,m+1,0).getDate(); }
+  function renderJump(){
+    refreshToday();
+    var ty=today.getFullYear(), tm=today.getMonth(), td=today.getDate(), html='', title='', grid='';
+    if(jump.step==='year'){
+      title='Select year';
+      for(var y=ty;y>=ty-100;y--) grid+='<button type="button" class="trk-jump-opt'+(y===jump.y?' current':'')+'" data-pick="year" data-val="'+y+'">'+y+'</button>';
+      grid='<div class="trk-jump-grid cols4 scroll">'+grid+'</div>';
+    } else if(jump.step==='month'){
+      title='Month · '+jump.y;
+      for(var m=0;m<12;m++){ var fut=(jump.y===ty&&m>tm);
+        grid+='<button type="button" class="trk-jump-opt'+(m===jump.m?' current':'')+(fut?' future':'')+'" data-pick="month" data-val="'+m+'"'+(fut?' disabled':'')+'>'+MONTHS[m].slice(0,3)+'</button>'; }
+      grid='<div class="trk-jump-grid cols3">'+grid+'</div>';
+    } else {
+      title='Day · '+MONTHS[jump.m].slice(0,3)+' '+jump.y;
+      var days=dim(jump.y,jump.m), offset=(new Date(jump.y,jump.m,1).getDay()+6)%7, wk='';
+      ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].forEach(function(x){ wk+='<span class="trk-jump-wk">'+x+'</span>'; });
+      for(var i=0;i<offset;i++) grid+='<span class="trk-cal-empty"></span>';
+      for(var d=1;d<=days;d++){ var fd=(jump.y===ty&&jump.m===tm&&d>td);
+        grid+='<button type="button" class="trk-jump-opt day'+(fd?' future':'')+'" data-pick="day" data-val="'+d+'"'+(fd?' disabled':'')+'>'+d+'</button>'; }
+      grid='<div class="trk-jump-grid cols7">'+wk+grid+'</div>';
+    }
+    popup.innerHTML='<div class="trk-jump"><div class="trk-jump-head"><button type="button" class="trk-cal-nav" data-cal="jump-back" aria-label="Back">‹</button>'
+      +'<div class="trk-jump-title">'+title+'</div><button type="button" class="trk-cal-nav" data-cal="jump-cancel" aria-label="Close">✕</button></div>'+grid+'</div>';
+    var cur=popup.querySelector('.trk-jump-opt.current'); if(cur && cur.scrollIntoView) cur.scrollIntoView({block:'center'});
+    place(); reveal();
+  }
+  function openJump(){
+    jump.y=monthCursor.getFullYear(); jump.m=monthCursor.getMonth(); jump.d=selected?selected.getDate():1; jump.step='year';
+    renderJump();
+  }
+  function applyJump(){
+    var pick=new Date(jump.y,jump.m,jump.d); if(pick>today) pick=new Date(today);
+    field.value=ymd(pick); selected=parseYmd(field.value); display.value=fmt(selected);
+    monthCursor=new Date(selected.getFullYear(),selected.getMonth(),1);
+    field.dispatchEvent(new Event('change',{bubbles:true})); close();
+  }
+  function init(){
+    field=document.getElementById('tracker-date');
+    display=document.getElementById('tracker-date-display');
+    var entry=document.getElementById('tracker-entry');
+    if(!field||!display||!entry) return;
+    refreshToday(); field.value=ymd(today); sync();
+    popup=document.createElement('div'); popup.id='tracker-date-calendar'; popup.className='trk-date-calendar'; popup.hidden=true;
+    popup.setAttribute('role','dialog'); popup.setAttribute('aria-label','Choose reading date');
+    display.insertAdjacentElement('afterend',popup);
+    display.addEventListener('click',open);
+    display.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){e.preventDefault();open();} if(e.key==='Escape')close(); });
+    popup.addEventListener('click',function(e){
+      e.trkInsideCalendar=true;   // the popup re-renders itself, so remember the click started inside it
+      e.stopPropagation();
+      var pk=e.target.closest('[data-pick]');
+      if(pk && !pk.disabled){
+        var kind=pk.getAttribute('data-pick'), val=parseInt(pk.getAttribute('data-val'),10);
+        if(kind==='year'){ jump.y=val; jump.step='month'; renderJump(); }
+        else if(kind==='month'){ jump.m=val; jump.step='day'; renderJump(); }
+        else { jump.d=val; applyJump(); }
+        return;
+      }
+      var nav=e.target.closest('[data-cal]');
+      if(nav){
+        var act=nav.getAttribute('data-cal');
+        if(act==='jump'){ openJump(); return; }
+        if(act==='jump-cancel'){ render(); place(); return; }
+        if(act==='jump-back'){
+          if(jump.step==='day'){ jump.step='month'; renderJump(); }
+          else if(jump.step==='month'){ jump.step='year'; renderJump(); }
+          else { render(); place(); }
+          return;
+        }
+        monthCursor.setMonth(monthCursor.getMonth()+(act==='next'?1:-1)); render(); place(); return;
+      }
+      var day=e.target.closest('[data-date]');
+      if(day&&!day.disabled){ field.value=day.getAttribute('data-date'); selected=parseYmd(field.value); display.value=fmt(selected); field.dispatchEvent(new Event('change',{bubbles:true})); close(); }
+    });
+    document.addEventListener('click',function(e){ if(e.trkInsideCalendar||popup.contains(e.target)||e.target===display) return; close(); });
+    window.addEventListener('resize',place);
+    document.addEventListener('keydown',function(e){if(e.key==='Escape')close();});
+    var original=window.onTrackerSelect;
+    if(typeof original==='function') window.onTrackerSelect=function(){ var result=original.apply(this,arguments); sync(); return result; };
+    // When the entry row is opened from a saved metric's + button, refresh the display too.
+    var observer=new MutationObserver(function(){ if(entry.style.display!=='none') sync(); });
+    observer.observe(entry,{attributes:true,attributeFilter:['style']});
+    window.addEventListener('focus',sync);
+    document.addEventListener('visibilitychange',function(){if(!document.hidden)sync();});
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init,{once:true}); else init();
+})();
+</script>

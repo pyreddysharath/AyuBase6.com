@@ -1,0 +1,22 @@
+<script id="rem-flat-20261104-js">
+(function(){
+  function lbl(card, before){
+    var h=card && card.querySelector(':scope > .alert-card-hdr'); if(!h || h.querySelector('.ayu-on-lbl')) return !!h;
+    var s=document.createElement('span'); s.className='ayu-on-lbl'; s.textContent='Turn on';
+    var ref=h.querySelector(before); if(ref) h.insertBefore(s,ref); else h.appendChild(s); return true;
+  }
+  function setup(){
+    var a=lbl(document.getElementById('reminder-hours-card'),'.reminder-hours-info-btn');
+    var b=true;
+    var btn=document.getElementById('custom-reminder-add');
+    // clicking the field row does not fold the Alarm away
+    var ah=document.querySelector('#rem-alarm-card > .alert-card-hdr');
+    if(ah && !ah._ayuNoFold){ ah._ayuNoFold=1; ah.addEventListener('click',function(e){ if(e.target.closest('.master-switch,button')) return; e.stopPropagation(); },true); }
+    // the icons stay first in the page (an older ordering script moves Personal Reminders to the top)
+    var bar=document.querySelector('#alerts-panel .ayu-rem-tabs'), pg=bar&&bar.parentNode;
+    if(pg && !pg._ayuTabsFirst){ pg._ayuTabsFirst=1; var fix=function(){ if(pg.firstElementChild!==bar) pg.insertBefore(bar,pg.firstElementChild); }; fix(); new MutationObserver(fix).observe(pg,{childList:true}); }
+    return a && b && !!btn && !!bar;
+  }
+  var n=0,iv=setInterval(function(){ if(setup()||++n>40) clearInterval(iv); },250);
+})();
+</script>

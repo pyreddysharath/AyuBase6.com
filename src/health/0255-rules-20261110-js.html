@@ -1,0 +1,53 @@
+<script id="rules-20261110-js">
+/* The reminder rules the Android app hands to the phone (ayuPush.buildRules). The website sends them nowhere:
+   reminders on the website ring while it is open. ayuPush stays switched off (no server). */
+(function(){
+  function toMin(t){ var m=/^(\d{1,2}):(\d{2})$/.exec(t||''); return m ? (+m[1])*60+(+m[2]) : null; }
+  function localDay(){ var d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+  function buildRules(){
+    var remOn = typeof isMasterNotifyOn==='function' && isMasterNotifyOn();
+    var chkOn = typeof routineNotificationsEnabled==='function' && routineNotificationsEnabled();
+    var mindR = (typeof window.ayuMindRules==='function') ? window.ayuMindRules() : null;
+    if(!remOn && !chkOn && !mindR) return null;   // all switches off
+    if(typeof Notification==='undefined' || Notification.permission!=='granted') return null;
+    var rules = { v:1, tz:'UTC', phone: (typeof NUDGE_IS_PHONE!=='undefined' && !!NUDGE_IS_PHONE), reminders:[], exercise:null, checks:null, custom:[] };
+    try{ rules.tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; }catch(e){}
+    var wins = (typeof window.ayuReminderWindows==='function') ? window.ayuReminderWindows() : {};
+    if(remOn) ['break','walk','drink','posture','stretch','breathe'].forEach(function(key){
+      var st = typeof alertState!=='undefined' && alertState[key]; if(!st || !st.enabled || !(st.minutes>0)) return;
+      var w = wins[key] || {}, lab = ALERT_LABELS[key];
+      var rr={ key:key, title:lab.title, body:lab.msg, every:st.minutes, from:toMin(w.start), to:toMin(w.end) }; var rd=window.ayuDays&&window.ayuDays.get('rem-'+key); if(rd&&rd.length<7) rr.days=rd.slice(); rules.reminders.push(rr);
+    });
+    if(remOn && typeof eyeExState!=='undefined' && eyeExState.enabled && eyeExState.times && eyeExState.times.length){
+      var times = eyeExState.times.map(toMin).filter(function(m){ return m!==null; });
+      if(times.length) rules.exercise = { title:'Eye Exercise', body:'Time for your guided eye exercise — follow the dot for 30 seconds.', times:times, weekdays:(window.ayuDays ? window.ayuDays.get('rem-eyeex').slice() : eyeExState.weekdays) };
+    }
+    if(chkOn){
+      var items=[], done=[];
+      Object.keys(ROUTINE_NOTIFY_ITEMS).forEach(function(key){
+        var at = routineItemMinute(key); if(at===null) return;
+        var cb = routineCb(key); if(cb && cb.checked) done.push(key);
+        var it = ROUTINE_NOTIFY_ITEMS[key];
+        items.push({ key:key, title:it.title, body:it.body, at:at, end:routineEndMinute(key), window:routineWindowText(key), muted:routineIsMuted(key) });
+      });
+      rules.checks = { follow:(window.ayuWakeFollow?window.ayuWakeFollow():true), mode:routineRemindMode(), doneDay:localDay(), done:done, items:items, sound:(window.ayuRoutineSound ? window.ayuRoutineSound() : '') }; var cd=window.ayuDays&&window.ayuDays.get('chk'); if(cd&&cd.length<7) rules.checks.days=cd.slice();
+    }
+    if(remOn) document.querySelectorAll('#custom-reminders-list .custom-reminder-item').forEach(function(item){
+      try{
+        var d = JSON.parse(item.dataset.reminder||'{}'); if(!d.name || d.sound==='none' || d.on===false || d.kind==='medicine') return;
+        var c = { id:item.dataset.reminderId||'', name:d.name, mode:d.mode }; if(d.muted) c.sound='none'; var dt = window.ayuNotesText ? window.ayuNotesText(d.notes) : ''; if(dt) c.notes = dt.slice(0,1000);
+        if(Array.isArray(d.days) && d.days.length && d.days.length<7) c.days = d.days.filter(function(n){ return n>=0 && n<=6; });
+        if(d.mode==='regular'){ c.every = Math.max(1, Number(d.duration)||1); c.anchor = Number(item.dataset.startedAt)||Date.now(); }
+        else if(d.mode==='dates'){ c.sched = d.sched||'once'; if(d.date) c.date = d.date; if(Array.isArray(d.mdays)) c.mdays = d.mdays.slice(); if(c.sched!=='weekly') delete c.days; c.times = (d.times||[]).map(toMin).filter(function(m){ return m!==null; }); }
+        else if(d.mode!=='dates') c.times = (d.times||[]).map(toMin).filter(function(m){ return m!==null; });
+        rules.custom.push(c);
+      }catch(e){}
+    });
+    if(mindR) rules.mind = mindR;
+    try{ var adm=window.ayuCareAutoMin ? window.ayuCareAutoMin() : 0; if(adm>0) rules.autoDismissMin=adm; }catch(e){}
+    try{ if(window.ayuCareButtons && !window.ayuCareButtons()) rules.routineButtons=false; }catch(e){}
+    return rules;
+  }
+  window.ayuPush = { active:false, api:'', error:'', buildRules:buildRules, sync:function(){}, repair:function(){ return Promise.resolve({ sub:false, server:false }); } };
+})();
+</script>

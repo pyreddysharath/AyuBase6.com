@@ -1,0 +1,59 @@
+#!/usr/bin/env python3
+"""Screenshots of every tab and section (phone and desktop) for before/after comparison.
+  python3 tools/shots.py save   tests/baseline     (take the reference pictures)
+  python3 tools/shots.py check  tests/baseline     (take new ones and compare; exit 1 on any difference)"""
+import sys, os, http.server, threading, socketserver, functools
+from playwright.sync_api import sync_playwright
+from PIL import Image, ImageChops
+root=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+mode, base = sys.argv[1], os.path.abspath(sys.argv[2])
+cur=os.path.join(os.path.dirname(base),'current') if mode=='check' else base
+os.makedirs(cur,exist_ok=True)
+class H(http.server.SimpleHTTPRequestHandler):
+    def log_message(self,*a): pass
+H=functools.partial(H,directory=root)
+srv=socketserver.TCPServer(('127.0.0.1',0),H); port=srv.server_address[1]
+threading.Thread(target=srv.serve_forever,daemon=True).start()
+FREEZE="*,*::before,*::after{animation:none !important;transition:none !important;caret-color:transparent !important}"
+def tab(pg,t): pg.locator('text=%s >> visible=true'%t).first.click(); pg.wait_for_timeout(700)
+def snap(pg,name):
+    # wait until two pictures in a row are identical (things still settling), at most 8 tries
+    prev=None
+    for _ in range(8):
+        pg.wait_for_timeout(350); img=pg.screenshot(full_page=True)
+        if img==prev: break
+        prev=img
+    open(os.path.join(cur,name+'.png'),'wb').write(img)
+def run(pg,tag):
+    pg.goto('http://127.0.0.1:%d/index.html'%port); pg.wait_for_timeout(3500); pg.add_style_tag(content=FREEZE)
+    for t in ('BODY','FOOD','MIND'): tab(pg,t); snap(pg,'%s-%s'%(tag,t.lower()))
+    tab(pg,'HEALTH')
+    for i,n in enumerate(('bmi','lab','tracker','treatment')):
+        pg.locator('.ayu-vit-tabs button').nth(i).click(); pg.wait_for_timeout(700); snap(pg,'%s-health-%s'%(tag,n))
+    pg.locator('#custom-rem-info-btn').click(); pg.wait_for_timeout(300); snap(pg,'%s-health-treatment-info'%tag)
+    tab(pg,'CARE'); tab(pg,'My Day Plan'); snap(pg,'%s-care-daypan'%tag)
+    pg.locator('#chk-alarm .ayu-chev').first.click(); pg.locator('#ayu-checklist .ayu-cl-nc').first.click(); pg.wait_for_timeout(500); snap(pg,'%s-care-daypan-open'%tag)
+    tab(pg,'Health Breaks'); snap(pg,'%s-care-breaks'%tag)
+    pg.locator('#alert-card-walk .alert-card-chev').click(); pg.wait_for_timeout(500); snap(pg,'%s-care-breaks-open'%tag)
+    tab(pg,'CLOCK'); snap(pg,'%s-clock'%tag)
+with sync_playwright() as p:
+    b=p.chromium.launch()
+    for tag,vp in (('m',{'width':361,'height':780}),('d',{'width':1100,'height':800})):
+        c=b.new_context(viewport=vp,device_scale_factor=1,timezone_id='Asia/Kolkata')
+        pg=c.new_page(); errs=[]; pg.on('pageerror',lambda e: errs.append(str(e)))
+        pg.clock.set_fixed_time('2026-11-29T10:00:00+05:30')
+        run(pg,tag)
+        if errs: print('PAGE ERRORS',tag,errs); 
+    b.close()
+if mode=='check':
+    bad=0
+    for f in sorted(os.listdir(base)):
+        if not f.endswith('.png'): continue
+        a=Image.open(os.path.join(base,f)).convert('RGB'); n=Image.open(os.path.join(cur,f)).convert('RGB')
+        if a.size!=n.size: print('DIFF size',f,a.size,n.size); bad+=1; continue
+        diff=ImageChops.difference(a,n); d=diff.getbbox()
+        if d:
+            px=sum(1 for v in diff.convert('L').getdata() if v>24)   # a few stray pixels (anti-aliasing) are not a change
+            if px>40: print('DIFF',f,d,px,'pixels'); bad+=1
+    print('screens compared: %d, different: %d'%(len([f for f in os.listdir(base) if f.endswith('.png')]),bad)); sys.exit(1 if bad else 0)
+print('saved to',cur)

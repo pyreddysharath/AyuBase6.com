@@ -1,0 +1,106 @@
+<script id="page-reset-20261104-js">
+(function(){
+  function $(id){ return document.getElementById(id); }
+  function ls(k,v){ try{ if(v===undefined) return localStorage.getItem(k); if(v===null) localStorage.removeItem(k); else localStorage.setItem(k,v); }catch(e){ return null; } }
+  function title(card){ var h=card.querySelector('h2'); return h ? (h.querySelector('.section-title-text')||h).textContent.replace(/\s+/g,' ').trim() : ''; }
+
+  // ── what each section clears ──
+  function checksSections(){
+    var out=[], cards=[].slice.call(document.querySelectorAll('#routines-panel .rout-page .rout-card:not(#routines-notify-card):not(#routines-vibrate-card):not(#ayu-checklist)'));
+    cards.forEach(function(c,i){
+      if(i===0) out.push({name:title(c)||'My Day Plan', clear:function(){
+        ['ayuBase6WakeUpTime','ayuBase6-routine-alarm','ayuBase6-routine-days','ayuBase6-routine-remind-mode','ayuBase6-routine-notifications-enabled'].forEach(function(k){ ls(k,null); });
+        try{ var o=JSON.parse(ls('ayuSectionsOpen')||'{}')||{}; delete o['wake-alarm']; delete o.notify; ls('ayuSectionsOpen',JSON.stringify(o)); }catch(e){}
+      }});
+      else {
+        var keys=[].map.call(c.querySelectorAll('.rout-cb[data-key]'),function(x){ return x.dataset.key; });
+        out.push({name:title(c), note:'Today’s ticks', clear:function(){
+          try{ var st=JSON.parse(ls('ayuBase6RoutinesState')||'{}')||{}; if(st.checked) keys.forEach(function(k){ delete st.checked[k]; }); ls('ayuBase6RoutinesState',JSON.stringify(st)); }catch(e){}
+          try{ var m=JSON.parse(ls('ayuBase6-routine-notifications-muted')||'{}'); if(m && typeof m==='object'){ if(Array.isArray(m)) m=m.filter(function(k){ return keys.indexOf(k)<0; }); else keys.forEach(function(k){ delete m[k]; }); ls('ayuBase6-routine-notifications-muted',JSON.stringify(m)); } }catch(e){}
+        }});
+      }
+    });
+    return out;
+  }
+  function remSections(){
+    function sect(k){ var f=function(){ try{ var s=JSON.parse(ls('ayubase6_reminder_section_states_v1')||'{}')||{}; s[k]=false; ls('ayubase6_reminder_section_states_v1',JSON.stringify(s)); }catch(e){}
+      // switch it off right here, as if the person had tapped the switch
+      var card=$(k==='eyeex'?'alert-card-break-ex':'alert-card-'+k), h=card&&card.querySelector('.alert-enabled-toggle input'), m=$(k==='eyeex'?'eye-ex-notify':'alert-'+k+'-notify');
+      if(h&&h.checked){ h.checked=false; h.dispatchEvent(new Event('change',{bubbles:true})); }
+      if(m&&m.checked){ m.checked=false; m.setAttribute('aria-checked','false'); m.dispatchEvent(new Event('change',{bubbles:true})); }
+      if(card) card.classList.add('alert-disabled');
+      if(window.ayuSaveReminderStates) window.ayuSaveReminderStates();
+      if(typeof refreshNotifStatusUI==='function') refreshNotifStatusUI(); };
+      f.live=true; return f; }
+    var hrs=function(){ ls('ayuBase6-reminder-hours',null);   // back to 9:00 AM – 6:00 PM and every day, on the spot
+      if(typeof window.resetRemindersToDefault==='function'){ var oc=window.confirm, st=ls('ayubase6_reminder_section_states_v1'); window.confirm=function(){ return true; }; try{ window.resetRemindersToDefault(); }finally{ window.confirm=oc; } if(st!==null) ls('ayubase6_reminder_section_states_v1',st); }
+      try{ if(window.ayuDays) window.ayuDays.refresh(); }catch(e){} }; hrs.live=true;
+    var list=[['reminder-hours-card',hrs]];
+    [['alert-card-break','break'],['alert-card-walk','walk'],['alert-card-drink','drink'],['alert-card-posture','posture'],['alert-card-stretch','stretch'],['alert-card-breathe','breathe'],['alert-card-break-ex','eyeex']].forEach(function(x){ list.push([x[0],sect(x[1])]); });
+    list.push(['rem-alarm-card',function(){ ls('ayuBase6-rem-alarm',null); ls('ayuBase6-rem-alarms',null); }]);
+    list.push(['custom-reminders-card',function(){ var l=$('custom-reminders-list'); if(l) l.innerHTML=''; ls('ayuBase6-my-reminders',null); },'Deletes your reminders']);   // the list is emptied too, or it is saved again as the page reloads
+    var pg=document.querySelector('#alerts-panel .alert-page[data-remtab]'), t=pg?pg.dataset.remtab:'';
+    var only={breaks:['reminder-hours-card','alert-card-break','alert-card-walk','alert-card-drink','alert-card-posture','alert-card-stretch','alert-card-breathe','alert-card-break-ex'],alarm:['rem-alarm-card'],personal:['custom-reminders-card']}[t];
+    if(only) list=list.filter(function(x){ return only.indexOf(x[0])>=0; });
+    return list.map(function(x){ var c=$(x[0]); return c ? {name:title(c), clear:x[1], note:x[2]} : null; }).filter(Boolean);
+  }
+
+  function ask(panel, btn, sections){
+    var old=panel.querySelector('.ayu-pr-ask'); if(old){ old.remove(); return; }
+    var d=document.createElement('div'); d.className='ayu-pr-ask'; d.setAttribute('role','dialog'); d.setAttribute('aria-label','Choose what to reset');
+    d.innerHTML=(sections.length===1?'<p><b>Reset this section?</b> Its settings go back to the start.</p>':'<p><b>Reset these sections?</b> Their settings go back to the start.</p>')+'<div class="pr-list"></div>'
+      +'<div class="pr-btns"><button type="button" class="pr-no">Cancel</button><button type="button" class="pr-yes">Reset</button></div>';
+    var list=d.querySelector('.pr-list');
+    sections.forEach(function(s,i){
+      var l=document.createElement('label'); l.innerHTML='<input type="checkbox" checked><span></span>';
+      l.querySelector('span').textContent=s.name; if(s.note){ var n=document.createElement('span'); n.className='pr-note'; n.textContent='('+s.note+')'; l.appendChild(n); }
+      l.querySelector('input').dataset.i=i; list.appendChild(l);
+    });
+    var yes=d.querySelector('.pr-yes');
+    list.addEventListener('change',function(){ yes.disabled=!list.querySelector('input:checked'); });
+    d.querySelector('.pr-no').addEventListener('click',function(){ d.remove(); btn.focus(); });
+    yes.addEventListener('click',function(){
+      var picked=[].map.call(list.querySelectorAll('input:checked'),function(x){ return sections[+x.dataset.i]; });
+      picked.forEach(function(s){ try{ s.clear(); }catch(e){} });
+      if(picked.every(function(s){ return s.clear.live; })){   // only switches: turned off on the spot, no reload
+        d.remove(); var dn=document.createElement('div'); dn.className='ayu-pr-done'; dn.setAttribute('role','status'); dn.textContent='✓ Reset done ('+picked.length+' section'+(picked.length===1?'':'s')+')';
+        btn.closest('.ayu-page-reset-row').after(dn); setTimeout(function(){ dn.remove(); },6000); return;
+      }
+      try{ sessionStorage.setItem('ayuAfterReset', JSON.stringify({tab:panel.id.replace(/-panel$/,''), n:picked.length})); }catch(e){}
+      location.reload();   // the page starts again from the cleared settings
+    });
+    btn.closest('.ayu-page-reset-row').after(d);
+    try{ d.scrollIntoView({block:'nearest',behavior:'smooth'}); }catch(e){}
+  }
+  function addButton(panelId, afterEl, getSections){
+    var panel=$(panelId); if(!panel || panel.querySelector('.ayu-page-reset')) return;
+    var row=document.createElement('div'); row.className='ayu-page-reset-row';
+    row.innerHTML='<button type="button" class="ayu-page-reset" title="Reset" aria-label="Reset"><svg class="reset-lucide-icon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 2v6h6"/><path d="M3.05 13A9 9 0 1 0 5.64 5.64L3 8"/></svg><span>Reset</span></button>';
+    afterEl.after(row);
+    var b=row.querySelector('button'); b.addEventListener('click',function(){ ask(panel,b,getSections()); });
+  }
+
+  // Reminders: the box around Health Breaks … Eyes (Exercise)
+  function group(){
+    var h=$('reminder-hours-card'); if(!h || h.parentNode.classList.contains('ayu-rem-group')) return;
+    var g=document.createElement('div'); g.className='ayu-rem-group'; h.before(g);
+    ['reminder-hours-card','alert-card-break','alert-card-walk','alert-card-drink','alert-card-posture','alert-card-stretch','alert-card-breathe','alert-card-break-ex'].forEach(function(id){ var c=$(id); if(c) g.appendChild(c); });
+    var hc=$('reminder-hours-card'); if(hc) hc.classList.remove('collapsed');
+  }
+
+  function setup(){
+    group();
+    var rp=document.querySelector('#routines-panel .rout-page'); if(rp) addButton('routines-panel', rp.lastElementChild, checksSections);
+    var ap=$('custom-reminders-card'), apg=document.querySelector('#alerts-panel .alert-page'); if(ap && apg){ addButton('alerts-panel', apg.lastElementChild, remSections); }
+    // after a reset: back on the same tab, with a short note
+    var a=null; try{ a=JSON.parse(sessionStorage.getItem('ayuAfterReset')||'null'); sessionStorage.removeItem('ayuAfterReset'); }catch(e){}
+    if(a && a.tab){ setTimeout(function(){
+      try{ switchTab(a.tab); }catch(e){}
+      var p=$(a.tab+'-panel'), row=p&&p.querySelector('.ayu-page-reset-row'); if(!row) return;
+      var n=document.createElement('div'); n.className='ayu-pr-done'; n.setAttribute('role','status'); n.textContent='✓ Reset done ('+a.n+' section'+(a.n===1?'':'s')+')';
+      row.after(n); try{ row.scrollIntoView({block:'center'}); }catch(e){} setTimeout(function(){ n.remove(); },6000);
+    },600); }
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',function(){ setTimeout(setup,400); },{once:true}); else setTimeout(setup,400);
+})();
+</script>

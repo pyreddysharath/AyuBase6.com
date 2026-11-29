@@ -1,0 +1,69 @@
+<script id="checks-fields-20261107-js">
+(function(){
+  var K_SND='ayuBase6-routine-sound';
+  function $(i){ return document.getElementById(i); }
+  function sync(){ try{ document.dispatchEvent(new Event('ayu-alarm-changed')); }catch(e){} try{ if(window.ayuNative && window.ayuNative.sync) window.ayuNative.sync(); }catch(e){} }
+  function sound(){ try{ return localStorage.getItem(K_SND)||'xylophone'; }catch(e){ return 'xylophone'; } }
+  window.ayuRoutineSound=sound;
+  function sw(id,label,checked,onChange){
+    var l=document.createElement('label'); l.className='master-switch'; l.title=label;
+    l.innerHTML='<input type="checkbox"'+(id?' id="'+id+'"':'')+' aria-label="'+label+'">';
+    var i=l.firstChild; i.checked=!!checked; i.addEventListener('change',function(){ onChange(i.checked); });
+    return l;
+  }
+  function toneOptions(){
+    var seen={}, out='';
+    document.querySelectorAll('select.alert-sound-select[id$="-sound"] option').forEach(function(o){ if(!o.value || o.value==='none' || seen[o.value]) return; seen[o.value]=1; out+='<option value="'+o.value+'">'+o.textContent+'</option>'; });
+    return '<option value="none">No sound (vibrate only)</option>'+(out || '<option value="chime">Chime</option>');
+  }
+  function notify(){
+    var p=$('routines-remind-panel'); if(!p) return false;
+    if(p.dataset.chkFields) return true;
+    // names
+    p.querySelectorAll('input[name=routines-remind]').forEach(function(r){ var s=r.nextElementSibling; if(!s) return; if(r.value==='start') s.textContent='Start time'; if(r.value==='beforeend') s.textContent='Start time + before end time'; });
+    // dots: Remind me, On these days, Sound, Vibrate
+    var first=p.querySelector('label'); if(!first) return false;
+    var days=$('chk-days'); if(!days || days.parentNode!==p) return false;   // wait for the days row: without it Sound and Vibrate landed outside the panel (unaligned)
+    var t=document.createElement('div'); t.className='chk-lbl chk-dot'; t.textContent='Remind me'; p.insertBefore(t,first);
+    var ot=days.querySelector('.otd-title'); if(ot) ot.classList.add('chk-dot');
+    var s=document.createElement('div'); s.className='chk-row'; s.id='chk-sound-row';
+    s.innerHTML='<span class="chk-lbl chk-dot">Sound</span><select id="chk-sound" aria-label="Sound for Checks notifications">'+toneOptions()+'</select><button type="button" class="chk-play" id="chk-sound-play" title="Preview" aria-label="Preview">▶</button>';
+    var v=document.createElement('div'); v.className='chk-row chk-vib-only'; v.id='chk-vib-row';
+    v.innerHTML='<span class="chk-lbl chk-dot">Vibrate</span>';
+    v.appendChild(sw('chk-vibrate','Vibrate for Checks notifications',window.ayuVibrate ? window.ayuVibrate.chk() : false,function(x){ if(window.ayuVibrate && window.ayuVibrate.set) window.ayuVibrate.set('chk',x); }));
+    days.after(s); s.after(v);
+    var sel=$('chk-sound'); sel.value=sound(); if(sel.value!==sound()) sel.selectedIndex=0;
+    sel.addEventListener('change',function(){ try{ localStorage.setItem(K_SND,sel.value); }catch(e){} sync(); });
+    $('chk-sound-play').addEventListener('click',function(){ try{ if(typeof playAlertPreset==='function') playAlertPreset(sel.value); }catch(e){} });
+    // Mute (like Eyes): no sound, vibrate only; tapping again brings back the sound chosen before
+    var mb=document.createElement('button'); mb.type='button'; mb.className='chk-play'; mb.id='chk-sound-mute';
+    function paintMute(){ var m=sel.value==='none'; mb.innerHTML=m?'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z" fill="currentColor"/><path d="M22 9l-6 6M16 9l6 6"/></svg>':'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>'; mb.title=m?'Unmute':'Mute'; mb.setAttribute('aria-label',mb.title); mb.classList.toggle('muted',m); }
+    mb.addEventListener('click',function(){
+      if(sel.value==='none'){ var pv='chime'; try{ pv=localStorage.getItem(K_SND+'-prev')||'chime'; }catch(e){} sel.value=pv; if(sel.value!==pv) sel.selectedIndex=1; }
+      else { try{ localStorage.setItem(K_SND+'-prev',sel.value); }catch(e){} sel.value='none'; }
+      try{ localStorage.setItem(K_SND,sel.value); }catch(e){} paintMute(); sync();
+    });
+    sel.addEventListener('change',paintMute);
+    $('chk-sound-play').after(mb); paintMute();
+    // Notify Me switch: Vibrate follows it (the user can still change it)
+    var nt=$('routines-master-toggle');
+    if(nt) nt.addEventListener('change',function(){ setTimeout(function(){ var c=$('chk-vibrate'); if(c && window.ayuVibrate) c.checked=window.ayuVibrate.chk(); },30); });
+    p.dataset.chkFields='1'; return true;
+  }
+  function alarm(){
+    var a=$('chk-alarm'), body=$('wake-al-body'); if(!a || !body) return false;
+    if(a.dataset.chkFields) return true;
+    var sp=a.querySelector('.ayu-sub-hdr h3 span'); if(sp) sp.textContent='Wake-up Alarm';
+    var ch=a.querySelector('.ayu-sub-hdr .ayu-chev'); if(ch) ch.setAttribute('aria-label','Open or close Wake-up Alarm');
+    var on=$('wake-al-on'); if(on){ on.title='Turn the wake-up alarm on or off'; on.setAttribute('aria-label','Turn the wake-up alarm on or off'); }
+    // Vibrate: its own switch right after Sound (wakeVibrate in the alarms block)
+    a.dataset.chkFields='1'; return true;
+  }
+  // the activity notifications play the Notify Me sound (on the website; the phone plays it with the notification)
+  if(typeof window.notifyRoutine==='function' && !window.AYU_ANDROID){
+    var nr=window.notifyRoutine;
+    window.notifyRoutine=function(){ var r=nr.apply(this,arguments); try{ if(r && typeof playAlertPreset==='function') playAlertPreset(sound()); }catch(e){} return r; };
+  }
+  var n=0, iv=setInterval(function(){ var a=notify(), b=alarm(); if((a&&b) || ++n>80) clearInterval(iv); },250);
+})();
+</script>

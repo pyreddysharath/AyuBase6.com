@@ -1,0 +1,60 @@
+<script id="remember-choices-20261101-js">
+(function(){
+  // Remembers the first-page choices in Body and Food on this device, so they come back after a reload or a restore.
+  var BODY_KEY='ayuBase6-body-choices', FOOD_KEY='ayuBase6-food-choices';
+  function $(id){ return document.getElementById(id); }
+  function checkedVal(name){ var e=document.querySelector('input[name="'+name+'"]:checked'); return e?e.value:null; }
+  function put(k,o){ try{ localStorage.setItem(k,JSON.stringify(o)); }catch(e){} }
+  function get(k){ try{ var o=JSON.parse(localStorage.getItem(k)||'null'); return (o && typeof o==='object' && !Array.isArray(o))?o:null; }catch(e){ return null; } }
+
+  function saveBody(){
+    put(BODY_KEY,{age:+$('body-age-slider').value,activity:checkedVal('activity-type'),lenExercise:checkedVal('len-exercise'),lenYoga:checkedVal('len-yoga')});
+  }
+  function saveFood(){
+    put(FOOD_KEY,{
+      age:+$('food-age-slider').value, gender:checkedVal('food-gender'), fem:checkedVal('femstate'),
+      height:(typeof heightTouched!=='undefined' && heightTouched)?+$('height-slider').value:null,
+      weight:(typeof weightTouched!=='undefined' && weightTouched)?+$('weight-slider').value:null,
+      diets:[].slice.call(document.querySelectorAll('.dpill input:checked')).map(function(i){ return i.value; })
+    });
+  }
+  // Only the person's own taps count (isTrusted); the app's own restoring below never re-saves.
+  var BODY_SEL='#body-age-slider, input[name="activity-type"], input[name="len-exercise"], input[name="len-yoga"]';
+  var FOOD_SEL='#food-age-slider, #height-slider, #weight-slider, input[name="food-gender"], input[name="femstate"], .dpill input';
+  function onEvent(e){
+    if(!e.isTrusted || !e.target || !e.target.matches) return;
+    if(e.target.matches(BODY_SEL)) saveBody(); else if(e.target.matches(FOOD_SEL)) saveFood();
+  }
+  document.addEventListener('input',onEvent);
+  document.addEventListener('change',onEvent);
+
+  function num(v,lo,hi){ v=+v; return (isFinite(v) && v>=lo && v<=hi)?v:null; }
+  function fire(el,type){ el.dispatchEvent(new Event(type,{bubbles:true})); }
+  function setSlider(id,v){ var el=$(id); if(el && v!==null){ el.value=v; fire(el,'input'); } }
+  function pick(name,val){ var el=document.querySelector('input[name="'+name+'"][value="'+String(val).replace(/[^a-z-]/g,'')+'"]'); if(el){ el.checked=true; return el; } return null; }
+
+  function restoreBody(){
+    var b=get(BODY_KEY); if(!b) return;
+    // Session lengths are set quietly: choosing a length would otherwise switch the activity type by itself.
+    if(b.lenExercise) pick('len-exercise',b.lenExercise);
+    if(b.lenYoga) pick('len-yoga',b.lenYoga);
+    setSlider('body-age-slider',num(b.age,5,100));
+    var act=b.activity?pick('activity-type',b.activity):null;
+    if(act) fire(act,'change'); else if(typeof updateActivityCounts==='function') updateActivityCounts();
+  }
+  function restoreFood(){
+    var f=get(FOOD_KEY); if(!f) return;
+    setSlider('food-age-slider',num(f.age,5,100));
+    if(f.gender){ var g=pick('food-gender',f.gender); if(g) fire(g,'change'); }
+    if(f.fem){ var m=pick('femstate',f.fem); if(m) fire(m,'change'); }
+    setSlider('height-slider',num(f.height,80,220));
+    setSlider('weight-slider',num(f.weight,10,200));
+    if(Array.isArray(f.diets)) f.diets.forEach(function(v){
+      var d=document.querySelector('.dpill input[value="'+String(v).replace(/[^a-z-]/g,'')+'"]');
+      if(d && !d.checked){ d.checked=true; fire(d,'change'); }
+    });
+  }
+  function restore(){ try{ restoreBody(); }catch(e){} try{ restoreFood(); }catch(e){} }
+  if(document.readyState==='complete') setTimeout(restore,200); else window.addEventListener('load',function(){ setTimeout(restore,200); });
+})();
+</script>

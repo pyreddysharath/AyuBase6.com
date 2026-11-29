@@ -1,0 +1,29 @@
+<script id="edge-right-20261108-js">
+(function(){
+  // the switch and chevron of each section: as far right as its card allows (8px from the edge)
+  function fit(){
+    var list=[];
+    document.querySelectorAll('#alerts-panel .ayu-rem-group .alert-card:not(#reminder-hours-card) > .alert-card-hdr').forEach(function(h){ list.push([h, h.closest('.alert-card'), h.querySelector('.alert-card-chev')]); });
+    ['chk-alarm','routines-notify-card'].forEach(function(id){ var s=document.getElementById(id), h=s && s.querySelector(':scope > .ayu-sec-hdr'); if(h) list.push([h, (s.parentElement && s.parentElement.closest('.rout-card'))||s, h.querySelector('.ayu-chev')]); });
+    list.forEach(function(x){
+      var h=x[0], card=x[1], ch=x[2]; if(!card || !ch || !h.offsetParent) return;
+      var cur=parseFloat(h.style.marginRight)||0, want=card.getBoundingClientRect().right-8, now=ch.getBoundingClientRect().right;
+      var m=Math.min(0, Math.round(cur-(want-now))); if(m!==cur) h.style.marginRight=m+'px';
+    });
+  }
+  // (done with fixed CSS below, so nothing shifts when a tab opens)
+  // skin the Language box like the Sound drop-down next to it
+  function skin(){
+    document.querySelectorAll('.ayu-speak-wrap').forEach(function(w){
+      var q=w.querySelector('.ayu-lang-q'); if(!q || q.dataset.skin) return;
+      var ref=w.closest('#routines-panel') ? document.getElementById('chk-sound') : (w.closest('.custom-reminder-form') ? w.closest('.custom-reminder-form').querySelector('[name=sound]') : null);
+      if(!ref){ var c=w.closest('.alert-card'); ref=c && c.querySelector('.alert-sound-row .reminder-custom-select-trigger'); }
+      if(!ref || !ref.offsetParent) return;
+      var cs=getComputedStyle(ref); q.dataset.skin='1';
+      w.style.setProperty('--ayu-lc-b',cs.borderTopColor); w.style.setProperty('--ayu-lc-r',cs.borderTopLeftRadius); w.style.setProperty('--ayu-lc-fs',cs.fontSize); w.style.setProperty('--ayu-lc-h',Math.round(ref.getBoundingClientRect().height)+'px');
+    });
+  }
+  document.addEventListener('click',function(){ setTimeout(skin,80); },true);
+  var k=0, iv2=setInterval(function(){ skin(); if(++k>30) clearInterval(iv2); },400);
+})();
+</script>

@@ -1,0 +1,22 @@
+<script id="reminders-default-off-fix">
+(function(){
+  function setDefaultsOff(){
+    const items=[['drink','alert-card-drink'],['walk','alert-card-walk'],['break','alert-card-break'],['posture','alert-card-posture'],['stretch','alert-card-stretch'],['breathe','alert-card-breathe']];
+    items.forEach(([key,cardId])=>{
+      const cb=document.getElementById('alert-'+key+'-notify');
+      const card=document.getElementById(cardId);
+      if(cb){cb.checked=false;cb.setAttribute('aria-checked','false');}
+      if(card){
+        const extra=card.querySelector('.alert-enabled-toggle input');
+        if(extra)extra.checked=false;
+        card.classList.add('alert-disabled');
+      }
+      if(typeof alertState!=='undefined'&&alertState[key]){alertState[key].enabled=false;alertState[key].notify=false;}
+    });
+    if(typeof updateRemindersNotifBanner==='function')updateRemindersNotifBanner();
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setDefaultsOff,{once:true});else setDefaultsOff();
+  window.addEventListener('load',setDefaultsOff,{once:true});
+})();
+</script>
+

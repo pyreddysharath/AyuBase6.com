@@ -1,0 +1,32 @@
+<script id="my-reminders-save-20261103">
+(function(){
+  // Personal Reminders are kept on this phone, so they come back after the app is closed or reloaded, and they are part of Backup.
+  var KEY='ayuBase6-my-reminders', list=null, loaded=false, t=null;
+  function save(){
+    if(!loaded||!list) return;
+    try{
+      var out=[]; list.querySelectorAll('.custom-reminder-item').forEach(function(it){ try{ var d=JSON.parse(it.dataset.reminder||'{}'); if(d&&d.name) out.push({d:d,s:it.dataset.startedAt||''}); }catch(e){} });
+      localStorage.setItem(KEY,JSON.stringify(out.slice(0,50)));
+    }catch(e){}
+  }
+  function soon(){ clearTimeout(t); t=setTimeout(save,300); }
+  function render(item,data){ window.ayuRemPaint(item,data); }
+  function load(){
+    list=document.getElementById('custom-reminders-list'); if(!list||!window.__ayuRem){ return; }
+    var saved=[]; try{ saved=JSON.parse(localStorage.getItem(KEY)||'[]'); if(!Array.isArray(saved)) saved=[]; }catch(e){ saved=[]; }
+    if(!list.querySelector('.custom-reminder-item')){
+      saved.forEach(function(r,i){
+        if(!r||!r.d||!r.d.name) return;
+        var item=document.createElement('div'); item.className='custom-reminder-item'; item.dataset.reminderId=String(i+1);
+        item.dataset.reminder=JSON.stringify(r.d); if(r.s) item.dataset.startedAt=String(r.s);
+        render(item,r.d); list.append(item); try{ window.__ayuRem.startReminder(item); }catch(e){}
+      });
+      window.__ayuRem.bump(saved.length);
+    }
+    loaded=true;
+    new MutationObserver(soon).observe(list,{childList:true,subtree:true,attributes:true,attributeFilter:['data-reminder']});
+    window.addEventListener('pagehide',save); document.addEventListener('visibilitychange',function(){ if(document.hidden) save(); });
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',function(){ setTimeout(load,0); }); else setTimeout(load,0);
+})();
+</script>

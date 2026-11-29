@@ -1,0 +1,60 @@
+<script id="tracker-search-20261107-js">
+(function(){
+  function $(i){ return document.getElementById(i); }
+  function esc(s){ return String(s).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  var inp, list, act=-1, items=[];
+  function opts(){
+    var sel=$('tracker-select'), out=[]; if(!sel) return out;
+    [].forEach.call(sel.children,function(ch){
+      if(ch.tagName==='OPTGROUP') [].forEach.call(ch.children,function(o){ if(o.value) out.push({v:o.value,t:o.text,g:ch.label}); });
+      else if(ch.tagName==='OPTION' && ch.value) out.push({v:ch.value,t:ch.text,g:''});
+    });
+    return out;
+  }
+  function show(){
+    var q=inp.value.trim().toLowerCase(), sel=$('tracker-select'), cur=sel && sel.options[sel.selectedIndex];
+    if(cur && cur.value && inp.value===cur.text) q='';   // the chosen one is showing: list everything
+    items=opts().filter(function(o){ return !q || o.t.toLowerCase().indexOf(q)>=0 || o.g.toLowerCase().indexOf(q)>=0; });
+    var h='', g=null;
+    items.forEach(function(o,i){
+      if(o.g!==g){ g=o.g; if(g) h+='<div class="g">'+esc(g)+'</div>'; }
+      var t=esc(o.t); if(q){ var k=o.t.toLowerCase().indexOf(q); if(k>=0) t=esc(o.t.slice(0,k))+'<mark>'+esc(o.t.slice(k,k+q.length))+'</mark>'+esc(o.t.slice(k+q.length)); }
+      var on=!!(cur && cur.value===o.v); h+='<button type="button" class="o'+(on?' sel':'')+'" role="option" aria-selected="'+on+'" data-i="'+i+'" id="trk-o-'+i+'">'+t+'</button>';
+    });
+    list.innerHTML=h||'<div class="none">No reading matches “'+esc(inp.value.trim())+'”.</div>';
+    var si=-1; items.forEach(function(o,i){ if(cur && cur.value===o.v) si=i; }); act=items.length?(si>=0 && !q ? si : 0):-1; mark(); list.hidden=false; inp.setAttribute('aria-expanded','true');
+  }
+  function hide(){ list.hidden=true; inp.setAttribute('aria-expanded','false'); }
+  function mark(){ [].forEach.call(list.querySelectorAll('.o'),function(b,i){ b.classList.toggle('act',i===act); }); if(act>=0){ inp.setAttribute('aria-activedescendant','trk-o-'+act); var b=$('trk-o-'+act); if(b) b.scrollIntoView({block:'nearest'}); } else inp.removeAttribute('aria-activedescendant'); }
+  function pick(i){
+    var o=items[i], sel=$('tracker-select'); if(!o || !sel) return;
+    sel.value=o.v; sel.dispatchEvent(new Event('change',{bubbles:true}));
+    inp.value=o.t; hide(); inp.blur();
+  }
+  function sync(){ if(!inp) return; var sel=$('tracker-select'), o=sel && sel.options[sel.selectedIndex]; if(document.activeElement!==inp) inp.value=(o && o.value) ? o.text : ''; }
+  function build(){
+    var wrap=$('tracker-select-wrap'); if(!wrap || !$('tracker-select')) return false;
+    if(wrap.querySelector('.trk-combo')) return true;
+    var c=document.createElement('div'); c.className='trk-combo';
+    c.innerHTML='<input type="text" id="trk-search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="trk-pick" aria-label="Reading to add" placeholder="Select or search a reading" autocomplete="off"><span class="trk-chev" aria-hidden="true"></span><div class="trk-pick" id="trk-pick" role="listbox" hidden></div>';
+    wrap.appendChild(c); wrap.classList.add('trk-on');
+    inp=c.querySelector('input'); list=c.querySelector('.trk-pick');
+    inp.addEventListener('focus',function(){ inp.value=''; show(); });   // opened again: the hint, not the chosen reading
+    inp.addEventListener('click',function(){ if(list.hidden) show(); });
+    inp.addEventListener('input',show);
+    inp.addEventListener('keydown',function(e){
+      if(e.key==='ArrowDown'){ if(list.hidden) show(); else if(act<items.length-1){ act++; mark(); } e.preventDefault(); }
+      else if(e.key==='ArrowUp'){ if(act>0){ act--; mark(); } e.preventDefault(); }
+      else if(e.key==='Enter'){ if(!list.hidden && act>=0){ pick(act); e.preventDefault(); } }
+      else if(e.key==='Escape'){ hide(); inp.blur(); sync(); }
+    });
+    inp.addEventListener('blur',function(){ setTimeout(function(){ if(document.activeElement!==inp){ hide(); sync(); } },150); });
+    list.addEventListener('mousedown',function(e){ e.preventDefault(); });
+    list.addEventListener('click',function(e){ var b=e.target.closest('.o'); if(b) pick(+b.dataset.i); });
+    var orig=window.syncTrackerSelectPlaceholder;
+    window.syncTrackerSelectPlaceholder=function(){ var r=orig && orig.apply(this,arguments); sync(); return r; };
+    sync(); return true;
+  }
+  var n=0, iv=setInterval(function(){ if(build() || ++n>80) clearInterval(iv); },250);
+})();
+</script>

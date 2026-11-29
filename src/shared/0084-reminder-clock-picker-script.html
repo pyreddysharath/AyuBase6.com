@@ -1,0 +1,11 @@
+<script id="reminder-clock-picker-script">
+(()=>{let target=null,chosen=20;const overlay=document.getElementById('reminder-interval-picker'),face=document.getElementById('clock-picker-face'),current=document.getElementById('clock-picker-current');
+function close(){overlay.classList.remove('open');target=null;}
+function commitAndClose(v){if(target){target.value=String(v);target.dispatchEvent(new Event('change',{bubbles:true}));}close();}
+function openPicker(sel){target=sel;chosen=Number(sel.value)||20;current.textContent=chosen+' min';face.innerHTML='';const vals=Array.from(sel.options).map(o=>Number(o.value));vals.forEach((v,i)=>{const b=document.createElement('button');b.type='button';b.className='clock-choice'+(v===chosen?' active':'');b.textContent=v;b.setAttribute('aria-label',v+' minutes');const a=(i/vals.length)*Math.PI*2-Math.PI/2;const r=42;b.style.left=(50+Math.cos(a)*r)+'%';b.style.top=(50+Math.sin(a)*r)+'%';b.onclick=()=>{chosen=v;current.textContent=v+' min';commitAndClose(v);};face.appendChild(b);});overlay.classList.add('open');}
+window.openReminderIntervalPicker = openPicker;
+document.querySelectorAll('.alert-interval-select').forEach(sel=>{sel.addEventListener('pointerdown',e=>{e.preventDefault();openPicker(sel);});sel.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openPicker(sel);}});sel.setAttribute('aria-haspopup','dialog');});
+document.getElementById('clock-picker-close').onclick=close;overlay.addEventListener('click',e=>{if(e.target===overlay)close();});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&overlay.classList.contains('open'))close();});})();
+</script>
+
+

@@ -1,0 +1,19 @@
+<script id="clock-now-20261110-js">
+(function(){
+  var DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'], MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  function paint(){
+    var card=document.getElementById('rem-alarm-card'), pills=card && card.querySelector(':scope > .clk-pills'); if(!pills) return;
+    var title=card.querySelector(':scope > .ayu-part-title'), name=title && title.querySelector(':scope > span'); if(!name) return;
+    var old=card.querySelector(':scope > .clk-now'); if(old) old.remove();
+    var el=title.querySelector('.clk-now');
+    if(!el){ el=document.createElement('span'); el.className='clk-now'; el.setAttribute('aria-live','off');
+      el.innerHTML='<span class="cn-hm"></span><span class="cn-s"></span><span class="cn-ap"></span><span class="cn-d"></span>'; name.after(el); }
+    var n=new Date(), h=n.getHours(), hm=(h%12||12)+':'+(n.getMinutes()<10?'0':'')+n.getMinutes(), sc=':'+(n.getSeconds()<10?'0':'')+n.getSeconds(), ap=h>=12?'PM':'AM', d=DAYS[n.getDay()].slice(0,3)+', '+n.getDate()+' '+MON[n.getMonth()].slice(0,3)+' '+n.getFullYear();
+    var a=el.querySelector('.cn-hm'), b=el.querySelector('.cn-ap'), c=el.querySelector('.cn-d'), e=el.querySelector('.cn-s');
+    if(e.textContent!==sc) e.textContent=sc; if(a.textContent!==hm) a.textContent=hm; if(b.textContent!==ap) b.textContent=ap; if(c.textContent!==d) c.textContent=d;
+  }
+  setInterval(function(){ if(!document.hidden) paint(); },1000);
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden) paint(); });
+  setTimeout(paint,500); setTimeout(paint,2000);
+})();
+</script>

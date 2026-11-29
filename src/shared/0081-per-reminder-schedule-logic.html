@@ -1,0 +1,207 @@
+<script id="per-reminder-schedule-logic">
+(function(){
+  const defaults={start:'10:00',end:'18:00'};
+  const OWN={};   // every Health Break section starts at 10:00 AM to 6:00 PM (office hours)
+  const specs=[
+    {id:'alert-card-drink',key:'drink',title:'Water'},
+    {id:'alert-card-posture',key:'posture',title:'Posture'},
+    {id:'alert-card-stretch',key:'stretch',title:'Stretch'},
+    {id:'alert-card-breathe',key:'breathe',title:'Breathing'},
+    {id:'alert-card-walk',key:'walk',title:'Walk'},
+    {id:'alert-card-break',key:'break',title:'Eyes (20-20-20)'},
+    {id:'alert-card-break-ex',key:'break-ex',title:'Eyes (Exercise)'}
+  ];
+  const cards={}, manual={};   // manual[key]=true: that section's From/To was set by hand, so a Wake-up Alarm change leaves it alone
+  // The chosen From/To hours (all sections, and each section's own) are kept on this device.
+  const HOURS_KEY='ayuBase6-reminder-hours';
+  const validTime=t=>/^\d{1,2}:\d{2}$/.test(String(t||''));
+  function saveHours(){
+    try{
+      const sections={};Object.keys(cards).forEach(k=>{sections[k]={start:cards[k].start,end:cards[k].end}});
+      localStorage.setItem(HOURS_KEY,JSON.stringify({top:{start:topState.start,end:topState.end},sections,manual:manual,days:(window.ayuDays?window.ayuDays.get('rem'):undefined),hbDays:(window.ayuDays&&window.ayuDays.all?window.ayuDays.all():undefined)}));
+    }catch(e){}
+  }
+  function restoreHours(){
+    let saved=null;try{saved=JSON.parse(localStorage.getItem(HOURS_KEY)||'null')}catch(e){}
+    if(!saved)return;
+    if(saved.manual&&typeof saved.manual==='object')Object.keys(saved.manual).forEach(k=>{if(saved.manual[k])manual[k]=true});
+    if(saved.top&&validTime(saved.top.start)&&validTime(saved.top.end)){topState.start=saved.top.start;topState.end=saved.top.end;wireTopSchedule()}
+    specs.forEach(spec=>{
+      const st=cards[spec.key],sv=saved.sections&&saved.sections[spec.key],card=document.getElementById(spec.id);
+      if(!st||!sv||!validTime(sv.start)||!validTime(sv.end))return;
+      st.start=sv.start;st.end=sv.end;
+      ['start','end'].forEach(w=>{const b=card&&card.querySelector('.per-reminder-schedule [data-time="'+w+'"]');if(b)drawButton(b,st[w])});
+    });
+  }
+  function inWindow(start,end,date){
+    const now=date||new Date(),cur=now.getHours()*60+now.getMinutes();
+    const val=t=>{const m=/^(\d{1,2}):(\d{2})$/.exec(t||'');return m?+m[1]*60+(+m[2]):null};
+    const a=val(start),b=val(end);if(a===null||b===null||a===b)return true;
+    return a<b?cur>=a&&cur<=b:cur>=a||cur<=b;
+  }
+  function drawButton(btn,value){btn.textContent=typeof window.fmt12==='function'?window.fmt12(value):value;}
+  function eyeExNote(msg){
+    const sel=document.getElementById('eye-ex-count');const row=sel&&sel.closest('.alert-row');if(!row)return;
+    let el=document.getElementById('eye-ex-note');
+    if(!el){el=document.createElement('div');el.id='eye-ex-note';el.setAttribute('role','status');el.style.cssText='font-size:.84rem;font-weight:600;color:#a16207;margin:-2px 0 10px;';row.after(el)}
+    el.textContent=msg;el.hidden=false;clearTimeout(el._t);
+    el._t=setTimeout(function(){el.hidden=true},Math.min(25,3+0.3*msg.split(/\s+/).length)*1000);
+  }
+  function updateExerciseTimes(notify){
+    const c=cards['break-ex'];
+    if(!c||typeof eyeExState==='undefined')return;
+    const sel=document.getElementById('eye-ex-count');
+    let count=Number(sel?.value||eyeExState.count||2);
+    const tm=function(h){const p=String(h).split(':').map(Number);return p[0]*60+p[1]};
+    const hm=function(m){return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
+    const s0=tm(c.start),e0=tm(c.end);
+    // Sessions start at 12:00 PM (or at From, when From is later); a second one follows 4 hours after the first.
+    let first=Math.max(s0,720);if(first>e0)first=s0;
+    let list=[hm(first)];
+    if(count===2){
+      if(first+240<=e0)list=[hm(first),hm(first+240)];
+      else{
+        count=1;if(sel){sel.value='1';sel.selectedIndex=0;sel.dispatchEvent(new Event('change',{bubbles:true}))}eyeExState.count=1;
+        if(notify)eyeExNote('The From\u2013To window is too short for 2 sessions 4 hours apart, so it was switched to once a day.');
+      }
+    }
+    eyeExState.times=list;
+    eyeExState.lastFiredKey=null;
+  }
+  const topState={start:defaults.start,end:defaults.end};
+  function setAllSchedules(){
+    specs.forEach(spec=>{
+      const st=cards[spec.key],card=document.getElementById(spec.id);if(!st||!card)return;
+      st.start=topState.start;st.end=topState.end;manual[spec.key]=true;
+      ['start','end'].forEach(w=>{const b=card.querySelector('.per-reminder-schedule [data-time="'+w+'"]');if(b)drawButton(b,st[w])});
+    });
+    updateExerciseTimes(true);
+    ['break','walk','drink','posture','stretch','breathe'].forEach(k=>{if(typeof window.scheduleAlertTimer==='function')window.scheduleAlertTimer(k)});
+    saveHours();
+  }
+  function wireTopSchedule(){
+    const row=document.querySelector('#reminder-hours-card .per-reminder-schedule');if(!row)return;
+    ['start','end'].forEach(which=>{
+      const btn=row.querySelector('[data-time="'+which+'"]');drawButton(btn,topState[which]);
+      if(btn.dataset.wired)return;btn.dataset.wired='1';
+      btn.addEventListener('click',()=>{
+        const picker=window.openTimePicker;if(typeof picker!=='function')return;
+        picker('custom',topState[which],value=>{topState[which]=value;drawButton(btn,value);setAllSchedules()},'All sections — '+(which==='start'?'From':'To'));
+      });
+    });
+  }
+  function addSchedule(spec){
+    const card=document.getElementById(spec.id);if(!card)return;
+    const own=OWN[spec.key],state={start:own?own[0]:defaults.start,end:own?own[1]:defaults.end};cards[spec.key]=state;
+    // Keep the From/To schedule controls; the fixed interval row is separate.
+    const row=document.createElement('div');row.className='per-reminder-schedule';row.setAttribute('aria-label',spec.title+' schedule');
+    row.innerHTML='<div class="per-reminder-schedule-times"><span class="per-reminder-from">From</span><button type="button" class="eye-ex-time-item" data-time="start" aria-label="'+spec.title+' start time"></button><span>to</span><button type="button" class="eye-ex-time-item" data-time="end" aria-label="'+spec.title+' end time"></button></div>';
+    const task=card.querySelector('.alert-task');
+    if(spec.key==='break-ex'){
+      // Keep the guided exercise video before its Schedule field.
+      const video=card.querySelector('.eye-ex-wrap');
+      if(video)video.after(row);
+      else if(task)card.insertBefore(row,task);
+      else {const hdr=card.querySelector('.alert-card-hdr');hdr?hdr.after(row):card.prepend(row)}
+    } else if(task)card.insertBefore(row,task);
+    else {const hdr=card.querySelector('.alert-card-hdr');hdr?hdr.after(row):card.prepend(row)}
+    ['start','end'].forEach(which=>{
+      const btn=row.querySelector('[data-time="'+which+'"]');drawButton(btn,state[which]);
+      btn.addEventListener('click',()=>{
+        const picker=window.openTimePicker;
+        if(typeof picker!=='function')return;
+        picker('custom',state[which],value=>{
+          state[which]=value;manual[spec.key]=true;drawButton(btn,value);
+          if(spec.key==='break-ex')updateExerciseTimes(true);
+          if(spec.key!=='break-ex'&&typeof window.scheduleAlertTimer==='function')window.scheduleAlertTimer(spec.key);
+          saveHours();
+        },spec.title+' — '+(which==='start'?'From':'To'));
+      });
+    });
+    // Keep selected window on the card so timer checks use this section's own values.
+    card.dataset.scheduleKey=spec.key;
+  }
+  function reorder(){
+    const page=document.querySelector('#alerts-panel .alert-page');if(!page)return;
+    specs.forEach(spec=>{const c=document.getElementById(spec.id);if(c)page.appendChild(c)});
+    const custom=document.getElementById('custom-reminders-card');if(custom)page.appendChild(custom);
+  }
+  function install(){
+    specs.forEach(addSchedule);reorder();wireTopSchedule();restoreHours();
+    // Retain the legacy hidden schedule controls for reset compatibility, but remove its card from the UI.
+    const oldStart=document.getElementById('schedule-start'),oldEnd=document.getElementById('schedule-end');
+    if(oldStart)oldStart.value=defaults.start;if(oldEnd)oldEnd.value=defaults.end;
+    if(typeof scheduleState!=='undefined'){scheduleState.start=defaults.start;scheduleState.end=defaults.end}
+    if(typeof alertState!=='undefined'){['break','walk','drink','posture','stretch','breathe'].forEach(k=>{if(alertState[k]&&typeof window.scheduleAlertTimer==='function')window.scheduleAlertTimer(k)})}
+    updateExerciseTimes();
+  }
+  // Reminder times are rebuilt from From/To every day: the first reminder is at From, then every N minutes
+  // up to To (inclusive). Nothing is carried over from the previous day, and a change to From/To (a section's
+  // own, or the "All sections" hours) re-arms the timer straight away.
+  function toMin(t){const m=/^(\d{1,2}):(\d{2})$/.exec(t||'');return m?+m[1]*60+(+m[2]):null}
+  function windowsAround(w,ts){
+    let a=toMin(w&&w.start),b=toMin(w&&w.end);
+    if(a===null||b===null||a===b){a=0;b=1439}
+    const base=new Date(ts),out=[];
+    for(let d=-1;d<=3;d++){
+      const y=base.getFullYear(),m=base.getMonth(),dd=base.getDate()+d;
+      out.push([new Date(y,m,dd,0,a).getTime(),new Date(y,m,dd+(a<b?0:1),0,b).getTime()]);
+    }
+    return out;
+  }
+  function stepMs(key){const st=typeof alertState!=='undefined'&&alertState[key];return st&&st.minutes>0?st.minutes*60000:0}
+  function latestSlot(key,ts){
+    const ms=stepMs(key);if(!ms)return null;let best=null;
+    windowsAround(cards[key],ts).forEach(([S,E])=>{if(ts<S)return;const t=Math.min(ts,E),slot=S+Math.floor((t-S)/ms)*ms;if(best===null||slot>best)best=slot});
+    return best;
+  }
+  function nextSlot(key,ts){
+    const ms=stepMs(key);if(!ms)return null;
+    for(const [S,E] of windowsAround(cards[key],ts)){
+      if(E<=ts)continue;
+      const slot=ts<S?S:S+(Math.floor((ts-S)/ms)+1)*ms;
+      if(slot<=E)return slot;
+    }
+    return null;
+  }
+  window.ayuReminderSlots={next:nextSlot,latest:latestSlot};
+  window.ayuSaveHours=saveHours;
+  window.ayuHbManual=manual; window.ayuExerciseTimes=updateExerciseTimes;
+  window.ayuReminderWindows=function(){return cards};   // read by the reminder rules (Android app)
+  const lastSlot={},GRACE=5*60000;
+  function tick(key){
+    const st=typeof alertState!=='undefined'&&alertState[key];if(!st||!st.enabled)return;
+    const now=Date.now(),slot=latestSlot(key,now);
+    if(slot===null||slot===lastSlot[key])return;
+    lastSlot[key]=slot;
+    if(window.ayuDays&&!window.ayuDays.ok('rem-'+key))return;   // not one of this section's days
+    // a reminder more than 5 minutes late (a phone that was asleep, a page just opened) is skipped, not fired stale
+    if(now-slot<=GRACE&&typeof window.fireAlert==='function')window.fireAlert(key);
+  }
+  const oldScheduleAlertTimer=window.scheduleAlertTimer;
+  window.scheduleAlertTimer=function(key){
+    const st=(typeof alertState!=='undefined'&&alertState[key])||null;if(!st)return;
+    if(st.timerId){clearInterval(st.timerId);st.timerId=null}
+    if(st.enabled&&st.minutes>0){
+      lastSlot[key]=latestSlot(key,Date.now());   // only upcoming times fire; switching on or editing hours never fires an old one
+      st.timerId=setInterval(()=>tick(key),15000);
+    }
+    else if(typeof oldScheduleAlertTimer==='function'&&key==='__fallback')oldScheduleAlertTimer(key);
+    try{document.dispatchEvent(new Event('ayu-reminders-changed'))}catch(e){}
+  };
+  // Keep the exercise's one/two daily sessions inside its own schedule window.
+  const oldCheck=window.checkEyeExTimes;
+  window.checkEyeExTimes=function(){
+    const w=cards['break-ex'];if(!w||!inWindow(w.start,w.end))return;
+    if(window.ayuDays&&!window.ayuDays.ok('rem-eyeex'))return;
+    if(typeof oldCheck==='function')oldCheck();
+  };
+  const oldEyeCountChange=window.onEyeExCountChange;
+  window.onEyeExCountChange=function(){if(typeof oldEyeCountChange==='function')oldEyeCountChange();updateExerciseTimes(true)};
+  const oldReset=window.resetRemindersToDefault;
+  window.resetRemindersToDefault=function(){try{localStorage.removeItem(HOURS_KEY)}catch(e){}Object.keys(manual).forEach(k=>{delete manual[k]});if(window.ayuDays)window.ayuDays.reset('rem');if(typeof oldReset==='function')oldReset();topState.start=defaults.start;topState.end=defaults.end;wireTopSchedule();Object.keys(cards).forEach(k=>{const o=OWN[k];cards[k].start=o?o[0]:defaults.start;cards[k].end=o?o[1]:defaults.end});document.querySelectorAll('#alerts-panel .per-reminder-schedule').forEach(row=>{const spec=specs.find(x=>row.closest('#'+x.id));if(!spec)return;['start','end'].forEach(w=>drawButton(row.querySelector('[data-time="'+w+'"]'),cards[spec.key][w]))});['break','walk','drink'].forEach(k=>window.scheduleAlertTimer(k));updateExerciseTimes()};
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
+})();
+</script>
+
+

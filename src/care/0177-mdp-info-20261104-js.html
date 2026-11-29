@@ -1,0 +1,86 @@
+<script id="mdp-info-20261104-js">
+(function(){
+  var APP=!!window.AYU_ANDROID;
+  function $(id){ return document.getElementById(id); }
+  // ── My Day Plan i: Wake-up time, Alarm and Notify Me in one short text ──
+  function mdpInfo(){
+    var w=$('rout-info-wake'); if(!w) return;
+    w.dataset.ux='1';   // the older long text is not put back
+    var note=w.querySelector('.ayu-shift-note');
+    w.innerHTML='<div class="mdp-sec"><b class="mdp-t">Wake-up time</b><ul>'
+      +'<li>🟢 5:30–7:30 AM healthy.</li><li>🟠 4:30–5:30 early, 7:30–8:30 later.</li><li>🔴 Before 4:30 or after 8:30.</li>'
+      +'<li>No clock time is proven best: aim for 7+ hours of sleep, the same time every day and morning daylight.</li>'
+      +'<li>Every check below follows it. Outside 4–10 AM it becomes a shift schedule.</li>'
+      +'<li><b>You woke up at:</b> on the Android app, when you stop the Wake-up Alarm (or snooze it), today’s checks follow the time you actually got up. Your alarm time stays as you set it, and tomorrow starts from it again. You can change today’s time from the note.</li></ul>'
+      +'<div class="mdp-src">Sources: AASM/SRS sleep consensus 2015; UK Biobank; Daghlas et al. 2021.</div></div>'
+      +'<div class="mdp-sec"><b class="mdp-t">Wake-up Alarm</b><ul>'
+      +'<li>Rings at your wake-up time on the Notify Me days (every day if Notify Me is off). It works without Notify Me.</li>'
+      +'<li>Choose a sound (▶ to hear it, or upload your own), how long it rings, and the snooze length and count.</li>'
+      +(APP?'<li>Rings even when AyuBase6 is closed or the phone is locked. The volume buttons snooze or stop it.</li>'
+           :'<li>Rings while AyuBase6 is open. For an alarm with it closed, use the Android app (Backup & Restore → Download App).</li>')
+      +'</ul></div>';
+    var nt=$('rout-info-notify'); if(!nt){ nt=document.createElement('div'); nt.id='rout-info-notify'; nt.className='calc-task rout-info-panel'; nt.style.display='none'; }
+    nt.innerHTML=''
+      +'<div class="mdp-sec"><b class="mdp-t">Notify Me</b><ul>'
+      +'<li>Notifications for every check. <b>Start time</b>: when it begins. <b>Start time + before end time</b>: also 15 minutes before it closes.</li><li><b>Sound</b> and <b>Vibrate</b> are for these notifications only; the Wake-up Alarm has its own.</li>'
+      +'<li><b>On these days</b> picks the days. Each notification has <b>Done</b> and <b>Not yet</b>.</li>'
+      +(APP?'<li>They arrive even when AyuBase6 is closed, with or without internet.</li>'
+           :'<li>They arrive while AyuBase6 is open (any tab or the app window); the computer must stay awake.</li>')
+      +'</ul></div>';
+    if(note) w.appendChild(note);
+    try{ if(window.ayuApplyDayMode) ayuApplyDayMode(); }catch(e){}
+  }
+
+  // ── Reminders: the About text of each section opens from an i next to its title ──
+  function descButtons(){
+    ['alert-card-break','alert-card-walk','alert-card-drink','alert-card-posture','alert-card-stretch','alert-card-breathe','alert-card-break-ex'].forEach(function(id){
+      var c=$(id), h=c&&c.querySelector('.alert-card-hdr'), t=c&&c.querySelector('.alert-task'); if(!h||!t||h.querySelector('.ayu-desc-btn')) return;
+      var b=document.createElement('button'); b.type='button'; b.className='ayu-desc-btn';   // the “i” is drawn by CSS, so the title's text stays the same for other scripts
+      var name=(h.querySelector('.section-title-text')||h).textContent.trim();
+      b.setAttribute('aria-label','About '+name); b.title='About '+name; b.setAttribute('aria-expanded','false');
+      h.querySelector('h2').appendChild(b);   // right after the title text
+      c.classList.add('ayu-has-desc');
+      var d=document.createElement('div'); d.className='ayu-desc'; d.id=id+'-about'; d.innerHTML=t.innerHTML; h.after(d);   // a copy right under the title; the original stays hidden
+      b.setAttribute('aria-controls',d.id);
+      b.addEventListener('click',function(e){ e.stopPropagation(); var on=!c.classList.contains('ayu-desc-on'); if(on) d.innerHTML=t.innerHTML; c.classList.toggle('ayu-desc-on',on); b.setAttribute('aria-expanded',String(on)); });
+      b.addEventListener('keydown',function(e){ e.stopPropagation(); });
+    });
+  }
+
+  // ── Health Breaks: open / close with a chevron (stays as the person leaves it) ──
+  var K_OPEN='ayuSectionsOpen';
+  function openGet(){ try{ var o=JSON.parse(localStorage.getItem(K_OPEN)||'{}'); return (o&&typeof o['rem-hours']==='boolean')?o['rem-hours']:true; }catch(e){ return true; } }
+  function openSet(v){ try{ var o=JSON.parse(localStorage.getItem(K_OPEN)||'{}'); if(!o||typeof o!=='object') o={}; o['rem-hours']=!!v; localStorage.setItem(K_OPEN,JSON.stringify(o)); }catch(e){} }
+  function hoursChevron(){
+    var c=$('reminder-hours-card'), h=c&&c.querySelector(':scope > .alert-card-hdr'); if(!h||h.querySelector('.ayu-hours-chev')) return;
+    var b=document.createElement('button'); b.type='button'; b.className='alert-card-chev ayu-hours-chev'; b.setAttribute('aria-label','Open or close Health Breaks');
+    b.innerHTML='<svg viewBox="0 0 12 8" width="14" height="10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 1.5l5 5 5-5"/></svg>'; h.appendChild(b);
+    function set(open,save){ c.classList.toggle('collapsed',!open); b.setAttribute('aria-expanded',String(open)); if(save) openSet(open); }
+    set(openGet(),false);
+    h.addEventListener('click',function(e){ if(e.target.closest('.master-switch, .reminder-hours-info-btn, input, label')) return; set(c.classList.contains('collapsed'),true); });
+    // switching Reminders on opens it
+    var t=$('reminder-master-toggle'); if(t) t.addEventListener('change',function(){ if(t.checked) set(true,true); });
+  }
+
+  // ── My Day Plan: an i next to "Wake-up time" and one next to "Notify Me"; the text opens below, the i is filled while it shows ──
+  function mkI(label,panel){
+    var b=document.createElement('button'); b.type='button'; b.className='calc-info-btn rout-info-btn ayu-sec-i'; b.textContent='i';
+    b.title=label; b.setAttribute('aria-label',label); b.setAttribute('aria-expanded','false'); b.setAttribute('aria-controls',panel.id);
+    b.addEventListener('click',function(e){ e.stopPropagation(); var on=panel.style.display==='none'; panel.style.display=on?'block':'none'; b.classList.toggle('active',on); b.setAttribute('aria-expanded',String(on)); });
+    b.addEventListener('keydown',function(e){ e.stopPropagation(); });
+    return b;
+  }
+  function mdpPlace(){
+    var lb=$('wake-bar-lbl'), w=$('rout-info-wake'), nt=$('rout-info-notify'), nc=$('routines-notify-card');
+    if(!lb || !w || !nc || !nt) return false;
+    var hdr=lb.parentNode;
+    if(!hdr.querySelector('.ayu-sec-i')){ w.style.display='none'; hdr.appendChild(mkI('About Wake-up time and the alarm',w)); hdr.after(w); }
+    var h2=nc.querySelector('.rout-card-hdr h2');
+    if(h2 && !h2.querySelector('.ayu-sec-i')){ nt.style.display='none'; h2.appendChild(mkI('About Notify Me',nt)); nc.querySelector('.rout-card-hdr').after(nt); }
+    return true;
+  }
+  function go(){ mdpInfo(); descButtons(); var n=0,iv=setInterval(function(){ if(mdpPlace()||++n>60) clearInterval(iv); },250); }   // Health Breaks is always open (no chevron)
+  go(); if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',go,{once:true});
+  setTimeout(function(){ descButtons(); },1000);
+})();
+</script>

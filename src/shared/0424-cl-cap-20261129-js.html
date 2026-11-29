@@ -1,0 +1,23 @@
+<script id="cl-cap-20261129-js">
+(function(){
+  function $(i){ return document.getElementById(i); }
+  var CH='<svg viewBox="0 0 12 8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 1.5l5 5 5-5"/></svg>';
+  function paint(){
+    var box=$('ayu-checklist'), nc=$('routines-notify-card'), c=box && box.querySelector('.ayu-cl-nc'); if(!c) return;
+    var off=!nc || nc.classList.contains('ayu-sec-off'), open=!box.classList.contains('ayu-cl-nclosed');
+    c.disabled=false; c.classList.toggle('open',open); c.setAttribute('aria-expanded',String(open));
+  }
+  function build(){
+    var box=$('ayu-checklist'), h=box && box.querySelector(':scope > .ayu-cl-hdr'), b=h && h.querySelector('.ayu-bell'); if(!b) return false;
+    if(h.querySelector('.ayu-cl-cap')) return true;
+    var cap=document.createElement('span'); cap.className='ayu-cl-cap'; b.before(cap); cap.append(b);
+    var c=document.createElement('button'); c.type='button'; c.className='ayu-cl-nc'; c.innerHTML=CH; c.setAttribute('aria-label','Show or hide the notification settings'); cap.append(c);
+    box.classList.add('ayu-cl-nclosed');
+    var nc=$('routines-notify-card'); if(nc) nc.classList.remove('ayu-closed');
+    c.addEventListener('click',function(e){ e.stopPropagation(); box.classList.toggle('ayu-cl-nclosed'); paint(); });
+    var t=$('routines-master-toggle'); if(t) t.addEventListener('change',function(){ setTimeout(paint,0); });   // switching it on opens the settings right below, like Wake-Up Alarm
+    paint(); return true;
+  }
+  setInterval(function(){ build(); paint(); },500);
+})();
+</script>

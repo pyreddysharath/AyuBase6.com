@@ -1,0 +1,29 @@
+<script id="banner-x-20261108-js">
+(function(){
+  var SEL='.install-nudge, .notif-blocked-hint';
+  function add(el){
+    if(el.querySelector(':scope > .ayu-tipx')) return;
+    var b=document.createElement('button'); b.type='button'; b.className='ayu-tipx'; b.setAttribute('aria-label','Close'); b.title='Close'; b.textContent='×';
+    b.addEventListener('click',function(e){ e.preventDefault(); e.stopPropagation(); el.classList.add('ayu-tipx-closed'); el.dataset.tipxText=el.textContent.replace(/×$/,''); });
+    el.classList.add('ayu-tipx-host'); el.appendChild(b);
+  }
+  function scan(){ document.querySelectorAll(SEL).forEach(add); }
+  // shown again later (a switch turned on again): it appears again, with its ×
+  new MutationObserver(function(list){
+    var again=false;
+    list.forEach(function(m){
+      var t=m.target;
+      if(m.type==='attributes' && t.matches && t.matches(SEL)){
+        var back=m.attributeName==='hidden' ? (m.oldValue!==null && !t.hidden) : (/display:\s*none/.test(m.oldValue||'') && t.style.display!=='none');
+        if(back) t.classList.remove('ayu-tipx-closed');
+      }
+      if(m.type==='childList'){
+        if(t.matches && t.matches(SEL) && !t.querySelector(':scope > .ayu-tipx')){ if(t.dataset.tipxText!==t.textContent) t.classList.remove('ayu-tipx-closed'); again=true; }   // a new message
+        else if(m.addedNodes.length) again=true;
+      }
+    });
+    if(again) scan();
+  }).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','style'],attributeOldValue:true});
+  scan(); var n=0, iv=setInterval(function(){ scan(); if(++n>20) clearInterval(iv); },500);
+})();
+</script>

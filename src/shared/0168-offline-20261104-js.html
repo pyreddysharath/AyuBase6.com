@@ -1,0 +1,257 @@
+<script id="offline-20261104-js">
+(function(){
+  function $(id){ return document.getElementById(id); }
+  function ls(k,v){ try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v); }catch(e){} return null; }
+  function mb(b){ return (b/1048576).toFixed(1)+' MB'; }
+
+  // ───────── 1. "You're offline" notice for activity videos ─────────
+  var K_NONAG='ayuOfflineVideosNoNag', shownThisSpell=false;
+  window.addEventListener('online', function(){ shownThisSpell=false; var n=$('ayu-off-note'); if(n) n.remove(); });
+  async function unsavedVideos(){
+    if(typeof MEDIA_SETS==='undefined') return 0;
+    var chosen=[]; var ce=$('chk-exercise'), cy=$('chk-yoga');
+    if(ce && ce.checked) chosen.push('exercise'); if(cy && cy.checked) chosen.push('yoga');
+    var missing=0, cache=null;
+    try{ if('caches' in window) cache=await caches.open(typeof AYU_MEDIA_CACHE!=='undefined'?AYU_MEDIA_CACHE:'ayubase6-media-v2'); }catch(e){}
+    for(var i=0;i<chosen.length;i++){
+      var set=MEDIA_SETS[chosen[i]]; if(!set) continue;
+      var vids=set.files.filter(function(f){ return f.video; });
+      for(var j=0;j<vids.length;j++){
+        var hit=null; try{ hit=cache && await cache.match(typeof ayuMediaKey==='function'?ayuMediaKey(vids[j].url):vids[j].url); }catch(e){}
+        if(!hit) missing++;
+      }
+    }
+    return missing;
+  }
+  var checking=false;
+  async function checkOffline(){
+    if(checking || shownThisSpell || navigator.onLine!==false || ls(K_NONAG)==='1') return;
+    var p=$('activity-panel'); if(!p || getComputedStyle(p).display==='none') return;
+    checking=true;
+    try{ if(await unsavedVideos()>0 && !shownThisSpell && navigator.onLine===false) show(); }finally{ checking=false; }
+  }
+  function show(){
+    shownThisSpell=true; if($('ayu-off-note')) return;
+    var d=document.createElement('div'); d.id='ayu-off-note'; d.setAttribute('role','dialog'); d.setAttribute('aria-modal','true'); d.setAttribute('aria-label','You’re offline');
+    d.innerHTML='<div class="aon-card"><span class="aon-t">You’re offline</span>'
+      +'Activity videos need internet until you save them. The plans and drawings still work. When you’re back online, tap <b>Save for offline</b> under Exercise or Yoga to watch them anywhere.'
+      +'<div class="aon-row"><label><input type="checkbox" id="ayu-off-nonag"> Got it, no need to nag</label><button type="button" id="ayu-off-ok">OK</button></div></div>';
+    document.body.appendChild(d);
+    var close=function(){ if($('ayu-off-nonag') && $('ayu-off-nonag').checked) ls(K_NONAG,'1'); d.remove(); };
+    $('ayu-off-ok').addEventListener('click',close);
+    d.addEventListener('click',function(e){ if(e.target===d) close(); });
+    try{ $('ayu-off-ok').focus(); }catch(e){}
+  }
+  window.ayuCheckOfflineVideos=checkOffline;
+  if(typeof window.switchTab==='function'){
+    var origSwitch=window.switchTab;
+    window.switchTab=function(t){ var r=origSwitch.apply(this,arguments); if(t==='activity') setTimeout(checkOffline,600); return r; };
+  }
+  document.addEventListener('change',function(e){ if(e.target && (e.target.id==='chk-exercise'||e.target.id==='chk-yoga')) setTimeout(checkOffline,600); },true);
+  window.addEventListener('offline',function(){ setTimeout(checkOffline,600); });
+  setTimeout(checkOffline,2500);
+
+  // ───────── 2. OCR (photos and scanned reports): engine and English data kept on the device ─────────
+  var BASE=(window.AYU_LIVE_BASE||'')+'lib/tesseract/';
+  var SIMD_BYTES=new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11]);
+  var simd=false; try{ simd=WebAssembly.validate(SIMD_BYTES); }catch(e){}
+  var OCR_CACHE='ayubase6-ocr-v1';
+  var FILES={ core:BASE+(simd?'tesseract-core-simd-lstm.wasm.js':'tesseract-core-lstm.wasm.js') };
+  var OCR_BYTES=(simd?3938657:3938277)+2952873;
+  function abs(u){ try{ return new URL(u,document.baseURI).href; }catch(e){ return u; } }
+  async function cached(u){ try{ var c=await caches.open(OCR_CACHE); return await c.match(abs(u)); }catch(e){ return null; } }
+  async function getFile(u, keep){
+    var hit=await cached(u); if(hit) return hit;
+    var r; try{ r=await fetch(abs(u),{cache:'no-cache'}); }catch(e){ r=null; }
+    if(!r || !r.ok) throw new Error('AYU_OCR_OFFLINE');
+    if(keep!==false){ try{ var c=await caches.open(OCR_CACHE); await c.put(abs(u), r.clone()); }catch(e){} }
+    return r;
+  }
+  // The English data is kept by the OCR tool itself (IndexedDB "keyval-store", key "ayubase6-ocr/eng.traineddata").
+  var CACHE_PATH='ayubase6-ocr';
+  function langCached(){
+    return new Promise(function(res){
+      try{
+        var rq=indexedDB.open('keyval-store');
+        rq.onupgradeneeded=function(){ try{ rq.result.createObjectStore('keyval'); }catch(e){} };   // same as the OCR tool's own store
+        rq.onerror=function(){ res(false); };
+        rq.onsuccess=function(){
+          var db=rq.result;
+          try{ var c=db.transaction('keyval','readonly').objectStore('keyval').count(CACHE_PATH+'/eng.traineddata');
+            c.onsuccess=function(){ res(c.result>0); db.close(); }; c.onerror=function(){ res(false); db.close(); };
+          }catch(e){ res(false); db.close(); }
+        };
+      }catch(e){ res(false); }
+    });
+  }
+  async function ocrReady(){ return !!(await cached(FILES.core)) && await langCached(); }
+  window.ayuOcrReady=ocrReady;
+  var worker=null, workerP=null, idle=null, urls=[];
+  function release(){ try{ if(worker) worker.terminate(); }catch(e){} worker=null; workerP=null; urls.forEach(function(u){ try{ URL.revokeObjectURL(u); }catch(e){} }); urls=[]; }
+  async function getWorker(){
+    if(workerP) return workerP;
+    workerP=(async function(){
+      var T=window.__ayuTesseract; if(!T || typeof T.createWorker!=='function') throw new Error('AYU_OCR_OFFLINE');
+      var core=await (await getFile(FILES.core)).blob();
+      var coreUrl=URL.createObjectURL(new Blob([core],{type:'application/javascript'})); urls.push(coreUrl);
+      var hadLang=await langCached();
+      if(!hadLang && navigator.onLine===false) throw new Error('AYU_OCR_OFFLINE');
+      try{
+        var w=await T.createWorker('eng',1,{
+          workerPath:abs('lib/tesseract/worker.min.js'), workerBlobURL:false,
+          corePath:coreUrl+'#tesseract-core.js', langPath:abs(BASE).replace(/\/$/,''), cachePath:CACHE_PATH
+        });
+      }catch(e){ if(!hadLang) throw new Error('AYU_OCR_OFFLINE'); throw e; }
+      worker=w; refreshBox(); return w;
+    })();
+    workerP.catch(function(){ workerP=null; });
+    return workerP;
+  }
+  function wrapTesseract(){
+    var T=window.Tesseract; if(!T || T.__ayu) return !!T;
+    window.__ayuTesseract=T;
+    window.Tesseract=Object.assign({},T,{ __ayu:true,
+      recognize:async function(image,lang,opts){
+        clearTimeout(idle);
+        var w=await getWorker(), psm=opts&&opts.psm;
+        try{ if(psm) await w.setParameters({tessedit_pageseg_mode:String(psm)}); return await w.recognize(image); }
+        finally{ if(psm) release(); clearTimeout(idle); idle=setTimeout(release,60000); }
+      }
+    });
+    return true;
+  }
+  if(!wrapTesseract()){ var tries=0, iv=setInterval(function(){ if(wrapTesseract()||++tries>60) clearInterval(iv); },500); }
+
+  // ───────── 3. Lab Insights: "PDF or photo" hint, Enable offline reading, photos ─────────
+  var busy=false, okTimer=null;
+  // "Enable offline reading" is the small download button by the Lab Insights title; it goes once the reader is saved.
+  async function refreshBox(){
+    var btn=$('ayu-ocr-btn'); if(!btn) return;
+    if(!('caches' in window)){ btn.hidden=true; return; }
+    if(busy) return;
+    btn.hidden=await ocrReady();
+  }
+  function status(t){ var s=$('ayu-ocr-box'); if(!s) return; s.textContent=t||''; s.hidden=!t; }
+  async function enable(){
+    var btn=$('ayu-ocr-btn'); if(!btn || busy) return;
+    busy=true; btn.disabled=true; btn.classList.add('busy'); clearTimeout(okTimer);
+    try{
+      status('Saving the offline reader (for photos and scanned reports)… 1 of 2'); await getFile(FILES.core);
+      status('Saving the offline reader… 2 of 2'); await getWorker();
+      clearTimeout(idle); idle=setTimeout(release,60000);
+      status('✓ Offline reading on: photos and scanned reports now read without internet.'); btn.hidden=true;
+      okTimer=setTimeout(function(){ status(''); },5000);
+    }catch(e){
+      status('Could not save the offline reader. Check your connection and try again.');
+    }finally{ busy=false; btn.disabled=false; btn.classList.remove('busy'); }
+  }
+  // the download icon asks first, with what it is and its size
+  function ask(){
+    var ex=$('ayu-ocr-ask'); if(ex){ ex.remove(); return; }
+    var row=document.querySelector('#lab-insights-card .lab-actions-row'); if(!row) return enable();
+    var d=document.createElement('div'); d.id='ayu-ocr-ask'; d.setAttribute('role','dialog'); d.setAttribute('aria-label','Download the offline reader?');
+    d.innerHTML='<p><b>Download the offline reader?</b></p><p>Lets Lab Insights read photos and scanned reports without internet. It downloads once ('+mb(OCR_BYTES)+') and stays on this device. Text PDFs don’t need it. Remove it any time in <b>Backup &amp; Restore → Save Offline</b>.</p>'
+      +'<div class="oa-btns"><button type="button" class="oa-yes">Download</button><button type="button" class="oa-no">Cancel</button></div>';
+    row.after(d);
+    d.querySelector('.oa-yes').addEventListener('click',function(){ d.remove(); enable(); });
+    d.querySelector('.oa-no').addEventListener('click',function(){ d.remove(); });
+    try{ d.scrollIntoView({block:'nearest',behavior:'smooth'}); }catch(e){}
+  }
+  async function removeOcr(){
+    release();
+    try{ await caches.delete(OCR_CACHE); }catch(e){}
+    await new Promise(function(res){
+      try{ var rq=indexedDB.open('keyval-store'); rq.onupgradeneeded=function(){ try{ rq.result.createObjectStore('keyval'); }catch(e){} };
+        rq.onerror=function(){ res(); };
+        rq.onsuccess=function(){ var db=rq.result; try{ var tx=db.transaction('keyval','readwrite'); tx.objectStore('keyval').delete(CACHE_PATH+'/eng.traineddata'); tx.oncomplete=function(){ db.close(); res(); }; tx.onerror=function(){ db.close(); res(); }; }catch(e){ db.close(); res(); } };
+      }catch(e){ res(); }
+    });
+    refreshBox();
+  }
+  window.ayuOcr={ ready:ocrReady, enable:function(){ return enable(); }, remove:removeOcr, bytes:OCR_BYTES, busy:function(){ return busy; } };
+  function setupLab(){
+    var input=$('lab-pdf-input'), row=document.querySelector('#lab-insights-card .lab-actions-row');
+    if(!input || !row || $('ayu-ocr-box')) return;
+    input.setAttribute('accept','application/pdf,image/*'); input.multiple=true;
+    var lbl=document.querySelector('label.lab-upload-btn[for="lab-pdf-input"]');
+    if(lbl) lbl.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"/><path d="M7 8.5l5-5 5 5"/><path d="M5 20h14"/></svg><span class="lub-t"><span>Upload Report</span><span class="lub-s">PDF or Photo</span></span>';
+    var mb2=$('lab-manual-btn'); if(mb2 && !mb2.querySelector('svg')) mb2.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span>Manual</span>';
+    var box=document.createElement('p'); box.id='ayu-ocr-box'; box.hidden=true; box.setAttribute('role','status');
+    row.after(box);
+    var info=$('lab-info-btn');
+    if(info && !$('ayu-ocr-btn')){
+      var btn=document.createElement('button'); btn.type='button'; btn.className='calc-info-btn ayu-ocr-btn'; btn.id='ayu-ocr-btn'; btn.hidden=true;
+      btn.title='Enable offline reading: read photos and scanned reports without internet ('+mb(OCR_BYTES)+')';
+      btn.setAttribute('aria-label','Enable offline reading'); btn.innerHTML='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7 10.5l5 5 5-5"/><path d="M5 20h14"/></svg>';
+      info.parentNode.insertBefore(btn, info.parentNode.firstChild);
+      btn.addEventListener('click',ask);
+    }
+    refreshBox();
+    var li=$('lab-info-panel');
+    var fixInfo=function(){ if(li && /text-based PDF/.test(li.textContent)) li.textContent='Upload a lab report (a PDF, or a photo of a paper report) or add values yourself. We flag anything outside the normal range, what it relates to, and food-based remedies.'; };
+    fixInfo(); setTimeout(fixInfo,1500); setTimeout(fixInfo,4000);
+
+    // Photos: put them into one PDF (one page each) and read it with the same steps as a scanned PDF.
+    var photoName=null;
+    input.addEventListener('change',async function(e){
+      if(input.__ayuPass){ input.__ayuPass=false; return; }
+      var files=[].slice.call(input.files||[]);
+      var imgs=files.filter(function(f){ return /^image\//.test(f.type) || /\.(jpe?g|png|webp|heic|heif)$/i.test(f.name); });
+      var pdfs=files.filter(function(f){ return f.type==='application/pdf' || /\.pdf$/i.test(f.name); });
+      if(!imgs.length || pdfs.length){ return; }   // PDFs: the usual reader (the first one)
+      e.stopImmediatePropagation();
+      var st=$('lab-upload-status'); if(st) st.textContent='Preparing the photo…';
+      try{
+        var pdfFile=await photosToPdf(imgs);
+        photoName=pdfFile.name;
+        var dt=new DataTransfer(); dt.items.add(pdfFile);
+        input.files=dt.files; input.__ayuPass=true;
+        input.dispatchEvent(new Event('change',{bubbles:true}));
+      }catch(err){
+        if(st) st.textContent=(err && err.message==='AYU_HEIC') ? 'That photo format can’t be read here. Please choose a JPG or PNG photo, or use Manual.' : 'Couldn’t open that photo. Please try another photo or use Manual.';
+        input.value='';
+      }
+    },true);
+    // Status wording for photos, and a clear message when OCR needs internet the first time.
+    var st=$('lab-upload-status');
+    if(st) new MutationObserver(function(){
+      var t=st.textContent;
+      if(/AYU_OCR_OFFLINE/.test(t)){ photoName=null; st.textContent='Photos and scanned reports need internet the first time. Tap the download button by the Lab Insights title (Enable offline reading) when you’re online.'; return; }
+      if(!photoName) return;
+      if(t==='Reading PDF…') st.textContent='Reading the photo…';
+      else if(/Scanned PDF detected|with OCR/.test(t)) st.textContent='Reading the photo…';
+      else if(/tests? found/.test(t) && !/photo/.test(t)){ st.textContent=t+' · Read from a photo, so check the values against your report.'; photoName=null; }
+      else if(/^Couldn|No test values|Couldn’t identify/.test(t)){ if(/Couldn.t read that PDF/.test(t)) st.textContent='Couldn’t read that photo. Try a sharper, well-lit photo of the whole page, or use Manual.'; photoName=null; }
+    }).observe(st,{childList:true,characterData:true,subtree:true});
+  }
+  function loadImg(file){
+    return new Promise(function(res,rej){
+      var u=URL.createObjectURL(file), im=new Image();
+      im.onload=function(){ res(im); setTimeout(function(){ URL.revokeObjectURL(u); },1000); };
+      im.onerror=function(){ URL.revokeObjectURL(u); rej(new Error(/heic|heif/i.test(file.type+file.name)?'AYU_HEIC':'bad image')); };
+      im.src=u;
+    });
+  }
+  async function photosToPdf(imgs){
+    var J=window.jspdf && window.jspdf.jsPDF; if(!J) throw new Error('no pdf tool');
+    var doc=null, MAX=2200;
+    for(var i=0;i<imgs.length;i++){
+      var im=await loadImg(imgs[i]);
+      var k=Math.min(1, MAX/Math.max(im.naturalWidth,im.naturalHeight));
+      var w=Math.round(im.naturalWidth*k), h=Math.round(im.naturalHeight*k);
+      var c=document.createElement('canvas'); c.width=w; c.height=h; var x=c.getContext('2d');
+      x.fillStyle='#fff'; x.fillRect(0,0,w,h); x.drawImage(im,0,0,w,h);
+      var data=c.toDataURL('image/jpeg',0.92);
+      var pw=w/2, ph=h/2;   // half-size pages: the reader draws them at twice the size, back to the photo's own pixels
+      if(!doc) doc=new J({orientation:pw>ph?'l':'p',unit:'pt',format:[pw,ph]});
+      else doc.addPage([pw,ph],pw>ph?'l':'p');
+      doc.addImage(data,'JPEG',0,0,pw,ph);
+    }
+    var base=imgs[0].name.replace(/\.[^.]+$/,'')||'photo';
+    var blob=doc.output('blob');
+    return new File([blob],'Photo '+base+(imgs.length>1?' (+'+(imgs.length-1)+')':'')+'.pdf',{type:'application/pdf'});
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',setupLab,{once:true}); else setupLab();
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden) refreshBox(); });
+})();
+</script>

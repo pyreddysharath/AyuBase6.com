@@ -1,0 +1,72 @@
+<script id="ayu-theme">
+/* ═══ AYU THEME — the one place that sets each tab's colours ══════════════════
+   Every tab has its own block below. A tab's block changes ONLY that tab:
+   its CSS variables are set on that tab's own panel (and its own header and tab
+   button), never on :root for another tab to inherit.
+
+   Per tab:
+     panel   - CSS selector(s) of the page(s) the palette applies to
+     tab     - the tab-button class name (activity, nutrition, ...)
+     fam     - which original colour family this page's literals belong to
+               (b blue, g green, i indigo, c cyan, p pink, t teal)
+     main    - the tab's brand colour (header tint, petals, active tab)
+     deep    - a darker shade for text, buttons, banners and the active tab
+     hue/spread/sat - how every other literal colour of the family is
+               re-coloured: new hue = hue + (original hue - family centre) * spread,
+               saturation * sat. Change these three to re-colour the whole page.
+     roles   - the four section tokens (--act-1..4 and so on): [deepest, deep, light, pale];
+               any entry left null is derived from main and deep.
+   Colours outside these pages (the shared header, pop-ups) read the same values. */
+(function(){
+var THEME={
+ body:  {panel:['#activity-panel'],  tab:'activity',  fam:'b',main:'#3982c3',deep:'#2b6aa6',hue:208,spread:.35,sat:.66,tokens:'act'},
+ food:  {panel:['#nutrition-panel'], tab:'nutrition', fam:'g',main:'#73b13b',deep:'#4f8a22',hue:92, spread:.20,sat:.78,tokens:'nut'},
+ mind:  {panel:['#mind-panel'],      tab:'mind',      fam:'i',main:'#7db2d9',deep:'#2685c9',hue:205,spread:.35,sat:1.0,tokens:'mind'},
+ vitals:{panel:['#calculator-panel'],tab:'calculator',fam:'c',main:'#1fa088',deep:'#13806c',hue:166,spread:.35,sat:.80,tokens:'calc'},
+ care:  {panel:['#routines-panel','#alerts-panel:has(.alert-page[data-remtab="breaks"])'],tab:'routines',fam:'p',main:'#2aa7d9',deep:'#1a86b5',hue:198,spread:.40,sat:.85,tokens:'rout'},
+ alerts:{panel:['#alerts-panel'],    tab:'alerts',    fam:'t',main:'#8ea85a',deep:'#6f8a3a',hue:80, spread:0,  sat:.80,tokens:'alert'}
+};
+/* every literal colour used by each family in the stylesheet (so a page can re-colour them) */
+var FAM={"b":{"h":["0369a1","0b1220","0f172a","0f1f3d","1d4ed8","1e293b","1e3a6e","1e3a8a","1e40af","1f2937","255cc0","2563eb","3b82f6","5b7ab3","60a5fa","818cf8","93c5fd","9fb3d8","a5b4fc","bfdbfe","c7d4ec","cbd5e1","cedbf0","d6e6ff","dbe4f5","dbe9ff","dbeafe","e0e7ee","e0e7ff","e0f2fe","e2e8f0","e2eaff","e3e8ef","e4e9f0","e8f0fe","e8f0ff","e8f4ff","e9f2ff","eaf2fc","eaf3ff","eaf4ff","edf3ff","eff6ff","f0f4ff","f0f7ff","f0f8ff","f1f5f9","f3f7ff","f3f8ff","f4f8ff","f6f8fb","f7f9fd","f8fafc","f8faff","f8fbff"],"r":[[2,132,199],[15,23,42],[26,48,76],[27,46,70],[30,52,80],[30,58,110],[35,52,72],[36,52,72],[37,92,192],[37,99,235],[129,140,248],[165,180,252],[191,219,254],[226,234,255]]},"c":{"h":["06394a","083344","0891b2","0b4254","0c3d4d","0c7a8a","0e7490","155e75","164e63","18a2c5","22d3ee","234b57","38bdf8","4b7a87","4fd0e8","67e8f9","7fd3e3","a5dcea","cdeef5","cff4fb","cffafe","d3f4fa","d4f1f8","dff6fb","e6f7f8","e6f8fc","eaf8fb","ecfafd","ecfeff","f0fbfe","f6fdfe","f7fcfd","f8fcfd"],"r":[[8,145,178],[14,116,144],[21,94,117],[103,232,249]]},"g":{"h":["15803d","166534","16a34a","184c39","1a2e1e","1b4332","1d4a2c","1d5a43","1f4d36","1f6b45","204b38","22a35a","22c55e","23501a","243b2b","25704f","25915f","287a5a","2d5a23","2d6a4f","2d8c50","2e6b45","2f7d22","2f8a67","2fa36b","2fb585","335a1c","35692a","3d6b53","3d8b66","3dbb7e","4aa686","4ade80","518b3a","5b7f6c","5b9a42","74c99a","86bf9c","86efac","8fd6ae","9ccdb0","9fcbb0","a6d1b7","a7f3d0","a9e6be","b4dac3","b5d2a4","b9dcc8","bbf0d0","bddcb0","bde6a1","bfe8cf","c4dfb5","c5edd0","c8f0d4","c9ecb0","cdefdd","cfe9da","cfeedd","d3e8c6","d3eadb","d6e9dd","d6eee1","d6efe0","d8f3dc","d9eee1","d9f4e6","dcebdd","dcfce7","e1efe6","e3f2e9","e3f3ea","e4f3ea","e6f7ed","e6f9ec","eaf7f0","eaf9ee","eafaf1","ecfdf3","ecfdf5","edf7f0","eef8f2","eff8f1","effaf3","f0fbf4","f1f9f4","f8faf7","f8fcf9","fbfefa"],"r":[[34,197,94],[37,145,95],[45,106,79],[47,138,103],[47,163,107],[183,228,199]]},"p":{"h":["4a0d22","5a2d3a","6e0f2c","7a2d40","8a4a5a","a3173e","a8344d","b0566b","b8304f","c94862","e8607a","ee7d92","f08aa4","f2a8b6","f5aab9","f9b4c0","fbd3df","fcf8f9","fdeaee","fff0f3","fff1f3"],"r":[[168,52,77],[232,96,122],[255,241,243]]},"i":{"h":["3730a3","3f3f6b","4a3a96","6250b3","6366f1","8b5cf6","ede9fe","efedff","f1edfa","faf9fc","fbfaff"],"r":[[55,48,163],[73,59,127],[98,80,179],[139,92,246],[245,243,255]]}};
+var PIV={b:221,i:252,g:145,c:190,p:350};
+function hex2rgb(h){h=h.replace('#','');return [parseInt(h.substr(0,2),16),parseInt(h.substr(2,2),16),parseInt(h.substr(4,2),16)]}
+function rgb2hsl(r,g,b){r/=255;g/=255;b/=255;var mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,h=0,s=0,d=mx-mn;
+ if(d){s=l>.5?d/(2-mx-mn):d/(mx+mn);h=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4;h*=60}return [h,s,l]}
+function hsl2rgb(h,s,l){h=((h%360)+360)%360/360;function f(p,q,t){t=(t%1+1)%1;return t<1/6?p+(q-p)*6*t:t<1/2?q:t<2/3?p+(q-p)*(2/3-t)*6:p}
+ var q=l<.5?l*(1+s):l+s-l*s,p=2*l-q;return [Math.round(f(p,q,h+1/3)*255),Math.round(f(p,q,h)*255),Math.round(f(p,q,h-1/3)*255)]}
+function toHex(c){return '#'+c.map(function(x){return ('0'+Math.max(0,Math.min(255,x)).toString(16)).slice(-2)}).join('')}
+function famColour(T,r,g,b){var a=rgb2hsl(r,g,b),h=a[0],s=a[1],l=a[2];
+ if(T.fam==='t'){var l2=l<.5?Math.min(1,l+.10):l,sa=l<.5?s*.80:(l<=.75?s*.85:s*.6);return hsl2rgb(T.hue,Math.min(1,sa),l2)}
+ var h2=T.hue+(h-PIV[T.fam])*T.spread,s2=Math.min(1,s*T.sat),l2=(l>=.5&&l<=.7&&s2>=.45)?l-.10:l;return hsl2rgb(h2,Math.min(1,s2),l2)}
+function tint(c,k){var a=rgb2hsl(c[0],c[1],c[2]);return hsl2rgb(a[0],Math.min(1,a[1]*.9),k)}
+function css(){var o=[],root=[],T,k;
+ for(k in THEME){T=THEME[k];var m=hex2rgb(T.main),d=hex2rgb(T.deep);
+  var roles=T.roles||[];var r1=roles[0]||toHex(tint(d,.20)),r2=roles[1]||T.deep,r3=roles[2]||toHex(tint(m,.72)),r4=roles[3]||toHex(tint(m,.94));
+  var base=toHex(tint(m,.94)),line=toHex(tint(m,.86));
+  /* section tokens (names are unique to the tab, so they live on :root without touching other tabs) */
+  root.push('--'+T.tokens+'-1:'+r1+';--'+T.tokens+'-2:'+r2+';--'+T.tokens+'-3:'+r3+';--'+T.tokens+'-4:'+r4);
+  root.push('--tabc-'+T.tab+':'+T.deep+';--tabpill-'+T.tab+':'+T.deep);
+  /* header tint while this tab is active */
+  o.push('html body.ayu-tb-'+T.tab+'.ayu-tb-'+T.tab+'.ayu-tb-'+T.tab+':not(#ayu-x1){--ayu-header-base:'+base+';--ayu-header-ink:'+m.join(',')+'}');
+  o.push('html body.ayu-sb-'+T.panel[0].slice(1)+':not(#ayu-x1) #app-nav{--header-lotus:'+T.main+'}');
+  o.push('html body #tab-btns .tab-btn.'+T.tab+'{--tab-accent:'+T.deep+';--tab-tint:'+base+'}');
+  /* the page itself */
+  var sel=T.panel.map(function(p){return 'html body '+p}).join(',');
+  var v=['--accent:'+T.deep,'--deep:'+r1,'--tint:'+base,'--line:'+line,'--petal:'+T.main,'--'+T.tokens+'-1:'+r1,'--'+T.tokens+'-2:'+r2,'--'+T.tokens+'-3:'+r3,'--'+T.tokens+'-4:'+r4];
+  var f=FAM[T.fam];
+  if(f){f.h.forEach(function(h){var c=hex2rgb(h);v.push('--f'+T.fam+'-'+h+':'+toHex(famColour(T,c[0],c[1],c[2])))});
+   f.r.forEach(function(c){var n=famColour(T,c[0],c[1],c[2]);v.push('--f'+T.fam+'r-'+c[0]+'-'+c[1]+'-'+c[2]+':'+n.join(','))})}
+  /* shared components (reminder-style chips, switches) use --tl-* tokens: every page gets them in its own colour */
+  var TL={fam:'t',hue:T.hue};
+  {['0d9488','0f766e','134e4a','2dd4bf','5eead4','08766e','f0fdfa','ccfbf1','14b8a6','124b47','99f6e4'].forEach(function(h){var c=hex2rgb(h);v.push('--tl-'+h+':'+toHex(famColour(TL,c[0],c[1],c[2])));});
+   [[13,148,136],[15,118,110],[20,184,166]].forEach(function(c){v.push('--tlr-'+c.join('-')+':'+famColour(TL,c[0],c[1],c[2]).join(','))})}
+  o.push(sel+'{'+v.join(';')+'}');
+  /* tab button */
+  o.push('html body #tab-btns .tab-btn.'+T.tab+':not(#x1):not(#x2),html body #tab-btns .tab-btn.'+T.tab+' .tab-btn-icon:not(#x1):not(#x2){color:var(--tabc-'+T.tab+') !important}');
+  o.push('html body #tab-btns .tab-btn.'+T.tab+'.active:not(#x1):not(#x2){background:var(--tabpill-'+T.tab+') !important;color:#fff !important}html body #tab-btns .tab-btn.'+T.tab+'.active .tab-btn-icon:not(#x1):not(#x2){color:#fff !important}');
+ }
+ return 'html:root:root{'+root.join(';')+'}'+o.join('\n')}
+var s=document.createElement('style');s.id='ayu-theme-css';s.textContent=css();(document.head||document.documentElement).appendChild(s);
+window.AYU_THEME=THEME;window.ayuThemeApply=function(){var o=document.getElementById('ayu-theme-css');if(o)o.textContent=css()};
+})();
+</script>

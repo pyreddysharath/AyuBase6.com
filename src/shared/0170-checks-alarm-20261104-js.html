@@ -1,0 +1,803 @@
+<script id="checks-alarm-20261104-js">
+/* Checks → "Start My Day": a 24-hour start time (bar, − / +, or the clock face), Alarm and Notify Me in one section.
+   The checks follow the start time; outside 4–10 AM they switch to a shift schedule (neutral names, light, meals, sleep).
+   Two alarms: Checks → Alarm (always at the start time, on the Checks days) and Reminders → Alarm (its own time and days).
+   Website: alarms ring while AyuBase6 is open. Android app: the phone rings them, even when the app is closed (android-bridge.js). */
+(function(){
+  var APP=!!window.AYU_ANDROID;
+  var N=function(){ return window.ayuNative && window.ayuNative.native ? window.ayuNative : null; };
+  function $(id){ return document.getElementById(id); }
+  function clock(m){ m=((m%1440)+1440)%1440; var h=Math.floor(m/60), mm=m%60; return (h%12||12)+':'+(mm<10?'0':'')+mm+' '+(h>=12?'PM':'AM'); }
+  function esc(t){ return String(t==null?'':t).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+
+  // ───────── the start of the day: 24 hours ─────────
+  function slider(){ return $('wake-time-slider'); }
+  function wake(){ var el=slider(); var v=el?Number(el.value):Number(localStorage.getItem('ayuBase6WakeUpTime')); return (v>=0 && v<1440) ? v : 390; }
+  function setWake(v){
+    var el=slider(); if(!el) return;
+    var step=+el.step||15; v=((Math.round(v/step)*step)%1440+1440)%1440;
+    el.value=String(v); el.dispatchEvent(new Event('input',{bubbles:true})); el.dispatchEvent(new Event('change',{bubbles:true}));
+  }
+  function mode(w){ w=w==null?wake():w; return (w>=240 && w<600) ? 'morning' : (w>=600 && w<960 ? 'day' : 'night'); }
+  window.ayuDayMode=mode;
+
+  // Activities for the hour window. Morning keeps the original wording; other wake-up times get a shift schedule.
+  var ORIG={}, ORIG_ITEMS={}, ORIG_H2={};
+  var SHIFT={
+    sun:{label:function(start){ return daylight(start) ? 'Get daylight outdoors (15–20 min)' : 'Bright light (15–20 min)'; },
+         title:function(start){ return daylight(start) ? 'Get Daylight' : 'Bright Light'; },
+         body:function(start){ return daylight(start) ? 'Get 15–20 minutes of daylight outdoors.' : 'Sit in bright light for 15–20 minutes to start your day.'; }},
+    breakfast:{label:'First meal', title:'First Meal', body:'It’s time for your first meal.'},
+    lunch:{label:'Main meal', title:'Main Meal', body:'It’s time for your main meal.'},
+    snacks:{label:'Snack', title:'Snack', body:'It’s time for a light snack.'},
+    dinner:{label:'Light meal', title:'Light Meal', body:'It’s time for a light meal.'},
+    evexercise:{label:function(start){ return daylight(start) ? 'Exercise or outdoor play' : 'Light exercise or stretching indoors'; },
+         title:function(start){ return daylight(start) ? 'Exercise or Outdoor Play' : 'Light Exercise'; },
+         body:function(start){ return daylight(start) ? 'Move for a while outdoors or at home, and finish before your meal.' : 'Do some light exercise or stretching indoors, and finish before your meal.'; }},
+    evwalk:{label:'Light walk after your meal', title:'Walk After Your Meal', body:'Take a gentle 10–15 minute walk after your meal (indoors is fine).'},
+    evfamily:{label:'Family time or tidy up', title:'Family Time', body:'Spend a calm half hour with family or tidy up before you sleep.'},
+    nomobile:{label:'Screens off, dim the lights', title:'Wind Down', body:'Put screens away and dim the lights before sleep.'},
+    sleep:{label:'Sleep (dark, quiet, cool room)', title:'Sleep', body:'Time to sleep. A dark, quiet, cool room helps.'}
+  };
+  function daylight(m){ m=((m%1440)+1440)%1440; return m>=420 && m<1080; }   // roughly 7 AM – 6 PM
+  function smallHours(m){ m=((m%1440)+1440)%1440; return m<360; }            // midnight – 6 AM
+  var MEALS={breakfast:1,lunch:1,snacks:1,dinner:1,fruits:1};
+  var NOTES={
+    wake:'<strong>Shift schedule</strong><ul><li>A wake-up time outside 4–10 AM counts as a shift schedule. Every check still follows it.</li><li>Keep the same wake-up time on work days, and aim for 7–9 hours of sleep in every 24 hours (one block, or a main sleep plus a nap).</li><li>Meals are named by order. Between midnight and 6 AM, keep them small and light.</li></ul><div style="font-size:.74rem;opacity:.75">Sources: Sleep Health Foundation, Healthy sleep practices for shift workers; NIOSH, Training for nurses on shift work and long work hours.</div>',
+    sun:'<b>On a shift schedule:</b> in daytime, get daylight soon after waking. At night, bright indoor light at the start of your day helps you stay alert. After a night shift, sunglasses on the way home make it easier to fall asleep.',
+    meal:'<b>On a shift schedule:</b> between midnight and 6 AM, choose small, light meals; avoid heavy, fatty, spicy or sugary food. Avoid a large meal 1–2 hours before sleep, but don’t go to bed hungry: a small meal before day sleep stops hunger waking you.',
+    nomobile:'<b>On a shift schedule:</b> dim lights and screens before sleep, even in daytime, and stop caffeine about 6 hours before you sleep.',
+    sleep:'<b>Daytime sleep:</b> keep the room dark (blackout curtains or an eye mask), quiet (earplugs) and cool (16–20 °C). A 15–20 minute nap before a shift helps alertness; avoid long naps in the 4–6 hours before your main sleep.'
+  };
+  function rowLabelNode(key){
+    var cb=document.querySelector('.rout-cb[data-key="'+key+'"]'); if(!cb) return null;
+    var sp=cb.parentNode.querySelector('span'); if(!sp) return null;
+    for(var n=sp.firstChild;n;n=n.nextSibling){ if(n.nodeType===3 && n.textContent.trim()) return n; }
+    return null;
+  }
+  function itemStart(key){ try{ return wake()+WAKE_OFFSETS[key][0]; }catch(e){ return null; } }
+  function note(panelId,html){
+    var p=$(panelId); if(!p) return null;
+    var n=p.querySelector('.ayu-shift-note');
+    if(!n){ n=document.createElement('div'); n.className='ayu-shift-note'; p.appendChild(n); }
+    if(n.innerHTML!==html) n.innerHTML=html;
+    return n;
+  }
+  var H2={ '☀️ Morning':'🌅 After waking', '🌤️ Afternoon':'☀️ Middle of the day', '🌆 Evening':'🌆 Later in the day', '🌙 Night':'🌙 Before sleep' };
+  function applyMode(){
+    var w=wake(), md=mode(w), shift=md!=='morning';
+    // section titles
+    document.querySelectorAll('#routines-panel .rout-card h2').forEach(function(h){
+      var txt=h.textContent.trim();
+      if(ORIG_H2[txt]===undefined && H2[txt]) ORIG_H2[txt]=txt;
+      var base=h.dataset.ayuOrig || (H2[txt] ? txt : null); if(!base) return;
+      h.dataset.ayuOrig=base;
+      var want=shift ? H2[base] : base; if(txt!==want) h.textContent=want;
+    });
+    // activity names and notification texts
+    Object.keys(SHIFT).concat(['fruits']).forEach(function(key){
+      var node=rowLabelNode(key), item=(typeof ROUTINE_NOTIFY_ITEMS!=='undefined')?ROUTINE_NOTIFY_ITEMS[key]:null;
+      if(node && ORIG[key]===undefined) ORIG[key]=node.textContent;
+      if(item && !ORIG_ITEMS[key]) ORIG_ITEMS[key]={title:item.title, body:item.body};
+      var start=itemStart(key), s=SHIFT[key], label, title, body;
+      if(shift && s){
+        label=typeof s.label==='function'?s.label(start):s.label;
+        title=typeof s.title==='function'?s.title(start):s.title;
+        body=typeof s.body==='function'?s.body(start):s.body;
+      } else {
+        label=ORIG[key]!==undefined?ORIG[key].trim():null; title=ORIG_ITEMS[key]&&ORIG_ITEMS[key].title; body=ORIG_ITEMS[key]&&ORIG_ITEMS[key].body;
+      }
+      if(shift && MEALS[key] && start!==null && smallHours(start)){ label=(label||'').replace(/\s*\(keep it light\)$/,'')+' (keep it light)'; body=(body||'')+' Keep it light at this hour.'; }
+      if(node && label!=null){ var want=label+' '; if(node.textContent!==want) node.textContent=want; }
+      if(item && title){ item.title=title; item.body=body; }
+    });
+    // notes in the i panels
+    [['rout-info-wake',NOTES.wake],['rout-info-sun',NOTES.sun],['rout-info-breakfast',NOTES.meal],['rout-info-lunch',NOTES.meal],['rout-info-snacks',NOTES.meal],
+     ['rout-info-dinner',NOTES.meal],['rout-info-nomobile',NOTES.nomobile],['rout-info-sleep',NOTES.sleep]].forEach(function(x){
+      var n=note(x[0],x[1]); if(n) n.hidden=!shift;
+    });
+    // zone label for 24 hours
+    var z=$('wake-zone-label');
+    if(z && shift){ z.textContent='🔵 Shift work — get 7–9 h sleep'; z.style.color='#073ef1'; }
+    else if(z && (w>=540 && w<600)){ z.textContent='🔴 Very late — try waking earlier'; z.style.color='#dc2626'; }
+    else if(z && w>=240 && w<270){ z.textContent='🔴 Very early — keep 7+ hours sleep'; z.style.color='#dc2626'; }
+    if(z && !shift) z.style.whiteSpace='';
+    var tb=$('ayu-wake-time'); if(tb) tb.textContent=clock(w);
+  }
+  window.ayuApplyDayMode=applyMode;
+
+  // Reset Start My Day: start time 6:30 AM, Alarm off with its first settings, Notify Me off, at start, every day.
+  function resetDay(){
+    if(!confirm('Reset My Day Plan? The wake-up time goes back to 6:30 AM, and Alarm and Notify Me are turned off with their first settings.')) return;
+    try{ localStorage.removeItem('ayuBase6-routine-alarm'); localStorage.removeItem('ayuBase6-routine-days'); localStorage.removeItem('ayuBase6-wake-follow'); }catch(e){}
+    try{ var o=JSON.parse(localStorage.getItem('ayuSectionsOpen')||'{}')||{}; delete o['wake-alarm']; delete o.notify; localStorage.setItem('ayuSectionsOpen',JSON.stringify(o)); }catch(e){}
+    try{ if(typeof setRoutineRemindMode==='function') setRoutineRemindMode('start'); document.querySelectorAll('#routines-remind-panel input[name=routines-remind]').forEach(function(r){ r.checked=(r.value==='start'); }); }catch(e){}
+    try{ if(window.ayuDays) window.ayuDays.refresh(); }catch(e){}
+    var t=$('routines-master-toggle'); if(t && t.checked){ t.checked=false; t.dispatchEvent(new Event('change',{bubbles:true})); }
+    var old=$('chk-alarm'); if(old){ var a=buildAlarm('wake'); old.replaceWith(a); }
+    setWake(390);
+    var nc=$('routines-notify-card'); if(nc) setOpen(nc,'notify',false,false);
+    changed();
+  }
+
+  function setupDay(){
+    var sl=slider(); if(!sl) return false;
+    var card=sl.closest('.rout-card'); if(!card) return false;
+    if(!card.dataset.ayuDay){
+      card.dataset.ayuDay='1'; card.id=card.id||'start-my-day-card';
+      var h2=card.querySelector('.rout-card-hdr h2');
+      if(h2){ for(var n=h2.lastChild;n;n=n.previousSibling){ if(n.nodeType===3 && /Wake-up time/.test(n.textContent)){ n.textContent=' Daily Rhythm'; break; } } }
+      // the time: tap for the clock face, − / + for 15 minutes
+      var hdr=card.querySelector('.wake-control-hdr'), val=$('wake-time-val');
+      if(hdr && val){
+        val.style.display='none';
+        var lb=document.createElement('span'); lb.className='wake-bar-lbl'; lb.id='wake-bar-lbl'; lb.textContent='Wake-up time'; hdr.appendChild(lb);
+        sl.setAttribute('aria-labelledby','wake-bar-lbl');
+        var tb=document.createElement('button'); tb.type='button'; tb.className='ayu-time-btn'; tb.id='ayu-wake-time'; tb.setAttribute('aria-hidden','true'); tb.tabIndex=-1;
+      }
+      var ends=card.querySelector('.wake-range-ends');
+      if(ends){ ends.innerHTML='<span>12:00 AM</span><span>11:45 PM</span>'; if(tb) ends.insertBefore(tb, ends.lastChild); }
+      sl.addEventListener('input',applyMode); sl.addEventListener('change',applyMode);
+      // Locked until the person taps the lock, so a scroll or a stray touch cannot change the time; it locks again after 10 seconds
+      if(!$('wake-lock')){
+        var LK='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>', LKO='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 017.5-2"/></svg>';
+        var lk=document.createElement('button'); lk.type='button'; lk.id='wake-lock'; lk.className='wake-lock';
+        var lt=0, wc=card.querySelector('.wake-control');
+        var setLock=function(on){ clearTimeout(lt); sl.disabled=on; lk.classList.toggle('open',!on); wc.classList.toggle('ayu-wake-locked',on);
+          lk.setAttribute('aria-pressed',String(!on)); lk.setAttribute('aria-label',on?'Wake-up time is locked. Tap to change it':'Wake-up time can be changed. Tap to lock it');
+          lk.innerHTML=on?LK:LKO; if(!on) lt=setTimeout(function(){ setLock(true); },10000); };
+        lk.addEventListener('click',function(){ setLock(!sl.disabled); });
+        var bump=function(){ if(!sl.disabled){ clearTimeout(lt); lt=setTimeout(function(){ setLock(true); },10000); } };
+        sl.addEventListener('input',bump); sl.addEventListener('change',bump);
+        var sr=document.createElement('div'); sr.className='wake-sl-row'; sl.before(sr); sr.appendChild(sl); sr.appendChild(lk); setLock(true);
+      }
+    }
+    // Alarm, then Notify Me, inside the same section
+    var ctl=card.querySelector('.wake-control');
+    if(!$('chk-alarm') && ctl){ var a=buildAlarm('wake'); ctl.after(a); }
+    var nc=$('routines-notify-card');
+    if(nc && nc.parentNode!==card && !nc.closest('#ayu-checklist') && !nc.dataset.after){ ($('chk-alarm')||ctl).after(nc); nc.classList.add('ayu-in-day'); }
+    // Reset, at the end of Start My Day
+    if(!$('start-my-day-reset') && nc && nc.parentNode===card){
+      var rr=document.createElement('div'); rr.id='start-my-day-reset'; rr.className='ayu-day-reset';
+      rr.innerHTML='<button type="button" class="reset-icon-btn" title="Reset" aria-label="Reset"><svg class="reset-lucide-icon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 2v6h6"/><path d="M3.05 13A9 9 0 1 0 5.64 5.64L3 8"/></svg></button>';
+      nc.after(rr); rr.querySelector('button').addEventListener('click',resetDay);
+    }
+    applyMode();
+    return true;
+  }
+
+  // Notify Me: collapsed while its switch is off
+  var notifyLastOn=null;
+  function syncNotify(){
+    var nc=$('routines-notify-card'), t=$('routines-master-toggle'); if(!nc) return;
+    var on=!!(t ? t.checked : (typeof routineNotificationsEnabled==='function' && routineNotificationsEnabled()));
+    nc.classList.add('ayu-sec');
+    var hdr=nc.querySelector('.rout-card-hdr');
+    if(hdr && !hdr.querySelector('.ayu-chev')){
+      var b=document.createElement('button'); b.type='button'; b.className='ayu-chev'; b.setAttribute('aria-label','Open or close Notify Me'); b.innerHTML=CHEV;
+      hdr.appendChild(b);
+      b.addEventListener('click',function(e){ e.stopPropagation(); setOpen(nc,'notify',nc.classList.contains('ayu-closed'),true); });
+      clickToOpen(nc,'notify',hdr);
+      setOpen(nc,'notify',openGet('notify',on),false);
+    }
+    if(notifyLastOn===false && on) setOpen(nc,'notify',true,true);   // switched on: open it
+    if(notifyLastOn===true && !on) setOpen(nc,'notify',false,true);  // switched off: close it
+    notifyLastOn=on;
+  }
+
+  // ───────── clock face ─────────
+  function pickTime(minutes, step, colour, done){
+    var old=$('ayu-clock'); if(old) old.remove();
+    var h24=Math.floor(minutes/60)%24, mm=minutes%60, stage='h';
+    var d=document.createElement('div'); d.id='ayu-clock'; d.setAttribute('role','dialog'); d.setAttribute('aria-modal','true'); d.setAttribute('aria-label','Choose a time');
+    d.innerHTML='<div class="ck-card" style="--ck-c:'+colour+'"><div class="ck-top"><div class="ck-hm"><button type="button" class="ck-h"></button>:<button type="button" class="ck-m"></button></div>'
+      +'<div class="ck-ap"><button type="button" data-ap="am">AM</button><button type="button" data-ap="pm">PM</button></div></div>'
+      +'<div class="ck-face"><div class="ck-hand"></div><div class="ck-dot"></div></div>'
+      +'<div class="ck-btns"><button type="button" class="ck-cancel">Cancel</button><button type="button" class="ck-ok">OK</button></div></div>';
+    document.body.appendChild(d);
+    var face=d.querySelector('.ck-face'), hand=d.querySelector('.ck-hand');
+    function draw(){
+      var h12=h24%12||12;
+      d.querySelector('.ck-h').textContent=h12; d.querySelector('.ck-m').textContent=(mm<10?'0':'')+mm;
+      d.querySelector('.ck-h').classList.toggle('on',stage==='h'); d.querySelector('.ck-m').classList.toggle('on',stage==='m');
+      d.querySelectorAll('.ck-ap button').forEach(function(b){ b.classList.toggle('on',(b.dataset.ap==='pm')===(h24>=12)); });
+      face.querySelectorAll('.ck-n').forEach(function(b){ b.remove(); });
+      var vals=[], sel;
+      if(stage==='h'){ for(var i=1;i<=12;i++) vals.push(i); sel=h12; }
+      else { var st=Math.max(5,step); if(step>=15) st=15; for(var j=0;j<60;j+=st) vals.push(j); sel=mm; }
+      vals.forEach(function(v){
+        var b=document.createElement('button'); b.type='button'; b.className='ck-n'+(v===sel?' on':'');
+        b.textContent=stage==='h'?v:(v<10?'0':'')+v;
+        var frac=stage==='h'? (v%12)/12 : v/60, a=frac*2*Math.PI-Math.PI/2, r=42;
+        b.style.left=(50+Math.cos(a)*r)+'%'; b.style.top=(50+Math.sin(a)*r)+'%';
+        b.setAttribute('aria-label', stage==='h' ? v+' o’clock' : v+' minutes');
+        b.addEventListener('click',function(){
+          if(stage==='h'){ h24=(v%12)+(h24>=12?12:0); stage='m'; } else { mm=v; }
+          draw();
+        });
+        face.appendChild(b);
+      });
+      var frac=stage==='h'? (h24%12)/12 : mm/60, ang=frac*360-90;
+      hand.style.width='42%'; hand.style.transform='rotate('+ang+'deg)';
+    }
+    d.querySelector('.ck-h').addEventListener('click',function(){ stage='h'; draw(); });
+    d.querySelector('.ck-m').addEventListener('click',function(){ stage='m'; draw(); });
+    if(step<5){   // any minute: drag (or tap) around the face; the numbers show every 5 minutes
+      var dragM=false; face.style.touchAction='none';
+      var fromPt=function(e){ var r=face.getBoundingClientRect(), x=e.clientX-r.left-r.width/2, y=e.clientY-r.top-r.height/2; if(Math.sqrt(x*x+y*y)<r.width*.12) return; var a=Math.atan2(y,x)*180/Math.PI+90; if(a<0) a+=360; var v=Math.round(a/6)%60; if(v!==mm){ mm=v; draw(); } };
+      face.addEventListener('pointerdown',function(e){ if(stage!=='m') return; dragM=true; try{ face.setPointerCapture(e.pointerId); }catch(_){} fromPt(e); e.preventDefault(); });
+      face.addEventListener('pointermove',function(e){ if(dragM) fromPt(e); });
+      face.addEventListener('pointerup',function(){ dragM=false; });
+      face.addEventListener('pointercancel',function(){ dragM=false; });
+      d.addEventListener('keydown',function(e){ if(stage!=='m') return; var k=e.key==='ArrowUp'||e.key==='ArrowRight'?1:e.key==='ArrowDown'||e.key==='ArrowLeft'?-1:0; if(k){ e.preventDefault(); mm=(mm+k+60)%60; draw(); } });
+    }
+    d.querySelectorAll('.ck-ap button').forEach(function(b){ b.addEventListener('click',function(){ var pm=b.dataset.ap==='pm'; if(pm && h24<12) h24+=12; if(!pm && h24>=12) h24-=12; draw(); }); });
+    var close=function(){ d.remove(); };
+    d.querySelector('.ck-cancel').addEventListener('click',close);
+    d.addEventListener('click',function(e){ if(e.target===d) close(); });
+    d.querySelector('.ck-ok').addEventListener('click',function(){ close(); done(h24*60+mm); });
+    d._ayuKb={ kind:'clock', get:function(){ return [h24,mm]; }, set:function(H,M){ h24=H; mm=M; draw(); } };   // typing the time (keyboard icon)
+    draw();
+  }
+  window.ayuPickTime=pickTime;
+  window.ayuTones={ options:function(){ return toneOptions(); }, start:function(t,l){ return startSound(t,l); }, stop:function(){ stopSound(); } };   // also used by Clock → Timer
+
+  // ───────── alarms ─────────
+  var TONES_CACHE='ayubase6-tones', OWN_URL='ayubase6-own-tone', K_OWN='ayuAlarmOwnName';
+  try{
+    if(typeof ALERT_SOUNDS!=='undefined'){
+      ALERT_SOUNDS.rise=ALERT_SOUNDS.rise||{wave:'sine',notes:[{f:523,d:.2},{f:659,d:.2},{f:784,d:.2},{f:1046,d:.4}]};
+      ALERT_SOUNDS.alarm=ALERT_SOUNDS.alarm||{wave:'square',notes:[{f:880,d:.12},{f:0,d:.08},{f:880,d:.12},{f:0,d:.08},{f:880,d:.12},{f:0,d:.08},{f:880,d:.12}]};
+    }
+  }catch(e){}
+  var APP_TONES=[['rise','Rising Chime'],['alarm','Classic Alarm'],['bell','Soft Bell'],['chime','Chime'],['marimba','Marimba Pop'],['xylophone','Xylophone'],['ping','Ping'],['bubble','Bubble'],['drop','Water Drop'],['drum','Drum']];
+  var DEF={on:false,tone:'rise',ring:1,snoozeMin:10,snoozeMax:3,keys:'stop',lock:'snooze'};
+  try{ if(!localStorage.getItem('ayuWakeRing1')){ localStorage.setItem('ayuWakeRing1','1'); var w0=JSON.parse(localStorage.getItem('ayuBase6-routine-alarm')||'null'); if(w0 && +w0.ring===0){ w0.ring=1; localStorage.setItem('ayuBase6-routine-alarm',JSON.stringify(w0)); } } }catch(e){}
+  var A={
+    wake:{ store:'ayuBase6-routine-alarm', colour:'var(--rout-2,#41aad4)', section:'routines',
+           time:function(){ return wake(); }, days:function(){ var c=get('wake'); if(c.once) return [onceDow(c)]; if(Array.isArray(c.days) && c.days.length) return c.days; try{ return window.ayuDays ? window.ayuDays.get('chk') : null; }catch(e){ return null; } },
+           title:function(){ return 'Alarm · '+clock(wake()); }, body:function(){ return mode()==='morning' ? 'Good morning! Time to start your day.' : 'Time to start your day.'; } },
+    rem:{ store:'ayuBase6-rem-alarm', colour:'#73961b', section:'alerts',
+          time:function(){ var c=get('rem'); return (c.at>=0 && c.at<1440) ? c.at : 420; }, days:function(){ return get('rem').days; },
+          title:function(){ return 'Alarm · '+clock(A.rem.time()); }, body:function(){ return 'Your alarm.'; } }
+  };
+  var K_REMS='ayuBase6-rem-alarms';
+  function remList(){
+    try{ var l=JSON.parse(localStorage.getItem(K_REMS)||'null'); if(Array.isArray(l)) return l.filter(function(x){ return x && x.id; }); }catch(e){}
+    var out=[]; try{ var o=JSON.parse(localStorage.getItem('ayuBase6-rem-alarm')||'null'); if(o && typeof o==='object' && Object.keys(o).length){ o.id='rem'; out.push(o); } }catch(e){}
+    return out;
+  }
+  function remSave(l){ try{ localStorage.setItem(K_REMS,JSON.stringify(l)); }catch(e){} changed(); }
+  function ymd(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+  function onceDayFor(at){ var n=new Date(), d=new Date(n.getFullYear(),n.getMonth(),n.getDate()); if(n.getHours()*60+n.getMinutes()>=at) d.setDate(d.getDate()+1); return ymd(d); }
+  function onceDow(c){ var p=String(c.onceDay||'').split('-'); return p.length===3 ? new Date(+p[0],+p[1]-1,+p[2]).getDay() : new Date().getDay(); }
+  function ent(id){
+    if(id==='wake') return A.wake;
+    return { colour:'#73961b', section:'alerts', time:function(){ var c=get(id); return (c.at>=0 && c.at<1440) ? c.at : 420; }, days:function(){ var c=get(id); return c.once ? [onceDow(c)] : c.days; },
+             title:function(){ var c=get(id); return (c.name ? c.name : 'Alarm')+' · '+clock((c.at>=0 && c.at<1440) ? c.at : 420); }, body:function(){ return 'Your alarm.'; } };
+  }
+  function alarmIds(){ return ['wake'].concat(remList().map(function(x){ return x.id; })); }
+  function get(id){
+    var d={}; for(var k in DEF) d[k]=DEF[k];
+    if(id!=='wake'){ d.at=420; d.days=[0,1,2,3,4,5,6]; }
+    try{ var o=id==='wake' ? JSON.parse(localStorage.getItem(A.wake.store)||'{}') : (remList().filter(function(x){ return x.id===id; })[0]||{}); for(var k2 in o) if(o[k2]!==undefined && k2!=='time') d[k2]=o[k2]; }catch(e){}
+    if(!Array.isArray(d.days)||!d.days.length) delete d.days;
+    if(id!=='wake' && !d.days) d.days=[0,1,2,3,4,5,6];
+    return d;
+  }
+  function put(id,c){
+    if(id==='remf') return;   // the open alarm form keeps its own copy until Save
+    if(id==='wake'){
+      if(c.once && c.on){ var pw={}; try{ pw=JSON.parse(localStorage.getItem(A.wake.store)||'{}')||{}; }catch(e){} if(!pw.on || !pw.once || pw.onceAt!==wake() || !c.onceDay){ c.onceDay=onceDayFor(wake()); c.onceAt=wake(); } }
+      if(!c.once){ delete c.onceDay; delete c.onceAt; }
+      try{ localStorage.setItem(A.wake.store,JSON.stringify(c)); }catch(e){} changed(); return; }
+    var l=remList(), o={}, i, found=false; for(var k in c) o[k]=c[k]; o.id=id;
+    if(o.once && o.on){ var pv=remList().filter(function(x){ return x.id===id; })[0]||{}; if(!pv.on || !pv.once || pv.at!==o.at || !o.onceDay) o.onceDay=onceDayFor((o.at>=0 && o.at<1440) ? o.at : 420); }
+    if(!o.once) delete o.onceDay;
+    if(o.on) delete o.expired;   // switched on again: no longer expired
+    for(i=0;i<l.length;i++) if(l[i].id===id){ l[i]=o; found=true; }
+    if(!found) l.push(o);
+    remSave(l);
+  }
+  function changed(){ try{ document.dispatchEvent(new CustomEvent('ayu-alarm-changed')); }catch(e){} }
+  function ownName(){ try{ return localStorage.getItem(K_OWN)||''; }catch(e){ return ''; } }
+  // for the Android app: every alarm that is on, with its time, days and texts
+  window.ayuAlarmList=function(){
+    return alarmIds().map(function(id){
+      var c=get(id); if(!c.on) return null; var E=ent(id);
+      return { id:id, at:E.time(), days:E.days()||[0,1,2,3,4,5,6], once:(c.once && c.onceDay) ? c.onceDay : undefined, title:E.title(), body:E.body(), section:E.section, vibrate:vibOn(id),
+               tone:c.tone, ring:+c.ring||0, snoozeMin:+c.snoozeMin||10, snoozeMax:+c.snoozeMax||0, keys:c.keys==='snooze'?'snooze':'stop', lock:c.lock==='stop'?'stop':'snooze' };
+    }).filter(Boolean);
+  };
+  window.ayuAlarmConfig=function(){ return get('wake'); };
+  window.ayuAlarmText=function(){ return { at:wake(), title:A.wake.title(), body:A.wake.body() }; };
+
+  // sound (website; in the app the phone plays it)
+  var loopTimer=null, ownAudio=null, previewing=null;
+  function patternMs(t){ try{ return ALERT_SOUNDS[t].notes.reduce(function(a,n){ return a+(n.d+0.03)*1000; },0); }catch(e){ return 800; } }
+  async function ownBlobUrl(){ try{ var c=await caches.open(TONES_CACHE); var r=await c.match(OWN_URL); return r ? URL.createObjectURL(await r.blob()) : null; }catch(e){ return null; } }
+  async function startSound(tone,loop){
+    stopSound();
+    if(tone==='none') return;   // No sound (vibrate only)
+    if(tone==='own'){ var u=await ownBlobUrl(); if(u){ ownAudio=new Audio(u); ownAudio.loop=!!loop; try{ await ownAudio.play(); }catch(e){} return; } tone='rise'; }
+    if(tone==='phone') tone='rise';
+    var once=function(){ try{ if(typeof playAlertPreset==='function') playAlertPreset(tone); }catch(e){} };
+    once(); if(loop) loopTimer=setInterval(once, patternMs(tone)+700);
+  }
+  function stopSound(){ if(loopTimer){ clearInterval(loopTimer); loopTimer=null; } if(ownAudio){ try{ ownAudio.pause(); URL.revokeObjectURL(ownAudio.src); }catch(e){} ownAudio=null; } }
+
+  function opts(list,v){ return list.map(function(o){ return '<option value="'+o[0]+'"'+(String(o[0])===String(v)?' selected':'')+'>'+o[1]+'</option>'; }).join(''); }
+  function toneOptions(){
+    var pt=[]; try{ pt=JSON.parse(localStorage.getItem('ayuPhoneTones')||'[]'); if(!Array.isArray(pt)) pt=[]; }catch(e){ pt=[]; }
+    var h=APP ? '<optgroup label="System"><option value="phone">Phone’s default alarm</option>'+pt.map(function(t){ return '<option value="'+esc(t.uri)+'">'+esc(t.title)+'</option>'; }).join('')+'</optgroup>' : '';
+    h+='<optgroup label="App">'+APP_TONES.map(function(t){ return '<option value="'+t[0]+'">'+t[1]+'</option>'; }).join('')+'</optgroup>';
+    var nm=ownName();
+    h+='<optgroup label="Your own">'+(nm?'<option value="own">'+esc(nm)+'</option>':'')+'<option value="upload">Upload a sound…</option></optgroup>';
+    h+='<option value="none">No sound (vibrate only)</option>';
+    return h;
+  }
+  window.ayuToneOptions=toneOptions;
+  function infoHtml(id){
+    if(id==='rem') return '<strong>Alarm</strong><ul>'
+      +'<li><b>Add an alarm</b>, set it, then <b>Save</b>. Its switch turns it on or off; × deletes it.</li>'
+      +'<li><b>Time</b>: tap to pick, or the keyboard icon to type. <b>On these days</b>: the days it rings; <b>Once</b> rings one time.</li>'
+      +'<li><b>Sound</b> (or No sound), <b>Vibrate</b>, how long it <b>rings</b> and how <b>snooze</b> works.</li>'
+      +(APP?'<li><b>Power button</b> and <b>Volume buttons</b>: snooze or stop it while it rings.</li><li>It rings even when AyuBase6 is closed.</li>':'<li>It rings only while AyuBase6 is open. For alarms with the app closed, use the Android app.</li>')
+      +'</ul>';
+    var when = id==='wake'
+      ? '<li><b>Time</b> is always your <b>My Day Plan</b> wake-up time. <b>On these days</b> picks the days it rings; <b>Once</b> rings only the next time.</li>'
+      : '<li><b>Add an alarm</b> for each time you need. Tap an alarm to change it; its switch turns it on or off, and × deletes it (Undo for 5 seconds).</li><li><b>Time</b>: tap it and pick the hour, then the minutes, on the clock (any time of day). <b>On these days</b> picks the days it rings.</li>';
+    return '<strong>Alarm</strong><ul>'+when
+      +'<li><b>Sound</b>: AyuBase6’s tones'+(APP?', the phone’s default alarm':'')+', or <b>Upload a sound…</b> for your own (one sound, shared by all alarms). ▶ plays a preview.</li>'
+      +'<li><b>Sound</b> can also be <b>No sound (vibrate only)</b>.</li>'
+      +'<li><b>Ring</b>: until you stop it, or for 1–10 minutes (1 minute at first).</li>'
+      +'<li><b>Snooze for</b> / <b>Snooze up to</b>: how long each snooze lasts, and how many times you can snooze.</li>'
+      +(APP?'<li><b>Power button</b> and <b>Volume buttons</b>: what pressing them does while the alarm rings: snooze or stop it.</li>':'')
+      +'</ul>'+(APP?'The phone rings it even when AyuBase6 is closed or the phone is locked. On Android 14 and later, allow <b>Full screen notifications</b> for AyuBase6 to see the alarm screen.'
+                    :'It rings while AyuBase6 is open (in any tab or window). For an alarm with the app closed, use the Android app (Backup & Restore → Download App).');
+  }
+  function bodyHtml(id){
+    var c=get(id), p=id+'-al';
+    return (id==='rem'
+        ? '<div class="ayu-al-row"><span class="ayu-al-lbl">Time</span><button type="button" class="ayu-al-time" id="'+p+'-time"></button></div><div class="otd-row" id="rem-alarm-days"></div>'
+        : id==='wake' ? '<div class="otd-row" id="wake-alarm-days"></div>' : '')
+      +'<div class="ayu-al-row"><span class="ayu-al-lbl">Sound</span><select id="'+p+'-tone" aria-label="Sound">'+toneOptions()+'</select><button type="button" class="ayu-al-play" id="'+p+'-play" title="Preview" aria-label="Preview">▶</button></div>'
+      +'<input type="file" id="'+p+'-file" accept="audio/*" hidden><p class="ayu-al-msg" id="'+p+'-msg" hidden></p>'
+      +'<div class="ayu-al-row"><span class="ayu-al-lbl">Ring for</span><select id="'+p+'-ring" aria-label="Ring for">'+opts([[0,'Until stopped'],[1,'1 minute'],[2,'2 minutes'],[5,'5 minutes'],[10,'10 minutes']],c.ring)+'</select></div>'
+      +'<div class="ayu-al-row"><span class="ayu-al-lbl">Snooze for</span><select id="'+p+'-smin" aria-label="Snooze for">'+opts([[5,'5 minutes'],[10,'10 minutes'],[15,'15 minutes'],[20,'20 minutes'],[25,'25 minutes'],[30,'30 minutes']],c.snoozeMin)+'</select></div>'
+      +'<div class="ayu-al-row"><span class="ayu-al-lbl">Snooze up to</span><select id="'+p+'-smax" aria-label="Snooze how many times">'+opts([[0,'No snooze'],[1,'1 time'],[2,'2 times'],[3,'3 times'],[5,'5 times'],[10,'10 times']],c.snoozeMax)+'</select></div>'
+      +(APP?'<div class="ayu-al-row"><span class="ayu-al-lbl">Power button</span><select id="'+p+'-lock" aria-label="Power button">'+opts([['snooze','Snooze'],['stop','Stop']],c.lock==='stop'?'stop':'snooze')+'</select></div>'
+           +'<div class="ayu-al-row"><span class="ayu-al-lbl">Volume buttons</span><select id="'+p+'-keys" aria-label="Volume buttons">'+opts([['snooze','Snooze'],['stop','Stop']],c.keys==='snooze'?'snooze':'stop')+'</select></div>':'');
+  }
+  // Alarm and Notify Me open and close like the Reminders sections: closed at first, open when switched on,
+  // and a section the person closes stays closed (remembered on this device).
+  var K_OPEN='ayuSectionsOpen', CHEV='<svg viewBox="0 0 12 8" width="14" height="10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 1.5l5 5 5-5"/></svg>';
+  function openGet(k,def){ try{ var o=JSON.parse(localStorage.getItem(K_OPEN)||'{}'); return (o && typeof o[k]==='boolean') ? o[k] : def; }catch(e){ return def; } }
+  function openSet(k,v){ try{ var o=JSON.parse(localStorage.getItem(K_OPEN)||'{}'); if(!o || typeof o!=='object') o={}; o[k]=!!v; localStorage.setItem(K_OPEN,JSON.stringify(o)); }catch(e){} }
+  function setOpen(sec,k,open,save){
+    if(!sec) return;
+    sec.classList.toggle(sec.classList.contains('alert-card') ? 'collapsed' : 'ayu-closed', !open);
+    sec.querySelectorAll('.ayu-chev').forEach(function(b){ b.setAttribute('aria-expanded',String(open)); });
+    if(save) openSet(k,open);
+  }
+  function clickToOpen(sec,k,hdr){
+    if(!hdr || hdr.dataset.ayuOpen) return; hdr.dataset.ayuOpen='1';
+    hdr.classList.add('ayu-sec-hdr');
+    hdr.addEventListener('click',function(e){
+      if(e.target.closest('.master-switch, .rout-info-btn, .ayu-al-ibtn, input, label')) return;
+      var closed=sec.classList.contains('collapsed')||sec.classList.contains('ayu-closed'); setOpen(sec,k,closed,true);
+    });
+  }
+  function buildAlarm(id){
+    var c=get(id), p=id+'-al', wrap;
+    var head='<h3><svg class="ayu-al-ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M22 5.72l-4.6-3.86-1.29 1.53 4.6 3.86L22 5.72zM7.88 3.39L6.6 1.86 2 5.71l1.29 1.53 4.59-3.85zM12.5 8H11v6l4.75 2.85.75-1.23-4-2.37V8zM12 4c-4.97 0-9 4.03-9 9s4.02 9 9 9a9 9 0 000-18zm0 16c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/></svg><span>Alarm</span></h3><button type="button" class="calc-info-btn rout-info-btn ayu-al-ibtn" id="'+p+'-ibtn" title="About the alarm" aria-label="About the alarm" aria-expanded="false">i</button>'
+      +'<label class="master-switch" title="Turn the alarm on or off"><input type="checkbox" id="'+p+'-on" aria-label="Turn the alarm on or off"></label>'
+      +'<button type="button" class="ayu-chev'+(id==='rem'?' alert-card-chev':'')+'" aria-label="Open or close Alarm" aria-expanded="false">'+CHEV+'</button>';
+    if(id==='wake'){
+      wrap=document.createElement('div'); wrap.id='chk-alarm'; wrap.className='ayu-sub ayu-sec ayu-closed';
+      wrap.innerHTML='<div class="ayu-sub-hdr">'+head.replace(/<button type="button" class="calc-info-btn rout-info-btn ayu-al-ibtn"[^>]*>i<\/button>/,'')+'</div><div class="ayu-al-body" id="'+p+'-body">'+bodyHtml(id)+'</div>';
+    } else {
+      wrap=document.createElement('div'); wrap.id='rem-alarm-card'; wrap.className='alert-card collapsed';
+      wrap.innerHTML='<div class="alert-card-hdr">'+head.replace(/<h3>([\s\S]*?)<span>Alarm<\/span><\/h3>/,'<h2>$1<span class="section-title-text">Alarm</span></h2>').replace('class="ayu-al-ic"','class="ayu-al-ic section-title-icon"')+'</div><div class="calc-task ayu-al-info" id="'+p+'-info" hidden>'+infoHtml(id)+'</div><div class="ayu-al-body" id="'+p+'-body">'+bodyHtml(id)+'</div>';
+    }
+    setTimeout(function(){ wire(id); },0);
+    return wrap;
+  }
+  function wire(id){
+    var p=id+'-al', c=get(id);
+    var on=$(p+'-on'), body=$(p+'-body'), sel=$(p+'-tone'); if(!on||!body) return;
+    var sec=id==='wake'?$('chk-alarm'):$('rem-alarm-card'), ok=id+'-alarm';
+    on.checked=!!c.on; body.hidden=false;
+    setOpen(sec,ok,openGet(ok,!!c.on),false);
+    clickToOpen(sec,ok,sec&&sec.firstElementChild);
+    sec.querySelector('.ayu-chev').addEventListener('click',function(e){ e.stopPropagation(); setOpen(sec,ok,sec.classList.contains('collapsed')||sec.classList.contains('ayu-closed'),true); });
+    on.addEventListener('change',function(){ var c=get(id); c.on=on.checked; if(!c.on) cancelSnooze(id); put(id,c); });
+    var ib=$(p+'-ibtn'); if(ib) ib.addEventListener('click',function(e){ e.stopPropagation(); var i=$(p+'-info'); i.hidden=!i.hidden; this.setAttribute('aria-expanded',String(!i.hidden)); });   // only the text: the section stays as it is
+    sel.value=c.tone; if(sel.value!==c.tone) sel.value='rise';
+    var prev=sel.value;
+    sel.addEventListener('change',function(){
+      if(sel.value==='upload'){ sel.value=prev; $(p+'-file').click(); return; }
+      prev=sel.value; var c=get(id); c.tone=sel.value; put(id,c); preview(id,true);
+    });
+    $(p+'-file').addEventListener('change',function(){ var f=this.files&&this.files[0]; this.value=''; if(f) saveOwn(id,f); });
+    $(p+'-play').addEventListener('click',function(){ previewing===id ? stopPreview() : preview(id); });
+    ['ring','smin','smax','keys','lock'].forEach(function(k){
+      var e=$(p+'-'+k); if(!e) return;
+      e.addEventListener('change',function(){ var c=get(id);
+        c.ring=+$(p+'-ring').value; c.snoozeMin=+$(p+'-smin').value; c.snoozeMax=+$(p+'-smax').value; if($(p+'-keys')) c.keys=$(p+'-keys').value; if($(p+'-lock')) c.lock=$(p+'-lock').value; put(id,c); });
+    });
+    if(id==='wake'){ wakeDays(); wakeVibrate(); }
+    if(id==='rem'){
+      var tb=$(p+'-time');
+      var paint=function(){ tb.innerHTML=clock(A.rem.time())+'<span>Change</span>'; };
+      paint();
+      tb.addEventListener('click',function(){ pickTime(A.rem.time(),1,'#73961b',function(v){ var c=get('rem'); c.at=v; put('rem',c); paint(); }); });
+      buildDays();
+    }
+  }
+  // Checks → Wake-up Alarm: On these days (first field) with Once / Daily / Weekdays / Weekends, like Clock → Alarm.
+  // Until the person picks days, it rings on the Checks days.
+  function wakeDays(){
+    var host=$('wake-alarm-days'); if(!host || host.dataset.ok) return; host.dataset.ok='1';
+    var ORDER=[1,2,3,4,5,6,0], L={1:'M',2:'T',3:'W',4:'T',5:'F',6:'S',0:'S'}, F={1:'Monday',2:'Tuesday',3:'Wednesday',4:'Thursday',5:'Friday',6:'Saturday',0:'Sunday'};
+    host.innerHTML='<div class="otd-title">On these days</div><div class="day-chips" role="group" aria-label="On these days"></div><div class="day-quick"><button type="button" data-q="once">Once</button><button type="button" data-q="all">Daily</button><button type="button" data-q="week">Weekdays</button><button type="button" data-q="wkend">Weekends</button></div>';
+    var box=host.querySelector('.day-chips');
+    function cur(){ var c=get('wake'); var d=(Array.isArray(c.days) && c.days.length) ? c.days : (A.wake.days()||[0,1,2,3,4,5,6]); return {c:c, days:c.once ? [] : d.slice()}; }
+    function save(fn){ var c=get('wake'); fn(c); put('wake',c); draw(); }
+    function draw(){
+      var o=cur(), once=!!o.c.once; box.innerHTML=''; box.classList.toggle('ayu-days-once',once); box.setAttribute('aria-disabled',String(once));
+      ORDER.forEach(function(d){ var b=document.createElement('button'); b.type='button'; b.className='day-chip'; b.textContent=L[d]; b.setAttribute('aria-label',F[d]); b.setAttribute('aria-pressed',String(!once && o.days.indexOf(d)>=0));
+        if(once){ b.disabled=true; b.title='Only once: tap Daily, Weekdays or Weekends to choose days'; }
+        b.addEventListener('click',function(){ if(once) return; var ds=cur().days; if(ds.indexOf(d)>=0){ if(ds.length>1) ds=ds.filter(function(x){ return x!==d; }); } else ds=ds.concat([d]); save(function(c){ c.days=ds; c.once=false; }); });
+        box.appendChild(b); });
+      var srt=o.days.slice().sort().join(',');
+      host.querySelectorAll('.day-quick button').forEach(function(b){ var on=b.dataset.q==='once' ? once : (!once && srt===(b.dataset.q==='week'?'1,2,3,4,5':b.dataset.q==='wkend'?'0,6':'0,1,2,3,4,5,6')); b.classList.toggle('on',on); b.setAttribute('aria-pressed',String(on)); });
+    }
+    host.querySelectorAll('.day-quick button').forEach(function(b){ b.addEventListener('click',function(){ save(function(c){ if(b.dataset.q==='once'){ c.once=true; } else { c.once=false; c.days=b.dataset.q==='week'?[1,2,3,4,5]:b.dataset.q==='wkend'?[6,0]:[0,1,2,3,4,5,6]; } }); }); });
+    draw();
+  }
+  // Wake-up Alarm: its own Vibrate switch, right after Sound (starts from My Day Plan → Vibrate)
+  function wakeVibrate(){
+    var sel=$('wake-al-tone'), row=sel && sel.closest('.ayu-al-row'); if(!row || $('wake-al-vib')) return;
+    var vr=document.createElement('div'); vr.className='ayu-al-row ayu-vib-only'; vr.innerHTML='<span class="ayu-al-lbl">Vibrate</span><label class="master-switch" title="Vibrate"><input type="checkbox" id="wake-al-vib" aria-label="Vibrate"></label>';
+    var nx=row.nextElementSibling; while(nx && (nx.classList.contains('ayu-al-msg') || nx.tagName==='INPUT')) nx=nx.nextElementSibling; row.parentNode.insertBefore(vr,nx);
+    // Mute: "No sound (vibrate only)", and back to the sound it had
+    var pl=$('wake-al-play'); if(pl && !$('wake-al-mute')){
+      var mb=document.createElement('button'); mb.type='button'; mb.id='wake-al-mute'; var ON='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>', OFF='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z" fill="currentColor"/><path d="M22 9l-6 6M16 9l6 6"/></svg>';
+      var paint=function(){ var m=sel.value==='none'; mb.innerHTML=m?OFF:ON; mb.title=m?'Unmute':'Mute'; mb.setAttribute('aria-label',mb.title); mb.classList.toggle('muted',m); };
+      mb.addEventListener('click',function(){
+        if(sel.value==='none'){ var pv='rise'; try{ pv=localStorage.getItem('ayuWakeTonePrev')||'rise'; }catch(e){} sel.value=pv; if(sel.value!==pv) sel.selectedIndex=0; }
+        else { try{ localStorage.setItem('ayuWakeTonePrev',sel.value); }catch(e){} sel.value='none'; }
+        sel.dispatchEvent(new Event('change',{bubbles:true})); paint();
+      });
+      sel.addEventListener('change',paint); pl.after(mb); paint();
+    }
+    var vi=$('wake-al-vib'); vi.checked=vibOn('wake');
+    vi.addEventListener('change',function(){ var c=get('wake'); c.vibrate=vi.checked; put('wake',c); });
+  }
+  // Reminders → Alarm: its own days
+  function buildDays(){
+    var host=$('rem-alarm-days'); if(!host) return;
+    var ORDER=[1,2,3,4,5,6,0], L={1:'M',2:'T',3:'W',4:'T',5:'F',6:'S',0:'S'}, F={1:'Monday',2:'Tuesday',3:'Wednesday',4:'Thursday',5:'Friday',6:'Saturday',0:'Sunday'};
+    host.innerHTML='<div class="otd-title">On these days</div><div class="day-chips" role="group" aria-label="On these days"></div><div class="day-quick"><button type="button" data-q="all">Daily</button><button type="button" data-q="week">Weekdays</button><button type="button" data-q="wkend">Weekends</button></div>';
+    var box=host.querySelector('.day-chips');
+    function set(days){ var c=get('rem'); c.days=days; put('rem',c); draw(); }
+    function draw(){
+      var days=get('rem').days; box.innerHTML='';
+      ORDER.forEach(function(d){ var b=document.createElement('button'); b.type='button'; b.className='day-chip'; b.textContent=L[d]; b.setAttribute('aria-label',F[d]); b.setAttribute('aria-pressed',String(days.indexOf(d)>=0));
+        b.addEventListener('click',function(){ var c=get('rem').days; if(c.indexOf(d)>=0){ if(c.length>1) set(c.filter(function(x){ return x!==d; })); } else set(c.concat([d])); }); box.appendChild(b); });
+      var s=days.slice().sort().join(',');
+      host.querySelectorAll('.day-quick button').forEach(function(b){ var want=b.dataset.q==='week'?'1,2,3,4,5':b.dataset.q==='wkend'?'0,6':'0,1,2,3,4,5,6'; b.classList.toggle('on',s===want); b.setAttribute('aria-pressed',String(s===want)); });
+    }
+    host.querySelectorAll('.day-quick button').forEach(function(b){ b.addEventListener('click',function(){ set(b.dataset.q==='week'?[1,2,3,4,5]:b.dataset.q==='wkend'?[6,0]:[0,1,2,3,4,5,6]); }); });
+    draw();
+  }
+  function msg(id,t){ var m=$(id+'-al-msg'); if(!m) return; m.textContent=t||''; m.hidden=!t; }
+  var prevTimer=null;
+  function preview(id,short){
+    var tone=$(id+'-al-tone').value; stopPreview(); msg(id,'');
+    previewing=id; var b=$(id+'-al-play'); b.textContent='■'; b.title='Stop preview';
+    var n=N();
+    if(n && n.previewTone) n.previewTone(tone).catch(function(){ msg(id,'Could not play this sound.'); });
+    else startSound(tone,true);
+    prevTimer=setTimeout(stopPreview, short?3000:6000);
+  }
+  function stopPreview(){
+    clearTimeout(prevTimer);
+    if(previewing){ var b=$(previewing+'-al-play'); if(b){ b.textContent='▶'; b.title='Preview'; } }
+    previewing=null;
+    var n=N(); if(n && n.stopPreview) n.stopPreview(); else if(!ringing) stopSound();
+  }
+  async function saveOwn(id,f){
+    if(!/^audio\//.test(f.type) && !/\.(mp3|m4a|aac|ogg|oga|wav|flac|opus)$/i.test(f.name)){ msg(id,'Please choose a sound file (MP3, M4A, OGG or WAV).'); return; }
+    if(f.size>8*1024*1024){ msg(id,'Please choose a sound under 8 MB.'); return; }
+    msg(id,'Saving your sound…');
+    try{
+      var n=N();
+      if(n && n.saveTone){
+        var b64=await new Promise(function(res,rej){ var r=new FileReader(); r.onload=function(){ res(String(r.result).split(',')[1]||''); }; r.onerror=rej; r.readAsDataURL(f); });
+        await n.saveTone(b64);
+      } else { var c0=await caches.open(TONES_CACHE); await c0.put(OWN_URL,new Response(f,{headers:{'Content-Type':f.type||'audio/mpeg'}})); }
+      try{ localStorage.setItem(K_OWN, f.name.replace(/\.[^.]+$/,'').slice(0,40)||'My sound'); }catch(e){}
+      var c=get(id); c.tone='own'; put(id,c);
+      ['wake','rem','remf'].forEach(function(x){ var s=$(x+'-al-tone'); if(s){ var v=x===id?'own':s.value; s.innerHTML=toneOptions(); s.value=v; } });
+      msg(id,'✓ Saved. Tap ▶ to hear it.'); setTimeout(function(){ msg(id,''); },4000);
+    }catch(e){ msg(id,'Could not save that sound. Try another file.'); }
+  }
+
+  // ringing on the website
+  var ringing=null, ringStop=null, snoozeTimer={};
+  function card(id,count){
+    var c=get(id), left=Math.max(0,c.snoozeMax-count), d=$('ayu-alarm'); if(d) d.remove();
+    d=document.createElement('div'); d.id='ayu-alarm'; d.setAttribute('role','alertdialog'); d.style.setProperty('--al-c',ent(id).colour);
+    d.innerHTML='<div class="aal-card"><div style="font-size:1.8rem">⏰</div><span class="aal-t"></span><p class="aal-b"></p><div class="aal-btns">'
+      +(left>0?'<button type="button" class="aal-snz">Snooze '+c.snoozeMin+' min</button>':'')+'<button type="button" class="aal-stop">Stop</button></div></div>';
+    d.querySelector('.aal-t').textContent=ent(id).title(); d.querySelector('.aal-b').textContent=ent(id).body();
+    d.setAttribute('aria-label',ent(id).title());
+    document.body.appendChild(d);
+    var s=d.querySelector('.aal-snz'); if(s) s.addEventListener('click',function(){ snooze(id,count); });
+    d.querySelector('.aal-stop').addEventListener('click',function(){ stopRing(); });
+  }
+  // Vibrate: Checks alarm follows My Day Plan → Vibrate; each Reminders alarm has its own switch
+  function vibOn(id){ if(id==='wake'){ var cw=get('wake'); return ('vibrate' in cw) ? cw.vibrate!==false : false; } var a=get(id); return ('vibrate' in a) ? a.vibrate!==false : false; }
+  var vibTimer=null;
+  function vibStart(id){ vibStop(); if(!vibOn(id) || typeof navigator.vibrate!=='function') return; try{ navigator.vibrate([700,700]); }catch(e){} vibTimer=setInterval(function(){ try{ navigator.vibrate([700,700]); }catch(e){} },1400); }
+  function vibStop(){ if(vibTimer){ clearInterval(vibTimer); vibTimer=null; try{ navigator.vibrate(0); }catch(e){} } }
+  function ring(id,count){
+    var c=get(id); if(!c.on && !(count>0 && c.once)) return;   // a snoozed Only-once alarm still rings
+    stopRing(true); ringing={id:id,count:count||0};
+    startSound(c.tone,true); vibStart(id); card(id,count||0); sysNote(id,count||0);
+    if(c.ring>0) ringStop=setTimeout(function(){ stopRing(true); }, c.ring*60000);   // the sound stops; the card stays until answered
+  }
+  function stopRing(keepCard){ clearTimeout(ringStop); ringStop=null; stopSound(); vibStop(); var r=ringing; ringing=null; if(!keepCard){ var d=$('ayu-alarm'); if(d) d.remove(); if(r) closeNote(r.id); } }
+  // the website also shows a notification (Snooze / Stop; tapping it opens the page): it is seen when the tab is in the background
+  function swReg(){ try{ return navigator.serviceWorker ? navigator.serviceWorker.getRegistration('./') : Promise.resolve(null); }catch(e){ return Promise.resolve(null); } }
+  function sysNote(id,count){
+    if(APP || typeof Notification==='undefined' || Notification.permission!=='granted') return;
+    var c=get(id), left=Math.max(0,c.snoozeMax-count), acts=[]; if(left>0) acts.push({action:'snooze',title:'Snooze '+c.snoozeMin+' min'}); acts.push({action:'stop',title:'Stop'});
+    swReg().then(function(reg){ if(!reg) return;
+      reg.showNotification(ent(id).title(),{ body:ent(id).body(), tag:'ayu-alarm-'+id, renotify:true, requireInteraction:true, icon:'./icons/icon-192.png', badge:'./icons/icon-192.png',
+        actions:acts, data:{ key:'alarm:'+id, section:id==='wake'?'routines':'alerts', url:'./' } });
+    }).catch(function(){});
+  }
+  window.ayuShowAlarm=function(id,plain){
+    try{
+      if(plain){   // the phone's time / an alarm note was tapped: just go to the alarm section, nothing expands
+        if(id==='wake'){ if(typeof switchTab==='function') switchTab('routines'); return; }
+        if(typeof switchTab==='function') switchTab('alerts'); if(window.ayuRemTab) window.ayuRemTab('alarm'); if(window.ayuClockTab) window.ayuClockTab('alarm');
+        return;
+      }
+      if(id==='wake'){ if(typeof switchTab==='function') switchTab('routines'); var sec=$('chk-alarm'); if(sec){ setOpen(sec,'wake-alarm',true,true); setTimeout(function(){ try{ sec.scrollIntoView({block:'start',behavior:'smooth'}); }catch(e){} },150); } return; }
+      if(typeof switchTab==='function') switchTab('alerts'); if(window.ayuRemTab) window.ayuRemTab('alarm'); if(window.ayuClockTab) window.ayuClockTab('alarm');
+      setTimeout(function(){ var it=document.querySelector('#rem-alarm-list [data-id="'+id+'"]'); if(!it) return; if(!it.classList.contains('open')) openForm(id); try{ it.scrollIntoView({block:'start',behavior:'smooth'}); }catch(e){} },200);
+    }catch(e){}
+  };
+  window.ayuAlarmPreview=function(id,draft){
+    var E=ent(id), c=draft||get(id), N=window.ayuNative;
+    if(draft){ var dt=(draft.name ? draft.name : 'Alarm')+' · '+clock((draft.at>=0 && draft.at<1440) ? draft.at : 420); E={ title:function(){ return dt; }, body:E.body, section:E.section }; }
+    var vib=draft ? draft.vibrate!==false : vibOn(id);
+    if(N && typeof N.previewAlarm==='function'){
+      N.previewAlarm({ key:'alarm-'+id, title:E.title(), body:E.body(), cfg:{ section:id==='wake'?'routines':'alerts', snoozeMin:+c.snoozeMin||10, snoozeMax:+c.snoozeMax||0, keys:c.keys==='snooze'?'snooze':'stop', lock:c.lock==='stop'?'stop':'snooze', tone:c.tone||'rise', vibrate:vib } }).catch(function(){ webPrev(); });
+      return true;
+    }
+    return webPrev();
+    function webPrev(){ var acts=[]; if(+c.snoozeMax>0) acts.push({action:'snooze',title:'Snooze'}); acts.push({action:'stop',title:'Stop'});
+    try{ if(window.ayuTones) window.ayuTones.start(c.tone||'rise',false); }catch(e){}   // its sound, once
+    return window.ayuPreviewNote(E.title(), E.body(), id==='wake' ? 'routines' : 'reminders', id==='wake' ? 'routine-x-alarm' : 'alarm-preview', acts); }
+  };
+  function closeNote(id){ swReg().then(function(reg){ if(reg) reg.getNotifications({tag:'ayu-alarm-'+id}).then(function(l){ l.forEach(function(n){ n.close(); }); }); }).catch(function(){}); }
+  try{ if(!APP && navigator.serviceWorker) navigator.serviceWorker.addEventListener('message',function(ev){
+    var d=ev.data||{}; if(d.type!=='nudge-click' || !/^alarm:/.test(d.key||'')) return;
+    var id=d.key.slice(6); if(d.action==='snooze') snooze(id, ringing && ringing.id===id ? ringing.count : 0); else if(d.action==='stop') stopRing();
+  }); }catch(e){}
+  window.ayuAlarmsOn=function(){ try{ return alarmIds().some(function(id){ return !!get(id).on; }); }catch(e){ return false; } };
+  function snooze(id,count){
+    var c=get(id); stopRing(); closeNote(id); if(count>=c.snoozeMax) return;
+    if(id==='wake' && typeof window.ayuWakeShift==='function'){ try{ window.ayuWakeShift(c.snoozeMin); }catch(e){} }
+    clearTimeout(snoozeTimer[id]); webSnooze[id]=Date.now()+c.snoozeMin*60000; snoozeTimer[id]=setTimeout(function(){ delete webSnooze[id]; ring(id,count+1); }, c.snoozeMin*60000); try{ paintLeft(); }catch(e){}
+  }
+  window.ayuAlarmRing=ring;
+  var K_LAST='ayuAlarmLastRung';
+  function checkTime(){
+    if(APP) return;
+    var now=new Date(), mins=now.getHours()*60+now.getMinutes(), day=now.getDay();
+    var last={}; try{ last=JSON.parse(localStorage.getItem(K_LAST)||'{}')||{}; if(typeof last!=='object') last={}; }catch(e){ last={}; }
+    alarmIds().forEach(function(id){
+      var c=get(id); if(!c.on) return;
+      var days=ent(id).days(); if(days && days.length && days.indexOf(day)<0) return;
+      if(c.once && c.onceDay!==ymd(now)) return;
+      var at=ent(id).time(), late=mins-at; if(late<0 || late>2) return;
+      var tag=now.getFullYear()+'-'+(now.getMonth()+1)+'-'+now.getDate()+'@'+at;
+      if(last[id]===tag) return;
+      last[id]=tag; try{ localStorage.setItem(K_LAST,JSON.stringify(last)); }catch(e){}
+      ring(id,0);
+      if(c.once){ var x=get(id); x.on=false; if(id!=='wake') x.expired=true; put(id,x); try{ paintList(); }catch(e){} try{ if(id==='wake'){ var wo=$('wake-al-on'); if(wo) wo.checked=false; } }catch(e){} }   // Only once: off after it rings
+    });
+  }
+  // an "Only once" alarm whose time has passed (it rang, also on the phone) is switched off
+  function onceExpire(){
+    var now=Date.now(), any=false;
+    remList().forEach(function(r){ if(!r.once || !r.on || !r.onceDay) return; var p=r.onceDay.split('-'), at=(r.at>=0 && r.at<1440) ? r.at : 420;
+      var t=new Date(+p[0],+p[1]-1,+p[2],Math.floor(at/60),at%60).getTime(); if(now>t+3*60000){ var x=get(r.id); x.on=false; x.expired=true; put(r.id,x); any=true; } });
+    var w=get('wake'); if(w.once && w.on && w.onceDay){ var pw=w.onceDay.split('-'), aw=wake(); if(now>new Date(+pw[0],+pw[1]-1,+pw[2],Math.floor(aw/60),aw%60).getTime()+3*60000){ w.on=false; put('wake',w); var wo=$('wake-al-on'); if(wo) wo.checked=false; } }
+    if(any){ try{ paintList(); }catch(e){} }
+  }
+  setTimeout(onceExpire,1200); setInterval(onceExpire,60000); document.addEventListener('visibilitychange',function(){ if(!document.hidden) onceExpire(); });
+  if(!APP){ setInterval(checkTime,15000); document.addEventListener('visibilitychange',function(){ if(!document.hidden) checkTime(); }); }
+
+  // Reminders → Alarm, just before Personal Reminders
+  function setupRem(){ remListUI(); }
+
+  // Reminders → Alarm: any number of alarms, in a list like Personal Reminders (stored in ayuBase6-rem-alarms;
+  // the single alarm kept before in ayuBase6-rem-alarm becomes the first one, id "rem").
+  function remListUI(){
+    var mr=$('custom-reminders-card'); if(!mr || $('rem-alarm-card')) return;
+    var wrap=document.createElement('div'); wrap.id='rem-alarm-card'; wrap.className='alert-card';
+    wrap.innerHTML='<div class="alert-card-hdr"><h2><span class="section-title-text">Alarm</span></h2></div>'
+      +(APP?'<div class="ayu-tap-row" id="rem-tap-row"><span class="ayu-tap-l">Phone time tap opens</span><span class="ayu-seg" role="radiogroup" aria-label="Tapping the phone’s time opens"><button type="button" role="radio" data-v="clock">Phone clock</button><button type="button" role="radio" data-v="app">AyuBase6</button></span></div>':'')
+      +'<div id="rem-alarm-list" class="ayu-list"></div>'
+      +'<div class="ayu-add-row"><button type="button" class="ayu-add-btn" id="rem-alarm-add"><span class="ayu-add-plus" aria-hidden="true">+</span><span>Add an alarm</span></button>'
+      +'<button type="button" class="calc-info-btn rout-info-btn ayu-al-ibtn" id="rem-al-ibtn" title="About alarms" aria-label="About alarms" aria-expanded="false">i</button></div>'
+      +'<div class="calc-task ayu-al-info" id="rem-al-info" hidden>'+infoHtml('rem')+'</div>';
+    mr.parentNode.insertBefore(wrap, mr);
+    try{ var l0=remList(), l1=l0.filter(function(x){ return !x.draft; }); if(l1.length!==l0.length) remSave(l1); }catch(e){}   // a new alarm never saved
+    (function(){ var row=$('rem-tap-row'); if(!row) return;
+      function cur(){ try{ return localStorage.getItem('ayuAlarmTap')==='app' ? 'app' : 'clock'; }catch(e){ return 'clock'; } }
+      function paint(){ var v=cur(); row.querySelectorAll('button').forEach(function(b){ var on=b.dataset.v===v; b.classList.toggle('on',on); b.setAttribute('aria-checked',String(on)); }); }
+      row.querySelectorAll('button').forEach(function(b){ b.addEventListener('click',function(){ try{ localStorage.setItem('ayuAlarmTap',b.dataset.v); }catch(e){} paint(); changed(); }); });
+      paint(); })();
+    $('rem-al-ibtn').addEventListener('click',function(){ var i=$('rem-al-info'); i.hidden=!i.hidden; this.setAttribute('aria-expanded',String(!i.hidden)); });
+    $('rem-alarm-add').addEventListener('click',function(){
+      closeForms(); var nid=newId();
+      put(nid,{on:false,draft:true,once:true,at:((new Date().getHours()+1)%24)*60,days:[0,1,2,3,4,5,6],tone:'rise',ring:1,snoozeMin:10,snoozeMax:3,keys:'stop',lock:'snooze',name:'',vibrate:false});
+      paintList(); openForm(nid);
+      if('Notification' in window && Notification.permission==='default' && !APP){ try{ Notification.requestPermission().catch(function(){}); }catch(e){} }
+    });
+    paintList();
+  }
+  // ids are "rem" + 8 letters: the phone app takes alarm ids of up to 12 lowercase letters
+  function newId(){ var have=remList().map(function(x){ return x.id; }), id; do{ id='rem'; for(var i=0;i<8;i++) id+=String.fromCharCode(97+Math.floor(Math.random()*26)); }while(have.indexOf(id)>=0); return id; }
+  function alarmSub(c){ var R=window.__ayuRem, t=R?R.daysLabel(c.days||[]):''; t=t?t.replace(/^ · /,''):'Daily'; var lt=(c.id && c.on) ? leftText(c.id) : '';
+    if(c.once) t='Once'+(!lt && c.on && c.onceDay ? (c.onceDay===ymd(new Date()) ? ' · Today' : ' · Tomorrow') : ''); return (c.name?c.name+' · ':'')+t+(lt?' · '+lt:''); }
+  // When the alarm rings next (a snooze counts), and how long until then
+  var webSnooze={};
+  function snoozedAt(id){ try{ var s=window.ayuNative && window.ayuNative.snoozed, t=s && +s['alarm-'+id]; if(t>Date.now()) return t; }catch(e){} var w=webSnooze[id]; return (w && w>Date.now()) ? w : 0; }
+  function nextMs(id){
+    var sn=snoozedAt(id); if(sn) return sn;
+    var c=get(id); if(!c.on) return 0;
+    var at=ent(id).time(), n=new Date(), now=n.getTime();
+    if(c.once && c.onceDay){ var p=String(c.onceDay).split('-'), t=new Date(+p[0],+p[1]-1,+p[2],Math.floor(at/60),at%60).getTime(); return t>now ? t : 0; }
+    var days=ent(id).days()||[0,1,2,3,4,5,6];
+    for(var d=0;d<8;d++){ var x=new Date(n.getFullYear(),n.getMonth(),n.getDate()+d,Math.floor(at/60),at%60); if(x.getTime()>now && days.indexOf(x.getDay())>=0) return x.getTime(); }
+    return 0;
+  }
+  function leftText(id){
+    var t=nextMs(id); if(!t) return '';
+    var m=Math.max(1,Math.round((t-Date.now())/60000)), d=Math.floor(m/1440), h=Math.floor(m%1440/60), mm=m%60;
+    var s=d ? (d+' d'+(h?' '+h+' h':'')) : (h ? (h+' h'+(mm?' '+mm+' min':'')) : (mm+' min'));
+    if(snoozedAt(id)){ var x=new Date(t); return 'Snoozed, rings '+clock(x.getHours()*60+x.getMinutes())+' (in '+s+')'; }
+    return 'in '+s;
+  }
+  function cancelSnooze(id){ try{ clearTimeout(snoozeTimer[id]); }catch(e){} delete webSnooze[id]; try{ var n=window.ayuNative; if(n && n.snoozeCancel) n.snoozeCancel('alarm-'+id); if(n && n.snoozed) delete n.snoozed['alarm-'+id]; }catch(e){} }
+  function paintLeft(){
+    document.querySelectorAll('#rem-alarm-list .ayu-alarm-item').forEach(function(it){ var c=get(it.dataset.id), s=it.querySelector('.cri-sub'); if(!s || !c) return; var tx=((c.expired && !c.on)?'Expired · ':'')+alarmSub(c); if(s.textContent!==tx) s.textContent=tx; });
+    var h=document.querySelector('#chk-alarm .ayu-sub-hdr h3'); if(h){ var sm=h.querySelector('.ayu-al-left'); if(!sm){ sm=document.createElement('small'); sm.className='ayu-al-left'; h.appendChild(sm); } var w=leftText('wake'); if(sm.textContent!==w) sm.textContent=w; }
+  }
+  setInterval(paintLeft,20000); setTimeout(paintLeft,1500);
+  document.addEventListener('ayu-alarm-changed',function(){ setTimeout(paintLeft,150); });
+  var leftT=0; function leftSoon(e){ if(e.target && e.target.id==='wake-time-slider'){ clearTimeout(leftT); leftT=setTimeout(paintLeft,300); } }   // the time left follows the Wake-up time slider
+  document.addEventListener('input',leftSoon,true); document.addEventListener('change',leftSoon,true);
+  window.addEventListener('ayu-alarm-snoozed',function(){ paintLeft(); });
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden) setTimeout(paintLeft,700); });
+  function paintList(){
+    var list=$('rem-alarm-list'); if(!list) return;
+    list.innerHTML='';
+    remList().slice().sort(function(x,y){ var ex=(x.expired&&!x.on)?0:1, ey=(y.expired&&!y.on)?0:1; if(ex!==ey) return ex-ey;   // expired ones first, then in time order
+        var ax=(x.at>=0&&x.at<1440)?x.at:420, ay=(y.at>=0&&y.at<1440)?y.at:420; return ax-ay; })
+      .forEach(function(raw){ list.appendChild(alarmItem(raw.id)); });
+    if(window.ayuListColours) window.ayuListColours(list);
+  }
+  function alarmItem(id){
+    var c=get(id), exp=!!(c.expired && !c.on), item=document.createElement('div'); item.className='custom-reminder-item ayu-alarm-item'+(c.on?'':' ayu-off')+(exp?' ayu-expired':''); item.dataset.id=id;
+    var sw=document.createElement('label'); sw.className='master-switch'; sw.title='Turn this alarm on or off'; sw.innerHTML='<input type="checkbox" aria-label="Turn this alarm on or off">';
+    var inp=sw.querySelector('input'); inp.checked=!!c.on;
+    var del=document.createElement('button'); del.type='button'; del.className='custom-reminder-delete'; del.textContent='×'; del.setAttribute('aria-label','Delete alarm'); del.title='Delete alarm';
+    var h=window.ayuItemHead(item,clock(c.at),(exp?'Expired · ':'')+alarmSub(c),[sw,del],'Alarm '+clock(c.at)+(exp?', expired':''));
+    sw.addEventListener('click',function(e){ e.stopPropagation(); });
+    inp.addEventListener('change',function(){ var x=get(id); x.on=inp.checked; delete x.draft; if(!x.on) cancelSnooze(id); put(id,x); item.classList.toggle('ayu-off',!x.on); if(exp && x.on) setTimeout(paintList,250); });
+    del.addEventListener('click',function(e){
+      e.stopPropagation(); var l=remList(), idx=-1; l.forEach(function(x,i){ if(x.id===id) idx=i; }); if(idx<0) return; cancelSnooze(id);
+      var saved=l.splice(idx,1)[0]; remSave(l); var list=item.parentNode; item.classList.remove('open'); item.querySelector('.cri-body').innerHTML='';
+      window.ayuUndo(item,'Alarm deleted',function(){ var l2=remList(); l2.splice(Math.min(idx,l2.length),0,saved); remSave(l2); if(window.ayuListColours) window.ayuListColours(list); });
+      if(window.ayuListColours) window.ayuListColours(list);
+    });
+    function toggle(){ if(item.classList.contains('open')) closeForms(); else openForm(id); }
+    h.addEventListener('click',toggle);
+    h.addEventListener('keydown',function(e){ if(e.target===h && (e.key==='Enter'||e.key===' ')){ e.preventDefault(); toggle(); } });
+    return item;
+  }
+  function closeForms(){
+    stopPreview();
+    var gone=false;
+    document.querySelectorAll('#rem-alarm-list .ayu-alarm-form').forEach(function(f){ try{ if(f._ayuCancel && f._ayuCancel()) gone=true; }catch(e){} f.remove(); });
+    if(gone) paintList();
+    document.querySelectorAll('#rem-alarm-list .custom-reminder-item.open').forEach(function(it){ it.classList.remove('open'); var h=it.querySelector('.cri-hdr'); if(h) h.setAttribute('aria-expanded','false'); });
+  }
+  function openForm(id){
+    closeForms();
+    var list=$('rem-alarm-list'); if(!list) return;
+    var isNew=!id, base=isNew ? {on:true,once:true,at:((new Date().getHours()+1)%24)*60,days:[0,1,2,3,4,5,6],tone:'rise',ring:1,snoozeMin:10,snoozeMax:3,keys:'stop',lock:'snooze',name:'',vibrate:false} : get(id);
+    var c=JSON.parse(JSON.stringify(base)); if(!c.name) c.name=''; c.vibrate=('vibrate' in c) ? c.vibrate!==false : false;
+    var f=document.createElement('div'); f.className='ayu-alarm-form ayu-al-body';
+    f.innerHTML='<div class="ayu-al-row"><span class="ayu-al-lbl">Name</span><input type="text" class="ayu-al-name" maxlength="40" placeholder="Optional, e.g. Gym" aria-label="Alarm name"></div>'
+      +'<div class="ayu-al-row"><span class="ayu-al-lbl">Time</span><button type="button" class="ayu-al-time" id="remf-al-time"></button></div><div class="otd-row" id="rem-alarm-days"></div>'
+      +bodyHtml('remf').replace(/^[\s\S]*?(<div class="ayu-al-row"><span class="ayu-al-lbl">Sound)/,'$1');
+    var item=null;
+    if(isNew) list.appendChild(f); else { item=list.querySelector('[data-id="'+id+'"]'); if(!item) return; item.classList.add('open'); item.querySelector('.cri-hdr').setAttribute('aria-expanded','true'); item.querySelector('.cri-body').appendChild(f); }
+    var q=function(s){ return f.querySelector(s); };
+    // Vibrate, right after Sound
+    var sndRow=f.querySelector('#remf-al-tone'); sndRow=sndRow && sndRow.closest('.ayu-al-row');
+    if(sndRow){ var vr=document.createElement('div'); vr.className='ayu-al-row ayu-vib-only'; vr.innerHTML='<span class="ayu-al-lbl">Vibrate</span><label class="master-switch" title="Vibrate"><input type="checkbox" id="remf-al-vib" aria-label="Vibrate"></label>';
+      var nx=sndRow.nextElementSibling; while(nx && nx.classList.contains('ayu-al-msg')) nx=nx.nextElementSibling; sndRow.parentNode.insertBefore(vr, nx);
+      var vi=vr.querySelector('input'); vi.checked=c.vibrate; vi.addEventListener('change',function(){ c.vibrate=vi.checked; check(); }); }
+    function state(){ return JSON.stringify([c.name.trim(),c.at,c.days.slice().sort(),!!c.once,c.tone,+c.ring,+c.snoozeMin,+c.snoozeMax,c.keys,c.lock,c.vibrate]); }
+    // Save keeps the changes and switches the alarm on; Cancel (or closing it) keeps it as it was, and a new alarm goes away
+    var draft=!!get(id).draft, done=false;
+    function save(){
+      var cur=get(id), out={}; for(var k in c) out[k]=c[k]; out.name=c.name.trim().slice(0,40); out.id=id; out.on=true; delete out.draft;
+      if(!(cur.on && cur.once && cur.at===out.at)) delete out.onceDay; else out.onceDay=cur.onceDay;
+      done=true; put(id,out); stopPreview(); f.remove(); paintList();
+    }
+    function cancel(){ if(done) return false; done=true; if(draft){ var l=remList().filter(function(x){ return x.id!==id; }); remSave(l); return true; } return false; }
+    f._ayuCancel=cancel;
+    f.insertAdjacentHTML('beforeend','<div class="ayu-al-row ayu-prev-row"><span class="ayu-al-lbl" aria-hidden="true"></span><button type="button" class="alert-preview-btn ayu-prev-btn">Preview notification</button><span class="ayu-prev-msg" hidden></span></div>'
+      +'<div class="reminder-form-actions ayu-al-actions"><button type="button" class="save-reminder">Save</button><button type="button" class="cancel-reminder">Cancel</button></div>');
+    f.querySelector('.ayu-prev-btn').addEventListener('click',function(){ var d={}; for(var k in c) d[k]=c[k]; window.ayuAlarmPreview(id,d); });   // tries what is on screen, before Save
+    f.querySelector('.save-reminder').addEventListener('click',save);
+    f.querySelector('.cancel-reminder').addEventListener('click',function(){ var g=cancel(); stopPreview(); f.remove(); if(item){ item.classList.remove('open'); var hh=item.querySelector('.cri-hdr'); if(hh) hh.setAttribute('aria-expanded','false'); } if(g) paintList(); });
+    function check(){}
+    var nm=q('.ayu-al-name'); nm.value=c.name; nm.addEventListener('input',function(){ c.name=nm.value; check(true); }); nm.addEventListener('change',function(){ c.name=nm.value; check(); });
+    var tb=q('#remf-al-time'); function paintT(){ tb.innerHTML=clock(c.at)+'<span>Change</span>'; } paintT();
+    tb.addEventListener('click',function(){ pickTime(c.at,1,'#73961b',function(v){ c.at=v; paintT(); check(); }); });
+    // days
+    var host=q('#rem-alarm-days'), ORDER=[1,2,3,4,5,6,0], L={1:'M',2:'T',3:'W',4:'T',5:'F',6:'S',0:'S'}, F={1:'Monday',2:'Tuesday',3:'Wednesday',4:'Thursday',5:'Friday',6:'Saturday',0:'Sunday'};
+    host.innerHTML='<div class="otd-title">On these days</div><div class="day-chips" role="group" aria-label="On these days"></div><div class="day-quick"><button type="button" data-q="once">Once</button><button type="button" data-q="all">Daily</button><button type="button" data-q="week">Weekdays</button><button type="button" data-q="wkend">Weekends</button></div>';
+    var box=host.querySelector('.day-chips');
+    function drawDays(){
+      box.innerHTML=''; box.classList.toggle('ayu-days-once',!!c.once); box.setAttribute('aria-disabled',String(!!c.once));
+      ORDER.forEach(function(d){ var b=document.createElement('button'); b.type='button'; b.className='day-chip'; b.textContent=L[d]; b.setAttribute('aria-label',F[d]); b.setAttribute('aria-pressed',String(!c.once && c.days.indexOf(d)>=0));
+        if(c.once){ b.disabled=true; b.title='Only once: tap Daily, Weekdays or Weekends to choose days'; }
+        b.addEventListener('click',function(){ if(c.once) return; if(c.days.indexOf(d)>=0){ if(c.days.length>1) c.days=c.days.filter(function(x){ return x!==d; }); } else c.days=c.days.concat([d]); drawDays(); check(); }); box.appendChild(b); });
+      var s=c.days.slice().sort().join(',');
+      host.querySelectorAll('.day-quick button').forEach(function(b){ var on=b.dataset.q==='once' ? !!c.once : (!c.once && s===(b.dataset.q==='week'?'1,2,3,4,5':b.dataset.q==='wkend'?'0,6':'0,1,2,3,4,5,6')); b.classList.toggle('on',on); b.setAttribute('aria-pressed',String(on)); });
+    }
+    host.querySelectorAll('.day-quick button').forEach(function(b){ b.addEventListener('click',function(){ if(b.dataset.q==='once'){ c.once=true; } else { c.once=false; c.days=b.dataset.q==='week'?[1,2,3,4,5]:b.dataset.q==='wkend'?[6,0]:[0,1,2,3,4,5,6]; } drawDays(); check(); }); });
+    drawDays();
+    // ringtone (with preview and "Upload a sound…"), ring, snooze
+    var sel=q('#remf-al-tone'); sel.value=c.tone; if(sel.value!==c.tone){ sel.value='rise'; c.tone='rise'; }
+    var prev=sel.value;
+    sel.addEventListener('change',function(){ if(sel.value==='upload'){ sel.value=prev; q('#remf-al-file').click(); return; } prev=sel.value; c.tone=sel.value; check(); preview('remf',true); });
+    q('#remf-al-file').addEventListener('change',function(){ var fl=this.files&&this.files[0]; this.value=''; if(fl) saveOwn('remf',fl).then(function(){ var s2=$('remf-al-tone'); if(s2 && s2.value==='own'){ prev='own'; c.tone='own'; check(); } }); });
+    q('#remf-al-play').addEventListener('click',function(){ previewing==='remf' ? stopPreview() : preview('remf'); });
+    // Mute: "No sound (vibrate only)", and back to the sound it had
+    (function(){ var pl=q('#remf-al-play'); if(!pl) return; var mb=document.createElement('button'); mb.type='button'; mb.className='ayu-al-mute'; mb.id='remf-al-mute'; var last='rise';
+      var ON='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>', OFF='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z" fill="currentColor"/><path d="M16 9l6 6M22 9l-6 6"/></svg>';
+      var paint=function(){ var m=sel.value==='none'; if(!m) last=sel.value; mb.innerHTML=m?OFF:ON; mb.title=m?'Unmute':'Mute'; mb.setAttribute('aria-label',mb.title); mb.classList.toggle('muted',m); };
+      mb.addEventListener('click',function(){ if(sel.value==='none'){ sel.value=last; if(sel.value!==last) sel.selectedIndex=0; } else { last=sel.value; sel.value='none'; } sel.dispatchEvent(new Event('change',{bubbles:true})); paint(); });
+      sel.addEventListener('change',paint); pl.after(mb); paint(); })();
+    ['ring','smin','smax','keys','lock'].forEach(function(k){ var e=q('#remf-al-'+k); if(!e) return; e.value=String(k==='ring'?c.ring:k==='smin'?c.snoozeMin:k==='smax'?c.snoozeMax:k==='lock'?(c.lock==='stop'?'stop':'snooze'):(c.keys==='snooze'?'snooze':'stop'));
+      e.addEventListener('change',function(){ if(k==='ring') c.ring=+e.value; else if(k==='smin') c.snoozeMin=+e.value; else if(k==='smax') c.snoozeMax=+e.value; else if(k==='lock') c.lock=e.value; else c.keys=e.value; check(); }); });
+    try{ f.scrollIntoView({block:'nearest',behavior:'smooth'}); }catch(e){}
+  }
+
+
+  function start(){
+    setupDay(); setupRem(); syncNotify();
+    var t=$('routines-master-toggle'); if(t && !t.dataset.ayuSync){ t.dataset.ayuSync='1'; t.addEventListener('change',function(){ setTimeout(syncNotify,50); }); }
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',start,{once:true}); else start();
+  setTimeout(start,800); setTimeout(start,2000); setInterval(syncNotify,2000);
+  window.addEventListener('ayu-restored',function(){ setTimeout(function(){ applyMode(); changed(); },300); });
+})();
+</script>

@@ -1,0 +1,25 @@
+<script id="reminders-collapsible-sections-js-20261030">
+(function(){
+  var IDS=['alert-card-drink','alert-card-walk','alert-card-break','alert-card-posture','alert-card-stretch','alert-card-breathe','alert-card-break-ex'];
+  function setCollapsed(card,collapsed){
+    card.classList.toggle('collapsed',collapsed);
+    var chev=card.querySelector('.alert-card-chev'); if(chev) chev.setAttribute('aria-expanded',String(!collapsed));
+    var hdr=card.querySelector('.alert-card-hdr'); if(hdr) hdr.setAttribute('aria-expanded',String(!collapsed));
+    // Hiding the exercise video while it plays would leave it running unseen: pause it.
+    if(collapsed && card.id==='alert-card-break-ex' && typeof eyeExPhase!=='undefined' && eyeExPhase==='running' && typeof handleEyeExButtonClick==='function'){ try{ handleEyeExButtonClick(); }catch(e){} }
+  }
+  function wire(){
+    IDS.forEach(function(id){
+      var card=document.getElementById(id), hdr=card&&card.querySelector('.alert-card-hdr'); if(!hdr) return;
+      var chev=hdr.querySelector('.alert-card-chev'); if(chev) hdr.appendChild(chev);   // after the on/off switch
+      hdr.setAttribute('role','button'); hdr.setAttribute('tabindex','0'); hdr.setAttribute('aria-expanded',String(!card.classList.contains('collapsed')));
+      if(hdr.dataset.collapseWired) return; hdr.dataset.collapseWired='1';
+      hdr.addEventListener('click',function(e){ if(e.target.closest('.alert-enabled-toggle')) return; setCollapsed(card,!card.classList.contains('collapsed')); });
+      hdr.addEventListener('keydown',function(e){ if((e.key==='Enter'||e.key===' ') && e.target===hdr){ e.preventDefault(); setCollapsed(card,!card.classList.contains('collapsed')); } });
+    });
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',wire); else wire();
+  window.addEventListener('load',wire); setTimeout(wire,900);
+})();
+</script>
+

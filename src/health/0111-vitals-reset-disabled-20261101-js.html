@@ -1,0 +1,17 @@
+<script id="vitals-reset-disabled-20261101-js">
+(function(){
+  function trackerHas(){ try{ var o=JSON.parse(localStorage.getItem('ayu_vitals_tracker_v1')||'{}'); return Object.keys(o||{}).some(function(k){ var v=o[k]; return Array.isArray(v)?v.length>0:!!v; }); }catch(e){ return false; } }
+  function bmiHas(){ try{ return !!(calcHeightTouched||calcWeightTouched); }catch(e){ return false; } }
+  function labHas(){ try{ return labRows.length>0||labOther.length>0||labFiles.length>0||!!(window.labHasData&&window.labHasData()); }catch(e){ return false; } }
+  var DEF=[['Reset Tracker',trackerHas],['Reset BMI',bmiHas],['Reset Lab Insights',labHas]];
+  function sync(){
+    DEF.forEach(function(d){
+      var b=document.querySelector('#calculator-panel button[aria-label="'+d[0]+'"]'); if(!b && d[0]==='Reset Lab Insights') b=document.getElementById('lab-reset-btn'); if(!b) return;
+      var has=d[1](); if(d[0]==='Reset Lab Insights'){ b.style.visibility=''; var rw=b.closest('.page-reset-row'); if(rw) rw.classList.toggle('lab-empty',!has); } if(b.disabled===!has) { if(!b.disabled) b.title=d[0]; return; }
+      b.disabled=!has; b.title=has?d[0]:'Nothing to reset'; b.setAttribute('aria-disabled',has?'false':'true');
+    });
+  }
+  setInterval(sync,400); sync();
+  document.addEventListener('click',function(){ setTimeout(sync,50); },true);
+})();
+</script>

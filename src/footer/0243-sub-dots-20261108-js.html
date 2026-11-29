@@ -1,0 +1,18 @@
+<script id="sub-dots-20261108-js">
+(function(){
+  if(window.AYU_ANDROID) return;   // the Android app paints its own
+  function paint(){
+    var t=document.getElementById('subtab-bkp'), a=document.getElementById('subtab-app');
+    if(t && !t.querySelector('.fs-dot')){ var i=document.createElement('i'); i.className='fs-dot'; t.appendChild(i); }
+    var c=[]; try{ c=window.ayuChangedGroups ? window.ayuChangedGroups() : []; }catch(e){}
+    if(t) t.querySelector('.fs-dot').classList.toggle('on',c.length>0);
+    var u=false; try{ u=!!(window.ayuWebAppUpdate && window.ayuWebAppUpdate()); }catch(e){}
+    if(a && a.querySelector('.fs-dot')) a.querySelector('.fs-dot').classList.toggle('on',u);
+  }
+  var rd=null;
+  function hook(){ if(window.ayuBackupRefreshDot && !window.ayuBackupRefreshDot.__sub){ rd=window.ayuBackupRefreshDot; window.ayuBackupRefreshDot=function(){ var r=rd.apply(this,arguments); try{ paint(); }catch(e){} return r; }; window.ayuBackupRefreshDot.__sub=true; } }
+  var n=0, iv=setInterval(function(){ hook(); paint(); try{ if(window.ayuBackupRefreshDot) window.ayuBackupRefreshDot(); }catch(e){} if(++n>20) clearInterval(iv); },500);
+  document.addEventListener('click',function(){ setTimeout(paint,100); },true);
+  window.addEventListener('storage',paint);
+})();
+</script>

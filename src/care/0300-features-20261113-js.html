@@ -1,0 +1,291 @@
+<script id="features-20261113-js">
+(function(){
+  function $(i){ return document.getElementById(i); }
+  function J(k){ try{ return JSON.parse(localStorage.getItem(k)||'null'); }catch(e){ return null; } }
+  function S(k,v){ try{ if(v===null) localStorage.removeItem(k); else localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
+  function ymd(){ var d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+  function esc(t){ return String(t).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  var APP=!!(window.ayuNative && window.ayuNative.native);
+  function wakeMin(){ var s=$('wake-time-slider'), v=s ? +s.value : +(localStorage.getItem('ayuBase6WakeUpTime')||390); return isNaN(v) ? 390 : v; }
+  function repaintChecks(){ try{ if(typeof updateWakeSchedule==='function') updateWakeSchedule(); }catch(e){} }
+
+  // ── 24. The wake-up alarm was snoozed: today's checks run that many minutes later (the wake-up time itself stays) ──
+  var KS='ayuWakeShiftToday';
+  function followOn(){ try{ return localStorage.getItem('ayuBase6-wake-follow')!=='0'; }catch(e){ return true; } }
+  window.ayuWakeFollow=followOn;
+  function shiftNow(){ var o=J(KS); return (followOn() && o && o.day===ymd() && +o.min>0) ? +o.min : 0; }
+  window.ayuWakeShiftNow=shiftNow;
+  var KA='ayuWakeActualToday';
+  function nowMin(){ var d=new Date(); return d.getHours()*60+d.getMinutes(); }
+  function clk(m){ return typeof minutesToClock==='function' ? minutesToClock(m) : String(m); }
+  function actualNow(){ var o=J(KA); return (followOn() && o && o.day===ymd() && !o.undone && +o.min>=0) ? o : null; }
+  function shiftNote(){
+    var host=$('wake-zone-label'), el=$('wake-shift-note'), n=shiftNow(), a=actualNow();
+    if(!host || (!n && !a)){ if(el) el.remove(); return; }
+    var t=a ? +a.min : wakeMin()+n, guess=a ? !!a.guess : true, pending=nowMin()<t;
+    var title=pending ? 'Alarm snoozed until '+clk(t) : (guess ? 'You were up around '+clk(t) : 'You woke up at '+clk(t));
+    var sub=pending ? 'Today’s checks start from the time you get up.' : 'The checks below follow this time. Tomorrow starts from your alarm.';
+    if(!el){ el=document.createElement('div'); el.id='wake-shift-note'; el.setAttribute('role','status'); host.after(el); el.addEventListener('click',noteClick); }
+    var h='<div class="wsn-tag">TODAY</div><div class="wsn-t">'+title+'</div><div class="wsn-s">'+sub+'</div><div class="wsn-b"><button type="button" data-a="chg">Change</button><button type="button" data-a="undo">Use alarm time</button></div>';
+    if(el.dataset.h!==h){ el.dataset.h=h; el.innerHTML=h; }
+  }
+  function noteClick(e){
+    var b=e.target.closest('button'); if(!b) return; var a=b.dataset.a, d=ymd();
+    if(a==='undo'){ S(KS,null); S(KA,{day:d,undone:1,ts:Date.now()}); shiftChanged(); return; }
+    if(a==='chg' && typeof openTimePicker==='function'){
+      var cur=actualNow(), t=cur ? +cur.min : wakeMin()+shiftNow();
+      openTimePicker('custom',String(Math.floor(t/60)%24).padStart(2,'0')+':'+String(t%60).padStart(2,'0'),function(v){
+        var m=/^(\d{1,2}):(\d{2})$/.exec(v||''); if(!m) return; var c=(+m[1])*60+(+m[2]), al=wakeMin();
+        if(c<=al){ S(KS,null); S(KA,{day:d,min:al,guess:false,ts:Date.now()}); } else { S(KS,{day:d,min:Math.min(600,c-al)}); S(KA,{day:d,min:c,guess:false,ts:Date.now()}); }
+        shiftChanged();
+      },'You woke up at');
+    }
+  }
+  /* the phone tells the app when the Wake-up Alarm was stopped or snoozed today: {day, min, guess, ts} (a change made here later wins) */
+  window.ayuWakeActual=function(o){
+    if(!o || o.day!==ymd()) return; var cur=J(KA);
+    if(!cur || cur.day!==o.day || (+o.ts||0)>(+cur.ts||0)) S(KA,o);
+    shiftNote();
+  };
+  function shiftChanged(){ repaintChecks(); shiftNote(); }
+  window.ayuWakeFollowChanged=function(){ shiftChanged(); try{ if(window.ayuNative && window.ayuNative.sync) window.ayuNative.sync(); }catch(e){} };
+  window.ayuWakeShift=function(min,day){ if(day && day!==ymd()) return; min=Math.round(+min||0); if(min<=0) return; S(KS,{day:ymd(),min:Math.min(600,shiftNow()+min)}); shiftChanged(); };
+  var lastDay=ymd(); setInterval(function(){ if(ymd()!==lastDay){ lastDay=ymd(); shiftChanged(); } else shiftNote(); },60000);
+  shiftNote();
+
+  // ── 41. Health Breaks (all sections): with a Wake-up Alarm, From = 2.5 hours after it and To = 8 hours after From (7:30 AM → 10 AM to 6 PM); without one, 10 AM to 6 PM.
+  //        Applied when the alarm is set, switched off or on, or its time changes. A section whose From/To was set by hand is left alone (until Reset). ──
+  var HB={'break':'alert-card-break','walk':'alert-card-walk','drink':'alert-card-drink','posture':'alert-card-posture','stretch':'alert-card-stretch','breathe':'alert-card-breathe','break-ex':'alert-card-break-ex'}, hbLast=null, hbT=0;
+  function hhmm(m){ m=((m%1440)+1440)%1440; return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'); }
+  function wakeAlarmOn(){ var w=J('ayuBase6-routine-alarm'); return !!(w && w.on); }
+  function draw(btn,v){ if(btn) btn.textContent=(typeof window.fmt12==='function') ? window.fmt12(v) : v; }
+  function hbKey(){ return wakeAlarmOn() ? '1:'+wakeMin() : '0'; }
+  function hbApply(){
+    var k0=hbKey(); if(hbLast===null){ return; } if(k0===hbLast) return; hbLast=k0;
+    var W=null; try{ W=(typeof window.ayuReminderWindows==='function') ? window.ayuReminderWindows() : null; }catch(e){}
+    if(!W) return;
+    var f=wakeMin()+150, t=wakeAlarmOn() ? [hhmm(f),hhmm(f+480)] : ['10:00','18:00'], ch=false, M=window.ayuHbManual||{};
+    Object.keys(HB).forEach(function(k){
+      var st=W[k], card=$(HB[k]); if(!st || !card || M[k]) return;
+      if(st.start!==t[0] || st.end!==t[1]){ st.start=t[0]; st.end=t[1]; ch=true; }
+      ['start','end'].forEach(function(w){ draw(card.querySelector('.per-reminder-schedule [data-time="'+w+'"]'),st[w]); });
+      try{ if(k==='break-ex'){ if(typeof window.ayuExerciseTimes==='function') window.ayuExerciseTimes(false); } else if(typeof window.scheduleAlertTimer==='function') window.scheduleAlertTimer(k); }catch(e){}
+    });
+    if(ch){ try{ if(window.ayuSaveHours) window.ayuSaveHours(); }catch(e){} try{ if(window.ayuNative && window.ayuNative.sync) window.ayuNative.sync(); }catch(e){} }
+  }
+  function hbSoon(){ clearTimeout(hbT); hbT=setTimeout(hbApply,350); }
+  try{ localStorage.removeItem('ayuHbWakeSync'); localStorage.removeItem('ayuHbOwnStart'); }catch(e){}
+  setTimeout(function(){ hbLast=hbKey(); },3000);   // what is saved at start-up is kept; only a change after that moves From/To
+  window.ayuHbSync=hbApply;
+  document.addEventListener('ayu-alarm-changed',hbSoon);
+  document.addEventListener('input',function(e){ if(e.target && e.target.id==='wake-time-slider') hbSoon(); },true);
+  document.addEventListener('change',function(e){ if(e.target && e.target.id==='wake-time-slider') hbSoon(); },true);
+
+  // ── 39. "Do not use mobile" and "Sleep": in the app they remind only while the phone is in use ──
+  function inUse(){
+    if(!APP) return;
+    ['nomobile','sleep'].forEach(function(k){
+      var inf=$('rout-info-'+k);
+      if(inf && !inf.querySelector('.ayu-inuse-note')){ var d=document.createElement('div'); d.className='ayu-inuse-note'; d.innerHTML='<b>Only while the phone is in use</b>: this reminder comes only if the phone’s screen is on at that time. A phone that is already put away is not disturbed.'; inf.appendChild(d); }
+    });
+  }
+
+  // ── 35. With any reminder or alarm on: a quiet check of what can stop it on this phone, with the steps to fix it ──
+  var bgBusy=false, bgT=0;
+  function wanted(){ try{ if(typeof window.ayuNotifWanted==='function') return !!window.ayuNotifWanted(); }catch(e){} try{ return !!(window.ayuAlarmList && window.ayuAlarmList().length); }catch(e){ return false; } }
+  function problems(r){
+    var p=[], maker=String(r.manufacturer||'');
+    if(r.notifications && r.notifications!=='granted') p.push(['Notifications are blocked for AyuBase6','In the footer, open <b>Settings → Notifications</b> and tap <b>Allow notifications</b>.','notif']);
+    if(r.exact===false) p.push(['<b>Alarms &amp; reminders</b> is not allowed','Without it the phone can be late or skip reminders. Allow it for AyuBase6.','exact']);
+    if(r.bgRestricted) p.push(['<b>Background use</b> is restricted','The phone may stop AyuBase6 in the background, so reminders can be missed. Set its battery use to <b>Unrestricted</b>.','battery']);
+    else if(r.batteryUnrestricted===false && /realme|oppo|oneplus|xiaomi|redmi|poco|vivo|iqoo|huawei|honor|tecno|infinix/i.test(maker)) p.push(['Battery saving can stop alarms on this phone','This phone may stop AyuBase6 to save battery. Set its battery use to <b>Unrestricted</b> (and allow <b>Auto-launch</b> / <b>Autostart</b> if your phone has it).','battery']);
+    (r.channels||[]).forEach(function(c){ if(c.id==='alarms' || /none/.test(c.id)) return;
+      if(c.importance===0) p.push(['<b>'+esc(c.name)+'</b> notifications are turned off','Phone <b>Settings → Apps → AyuBase6 → Notifications → '+esc(c.name)+'</b>: turn it on.','notif']);
+      else if(c.importance<3 || !c.sound) p.push(['<b>'+esc(c.name)+'</b> notifications are silent','Phone <b>Settings → Apps → AyuBase6 → Notifications → '+esc(c.name)+'</b>: choose <b>Alert / Make sound</b>.','notif']); });
+    var alarms=false; try{ alarms=!!(window.ayuAlarmList && window.ayuAlarmList().length); }catch(e){}
+    if(r.fullScreen===false && alarms) p.push(['<b>Full-screen alarms</b> are off','On a locked phone, alarms show only as a notification. Allow full-screen alarms.','full']);
+    return p;
+  }
+  function bgPaint(all){
+    // Always shown while something is on and the phone's setting is wrong: no close button, no hiding. One bar at the top of each section.
+    var alarms=[]; try{ alarms=(window.ayuAlarmList && window.ayuAlarmList())||[]; }catch(e){}
+    ['routines-panel','alerts-panel'].forEach(function(id){
+      var sec=id==='alerts-panel'?'alerts':'routines';
+      var p=all.filter(function(x){ return x[2]!=='full' || alarms.some(function(a){ return a.section===sec; }); });   // full-screen alarms: only where an alarm is set
+      var panel=$(id), page=panel && (panel.querySelector('.rout-page, .alert-page') || panel), el=panel && panel.querySelector('.ayu-bgchk');
+      if(!p.length || !page){ if(el) el.remove(); return; }
+      var sig=p.map(function(x){ return x[0]; }).join('|');
+      if(!el){ el=document.createElement('div'); el.className='ayu-bgchk'; el.setAttribute('role','status'); page.insertBefore(el,page.firstChild); }
+      if(el.dataset.sig===sig) return; el.dataset.sig=sig;
+      var LBL={exact:'Allow',full:'Allow',battery:'Open battery settings',notif:'Open notification settings'};
+      el.innerHTML='<b class="t">⚠ '+(p.length===1 ? p[0][0] : p.length+' settings stop AyuBase6 from reminding you')+'</b><ul>'+p.map(function(x,i){ return '<li>'+(p.length===1 ? '' : x[0]+'. ')+x[1]+(x[2] && p.length>1 ? '<div class="bg-btns bg-li"><button type="button" class="bg-fix" data-a="'+x[2]+'">'+(LBL[x[2]]||'Open')+'</button></div>' : '')+'</li>'; }).join('')+'</ul>'
+        +'<div class="bg-btns">'+(p.length===1 && p[0][2] ? '<button type="button" class="bg-fix" data-a="'+p[0][2]+'">'+(LBL[p[0][2]]||'Open')+'</button>' : '')+'<button type="button" data-a="test">Test notifications</button></div>';
+      el.querySelectorAll('.bg-btns button, .bg-fix').forEach(function(b){ b.addEventListener('click',function(e){ e.stopPropagation(); var n=window.ayuNative||{}, a=b.dataset.a;
+        if(a==='battery' && n.openBattery) n.openBattery(); else if(a==='notif' && n.openNotifSettings) n.openNotifSettings(); else if(a==='full' && n.openFullScreen) n.openFullScreen(); else if(a==='exact' && n.openExact) n.openExact(); else if(typeof showFooterSection==='function'){ showFooterSection('check'); setTimeout(function(){ if(window.ayuRunCheck) ayuRunCheck(); },400); } }); });
+    });
+  }
+  function bgCheck(){
+    var n=window.ayuNative; if(!n || typeof n.soundCheck!=='function') return;
+    if(!wanted()){ bgPaint([]); return; }
+    if(bgBusy) return; bgBusy=true;
+    n.soundCheck().then(function(r){ bgPaint(problems(r||{})); }).catch(function(){}).then(function(){ bgBusy=false; });
+  }
+  function bgSoon(ms){ clearTimeout(bgT); bgT=setTimeout(bgCheck,ms||1500); }
+  if(APP){
+    document.addEventListener('change',function(){ bgSoon(1500); },true);
+    document.addEventListener('ayu-alarm-changed',function(){ bgSoon(1500); });
+    document.addEventListener('visibilitychange',function(){ if(!document.hidden) bgSoon(1200); });
+    bgSoon(3500);
+  }
+
+  // ── 40. Daily Checklist: change an activity's text or time, remove it, add your own; Reset to default brings the list back ──
+  var KE='ayuBase6-routine-edits', DEF_OFF=null, DEF_ITEMS=null, DEF_TXT={}, editing=false;
+  var PEN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.500 6.500l4 4"/></svg>';
+  function ed(){ var o=J(KE)||{}; o.del=Array.isArray(o.del)?o.del:[]; o.txt=o.txt||{}; o.off=o.off||{}; o.add=Array.isArray(o.add)?o.add:[]; return o; }
+  function hasEdits(o){ return !!(o.del.length || o.add.length || Object.keys(o.txt).length || Object.keys(o.off).length); }
+  function list(){ return $('ayu-checklist'); }
+  function partsOf(){ var l=list(); return l ? [].slice.call(l.querySelectorAll('.ayu-cl-part')) : []; }
+  function textNode(cb){ var sp=cb.closest('label').querySelector('span'); return sp && sp.childNodes[0]; }
+  function tick(cb){ cb.addEventListener('change',function(){ try{ var st=loadRoutinesState(); st.date=new Date().toDateString(); st.checked[cb.dataset.key]=cb.checked; saveRoutinesState(st); }catch(e){} }); }
+  function applyEdits(){
+    if(typeof WAKE_OFFSETS==='undefined' || typeof ROUTINE_NOTIFY_ITEMS==='undefined' || !list()) return false;
+    if(!DEF_OFF){ DEF_OFF={}; DEF_ITEMS={}; Object.keys(WAKE_OFFSETS).forEach(function(k){ DEF_OFF[k]=WAKE_OFFSETS[k].slice(); }); Object.keys(ROUTINE_NOTIFY_ITEMS).forEach(function(k){ DEF_ITEMS[k]={title:ROUTINE_NOTIFY_ITEMS[k].title,body:ROUTINE_NOTIFY_ITEMS[k].body}; }); }
+    var o=ed();
+    Object.keys(WAKE_OFFSETS).forEach(function(k){ if(!DEF_OFF[k]) delete WAKE_OFFSETS[k]; });
+    Object.keys(ROUTINE_NOTIFY_ITEMS).forEach(function(k){ if(!DEF_ITEMS[k]) delete ROUTINE_NOTIFY_ITEMS[k]; });
+    Object.keys(DEF_OFF).forEach(function(k){ WAKE_OFFSETS[k]=(Array.isArray(o.off[k]) ? o.off[k] : DEF_OFF[k]).slice(); });
+    Object.keys(DEF_ITEMS).forEach(function(k){
+      if(o.del.indexOf(k)>=0){ delete ROUTINE_NOTIFY_ITEMS[k]; return; }
+      ROUTINE_NOTIFY_ITEMS[k]=o.txt[k] ? {title:o.txt[k],body:'It’s time: '+o.txt[k]+'.'} : {title:DEF_ITEMS[k].title,body:DEF_ITEMS[k].body};
+    });
+    list().querySelectorAll('.ayu-user-row').forEach(function(r){ r.remove(); });
+    list().querySelectorAll('.rout-cb').forEach(function(cb){
+      var k=cb.dataset.key, row=cb.closest('.rout-row'), tn=textNode(cb); if(!row || !tn) return;
+      row.classList.toggle('ayu-row-del',o.del.indexOf(k)>=0);
+      if(o.txt[k]){ if(!row.dataset.ayuTxt) DEF_TXT[k]=tn.textContent; row.dataset.ayuTxt='1'; if(tn.textContent!==o.txt[k]+' ') tn.textContent=o.txt[k]+' '; }
+      else if(row.dataset.ayuTxt){ row.dataset.ayuTxt=''; if(DEF_TXT[k]) tn.textContent=DEF_TXT[k]; }
+    });
+    var ps=partsOf(), st={checked:{}}; try{ st=loadRoutinesState(); }catch(e){}
+    o.add.forEach(function(a){
+      if(!a || !/^u[a-z]{4,10}$/.test(a.key) || !Array.isArray(a.off)) return;
+      var part=ps[a.part]||ps[0]; if(!part) return;
+      WAKE_OFFSETS[a.key]=a.off.slice(); ROUTINE_NOTIFY_ITEMS[a.key]={title:a.txt,body:'It’s time: '+a.txt+'.'};
+      var row=document.createElement('div'); row.className='rout-row ayu-user-row';
+      row.innerHTML='<label class="rout-check"><input type="checkbox" class="rout-cb" data-key="'+a.key+'"> <span>'+esc(a.txt)+' <span class="rout-time" id="rt-'+a.key+'"></span></span></label>';
+      var cb=row.querySelector('input'); cb.checked=!!(st.checked && st.checked[a.key]); tick(cb);
+      var before=null; [].some.call(part.querySelectorAll('.rout-row'),function(r){ var c=r.querySelector('.rout-cb'), f=c && WAKE_OFFSETS[c.dataset.key]; if(f && f[0]>a.off[0]){ before=r; return true; } return false; });
+      part.insertBefore(row, before || part.querySelector('.sec-lotus-layer') || null);
+    });
+    sortParts(); repaintChecks(); if(editing) decorate();
+    return true;
+  }
+  // Each part of the day lists its activities by start time (an activity moves with its "i" panel).
+  function sortParts(){
+    partsOf().forEach(function(part){
+      var units=[].filter.call(part.children,function(r){ return r.classList.contains('rout-row'); }).map(function(r,i){
+        var els=[r], n=r.nextElementSibling; while(n && n.classList.contains('rout-info-panel')){ els.push(n); n=n.nextElementSibling; }
+        var cb=r.querySelector('.rout-cb'), f=cb && WAKE_OFFSETS[cb.dataset.key];
+        return {els:els, at:f ? f[0] : 1e9, i:i, end:n};
+      });
+      if(units.length<2) return;
+      var sorted=units.slice().sort(function(a,b){ return (a.at-b.at) || (a.i-b.i); });
+      if(sorted.every(function(u,i){ return u===units[i]; })) return;
+      var anchor=units[units.length-1].end;
+      sorted.forEach(function(u){ u.els.forEach(function(el){ part.insertBefore(el,anchor); }); });
+    });
+  }
+  // The other activities in the list (not the removed ones), with their names and minutes after waking
+  function others(self){
+    var o=ed(), out=[];
+    [].forEach.call(list().querySelectorAll('.rout-cb'),function(cb){
+      var k=cb.dataset.key, f=WAKE_OFFSETS[k]; if(!f || k===self || o.del.indexOf(k)>=0) return;
+      out.push({key:k, name:String((textNode(cb)||{}).textContent||'').trim(), a:f[0], b:f[f.length-1]});
+    });
+    return out;
+  }
+  function closeForm(){ var f=list() && list().querySelector('.ayu-act-form'); if(f) f.remove(); }
+  function decorate(){
+    var l=list(); if(!l) return; var o=ed();
+    l.querySelectorAll('.rout-row').forEach(function(row){
+      if(row.querySelector('.ayu-row-tools')) return; var cb=row.querySelector('.rout-cb'); if(!cb) return;
+      var t=document.createElement('span'); t.className='ayu-row-tools';
+      t.innerHTML='<button type="button" data-a="edit" aria-label="Change this activity" title="Change">'+PEN+'</button><button type="button" data-a="del" aria-label="Remove this activity" title="Remove">×</button>';
+      t.addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; e.preventDefault(); e.stopPropagation();
+        var k=cb.dataset.key; if(b.dataset.a==='edit'){ form(k,row); return; }
+        var x=ed(); if(DEF_OFF && DEF_OFF[k]){ if(x.del.indexOf(k)<0) x.del.push(k); } else x.add=x.add.filter(function(a){ return a.key!==k; });
+        S(KE,x); closeForm(); applyEdits(); changed(); });
+      row.appendChild(t);
+    });
+    partsOf().forEach(function(part,i){ if(part.querySelector('.ayu-add-act')) return; var b=document.createElement('button'); b.type='button'; b.className='ayu-add-act'; b.textContent='+ Add an activity';
+      b.addEventListener('click',function(){ form(null,b,i); }); part.insertBefore(b, part.querySelector('.sec-lotus-layer') || null); });
+    var bar=l.querySelector('.ayu-edit-bar'); if(!bar){ bar=document.createElement('div'); bar.className='ayu-edit-bar'; l.insertBefore(bar, l.querySelector(':scope > .sec-lotus-layer') || null); }
+    bar.innerHTML=(hasEdits(o)?'<button type="button" class="eb-reset">Reset to default</button>':'')+'<button type="button" class="eb-done">Done</button><button type="button" class="eb-cancel">Cancel</button>';
+    bar.querySelector('.eb-done').addEventListener('click',function(){ setEditing(false); });
+    // Cancel: put the list back the way it was when editing began
+    bar.querySelector('.eb-cancel').addEventListener('click',function(){ var was=null; try{ was=snap ? JSON.parse(snap) : null; }catch(e){} S(KE,was); closeForm(); applyEdits(); changed(); setEditing(false); });
+    var rs=bar.querySelector('.eb-reset'); if(rs) rs.addEventListener('click',function(){
+      bar.innerHTML='<span>Remove your changes and bring back the original list?</span><button type="button" class="eb-yes">Reset</button><button type="button" class="eb-no">Cancel</button>';
+      bar.querySelector('.eb-no').addEventListener('click',decorate);
+      bar.querySelector('.eb-yes').addEventListener('click',function(){ S(KE,null); closeForm(); applyEdits(); changed(); });
+    });
+  }
+  function changed(){ try{ if(window.ayuNative && typeof window.ayuNative.sync==='function') setTimeout(window.ayuNative.sync,200); }catch(e){} }   // the phone gets the new list
+  function toMin(v){ var m=/^(\d{1,2}):(\d{2})$/.exec(v||''); return m ? (+m[1])*60+(+m[2]) : null; }
+  function form(key,anchor,partIdx){
+    closeForm();
+    var o=ed(), isNew=!key, wk=wakeMin(), off=isNew ? null : (WAKE_OFFSETS[key]||[0,30]), cb=isNew ? null : document.querySelector('#ayu-checklist .rout-cb[data-key="'+key+'"]');
+    var txt=isNew ? '' : String((textNode(cb)||{}).textContent||'').trim();
+    if(isNew){ var part=partsOf()[partIdx], last=0; [].forEach.call(part.querySelectorAll('.rout-cb'),function(c){ var f=WAKE_OFFSETS[c.dataset.key]; if(f && !c.closest('.ayu-row-del')) last=Math.max(last,f[f.length-1]); }); off=[last,last+30]; }
+    var f=document.createElement('div'); f.className='ayu-act-form';
+    f.innerHTML='<label><span>Activity</span><input type="text" class="af-t" maxlength="60" placeholder="e.g. Take medicine"></label>'
+      +'<div class="af-times"><span>From</span><input type="hidden" class="af-a"><button type="button" class="af-tb" data-w="a" aria-label="Start time"></button><span>to</span><input type="hidden" class="af-b"><button type="button" class="af-tb" data-w="b" aria-label="End time"></button></div>'
+      +'<p class="af-note" hidden></p><p class="af-msg" hidden></p><div class="af-btns"><button type="button" class="af-save">Save</button><button type="button" class="af-no">Cancel</button></div>';
+    f.querySelector('.af-t').value=txt; f.querySelector('.af-a').value=hhmm(wk+off[0]); f.querySelector('.af-b').value=hhmm(wk+off[off.length-1]);
+    function tlab(i){ var v=f.querySelector('.af-'+i).value, b=f.querySelector('.af-tb[data-w="'+i+'"]'); b.textContent=(v && typeof fmt12==='function') ? fmt12(v) : (v||'--:--'); }
+    ['a','b'].forEach(function(i){ tlab(i); f.querySelector('.af-tb[data-w="'+i+'"]').addEventListener('click',function(){
+      var inp=f.querySelector('.af-'+i); if(typeof openTimePicker!=='function') return;
+      openTimePicker('custom',inp.value||hhmm(wk),function(v){ inp.value=v; tlab(i); inp.dispatchEvent(new Event('input')); },i==='a'?'Start time':'End time');
+    }); });
+    anchor.after(f); try{ f.scrollIntoView({block:'nearest',behavior:'smooth'}); }catch(e){}
+    f.addEventListener('click',function(e){ e.stopPropagation(); });
+    f.querySelector('.af-no').addEventListener('click',closeForm);
+    function range(){ var a=toMin(f.querySelector('.af-a').value), b=toMin(f.querySelector('.af-b').value); if(a===null) return null; if(b===null) b=a+30;
+      var oa=((a-wk)%1440+1440)%1440; return [oa, oa+(((b-a)%1440+1440)%1440 || 30)]; }
+    function clock(m){ return typeof minutesToClock==='function' ? minutesToClock(wk+m) : hhmm(wk+m); }
+    function note(){   // a gentle note when the time runs into another activity; saving is still allowed
+      var n=f.querySelector('.af-note'), r=range(), hit=r ? others(key).filter(function(u){ return r[0]<u.b && u.a<r[1]; }) : [];
+      if(!hit.length){ n.hidden=true; n.textContent=''; return; }
+      n.textContent='Overlaps with '+hit.slice(0,2).map(function(u){ return u.name+' ('+clock(u.a)+' – '+clock(u.b)+')'; }).join(' and ')+(hit.length>2 ? ' and '+(hit.length-2)+' more' : '')+'. You can still save.';
+      n.hidden=false;
+    }
+    f.querySelector('.af-a').addEventListener('input',note); f.querySelector('.af-b').addEventListener('input',note); note();
+    f.querySelector('.af-save').addEventListener('click',function(){
+      var t=f.querySelector('.af-t').value.trim().replace(/\s+/g,' '), a=toMin(f.querySelector('.af-a').value), b=toMin(f.querySelector('.af-b').value), msg=f.querySelector('.af-msg');
+      if(!t || a===null){ msg.textContent=!t ? 'Type the activity.' : 'Choose the From time.'; msg.hidden=false; return; }
+      if(b===null) b=a+30;
+      var x=ed(), oa=((a-wk)%1440+1440)%1440, ob=oa+(((b-a)%1440+1440)%1440 || 30), nf=[oa,ob];
+      if(others(key).some(function(u){ return u.name.toLowerCase()===t.toLowerCase() && u.a===nf[0] && u.b===nf[1]; })){ msg.textContent='“'+t+'” is already in your list at this time.'; msg.hidden=false; return; }
+      if(isNew){ var id; do{ id='u'; for(var i=0;i<7;i++) id+=String.fromCharCode(97+Math.floor(Math.random()*26)); }while(WAKE_OFFSETS[id]); x.add.push({key:id,part:partIdx,txt:t,off:nf}); }
+      else if(DEF_OFF && DEF_OFF[key]){
+        var base=x.txt[key] ? String(DEF_TXT[key]||'').trim() : txt;
+        if(t!==base) x.txt[key]=t; else delete x.txt[key];
+        if(nf[0]!==DEF_OFF[key][0] || nf[1]!==DEF_OFF[key][DEF_OFF[key].length-1]) x.off[key]=nf; else delete x.off[key];
+      } else x.add.forEach(function(u){ if(u.key===key){ u.txt=t; u.off=nf; } });
+      S(KE,x); closeForm(); applyEdits(); changed();
+    });
+  }
+  var snap=null;
+  function setEditing(on){ if(on && !editing){ try{ snap=localStorage.getItem(KE); }catch(e){ snap=null; } } editing=!!on; var l=list(); if(!l) return; l.classList.toggle('ayu-editing',editing); var b=l.querySelector('.ayu-cl-edit'); if(b) b.setAttribute('aria-pressed',String(editing)); if(editing) decorate(); else closeForm(); }
+  function editBtn(){
+    var l=list(), h=l && l.querySelector('.ayu-cl-hdr'); if(!h || h.querySelector('.ayu-cl-edit')) return !!h;
+    var b=document.createElement('button'); b.type='button'; b.className='ayu-cl-edit'; b.title='Edit the checklist'; b.setAttribute('aria-label','Edit the checklist: change, add or remove activities'); b.setAttribute('aria-pressed','false'); b.innerHTML=PEN;
+    b.addEventListener('click',function(e){ e.preventDefault(); e.stopPropagation(); setEditing(!editing); });
+    var bell=h.querySelector('.ayu-cl-bell'); h.insertBefore(b, bell || null); return true;
+  }
+
+  function start(){ var ok=editBtn(); if(ok && !start.done){ start.done=applyEdits(); } inUse(); hbApply(); shiftNote(); return ok && start.done; }
+  var n=0, iv=setInterval(function(){ var ok=start(); if(++n>40 || (ok && n>6)) clearInterval(iv); },400);
+  // a changed text is kept even when another part of the page re-labels the list (shift schedule names)
+  setInterval(function(){ var l=list(); if(!l || !start.done) return; var o=ed(); Object.keys(o.txt).forEach(function(k){ var cb=l.querySelector('.rout-cb[data-key="'+k+'"]'), tn=cb && textNode(cb); if(tn && tn.textContent!==o.txt[k]+' ') tn.textContent=o.txt[k]+' '; }); },2000);
+})();
+</script>

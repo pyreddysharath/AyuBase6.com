@@ -1,0 +1,24 @@
+<script id="ayu-dropdown-fixes-js">
+(function(){
+  if(!(window.CSS && CSS.supports && CSS.supports('appearance','base-select'))) return;
+  const prep=root=>{
+    (root.matches&&root.matches('.tab-panel select')?[root]:[]).concat([...(root.querySelectorAll?root.querySelectorAll('.tab-panel select'):[])]).forEach(sel=>{
+      if(sel.querySelector(':scope > button')) return;
+      const b=document.createElement('button'); b.type='button'; b.appendChild(document.createElement('selectedcontent'));
+      sel.insertBefore(b,sel.firstChild);
+    });
+  };
+  prep(document);
+  new MutationObserver(m=>m.forEach(r=>r.addedNodes.forEach(n=>{ if(n.nodeType===1) prep(n); }))).observe(document.body,{childList:true,subtree:true});
+  // Give the open list only as much height as the screen has room for (above or below the box).
+  const size=sel=>{
+    const r=sel.getBoundingClientRect(), vh=(window.visualViewport?visualViewport.height:innerHeight);
+    sel.style.setProperty('--picker-max',Math.max(160,Math.min(420,Math.max(vh-r.bottom,r.top)-16))+'px');
+  };
+  const onTouch=e=>{ const s=e.target.closest&&e.target.closest('.tab-panel select'); if(s) size(s); };
+  document.addEventListener('pointerdown',onTouch,true);
+  document.addEventListener('touchstart',onTouch,true);
+  document.addEventListener('keydown',e=>{ if(e.target.matches&&e.target.matches('.tab-panel select')) size(e.target); },true);
+})();
+</script>
+

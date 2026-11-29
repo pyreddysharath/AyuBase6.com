@@ -1,0 +1,25 @@
+<script id="auto-scroll-20261110-js">
+/* Phones: bring the next part to the top as choices are made.
+   Food: Gender once age and gender are set; BMI once height and weight are both set; Dietary Preference 3 s after a choice.
+   Body: Activity Type 3 s after age and activity type are both set. A scroll or touch by the person cancels a waiting move. */
+(function(){
+  function phone(){ return window.matchMedia('(max-width: 640px)').matches; }
+  var tm=0;
+  function top(el,delay){
+    if(!el || !phone()) return; clearTimeout(tm);
+    tm=setTimeout(function(){ var y=el.getBoundingClientRect().top+window.scrollY-8; window.scrollTo({top:Math.max(0,y),behavior:'smooth'}); },delay||200);
+  }
+  ['touchmove','wheel'].forEach(function(t){ window.addEventListener(t,function(){ clearTimeout(tm); },{passive:true}); });
+  function $(i){ return document.getElementById(i); }
+  function checked(n){ return !!document.querySelector('input[name="'+n+'"]:checked'); }
+  document.addEventListener('change',function(e){
+    var t=e.target; if(!e.isTrusted || !t) return;
+    // Food
+    if(t.name==='food-gender' || t.id==='food-age-slider'){ if(checked('food-gender')) top($('sec-gender')); return; }
+    if(t.id==='height-slider' || t.id==='weight-slider'){ var w=$('bmi-wrap'); if(w && w.style.display!=='none') top($('sec-physical')); return; }
+    if(t.closest && t.closest('#sec-diet .dpill')){ top($('sec-diet'),3000); return; }
+    // Body
+    if(t.name==='activity-type' || t.id==='body-age-slider'){ if(checked('activity-type')) top(document.querySelector('.activity-type-section'),3000); }
+  },true);
+})();
+</script>

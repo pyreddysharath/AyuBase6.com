@@ -1,0 +1,99 @@
+<script id="fixes-20261113b-js">
+(function(){
+  function $(i){ return document.getElementById(i); }
+  var W=[['body-age-slider','yrs','#3272ab','Age'],['food-age-slider','yrs','#5a9326','Age']], H=32;
+  function wheel(x){
+    var s=$(x[0]); if(!s) return;
+    var old=s.nextElementSibling; if(old && old.classList.contains('ayu-num')) old.remove();
+    if(s.dataset.ayuWheel) return; s.dataset.ayuWheel='1';
+    var mn=Math.round(+s.min||0), mx=Math.round(+s.max||100), h='';
+    for(var v=mn;v<=mx;v++) h+='<div class="aw-i">'+v+'</div>';
+    var w=document.createElement('div'); w.className='ayu-wheel'; w.style.setProperty('--wc',x[2]);
+    w.innerHTML='<div class="aw-list" tabindex="0" role="spinbutton" aria-label="'+x[3]+' in '+x[1]+': scroll to set" aria-valuemin="'+mn+'" aria-valuemax="'+mx+'">'+h+'</div><span class="aw-u">'+x[1]+'</span>';
+    s.after(w);
+    var list=w.firstChild, lock=0, last=0, t=null, on=null;
+    function mark(){ var i=Math.max(0,Math.min(mx-mn,Math.round(list.scrollTop/H))), el=list.children[i]; if(on!==el){ if(on) on.classList.remove('on'); if(el) el.classList.add('on'); on=el; } list.setAttribute('aria-valuenow',String(mn+i)); }
+    function setVal(v){ v=Math.max(mn,Math.min(mx,v)); if(v===Math.round(+s.value)) return; s.value=String(v); s.dispatchEvent(new Event('input',{bubbles:true})); s.dispatchEvent(new Event('change',{bubbles:true})); }
+    function toWheel(){ if(!list.offsetParent) return; var top=(Math.round(+s.value)-mn)*H; if(Math.abs(list.scrollTop-top)>1){ lock=Date.now()+300; list.scrollTop=top; } mark(); }
+    list.addEventListener('scroll',function(){ mark(); if(Date.now()<lock) return; last=Date.now(); clearTimeout(t); t=setTimeout(function(){ setVal(mn+Math.round(list.scrollTop/H)); },110); });
+    list.addEventListener('click',function(e){ var it=e.target.closest('.aw-i'); if(!it) return; list.scrollTo({top:[].indexOf.call(list.children,it)*H,behavior:'smooth'}); });
+    list.addEventListener('keydown',function(e){ var d=e.key==='ArrowUp'?-1:e.key==='ArrowDown'?1:0; if(!d) return; e.preventDefault(); setVal(Math.round(+s.value)+d); toWheel(); });
+    s.addEventListener('input',function(){ if(Date.now()-last>250) toWheel(); });
+    setInterval(function(){ if(Date.now()-last>700) toWheel(); },600);
+    toWheel(); w._sync=toWheel; w._set=function(v){ setVal(v); toWheel(); };
+    return w;
+  }
+  // Age: the bar, or (icon at the bottom right) a wheel with the age groups under it; the choice is remembered
+  var KV='ayuAgeView';
+  var BAR='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 12h16"/><circle cx="9" cy="12" r="3" fill="#fff"/></svg>';
+  var WHL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7l4-4 4 4M8 17l4 4 4-4M12 3v18"/></svg>';
+  function view(){ try{ return localStorage.getItem(KV)==='wheel' ? 'wheel' : 'bar'; }catch(e){ return 'bar'; } }
+  function paintViews(){ document.querySelectorAll('.ayu-age-box').forEach(function(box){ var wv=view()==='wheel'; box.classList.toggle('ayu-age-wheel',wv);
+    var b=box.querySelector('.ayu-age-sw'); if(b){ b.innerHTML=wv?BAR:WHL; b.title=wv?'Show the bar':'Show the scroll wheel'; b.setAttribute('aria-label',b.title); }
+    var w=box.querySelector('.ayu-wheel'); if(w && w._sync) setTimeout(w._sync,30); }); }
+  function age(id,col,groups,boxSel){
+    var s=$(id); if(!s) return; var box=s.closest(boxSel); if(!box) return;
+    var w=s.nextElementSibling && s.nextElementSibling.classList.contains('ayu-wheel') ? s.nextElementSibling : null;
+    if(!w) return; if(box.classList.contains('ayu-age-box')) return;
+    box.classList.add('ayu-age-box'); box.style.setProperty('--wc',col);
+    var G=[]; try{ G=groups()||[]; }catch(e){}
+    var ch=document.createElement('div'); ch.className='ayu-age-chips'; ch.setAttribute('role','group'); ch.setAttribute('aria-label','Age group');
+    ch.innerHTML=G.map(function(g,i){ return '<button type="button" data-i="'+i+'">'+(g.max>=150 ? g.min+'+' : g.min+'–'+g.max)+'</button>'; }).join('');
+    w.after(ch);
+    function mark(){ var v=Math.round(+s.value); [].forEach.call(ch.children,function(b,i){ var on=v>=G[i].min && v<=G[i].max; b.classList.toggle('on',on); b.setAttribute('aria-pressed',String(on)); }); }
+    ch.addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; var g=G[+b.dataset.i], v=Math.round(+s.value); if(v>=g.min && v<=g.max) return; w._set(g.min); mark(); });
+    s.addEventListener('input',mark); setInterval(mark,800); mark();
+    var sw=document.createElement('button'); sw.type='button'; sw.className='ayu-age-sw';
+    sw.addEventListener('click',function(e){ e.stopPropagation(); try{ localStorage.setItem(KV,view()==='wheel'?'bar':'wheel'); }catch(e2){} paintViews(); });
+    box.appendChild(sw); paintViews();
+  }
+  // Height: an upright tape (drag up or down); Weight: a scale (drag sideways). The fixed line marks the value.
+  var HW=[['height-slider','weight-slider','#5a9326'],['calc-height-slider','calc-weight-slider','#1b836d']], ST=10;
+  function scale(id,vert,name,unit){
+    var s=$(id); if(!s || s.dataset.ayuScale) return null; s.dataset.ayuScale='1';
+    var old=s.nextElementSibling; if(old && old.classList.contains('ayu-wheel')) old.remove();
+    // Height is read in feet and inches (a tick for every inch); the value stays in cm underneath
+    var ftin=!!vert, U=ftin?14:ST, mn=Math.round(+s.min||0), mx=Math.round(+s.max||100), labs='';
+    function toU(c){ return ftin?Math.round(c/2.54):c; }
+    function toC(u){ return ftin?Math.round(u*2.54):u; }
+    var lo=toU(mn), hi=toU(mx), n=hi-lo;
+    if(ftin){ for(var q=lo;q<=hi;q++){ var at=(hi-q)*U, ft=Math.floor(q/12), inn=q%12; labs+='<i class="t'+(inn===0?' f':inn===6?' m':'')+'" style="top:'+at+'px"></i>'; if(inn===0) labs+='<b style="top:'+at+'px">'+ft+"'</b>"; else if(inn===6) labs+='<b style="top:'+at+'px">'+ft+"'6\"</b>"; }
+      for(var cm=Math.ceil(mn/10)*10; cm<=mx; cm+=10){ labs+='<b class="cmv" style="top:'+((hi-cm/2.54)*U)+'px">'+cm+'</b>'; } }
+    else for(var v=mn;v<=mx;v+=5){ var at2=(vert ? (mx-v) : (v-mn))*ST; labs+='<b style="'+(vert?'top':'left')+':'+at2+'px">'+v+'</b>'; }
+    if(!vert && /kg/i.test(unit)){ for(var lb=Math.ceil(mn*2.20462/10)*10; lb<=mx*2.20462; lb+=10){ var lx=(lb/2.20462-mn)*ST; labs+='<i class="lbt" style="left:'+lx+'px"></i><b class="lb" style="left:'+lx+'px">'+lb+'</b>'; } }
+    var w=document.createElement('div'); w.className='ayu-scale '+(vert?'v':'h')+(ftin?' ayu-ftin':'');
+    w.innerHTML='<div class="as-track" tabindex="0" role="slider" aria-orientation="'+(vert?'vertical':'horizontal')+'" aria-label="'+name+' in '+(ftin?'feet and inches':unit)+': drag to set" aria-valuemin="'+mn+'" aria-valuemax="'+mx+'"><div class="as-in" style="'+(vert?'height':'width')+':'+(n*U)+'px">'+labs+'</div></div><i class="as-mid" aria-hidden="true"></i>'+(vert ? '<span class="as-tag t1">ft</span><span class="as-tag t2">cm</span>' : (/kg/i.test(unit) ? '<span class="as-tag t3">kg</span><span class="as-tag t4">lb</span>' : ''));
+    s.classList.add('ayu-scale-src'); s.after(w);
+    var tr=w.firstChild, lock=0, last=0, t=null;
+    function pos(){ return vert ? tr.scrollTop : tr.scrollLeft; }
+    function put(x){ if(vert) tr.scrollTop=x; else tr.scrollLeft=x; }
+    function valAt(){ var i=Math.max(0,Math.min(n,Math.round(pos()/U))); return vert ? hi-i : lo+i; }
+    function setVal(u){ var c=Math.max(mn,Math.min(mx,toC(u))); if(c===Math.round(+s.value)) return; s.value=String(c); s.dispatchEvent(new Event('input',{bubbles:true})); s.dispatchEvent(new Event('change',{bubbles:true})); }
+    function toScale(){ if(!tr.offsetParent) return; var c=Math.round(+s.value), v=toU(c), x=(vert ? hi-v : v-lo)*U; if(Math.abs(pos()-x)>1){ lock=Date.now()+300; put(x); } tr.setAttribute('aria-valuenow',String(c)); }
+    tr.addEventListener('scroll',function(){ if(Date.now()<lock) return; last=Date.now(); setVal(valAt()); clearTimeout(t); t=setTimeout(function(){ last=0; toScale(); },260); });   // settles on a whole number
+    tr.addEventListener('keydown',function(e){ var d=(e.key==='ArrowUp'||e.key==='ArrowRight')?1:(e.key==='ArrowDown'||e.key==='ArrowLeft')?-1:0; if(!d) return; e.preventDefault(); setVal(toU(Math.round(+s.value))+d); toScale(); });
+    s.addEventListener('input',function(){ if(Date.now()-last>300) toScale(); });
+    setInterval(function(){ if(Date.now()-last>700) toScale(); },600);
+    toScale(); return w;
+  }
+  function hw(x){
+    var h=$(x[0]), wt=$(x[1]); if(!h || !wt) return;
+    var rh=h.closest('.calc-row-stacked'), rw=wt.closest('.calc-row-stacked'); if(!rh || !rw) return;
+    if(!rh.parentNode.classList.contains('ayu-hw')){ var box=document.createElement('div'); box.className='ayu-hw'; box.style.setProperty('--wc',x[2]); rh.parentNode.insertBefore(box,rh); box.appendChild(rh); box.appendChild(rw); }
+    scale(x[0],true,'Height','cm'); scale(x[1],false,'Weight','kg');
+    var box=rh.parentNode; box.dataset.kb = x[0]==='height-slider' ? 'ayuBmiView' : 'ayuBmiViewVit';   // Food and Vitals each keep their own choice (Vitals starts from what was chosen before)
+    try{ if(localStorage.getItem(box.dataset.kb)===null) localStorage.setItem(box.dataset.kb,localStorage.getItem('ayuBmiView')||'bar'); }catch(e){}
+    if(!box.querySelector('.ayu-age-sw')){ var sw=document.createElement('button'); sw.type='button'; sw.className='ayu-age-sw ayu-hw-sw';
+      sw.addEventListener('click',function(e){ e.stopPropagation(); try{ localStorage.setItem(box.dataset.kb,bmiView(box)==='tape'?'bar':'tape'); }catch(e2){} paintBmi(); });
+      box.appendChild(sw); paintBmi(); }
+  }
+  var KB='ayuBmiView';
+  function bmiView(box){ try{ var k=(box&&box.dataset.kb)||KB, v=localStorage.getItem(k); return v==='tape' ? 'tape' : 'bar'; }catch(e){ return 'bar'; } }
+  function paintBmi(){ document.querySelectorAll('.ayu-hw').forEach(function(box){ var tp=bmiView(box)==='tape'; box.classList.toggle('ayu-hw-tape',tp);
+    var b=box.querySelector('.ayu-hw-sw'); if(b){ b.innerHTML=tp?BAR:WHL; b.title=tp?'Show the bars':'Show the tape and scale'; b.setAttribute('aria-label',b.title); } }); }
+  function run(){ W.forEach(wheel); HW.forEach(hw);
+    age('body-age-slider','#3272ab',function(){ return BODY_AGE_GROUPS; },'.body-age-section');
+    age('food-age-slider','#5a9326',function(){ return FOOD_AGE_BRACKETS; },'#sec-age'); }
+  run(); var n=0, iv=setInterval(function(){ run(); if(++n>30) clearInterval(iv); },500);
+})();
+</script>

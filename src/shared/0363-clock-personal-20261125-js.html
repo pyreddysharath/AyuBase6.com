@@ -1,0 +1,17 @@
+<script id="clock-personal-20261125-js">
+(function(){
+  function go(){
+    var tt=document.querySelector('#custom-reminders-card > .ayu-part-title'); if(tt && !tt.querySelector('.clk-now')){ var el=document.createElement('span'); el.className='clk-now'; el.setAttribute('aria-live','off'); el.innerHTML='<span class="cn-hm"></span><span class="cn-s"></span><span class="cn-ap"></span><span class="cn-d"></span>'; var sp=tt.querySelector(':scope > span'); (sp||tt.firstChild).after(el); }
+    var row=document.querySelector('#alerts-panel .med-addrow'), ib=document.getElementById('custom-rem-info-btn'), info=document.getElementById('custom-rem-info');
+    if(!row||!ib) return false;
+    if(ib.parentNode!==row){ row.appendChild(ib); if(info) row.after(info); }
+    return true;
+  }
+  function paintP(){ var el=document.querySelector('#custom-reminders-card > .ayu-part-title .clk-now'); if(!el) return; var D=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], n=new Date(), hh=n.getHours();
+    var v={'.cn-hm':(hh%12||12)+':'+(n.getMinutes()<10?'0':'')+n.getMinutes(),'.cn-s':':'+(n.getSeconds()<10?'0':'')+n.getSeconds(),'.cn-ap':hh>=12?'PM':'AM','.cn-d':D[n.getDay()]+', '+n.getDate()+' '+M[n.getMonth()]+' '+n.getFullYear()};
+    for(var k in v){ var s=el.querySelector(k); if(s && s.textContent!==v[k]) s.textContent=v[k]; } }
+  setInterval(function(){ if(!document.hidden) paintP(); },1000); setTimeout(paintP,700);
+  var n=0, iv=setInterval(function(){ if(go()||++n>80) clearInterval(iv); },250);
+  try{ new MutationObserver(function(){ var r=document.querySelector('#alerts-panel .med-addrow'), i=document.getElementById('custom-rem-info-btn'); if(r&&i&&i.parentNode!==r) go(); }).observe(document.getElementById('alerts-panel')||document.body,{childList:true,subtree:true}); }catch(e){}
+})();
+</script>

@@ -1,0 +1,32 @@
+<script id="app-request-20261110-js">
+(function(){
+  var K='ayuAppRequested';
+  function ls(k,v){ try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v); }catch(e){} return null; }
+  window.ayuAppReqForm=function(){
+    if(ls(K)) return '<p class="app-req-done">✓ Request sent. We’ll email you a download link.</p>';
+    return '<form class="app-req" onsubmit="return ayuAppRequest(this)" novalidate>'
+      + '<strong>Request the app</strong>'
+      + '<input name="name" type="text" placeholder="Your name" maxlength="80" autocomplete="name" required>'
+      + '<input name="email" type="email" placeholder="Your email" maxlength="120" autocomplete="email" required>'
+      + '<input class="app-req-hp" name="website_url" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">'
+      + '<button type="submit">Request the app</button>'
+      + '<p class="app-req-msg" hidden></p>'
+      + '<p class="app-req-note">Your email is used only to send you the app.</p></form>';
+  };
+  window.ayuAppRequest=function(f){
+    var name=f.name.value.trim(), email=f.email.value.trim(), msg=f.querySelector('.app-req-msg'), btn=f.querySelector('button');
+    function say(t){ msg.textContent=t; msg.hidden=!t; }
+    if(f.website_url.value) return false;   // filled only by bots
+    if(!name){ say('Please enter your name.'); f.name.focus(); return false; }
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)){ say('Please enter a valid email.'); f.email.focus(); return false; }
+    say(''); btn.disabled=true; btn.textContent='Sending…';
+    var entry={ Date:(typeof formatFeedbackTimestamp==='function'?formatFeedbackTimestamp(new Date()):new Date().toISOString()), Website:'AyuBase6.com - App install request', Name:name, Message:email, Status:'Open' };
+    var send=(typeof submitFeedbackToSheet==='function') ? submitFeedbackToSheet(entry) : Promise.resolve();
+    send.then(function(){
+      ls(K,String(Date.now()));
+      f.outerHTML='<p class="app-req-done">✓ Thanks! We’ll email you a download link.</p>';
+    }).catch(function(){ btn.disabled=false; btn.textContent='Request the app'; say('Couldn’t send. Check your internet and try again.'); });
+    return false;
+  };
+})();
+</script>

@@ -1,0 +1,106 @@
+<script id="announce-20261103-js">
+(function(){
+  // Dates are written dd-MMM-yyyy, e.g. 05-Nov-2026 (yyyy-mm-dd is still understood)
+  var MON=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'], MONN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  function parseD(t){ var a=/^(\d{1,2})[-\/ ]([A-Za-z]{3})[A-Za-z]*[-\/ ,]*(\d{4})$/.exec(t||''), y,mo,d; if(a){ d=+a[1]; mo=MON.indexOf(a[2].toLowerCase()); y=+a[3]; } else if((a=/^(\d{4})-(\d{2})-(\d{2})$/.exec(t||''))){ y=+a[1]; mo=+a[2]-1; d=+a[3]; } else return null; if(mo<0||mo>11||d<1||d>31) return null; var r=new Date(y,mo,d); return r.getMonth()===mo?r:null; }
+  function fmtD(r){ return ('0'+r.getDate()).slice(-2)+'-'+MONN[r.getMonth()]+'-'+r.getFullYear(); }
+  var URL_='config/announcements.json', K_LAST='ayuAnnLast', K_CACHE='ayuAnnCache', K_DISM='ayuAnnDismissed', K_READ='ayuAnnRead', EVERY=30*60*1000;
+  var msgs=[];
+  function ls(k,v){ try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v); }catch(e){} return null; }
+  function arr(k){ try{ var a=JSON.parse(ls(k)||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
+  function str(v,max){ return (typeof v==='string'?v:'').slice(0,max); }
+  // Only plain text and safe links/icons are accepted from the file.
+  function clean(raw){
+    var out=[]; if(!raw||!Array.isArray(raw.messages)) return out;
+    raw.messages.forEach(function(m){
+      if(!m||typeof m!=='object') return;
+      var title=str(m.title,90).trim(), message=str(m.message,500).trim(), date=str(m.date,12).trim(), repair=m.repair===true; if(!title&&!message&&!repair) return;
+      var id=str(m.id,80).trim(); if(!id){ var h=0, sd=date+'|'+title+'|'+message; for(var q=0;q<sd.length;q++) h=(h*31+sd.charCodeAt(q))|0; id='auto-'+(h>>>0).toString(36); }
+      var aud=str(m.audience,10)||'all', phone=(typeof NUDGE_IS_PHONE!=='undefined'&&!!NUDGE_IS_PHONE);
+      if((aud==='phone'&&!phone)||(aud==='desktop'&&phone)) return;
+      var icon=str(m.icon,120)||'i', iconKind='char';
+      if(icon==='i'||icon==='!') iconKind='char'; else if(/^icons\/[\w\/.\-]+\.(svg|png|webp|jpg|jpeg)$/i.test(icon)) iconKind='img'; else icon='i';
+      var link=null;
+      if(m.link&&typeof m.link==='object'){
+        var lt=str(m.link.text,40)||'Details';
+        if(typeof m.link.help==='string'&&/^(check|troubleshoot|feedback|announcements)$/.test(m.link.help)) link={text:lt,help:m.link.help};
+        else if(typeof m.link.url==='string'&&(/^https:\/\//i.test(m.link.url)||/^[\w\-\/.]+(\?[\w=&%\-.]*)?(#[\w\-]*)?$/.test(m.link.url))) link={text:lt,url:m.link.url};
+      }
+      var exp=null, ed=typeof m.expires==='string'?parseD(m.expires.trim()):null; if(ed) exp=new Date(ed.getFullYear(),ed.getMonth(),ed.getDate(),23,59,59).getTime(); if(exp!==null&&exp<Date.now()) return;   // expired messages are ignored completely
+      var dd0=parseD(date), dms=dd0?dd0.getTime():null; if(dd0) date=fmtD(dd0);
+      var hasText=!!(title||message);
+      out.push({id:id,date:date,dateMs:dms,title:title,message:message,icon:icon,iconKind:iconKind,level:m.level==='warning'?'warning':'info',link:link,expires:exp,banner:m.banner!==false&&hasText,tab:m.tab!==false&&hasText,repair:repair});
+    });
+    out.sort(function(a,b){ return (b.dateMs||0)-(a.dateMs||0); });
+    return out.slice(0,50);
+  }
+  function iconEl(m){ var s=document.createElement('span'); s.className='ann-ic'; if(m.iconKind==='img'){ var im=document.createElement('img'); im.alt=''; im.src=m.icon; im.onerror=function(){ s.textContent='i'; im.remove(); }; s.appendChild(im); } else s.textContent=m.icon; return s; }
+  function linkEl(m){
+    if(!m.link) return null; var a=document.createElement('a'); a.className='ann-l'; a.textContent=m.link.text;
+    if(m.link.help){ a.href='#'; a.addEventListener('click',function(e){ e.preventDefault(); showFooterSection(m.link.help==='troubleshoot'?'troubleshoot':m.link.help); }); }
+    else { a.href=m.link.url; if(/^https:/i.test(m.link.url)){ a.target='_blank'; a.rel='noopener'; } }
+    return a;
+  }
+  function live(m){ return !m.expires || m.expires>=Date.now(); }
+  var TAB_DAYS=30, TAB_MAX=10;   // a message stays in the Announcements tab for 30 days from its date (no date: while it is in the file); at most 10 are listed
+  function tabList(){ var sn=seenMap(); return msgs.filter(function(m){ return m.tab && (!m.dateMs || Date.now()-m.dateMs<=TAB_DAYS*86400000) && !(sn[m.id] && Date.now()-sn[m.id]>SEEN_KEEP); }).slice(0,TAB_MAX); }
+  var SEEN_KEEP=24*60*60*1000, K_SEEN='ayuAnnSeen';   // once seen in the tab, a message is kept for 1 day and then removed
+  function seenMap(){ try{ var o=JSON.parse(ls(K_SEEN)||'{}'); return o&&typeof o==='object'?o:{}; }catch(e){ return {}; } }
+  function markSeen(ids){ var o=seenMap(), n=Date.now(), c=0; ids.forEach(function(i){ if(!o[i]){ o[i]=n; c=1; } }); if(c){ var k=Object.keys(o); if(k.length>200) k.slice(0,k.length-200).forEach(function(i){ delete o[i]; }); ls(K_SEEN,JSON.stringify(o)); } }
+  function unread(){ var r=arr(K_READ); return tabList().some(function(m){ return live(m) && r.indexOf(m.id)<0; }); }
+  function renderBanner(){
+    document.querySelectorAll('.ayu-ann').forEach(function(e){ e.remove(); });
+    var d=arr(K_DISM), m=msgs.filter(function(x){ return x.banner && live(x) && d.indexOf(x.id)<0; })[0];
+    if(!m) return;
+    document.querySelectorAll('.tab-panel').forEach(function(p){
+      var b=document.createElement('div'); b.className='ayu-ann'+(m.level==='warning'?' warn':''); b.setAttribute('role','status');
+      var tx=document.createElement('div'); tx.className='ann-tx';
+      if(m.title){ var t=document.createElement('span'); t.className='ann-t'; t.textContent=m.title; tx.appendChild(t); }
+      var mm=document.createElement('span'); mm.className='ann-m'; mm.textContent=m.message; tx.appendChild(mm);
+      var l=linkEl(m); if(l){ tx.appendChild(document.createTextNode(' ')); tx.appendChild(l); }
+      var x=document.createElement('button'); x.type='button'; x.className='ann-x'; x.setAttribute('aria-label','Dismiss'); x.textContent='✕';
+      x.addEventListener('click',function(){ var dd=arr(K_DISM); if(dd.indexOf(m.id)<0) dd.push(m.id); ls(K_DISM,JSON.stringify(dd.slice(-50))); var rd=arr(K_READ); if(rd.indexOf(m.id)<0){ rd.push(m.id); ls(K_READ,JSON.stringify(rd.slice(-100))); } if(m.tab) markSeen([m.id]); renderBanner(); renderList(); dots(); });
+      b.appendChild(iconEl(m)); b.appendChild(tx); b.appendChild(x); p.insertBefore(b,p.firstChild);
+    });
+    try{ window.dispatchEvent(new Event('resize')); }catch(e){}
+  }
+  function renderList(){
+    var ul=document.getElementById('ann-list'), em=document.getElementById('ann-empty'); if(!ul) return;
+    var tl=tabList(); ul.innerHTML=''; if(em) em.style.display=tl.length?'none':'block';
+    tl.forEach(function(m){
+      var li=document.createElement('li'); li.className='ann-item'+(m.level==='warning'?' warn':'');
+      var tx=document.createElement('div');
+      if(m.date){ var d=document.createElement('span'); d.className='ann-d'; d.textContent=m.date; tx.appendChild(d); }
+      if(m.title){ var t=document.createElement('span'); t.className='ann-t'; t.textContent=m.title; tx.appendChild(t); }
+      var mm=document.createElement('span'); mm.className='ann-m'; mm.textContent=m.message; tx.appendChild(mm);
+      var l=linkEl(m); if(l){ tx.appendChild(document.createElement('br')); tx.appendChild(l); }
+      li.appendChild(iconEl(m)); li.appendChild(tx); ul.appendChild(li);
+    });
+  }
+  function dots(){ var u=unread(); var d=document.getElementById('tab-announcements'); if(d) d.classList.toggle('has-ann',u); window.__ayuAnnUnread=u; try{ if(window.__ayuHelpDot) window.__ayuHelpDot(); }catch(e){} }
+  var K_REP='ayuAnnRepaired';
+  function runRepairs(){
+    var done=arr(K_REP), todo=msgs.filter(function(m){ return m.repair && live(m) && done.indexOf(m.id)<0; });
+    if(!todo.length) return;
+    todo.forEach(function(m){ done.push(m.id); }); ls(K_REP,JSON.stringify(done.slice(-100)));
+    try{ if('serviceWorker' in navigator) navigator.serviceWorker.getRegistration().then(function(r){ if(r) return r.update(); }).catch(function(){}); }catch(e){}
+    try{ if(window.ayuPush && ayuPush.repair && window.NUDGE_IS_PHONE!==false) ayuPush.repair(); }catch(e){}
+  }
+  function apply(list){ msgs=list; renderBanner(); renderList(); dots(); runRepairs(); }
+  // Check when the app opens or comes to the front, and again every 30 minutes, but only if the last good check was 30 minutes ago or more.
+  function check(force){
+    var last=+ls(K_LAST)||0;
+    if(!force && Date.now()-last<EVERY) return Promise.resolve();
+    return fetch(URL_,{cache:'no-cache'}).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(j){
+      ls(K_LAST,String(Date.now())); var list=clean(j); ls(K_CACHE,JSON.stringify(j)); apply(list);
+    }).catch(function(){ /* offline or no file: keep what was seen last */ });
+  }
+  window.ayuAnnOpen=function(){ check(true).then(function(){ var ids=tabList().map(function(m){ return m.id; }); ls(K_READ,JSON.stringify(arr(K_READ).concat(ids).slice(-100))); markSeen(ids); dots(); }); renderList(); var ids=tabList().map(function(m){ return m.id; }); ls(K_READ,JSON.stringify(arr(K_READ).concat(ids).slice(-100))); markSeen(ids); dots(); };
+  try{ var cached=JSON.parse(ls(K_CACHE)||'null'); if(cached) msgs=clean(cached); }catch(e){}
+  function start(){ renderBanner(); renderList(); dots(); check(false); }
+  if(document.readyState==='complete') setTimeout(start,800); else window.addEventListener('load',function(){ setTimeout(start,800); });
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden){ check(false); renderBanner(); } });
+  setInterval(function(){ if(!document.hidden) check(false); }, EVERY);
+  window.ayuAnnCheck=check;
+})();
+</script>

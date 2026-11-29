@@ -1,0 +1,36 @@
+<script id="batch-20261113-js">
+(function(){
+  // Undo rows: a sideways swipe removes the row at once
+  window.ayuSwipeAway=function(row,gone){
+    var x0=null,y0=0,dx=0,done=false;
+    function end(ok){ if(done) return; if(ok){ done=true; row.style.transition='transform .15s,opacity .15s'; row.style.transform='translateX('+(dx<0?-110:110)+'%)'; row.style.opacity='0'; setTimeout(gone,150); } else { row.style.transition='transform .15s'; row.style.transform=''; row.style.opacity=''; } x0=null; }
+    row.addEventListener('pointerdown',function(e){ if(e.target.closest('button')) return; x0=e.clientX; y0=e.clientY; dx=0; row.style.transition='none'; });
+    row.addEventListener('pointermove',function(e){ if(x0===null) return; dx=e.clientX-x0; if(Math.abs(dx)<6 && Math.abs(e.clientY-y0)<6) return; row.style.transform='translateX('+dx+'px)'; row.style.opacity=String(Math.max(.25,1-Math.abs(dx)/220)); });
+    row.addEventListener('pointerup',function(){ if(x0!==null) end(Math.abs(dx)>70); });
+    row.addEventListener('pointercancel',function(){ if(x0!==null) end(Math.abs(dx)>70); });
+    row.addEventListener('pointerleave',function(e){ if(x0!==null && e.pointerType==='mouse') end(Math.abs(dx)>70); });
+  };
+  // The copyright line: last in the page on phones; in the side menu it stays in its row
+  function copyright(){
+    var row=document.getElementById('footer-tabs-row'), foot=document.querySelector('footer.app-footer'), cp=document.querySelector('.footer-copyright'); if(!row || !foot || !cp) return;
+    if(row.closest('#app-nav')){ if(cp.parentNode!==row) row.appendChild(cp); }
+    else if(foot.lastElementChild!==cp) foot.appendChild(cp);
+  }
+  copyright(); window.addEventListener('resize',copyright); window.addEventListener('load',copyright);
+  var n=0, iv=setInterval(function(){ copyright(); if(++n>20) clearInterval(iv); },500);
+  // The phone app: each reminder's own Sound travels with the rules, so the phone plays it (not its default sound)
+  var va=window.ayuVibrateApply;
+  window.ayuVibrateApply=function(r){
+    r=va ? va.apply(this,arguments) : r; if(!r) return r;
+    try{
+      (r.reminders||[]).forEach(function(x){ var st=(typeof alertState!=='undefined') && alertState[x.key]; if(st) x.sound=st.muted ? 'none' : String(st.sound||''); });
+      if(r.exercise && typeof eyeExState!=='undefined') r.exercise.sound=eyeExState.muted ? 'none' : String(eyeExState.sound||'');
+      (r.custom||[]).forEach(function(x){
+        var it=null; document.querySelectorAll('#custom-reminders-list .custom-reminder-item').forEach(function(el){ if((el.dataset.reminderId||'')===x.id) it=el; });
+        if(it){ try{ var d=JSON.parse(it.dataset.reminder||'{}'); if(d.sound && d.sound!=='none') x.sound=String(d.sound); }catch(e){} }
+      });
+    }catch(e){}
+    return r;
+  };
+})();
+</script>

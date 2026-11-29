@@ -1,0 +1,24 @@
+<script id="rem-dates-20261107-js">
+/* Personal Reminders "On chosen dates": is a date one of the reminder's days (same rules as the phone), and its summary line */
+(function(){
+  function last(y,m){ return new Date(y,m+1,0).getDate(); }
+  window.ayuOnDate=function(d,n){
+    var y=n.getFullYear(), m=n.getMonth(), day=n.getDate(), L=last(y,m), s=d.sched||'once';
+    if(s==='weekly') return !Array.isArray(d.days) || !d.days.length || d.days.indexOf(n.getDay())>=0;
+    if(s==='monthly') return (d.mdays||[]).some(function(v){ return Math.min(v,L)===day; });
+    var p=String(d.date||'').split('-').map(Number); if(p.length<3) return false;
+    if(s==='yearly') return p[1]-1===m && Math.min(p[2],L)===day;
+    return p[0]===y && p[1]-1===m && p[2]===day;
+  };
+  var MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  function dt(s,withYear){ var p=String(s||'').split('-').map(Number); if(p.length<3) return ''; return p[2]+' '+MON[p[1]-1]+(withYear?' '+p[0]:''); }
+  function ord(n){ var s=['th','st','nd','rd'], v=n%100; return n+(s[(v-20)%10]||s[v]||s[0]); }
+  window.ayuDatesText=function(d,R){
+    var at=' at '+(d.times||[]).map(R.formatClock).join(', '), s=d.sched||'once';
+    if(s==='weekly') return 'Weekly'+at+(R.daysLabel ? R.daysLabel(d.days) : '');
+    if(s==='monthly') return 'Monthly on the '+(d.mdays||[]).map(ord).join(', ')+at;
+    if(s==='yearly') return 'Yearly on '+dt(d.date,false)+at;
+    return 'Once on '+dt(d.date,true)+at;
+  };
+})();
+</script>

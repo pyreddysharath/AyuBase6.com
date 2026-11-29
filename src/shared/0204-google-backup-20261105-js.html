@@ -1,0 +1,113 @@
+<script id="google-backup-20261105-js">
+/* Android app only. Keeps a copy of the saved data (the same sections as Backup & Restore) for Android's backup to the
+   person's own Google account, a few seconds after a change. On a new install, Android brings the copy back and the
+   app restores it once. A switch in Backup & Restore turns it off (the copy is then emptied). */
+(function(){
+  if(!window.AYU_ANDROID) return;
+  var SW='ayuBase6-google-backup', CHK='ayu-gbackup-checked', FPK='ayu-gbackup-fp', ATK='ayu-gbackup-at', LAST='ayu-gbackup-last', PEND='ayu-gbackup-pend', DUE_MS=2*86400000;
+  function N(){ var n=window.ayuNative; return n && typeof n.backupSave==='function' && typeof n.backupLoad==='function' ? n : null; }
+  function get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+  function put(k,v){ try{ if(v===null) localStorage.removeItem(k); else localStorage.setItem(k,v); }catch(e){} }
+  function enabled(){ return get(SW)!=='off'; }
+  function groups(){ return window.ayuBackupGroups||[]; }
+  function keys(){ var k=[]; groups().forEach(function(g){ k=k.concat(g.keys); }); return k; }
+  function data(){ var d={}; keys().forEach(function(k){ var v=get(k); if(v!==null) d[k]=v; }); return d; }
+  function hash(s){ var h=5381; for(var i=0;i<s.length;i++) h=((h<<5)+h+s.charCodeAt(i))|0; return String(h); }
+  function when(t){ try{ var d=new Date(t); if(isNaN(d)) return ''; return d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})+', '+d.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}); }catch(e){ return ''; } }
+  var ready=false, timer=0;
+
+  function saveNow(){
+    clearTimeout(timer); timer=0;
+    var n=N(); if(!ready || !n || !enabled()) return;
+    var d=data(), s=JSON.stringify(d), h=hash(s); if(h===get(FPK)) return;
+    var p={app:'AyuBase6',version:2,savedAt:new Date().toISOString(),groups:groups().map(function(g){ return g.id; }),data:d};
+    n.backupSave(JSON.stringify(p)).then(function(r){ var at=String((r&&r.at)||Date.now()); put(FPK,h); put(ATK,at); if(!get(PEND)) put(PEND,at); paint(); }).catch(function(){});
+  }
+  function soon(){ if(!ready) return; clearTimeout(timer); timer=setTimeout(saveNow,4000); }
+  // When Android last took the backup (it tells the app each time). Changes waiting for 2 days = backup is probably off.
+  function syncLast(){
+    var n=N(); if(!n) return;
+    try{ Promise.resolve(n.backupLoad()).then(function(r){ var l=+(r&&r.lastBackup)||0; if(l) put(LAST,String(l)); if(l && l>=(+get(PEND)||0)) put(PEND,null); paint(); dots(); }).catch(function(){}); }catch(e){}
+  }
+  function warn(){ if(!enabled()) return false; var p=+get(PEND)||0, l=+get(LAST)||0; return !!p && l<p && Date.now()-p>DUE_MS; }
+  function dots(){ try{ paint(); }catch(e){} try{ if(window.ayuBackupRefreshDot) window.ayuBackupRefreshDot(); }catch(e){} try{ if(window.ayuAppDotsPaint) window.ayuAppDotsPaint(); }catch(e){} }
+  window.ayuGBackup={ enabled:enabled, warn:warn, refresh:function(){ dots(); } };
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden) syncLast(); });
+  setInterval(dots,60000);
+  window.ayuGoogleBackupNow=saveNow;
+
+  // Any change to a saved section schedules a copy.
+  try{
+    var SP=Storage.prototype, set0=SP.setItem, rem0=SP.removeItem;
+    SP.setItem=function(k,v){ var r=set0.apply(this,arguments); try{ if(this===window.localStorage && keys().indexOf(String(k))>=0) soon(); }catch(e){} return r; };
+    SP.removeItem=function(k){ var r=rem0.apply(this,arguments); try{ if(this===window.localStorage && keys().indexOf(String(k))>=0) soon(); }catch(e){} return r; };
+  }catch(e){}
+  document.addEventListener('visibilitychange',function(){ if(document.hidden && timer) saveNow(); });
+  window.addEventListener('pagehide',function(){ if(timer) saveNow(); });
+
+  // First start of this install: bring back the copy Android restored.
+  function start(){
+    var n=N(); if(!n) return false;
+    if(get(CHK)){ ready=true; saveNow(); syncLast(); return true; }
+    var pr; try{ pr=Promise.resolve(n.backupLoad()); }catch(e){ ready=true; return true; }
+    pr.then(function(r){
+      put(CHK,'1');   // no restore: the phone's own data is always kept
+      ready=true; saveNow();
+    }).catch(function(){ ready=true; });
+    return true;
+  }
+
+  // Backup & Restore: the switch, its i and the last-copied time.
+  var INFO='Copies your data (the sections below) to your own Google account, privately and encrypted; nothing is sent to us. '+
+    'Needs Google backup on in the phone\'s settings. Off: the copy is removed.';
+  function paint(){
+    var st=document.getElementById('ayu-gb-st'), i=document.getElementById('ayu-gb-on'); if(!st) return;
+    if(i) i.checked=enabled();
+    var l=+get(LAST)||0, p=+get(PEND)||0, w=warn();
+    st.classList.toggle('warn',w);
+    st.textContent = !enabled() ? 'Off. Nothing is backed up to your Google account.'
+      : w ? 'Not backed up for 2 days. Check that Google backup is on in your phone\u2019s settings, or save a file below.'
+      : l ? 'Last backed up: '+when(l)
+      : p ? 'Waiting for Android to back up. It usually does within a day, while the phone charges on Wi-Fi.'
+      : 'Backs up your data a few seconds after each change.';
+  }
+  function build(){
+    var host=document.getElementById('sec-bkp'), pick=host && host.querySelector('.backup-pick'); if(!pick) return false;
+    if(document.getElementById('ayu-gb')) return true;
+    var box=document.createElement('div'); box.className='ayu-gb'; box.id='ayu-gb';
+    box.innerHTML='<div class="ayu-gb-row"><span class="ayu-gb-t">Back up to your Google account automatically'+
+      '<button type="button" class="backup-info-btn ayu-gb-i" aria-expanded="false" aria-controls="ayu-gb-info" title="About backup to your Google account">i</button></span>'+
+      '<label class="master-switch" title="Back up to your Google account automatically"><input type="checkbox" id="ayu-gb-on" aria-label="Back up to your Google account automatically"></label></div>'+
+      '<div class="ayu-gb-st" id="ayu-gb-st" role="status"></div><div class="backup-info" id="ayu-gb-info" hidden></div>';
+    box.querySelector('#ayu-gb-info').textContent=INFO;
+    pick.parentNode.insertBefore(box,pick);
+    var b=box.querySelector('.ayu-gb-i'), inf=box.querySelector('#ayu-gb-info');
+    b.addEventListener('click',function(){ inf.hidden=!inf.hidden; b.setAttribute('aria-expanded',String(!inf.hidden)); });
+    box.querySelector('#ayu-gb-on').addEventListener('change',function(e){
+      var n=N();
+      if(e.target.checked){ put(SW,null); put(FPK,null); ready=true; saveNow(); }
+      else { put(SW,'off'); put(FPK,null); put(ATK,null); put(PEND,null); clearTimeout(timer); if(n) n.backupClear().catch(function(){}); }
+      paint(); dots();
+    });
+    var bi=document.getElementById('backup-info');   // "kept only on this device" is no longer the whole story in the app
+    if(bi && bi.textContent.indexOf('kept only on this device')>=0) bi.textContent=bi.textContent.replace('are kept only on this device.','are kept on this device and, with the switch above on, in your Google account backup.');
+    paint(); return true;
+  }
+  function privacy(){
+    var sec=document.getElementById('sec-privacy'); if(!sec) return true; if(document.getElementById('ayu-gb-privacy')) return true;
+    var p=document.createElement('p'); p.id='ayu-gb-privacy';
+    p.innerHTML='<strong>Backup to your Google account (Android app):</strong> With <b>Back up to your Google account automatically</b> on in Backup &amp; Restore, '+
+      'Android\'s backup copies the app\'s saved data (your Body and Food choices, Checks, Reminders and the Vitals tracker) to your own Google account, so it can be '+
+      'restored when you install the app again. It is kept in a hidden area only this app uses, encrypted with your phone\'s screen lock if you have one, and is not '+
+      'sent to us. You can turn it off there at any time.';
+    var ads=[].slice.call(sec.querySelectorAll('p')).filter(function(x){ return /Advertising/.test(x.textContent); })[0];
+    if(ads) sec.insertBefore(p,ads); else sec.appendChild(p);
+    return true;
+  }
+  privacy();
+  var n1=0, iv1=setInterval(function(){ if(start() || ++n1>40) clearInterval(iv1); },150);
+  var n2=0, iv2=setInterval(function(){ if(build() || ++n2>80) clearInterval(iv2); },250);
+  var res=null; try{ res=JSON.parse(sessionStorage.getItem('ayu-restored')||'null'); }catch(e){}
+  if(res && res.google) setTimeout(function(){ var s=document.getElementById('backup-status'); if(s && /Restored/.test(s.textContent)) s.textContent=s.textContent.replace('✓ Restored','✓ Restored from your Google account backup:'); },1200);
+})();
+</script>

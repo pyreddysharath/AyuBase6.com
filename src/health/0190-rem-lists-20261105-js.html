@@ -1,0 +1,59 @@
+<script id="rem-lists-20261105-js">
+(function(){
+  var CHEV='<svg viewBox="0 0 12 8" width="14" height="10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 1.5l5 5 5-5"/></svg>';
+  // a deleted item: a row with Undo for 5 seconds in its place
+  window.ayuUndo=function(el,text,restore,gone){
+    var row=document.createElement('div'); row.className='ayu-undo-row'; row.setAttribute('role','status');
+    row.innerHTML='<span></span><button type="button">Undo</button>'; row.firstChild.textContent=text;
+    el.before(row); el.remove();
+    var t=setTimeout(function(){ row.remove(); if(gone) gone(); },5000);
+    if(window.ayuSwipeAway) window.ayuSwipeAway(row,function(){ clearTimeout(t); row.remove(); if(gone) gone(); });
+    row.querySelector('button').addEventListener('click',function(){ clearTimeout(t); row.replaceWith(el); if(restore) restore(); });
+    return row;
+  };
+  window.ayuListColours=function(list){ if(!list) return; [].filter.call(list.children,function(c){ return c.classList.contains('custom-reminder-item'); }).forEach(function(it,i){ it.classList.toggle('alt',i%2===1); }); };
+  window.ayuItemHead=function(item,title,sub,extra,label){
+    item.innerHTML='';
+    var h=document.createElement('div'); h.className='cri-hdr'; h.setAttribute('role','button'); h.tabIndex=0; h.setAttribute('aria-expanded',String(item.classList.contains('open')));
+    var m=document.createElement('div'); m.className='cri-main'; var s=document.createElement('strong'); s.textContent=title; var d=document.createElement('div'); d.className='cri-sub'; d.textContent=sub; m.append(s,d); h.append(m);
+    (extra||[]).forEach(function(e){ h.append(e); });
+    var c=document.createElement('button'); c.type='button'; c.className='cri-chev'; c.tabIndex=-1; c.setAttribute('aria-hidden','true'); c.innerHTML=CHEV; h.append(c);
+    h.setAttribute('aria-label',(label||title)+', '+sub);
+    var b=document.createElement('div'); b.className='cri-body'; item.append(h,b);
+    return h;
+  };
+  // Personal Reminders
+  function daysText(days){ var R=window.__ayuRem, t=R?R.daysLabel(days||[]):''; return t ? t.replace(/^ · /,'') : 'Daily'; }
+  window.ayuRemPaint=function(item,data){
+    var R=window.__ayuRem;
+    var sub=data.mode==='dates' ? window.ayuDatesText(data,R) : (data.mode==='regular'?'Every '+R.durationLabel(data.duration):'At '+(data.times||[]).map(R.formatClock).join(', '))+' · '+daysText(data.days);
+    var del=document.createElement('button'); del.type='button'; del.className='custom-reminder-delete'; del.textContent='×'; del.setAttribute('aria-label','Delete reminder'); del.title='Delete reminder';
+    var sw=document.createElement('label'); sw.className='master-switch'; sw.title=data.name+' on or off';
+    sw.innerHTML='<input type="checkbox" aria-label="'+data.name.replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; })+' on or off">';
+    var swi=sw.querySelector('input'); swi.checked=data.on!==false; item.classList.toggle('ayu-off',data.on===false);
+    sw.addEventListener('click',function(e){ e.stopPropagation(); });
+    swi.addEventListener('change',function(){
+      var d={}; try{ d=JSON.parse(item.dataset.reminder||'{}'); }catch(e){}
+      if(swi.checked) delete d.on; else d.on=false;
+      item.classList.toggle('ayu-off',!swi.checked); R.stopReminderTimers(item); item.dataset.reminder=JSON.stringify(d); if(swi.checked) R.startReminder(item);
+      try{ document.dispatchEvent(new Event('ayu-alarm-changed')); }catch(e){} try{ if(window.ayuNative && window.ayuNative.sync) window.ayuNative.sync(); }catch(e){}
+    });
+    var h=window.ayuItemHead(item,data.name,sub,[sw,del]);
+    del.addEventListener('click',function(e){ e.stopPropagation(); var list=item.parentNode; R.stopReminderTimers(item); item.classList.remove('open');
+      window.ayuUndo(item,'Reminder deleted',function(){ item.querySelector('.cri-body').innerHTML=''; R.startReminder(item); window.ayuListColours(list); }); window.ayuListColours(list); });
+    function toggle(){ if(item.classList.contains('open')){ item.querySelector('.cri-body').innerHTML=''; item.classList.remove('open'); h.setAttribute('aria-expanded','false'); R.startReminder(item); } else window.addCustomReminderForm(item); }
+    h.addEventListener('click',toggle);
+    h.addEventListener('keydown',function(e){ if(e.target===h && (e.key==='Enter'||e.key===' ')){ e.preventDefault(); toggle(); } });
+  };
+  function setup(){
+    var card=document.getElementById('custom-reminders-card'), list=document.getElementById('custom-reminders-list'), add=document.getElementById('custom-reminder-add');
+    if(!card||!list||!add) return false;
+    list.classList.add('ayu-list');
+    if(add.previousElementSibling!==list && list.nextElementSibling!==add) list.after(add);
+    if(!add.querySelector('.ayu-add-plus')) add.innerHTML='<span class="ayu-add-plus" aria-hidden="true">+</span><span>Add a reminder</span>';
+    if(!list._ayuCol){ list._ayuCol=1; window.ayuListColours(list); new MutationObserver(function(){ window.ayuListColours(list); }).observe(list,{childList:true}); }
+    return true;
+  }
+  var n=0,iv=setInterval(function(){ if(setup()||++n>40) clearInterval(iv); },250);
+})();
+</script>

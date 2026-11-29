@@ -1,0 +1,44 @@
+<script id="notify-inline-20261128-js">
+(function(){
+  function $(i){ return document.getElementById(i); }
+  function nameIt(){ var h=document.querySelector('#routines-notify-card > .rout-card-hdr h2'); if(!h) return; for(var i=0;i<h.childNodes.length;i++){ var n=h.childNodes[i]; if(n.nodeType===3 && /Notify Me/.test(n.nodeValue)) n.nodeValue=n.nodeValue.replace('Notify Me','Notifications'); } }
+  function keepOpen(){ var nc=$('routines-notify-card'); if(nc && nc.classList.contains('ayu-closed')) nc.classList.remove('ayu-closed'); }
+  // the time under "Wake-Up Alarm" lines up with the title text
+  function alignLeft(){
+    var h=document.querySelector('#chk-alarm .ayu-sub-hdr h3'); if(!h) return;
+    var sm=h.querySelector('.ayu-al-left'), sp=h.querySelector(':scope > span'); if(!sm||!sp||!sp.getBoundingClientRect().width) return;
+    sm.style.paddingLeft='0px';
+    var d=Math.round(sp.getBoundingClientRect().left-sm.getBoundingClientRect().left);
+    if(d>0) sm.style.paddingLeft=d+'px';
+  }
+  // Treatment: Reset shows once there is at least one treatment, and clears the treatments
+  var row=null;
+  function medItems(){ var c=$('custom-reminders-card'); return c && c.closest('#calculator-panel') ? [].slice.call(c.querySelectorAll('#custom-reminders-list .med-item')) : []; }
+  function mkRow(){
+    row=document.createElement('div'); row.className='ayu-page-reset-row med-reset-row'; row.hidden=true;
+    row.innerHTML='<button type="button" class="ayu-page-reset" title="Reset" aria-label="Reset treatments"><svg class="reset-lucide-icon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg><span>Reset</span></button>';
+    row.querySelector('button').addEventListener('click',function(){
+      var old=row.parentNode.querySelector('.med-reset-ask'); if(old){ old.remove(); return; }
+      var d=document.createElement('div'); d.className='ayu-pr-ask med-reset-ask'; d.setAttribute('role','dialog');
+      d.innerHTML='<p><b>Reset Treatment?</b> This deletes all your treatments.</p><div class="pr-btns"><button type="button" class="pr-no">Cancel</button><button type="button" class="pr-yes">Reset</button></div>';
+      d.querySelector('.pr-no').addEventListener('click',function(){ d.remove(); });
+      d.querySelector('.pr-yes').addEventListener('click',function(){
+        var oc=window.confirm; window.confirm=function(){ return true; };
+        try{ medItems().forEach(function(it){ var mid=''; try{ mid=JSON.parse(it.dataset.reminder||'{}').mid; }catch(e){} var x=it.querySelector('.custom-reminder-delete'); if(x) x.click(); if(mid){ try{ localStorage.removeItem('ayuBase6-rx-'+mid); }catch(e){} } }); }finally{ window.confirm=oc; }
+        d.remove();
+      });
+      row.after(d);
+    });
+  }
+  function medReset(){
+    var c=$('custom-reminders-card'); if(!c) return;
+    if(!row) mkRow();
+    var inCalc=!!c.closest('#calculator-panel');
+    if(inCalc && row.previousElementSibling!==c) c.after(row);
+    row.hidden=!(inCalc && c.dataset.mode==='med' && medItems().length>0);
+    if(row.hidden){ var a=document.querySelector('.med-reset-ask'); if(a) a.remove(); }
+  }
+  function tick(){ nameIt(); keepOpen(); alignLeft(); medReset(); }
+  tick(); setInterval(tick,500); window.addEventListener('resize',alignLeft);
+})();
+</script>

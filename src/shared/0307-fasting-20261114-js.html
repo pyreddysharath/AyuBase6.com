@@ -1,0 +1,63 @@
+<script id="fasting-20261114-js">
+(function(){
+  // Food → Fasting?: fasting days (tap again to unselect), a line per day with its own timing, and the diet to follow.
+  // Saved on this device and in Backup & Restore (Food).
+  var KEY='ayuBase6-food-fasting', WH=['morning','afternoon','evening','night'], DN=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'], DF=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+  var st={days:[],whenBy:{},diets:[]};
+  function $(s,r){ return (r||document).querySelector(s); }
+  function label(w){ return w.charAt(0).toUpperCase()+w.slice(1); }
+  function cleanWhen(w){ if(w==='full'||w==='sunset') w=WH.slice(); else if(typeof w==='string') w=[w]; return (Array.isArray(w)?w:[]).filter(function(v,i,a){ return WH.indexOf(v)>=0 && a.indexOf(v)===i; }).sort(function(a,b){ return WH.indexOf(a)-WH.indexOf(b); }); }
+  function load(){
+    try{
+      var o=JSON.parse(localStorage.getItem(KEY)||'null'); if(!o || typeof o!=='object') return;
+      st.days=(Array.isArray(o.days)?o.days:[]).filter(function(d,i,a){ return d===(d|0) && d>=0 && d<=6 && a.indexOf(d)===i; }).sort();
+      st.whenBy={};
+      st.days.forEach(function(d){ var w=(o.whenBy && o.whenBy[d]!==undefined)?o.whenBy[d]:o.when; st.whenBy[d]=cleanWhen(w); });   // an older shared timing applies to every day
+      st.diets=(Array.isArray(o.diets)?o.diets:[]).filter(function(v){ return /^(veg|non-veg|vegan)$/.test(v); });
+    }catch(e){}
+  }
+  function save(){ try{ if(!st.days.length && !st.diets.length) localStorage.removeItem(KEY); else localStorage.setItem(KEY,JSON.stringify(st)); }catch(e){} }
+  function paint(){
+    var sec=$('#sec-fast'); if(!sec) return;
+    [].forEach.call(sec.querySelectorAll('.fday'),function(b){ b.setAttribute('aria-pressed',st.days.indexOf(+b.dataset.d)>=0?'true':'false'); });
+    [].forEach.call(sec.querySelectorAll('.fpill input'),function(i){ i.checked=st.diets.indexOf(i.value)>=0; });
+    $('#fast-more').hidden=!st.days.length;
+    var box=$('#fast-rows'); if(!box) return;
+    box.innerHTML=st.days.map(function(n){
+      var cur=st.whenBy[n]||[];
+      return '<div class="frow" data-d="'+n+'" role="group" aria-label="'+DF[n]+'"><span class="frow-d">'+DN[n]+'</span>'+
+        WH.map(function(w){ return '<button type="button" class="fwhen" data-w="'+w+'" data-d="'+n+'" aria-pressed="'+(cur.indexOf(w)>=0?'true':'false')+'">'+label(w)+'</button>'; }).join('')+'</div>';
+    }).join('');
+  }
+  function plan(){
+    var r=document.getElementById('results');
+    if(r && r.style.display==='block' && typeof buildRecipes==='function' && typeof getDiets==='function'){ var d=getDiets(); try{ buildRecipes(d.length?d:['veg']); }catch(e){} }
+  }
+  function changed(){ save(); paint(); plan(); }
+  document.addEventListener('click',function(e){
+    var d=e.target.closest && e.target.closest('#sec-fast .fday');
+    if(d){
+      var n=+d.dataset.d, i=st.days.indexOf(n);
+      if(i>=0){ st.days.splice(i,1); delete st.whenBy[n]; } else { st.days.push(n); st.days.sort(); st.whenBy[n]=[]; }
+      changed(); return;
+    }
+    var w=e.target.closest && e.target.closest('#sec-fast .fwhen');
+    if(w){
+      var dn=+w.dataset.d, cur=st.whenBy[dn]||(st.whenBy[dn]=[]), k=cur.indexOf(w.dataset.w);
+      if(k>=0) cur.splice(k,1); else cur.push(w.dataset.w);
+      st.whenBy[dn]=cleanWhen(cur); changed();
+    }
+  });
+  document.addEventListener('change',function(e){
+    var i=e.target.closest && e.target.closest('#sec-fast .fpill input'); if(!i) return;
+    st.diets=[].map.call(document.querySelectorAll('#sec-fast .fpill input:checked'),function(x){ return x.value; }); changed();
+  });
+  window.ayuFasting=function(){
+    if(!st.days.length) return null;
+    var by={}; st.days.forEach(function(n){ var w=st.whenBy[n]||[]; by[n]=w.length?w.slice():WH.slice(); });
+    return {days:st.days.slice(),whenBy:by,diets:st.diets.slice()};
+  };
+  window.ayuFastingReset=function(){ st.days=[]; st.whenBy={}; st.diets=[]; save(); paint(); plan(); };
+  load(); paint();
+})();
+</script>

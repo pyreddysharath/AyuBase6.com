@@ -1,0 +1,20 @@
+<script id="med-compact-20261125-js">
+(function(){
+  // the name takes its own row only when it no longer fits beside the three icons
+  var cv=null;
+  function fit(top){
+    var inp=top.querySelector('.mf-name'); if(!inp||!top.clientWidth) return;
+    var cs=getComputedStyle(inp); cv=cv||document.createElement('canvas').getContext('2d');
+    cv.font=cs.fontStyle+' '+cs.fontWeight+' '+cs.fontSize+' '+cs.fontFamily;
+    var need=cv.measureText(inp.value||inp.placeholder||'').width+(parseFloat(cs.paddingLeft)||0)+(parseFloat(cs.paddingRight)||0)+(parseFloat(cs.borderLeftWidth)||0)+(parseFloat(cs.borderRightWidth)||0)+6;
+    var icons=top.querySelectorAll('.mf-bell,.mf-del,.mf-chev').length*26;
+    top.classList.toggle('mf-wrap', need>top.clientWidth-icons);
+  }
+  function all(){ document.querySelectorAll('.med-form .mf-top').forEach(fit); }
+  document.addEventListener('input',function(e){ var t=e.target; if(t&&t.classList&&t.classList.contains('mf-name')){ var top=t.closest('.mf-top'); if(top) fit(top); } },true);
+  window.addEventListener('resize',all);
+  var list=document.getElementById('custom-reminders-list')||document.getElementById('custom-reminders-card');
+  if(list) new MutationObserver(function(){ requestAnimationFrame(all); }).observe(list,{childList:true,subtree:true});
+  setTimeout(all,300);
+})();
+</script>

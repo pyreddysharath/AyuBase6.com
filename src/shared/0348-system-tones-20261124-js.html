@@ -1,0 +1,29 @@
+<script id="system-tones-20261124-js">
+(function(){
+  // The phone's own sounds in every notification Sound list (app only), and ▶ plays them
+  var APP=!!window.AYU_ANDROID;
+  var op=window.playAlertPreset;
+  if(typeof op==='function' && !op._sys) {
+    window.playAlertPreset=function(name){
+      var n=String(name||'');
+      if(window.ayuNative && window.ayuNative.previewTone && (n.indexOf('content://')===0 || n==='phone')){ window.__apN=(window.__apN||0)+1; window.__apDur=4; try{ window.ayuNative.previewTone(n).catch(function(){}); }catch(e){} return; }
+      return op.apply(this,arguments);
+    };
+    window.playAlertPreset._sys=true;
+  }
+  function esc(t){ return String(t).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function group(){
+    var pt=[]; try{ pt=JSON.parse(localStorage.getItem('ayuPhoneTones')||'[]'); }catch(e){}
+    if(!Array.isArray(pt) || !pt.length) return '';
+    return '<optgroup label="System"><option value="phone">Phone’s default</option>'+pt.map(function(t){ return '<option value="'+esc(t.uri)+'">'+esc(t.title)+'</option>'; }).join('')+'</optgroup>';
+  }
+  function fix(){
+    if(!APP) return; var g=group(); if(!g) return;
+    document.querySelectorAll('select.alert-sound-select[id$="-sound"]:not(#eye-ex-count):not(#eye-ex-days), #chk-sound').forEach(function(s){
+      if(s.querySelector('optgroup[label="System"]')) return;
+      var v=s.value; s.insertAdjacentHTML('afterbegin',g); if(v) s.value=v;
+    });
+  }
+  fix(); setInterval(fix,1500);
+})();
+</script>

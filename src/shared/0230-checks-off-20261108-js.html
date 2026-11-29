@@ -1,0 +1,23 @@
+<script id="checks-off-20261108-js">
+(function(){
+  function $(i){ return document.getElementById(i); }
+  // Wake-up Alarm and Notify Me: grey chevron while off; Notify Me off also turns Read aloud off
+  function paint(){
+    [['wake-al-on','chk-alarm'],['routines-master-toggle','routines-notify-card']].forEach(function(p){
+      var t=$(p[0]), s=$(p[1]); if(t && s) s.classList.toggle('ayu-sec-off',!t.checked);
+    });
+  }
+  function speakOff(){
+    try{ var o=JSON.parse(localStorage.getItem('ayuBase6-speak')||'{}'); if(!o.chk || !o.chk.on) return; o.chk.on=false; localStorage.setItem('ayuBase6-speak',JSON.stringify(o)); document.dispatchEvent(new Event('ayu-alarm-changed'));
+      var w=$('chk-speak-row'); if(w && w._set) w._set(o.chk); }catch(e){}
+  }
+  document.addEventListener('change',function(e){
+    var id=e.target && e.target.id; if(id!=='wake-al-on' && id!=='routines-master-toggle') return;
+    setTimeout(function(){ paint(); if(id==='routines-master-toggle' && !e.target.checked) speakOff(); },0);
+  },true);
+  var n=0, iv=setInterval(function(){ paint(); if(++n>40) clearInterval(iv); },250);
+  // Health Breaks i: its text opens right below the title
+  function hbInfo(){ var p=$('reminder-hours-info'), c=$('reminder-hours-card'), h=c && c.previousElementSibling; if(p && h && h.classList.contains('ayu-part-title') && h.nextElementSibling!==p) h.after(p); }   // right below the Health Breaks title
+  document.addEventListener('click',function(e){ if(e.target.closest && e.target.closest('#reminder-hours-info-btn')){ hbInfo(); setTimeout(hbInfo,0); } },true);
+})();
+</script>

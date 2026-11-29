@@ -1,0 +1,173 @@
+<script id="vitals-routines-eyes-requests-js-20261029">
+/* ---------- 5. Eyes (Exercise): expand / full screen ---------- */
+(function(){
+  function stage(){ return document.getElementById('eye-ex-stage'); }
+  function isFull(){ var s=stage(); return !!s && (document.fullscreenElement===s || document.webkitFullscreenElement===s || s.classList.contains('maximized')); }
+  function fallback(on){
+    var s=stage(), bd=document.getElementById('eye-ex-maximize-backdrop'); if(!s) return;
+    s.classList.toggle('maximized',on); if(bd) bd.classList.toggle('show',on);
+    if(typeof syncEyeExStageSize==='function') requestAnimationFrame(syncEyeExStageSize);
+    refresh();
+  }
+  window.eyeExSetMini=function(mini){
+    var s=stage(); if(!s) return;
+    if(mini && isFull()) window.eyeExExitFullscreen();
+    s.classList.toggle('mini',!!mini);
+    if(typeof syncEyeExStageSize==='function') requestAnimationFrame(syncEyeExStageSize);
+    refresh();
+  };
+  window.handleEyeExStageClick=function(){
+    var s=stage(); if(!s) return;
+    if(s.classList.contains('mini')){ window.eyeExSetMini(false); return; }   // first tap: expand
+    if(typeof handleEyeExButtonClick==='function') handleEyeExButtonClick();   // then: play / pause
+  };
+  window.eyeExEnterFullscreen=function(){
+    var s=stage(); if(!s) return;
+    var req=s.requestFullscreen||s.webkitRequestFullscreen;
+    if(req){ try{ var r=req.call(s); if(r&&r.catch) r.catch(function(){ fallback(true); }); }catch(e){ fallback(true); } }
+    else fallback(true);
+  };
+  window.eyeExExitFullscreen=function(){
+    var s=stage();
+    if(document.fullscreenElement||document.webkitFullscreenElement){
+      try{ (document.exitFullscreen||document.webkitExitFullscreen).call(document); }catch(e){}
+    }
+    if(s && s.classList.contains('maximized')) fallback(false);
+  };
+  function refresh(){
+    var s=stage(); if(!s) return;
+    var mini=s.classList.contains('mini'), full=isFull(), running=(typeof eyeExPhase!=='undefined' && eyeExPhase==='running');
+    var mx=document.getElementById('eye-ex-maximize-btn'), co=document.getElementById('eye-ex-collapse-btn'), ex=document.getElementById('eye-ex-fs-exit');
+    // Expanded and not playing: offer full screen / smaller. In full screen: the exit icon shows only when stopped or paused.
+    if(mx) mx.style.display=(!mini && !full && !running)?'flex':'none';
+    if(co) co.style.display=(!mini && !full && !running)?'flex':'none';
+    if(ex) ex.style.display=(full && !running)?'flex':'none';
+  }
+  var origUpdate=window.updateEyeExBtn;
+  window.updateEyeExBtn=function(){ if(typeof origUpdate==='function') origUpdate.apply(this,arguments); refresh(); };
+  ['fullscreenchange','webkitfullscreenchange'].forEach(function(ev){
+    document.addEventListener(ev,function(){ if(typeof syncEyeExStageSize==='function') requestAnimationFrame(syncEyeExStageSize); refresh(); });
+  });
+  refresh();
+})();
+
+/* ---------- 4. Routines: "Did you do it?" check-in popup ---------- */
+(function(){
+  var ASK_KEY='ayuBase6RoutineAsked', MISS_KEY='ayuBase6RoutineMissed';
+  function today(){ return new Date().toDateString(); }
+  function load(key,field){
+    try{ var r=JSON.parse(localStorage.getItem(key)||'null'); if(r && r.date===today()) return r; }catch(e){}
+    var o={date:today()}; o[field]={}; return o;
+  }
+  function save(key,o){ try{ localStorage.setItem(key,JSON.stringify(o)); }catch(e){} }
+  var asked=load(ASK_KEY,'asked'), missed=load(MISS_KEY,'missed'), day=today(), queue=[], showing=false, current=null;
+
+  function cbs(){ return [].slice.call(document.querySelectorAll('.rout-cb')); }
+  function cbFor(key){ return document.querySelector('.rout-cb[data-key="'+key+'"]'); }
+  function nameOf(cb){ var sp=cb.closest('label').querySelector('span'); return (sp.childNodes[0].textContent||'').trim(); }
+  function timeOf(cb){ var t=document.getElementById('rt-'+cb.dataset.key); return t?t.textContent.trim():''; }
+  function sectionOf(cb){ var c=cb.closest('.rout-card'), h=c&&c.querySelector('h2'); return h?h.textContent.trim():''; }
+
+  function endMinute(key){
+    var el=document.getElementById('rt-'+key), text=el?el.textContent:'', re=/(\d{1,2}):(\d{2})\s*(AM|PM)/gi, m, last=null, n=0;
+    while((m=re.exec(text))){ n++; var h=Number(m[1])%12; if(m[3].toUpperCase()==='PM') h+=12; last=h*60+Number(m[2]); }
+    if(n>=2) return last;
+    if(n===1) return Math.min(last+30,1439);   // single-time activity: ask 30 minutes after it starts
+    return null;
+  }
+  // The start notification is no longer needed once the end check-in appears: close it.
+  function closeStartNotice(key){
+    var k='routine-'+key;
+    try{ if(typeof NUDGE_WINS!=='undefined') NUDGE_WINS.filter(function(x){ return x.key===k; }).forEach(function(x){ try{ x.win.close(); }catch(e){} }); }catch(e){}
+    try{ if('serviceWorker' in navigator) navigator.serviceWorker.getRegistration().then(function(r){ if(r) return r.getNotifications({tag:'nudge-'+k}).then(function(l){ l.forEach(function(n){ n.close(); }); }); }).catch(function(){}); }catch(e){}
+  }
+  function renderMissed(){
+    cbs().forEach(function(cb){
+      var sp=cb.closest('label').querySelector('span'), tag=sp.querySelector('.rout-status');
+      var on=!!missed.missed[cb.dataset.key] && !cb.checked;
+      if(on && !tag){ tag=document.createElement('span'); tag.className='rout-status'; tag.textContent='\u2717 Not done'; sp.appendChild(tag); }
+      else if(!on && tag){ tag.remove(); }
+    });
+  }
+  function answer(key,done){
+    var cb=cbFor(key); asked.asked[key]=true; save(ASK_KEY,asked);
+    queue=queue.filter(function(k){ return k!==key; });
+    if(cb){
+      if(done){ delete missed.missed[key]; }
+      else { missed.missed[key]=true; }
+      save(MISS_KEY,missed);
+      if(cb.checked!==done){ cb.checked=done; cb.dispatchEvent(new Event('change',{bubbles:true})); }
+    }
+    renderMissed();
+  }
+  function closePopup(){ var o=document.querySelector('.rout-ask-overlay'); if(o) o.remove(); showing=false; current=null; next(); }
+  function show(key){
+    var cb=cbFor(key); if(!cb){ showing=false; next(); return; }
+    if((typeof routineNotificationsEnabled==='function' && !routineNotificationsEnabled()) || (typeof routineIsMuted==='function' && routineIsMuted(key))){ asked.asked[key]=true; save(ASK_KEY,asked); showing=false; return; }
+    showing=true; current=key;
+    var title=nameOf(cb), section=sectionOf(cb), when=timeOf(cb);
+    var body='Have you completed this activity? '+section+' · '+when;
+    closeStartNotice(key);
+    var shown=typeof notifyRoutine==='function' && notifyRoutine('checkin-'+key, 'Check-in · '+title, body, {
+      actions:[{action:'done',title:'✓ Yes, done'},{action:'not-done',title:'Not yet'}],
+      buttons:[{act:'done',label:'Yes, done',primary:true},{act:'not-done',label:'Not yet'}],
+      onAction:function(act){ if(window.handleRoutineNotificationAction) window.handleRoutineNotificationAction(key,act); }
+    });
+    // If system notifications are unavailable, do not replace them with an
+    // interruptive in-page popup. The routine remains available in the checklist.
+    if(!shown){ showing=false; current=null; return; }
+    asked.asked[key]=true; save(ASK_KEY,asked);   // ask once per activity per day, not every 20 seconds
+    showing=false; current=null;
+  }
+  function next(){
+    if(showing) return;
+    while(queue.length){ var k=queue.shift(); if(k) show(k); }
+  }
+  window.handleRoutineNotificationAction=function(key,action){
+    if(action!=='done' && action!=='not-done') return;
+    answer(key, action==='done');
+  };
+
+  function check(){
+    // A new day: clear the ticks, the "Not done" marks and what was already asked.
+    if(day!==today()){
+      day=today(); asked={date:day,asked:{}}; missed={date:day,missed:{}}; save(ASK_KEY,asked); save(MISS_KEY,missed);
+      cbs().forEach(function(cb){ if(cb.checked){ cb.checked=false; cb.dispatchEvent(new Event('change',{bubbles:true})); } });
+      renderMissed();
+    }
+    var now=new Date(), minute=now.getHours()*60+now.getMinutes();
+    cbs().forEach(function(cb){
+      var key=cb.dataset.key;
+      if(asked.asked[key] || key===current || queue.indexOf(key)>-1) return;
+      var due=endMinute(key);          // only activities that have an end time are checked, and only when it is reached
+      if(due===null) return;
+      if(cb.checked){ asked.asked[key]=true; save(ASK_KEY,asked); return; }
+      // (the end-of-activity check-in has been replaced by Done / Not yet on the start notification)
+    });
+    next();
+  }
+  document.addEventListener('change',function(e){
+    var cb=e.target; if(!cb.classList||!cb.classList.contains('rout-cb')) return;
+    if(cb.checked){ delete missed.missed[cb.dataset.key]; save(MISS_KEY,missed); }
+    renderMissed();
+  });
+  var origReset=window.resetRoutinesChecklist;
+  if(typeof origReset==='function'){
+    window.resetRoutinesChecklist=function(){
+      var oc=window.confirm, res=null;
+      window.confirm=function(m){ res=oc.call(window,m); return res; };
+      try{ origReset.apply(this,arguments); } finally { window.confirm=oc; }
+      if(res){ missed={date:today(),missed:{}}; save(MISS_KEY,missed); renderMissed(); }
+    };
+  }
+  renderMissed();
+  setInterval(check,20000);
+  setTimeout(check,1500);
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden) check(); });
+})();
+</script>
+
+
+
+
+

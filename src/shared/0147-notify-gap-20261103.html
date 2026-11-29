@@ -1,0 +1,14 @@
+<script id="notify-gap-20261103">
+(function(){
+  // When several reminders are due together, they are shown one after another with a gap: twice the time the earlier one asks of you
+  // (Eyes 20 s, Eye exercise 30 s, Walk about 3 min, Water about 30 s, a Checks item about 1 min), never more than 10 minutes.
+  var ACT={break:20,eyeex:30,walk:180,drink:30,posture:30,stretch:90,breathe:90}, free=0, q=[], timer=null;
+  function gap(key){ var s=ACT[key]; if(!s) s=60; return Math.min(600,2*s)*1000; }
+  function pump(){ timer=null; if(!q.length) return; var now=Date.now(); if(now<free){ timer=setTimeout(pump,free-now+30); return; } var it=q.shift(); free=Date.now()+gap(it.key); try{ it.fn(); }catch(e){} if(q.length) timer=setTimeout(pump,free-Date.now()+30); }
+  function submit(key,fn){ if(q.some(function(x){return x.key===key;})) return true; q.push({key:key,fn:fn}); if(!timer) pump(); return true; }
+  function wrap(name,keyOf){ var orig=window[name]; if(typeof orig!=='function'||orig._gap) return; var w=function(){ var a=arguments, self=this; return submit(keyOf.apply(null,a),function(){ orig.apply(self,a); }); }; w._gap=1; window[name]=w; }
+  wrap('fireAlert',function(k){return k;});
+  wrap('fireEyeExAlert',function(){return 'eyeex';});
+  wrap('notifyRoutine',function(k){return 'routine-'+k;});
+})();
+</script>

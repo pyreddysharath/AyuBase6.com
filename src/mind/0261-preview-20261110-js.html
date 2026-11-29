@@ -1,0 +1,46 @@
+<script id="preview-20261110-js">
+(function(){
+  function $(i){ return document.getElementById(i); }
+  // shows a sample notification; asks for permission first if needed, and says so when notifications are blocked
+  window.ayuPreviewNote=function(title,body,theme,key,actions,btn,like){
+    var msg=btn && btn.parentNode && btn.parentNode.querySelector('.ayu-prev-msg');
+    function say(t){ if(!msg) return; msg.textContent=t; msg.hidden=!t; if(t) setTimeout(function(){ msg.hidden=true; },6000); }
+    function show(){ say(''); var ok=false; try{ ok=showNudgeNotification(title,body,{key:key,theme:theme,actions:actions,previewLike:like}); }catch(e){} if(!ok) say('Couldn’t show the preview. Allow notifications for AyuBase6 and try again.'); }
+    if(typeof Notification==='undefined'){ say('This browser can’t show notifications.'); return false; }
+    if(Notification.permission==='granted'){ show(); return true; }
+    if(Notification.permission==='denied'){ say('Notifications are blocked. Allow them for AyuBase6 to see the preview.'); return false; }
+    try{ Promise.resolve(Notification.requestPermission()).then(function(p){ if(p==='granted') show(); else say('Allow notifications to see the preview.'); }); }catch(e){}
+    return false;
+  };
+  document.addEventListener('click',function(e){ var b=e.target.closest && e.target.closest('.ayu-prev-btn'); if(b) window.__ayuPrevBtn=b; },true);
+  var orig=window.ayuPreviewNote;
+  window.ayuPreviewNote=function(t,b,th,k,a,like){ var btn=window.__ayuPrevBtn; window.__ayuPrevBtn=null; return orig(t,b,th,k,a,btn,like); };
+  function row(id){ return '<div class="ayu-prev-row" id="'+id+'"><span class="row-dot" aria-hidden="true">•</span><button type="button" class="alert-preview-btn ayu-prev-btn">Preview notification</button><span class="ayu-prev-msg" hidden></span></div>'; }
+  function build(){
+    var done=0;
+    // Checks → Wake-Up Alarm: at the end of its settings
+    var wb=$('wake-al-body');
+    if(wb && !$('ayu-wake-prev')){ wb.insertAdjacentHTML('beforeend',row('ayu-wake-prev')); $('ayu-wake-prev').querySelector('button').addEventListener('click',function(){ if(window.ayuAlarmPreview) window.ayuAlarmPreview('wake'); }); }
+    if($('ayu-wake-prev')) done++;
+    // Checks → Daily Checklist notifications: after the last setting (Vibrate on phones)
+    var box=$('ayu-checklist'), nc=$('routines-notify-card');
+    var rp=$('routines-remind-panel');
+    if(box && nc && (nc.parentNode===box || rp) && !$('ayu-cl-prev')){
+      var vc=$('routines-vibrate-card'), after=(vc && vc.parentNode===box) ? vc : nc;
+      if(nc.parentNode===box) after.insertAdjacentHTML('afterend',row('ayu-cl-prev'));
+      else rp.insertAdjacentHTML('beforeend',row('ayu-cl-prev'));   // Notify Me now lives in My Day Plan: the button is the last thing in its settings
+      $('ayu-cl-prev').querySelector('button').addEventListener('click',function(){
+        var I=(typeof ROUTINE_NOTIFY_ITEMS!=='undefined' && ROUTINE_NOTIFY_ITEMS) || {}, it=I.water || I[Object.keys(I)[0]] || {title:'Drink Water',body:'Time for a glass of water.'};
+        try{ var sel=nc.querySelector('select[id$="sound"]'); if(sel && sel.value && sel.value!=='none' && typeof playAlertPreset==='function') playAlertPreset(sel.value); }catch(e){}
+        window.ayuPreviewNote(it.title, it.body, 'routines', 'routine-x-preview', (window.ayuCareButtons && !window.ayuCareButtons()) ? [] : [{action:'done',title:'✓ Done'},{action:'not-yet',title:'Not yet'}], 'routine-x');
+      });
+    }
+    if($('ayu-cl-prev')) done++;
+    // keep the checklist row after Vibrate when Vibrate moves in later
+    var vc2=$('routines-vibrate-card'), pr=$('ayu-cl-prev'); if(vc2 && pr && vc2.parentNode===pr.parentNode && (vc2.compareDocumentPosition(pr) & Node.DOCUMENT_POSITION_PRECEDING)) vc2.after(pr);
+    if(pr && pr.parentNode && pr.parentNode.id==='routines-remind-panel' && pr.parentNode.lastElementChild!==pr) pr.parentNode.appendChild(pr);   // stays last (Vibrate and Read aloud are added later)
+    return done===2;
+  }
+  var n=0, iv=setInterval(function(){ build(); if(++n>60) clearInterval(iv); },500);
+})();
+</script>

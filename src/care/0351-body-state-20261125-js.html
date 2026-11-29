@@ -1,0 +1,26 @@
+<script id="body-state-20261125-js">
+(function(){
+  // The header colours, page background and the Reminders / Tour rules used to ask the whole page "is this tab open?" (body:has(...)),
+  // which made the browser re-check the entire page after every small change. The same answers are now kept as classes on <body>,
+  // updated the moment a tab, a Reminders page or the tour changes, and the styles read those classes instead.
+  var P=['activity','nutrition','routines','alerts','mind','calculator'], B=['activity','nutrition','routines','alerts','mind','calculator'], body=document.body;
+  function q(s){ return document.querySelector(s)!==null; }
+  function set(c,on){ if(body.classList.contains(c)!==on) body.classList.toggle(c,on); }
+  function sync(){
+    P.forEach(function(n){ set('ayu-sb-'+n+'-panel', q('#'+n+'-panel[style*="block"]')); set('ayu-pa-'+n+'-panel', q('#'+n+'-panel.active')); });
+    B.forEach(function(n){ set('ayu-tb-'+n, q('#tab-btns .tab-btn.'+n+'.active')); });
+    set('ayu-brk', q('#alerts-panel[style*="block"] .alert-page[data-remtab="breaks"]'));
+    set('ayu-tour', q('#tour-root.on'));
+  }
+  window.__ayuBodyState=sync;
+  var pend=false; function soon(){ if(pend) return; pend=true; Promise.resolve().then(function(){ pend=false; sync(); }); }
+  var mo=new MutationObserver(soon);
+  P.forEach(function(n){ var e=document.getElementById(n+'-panel'); if(e) mo.observe(e,{attributes:true,attributeFilter:['style','class']}); });
+  var tb=document.getElementById('tab-btns'); if(tb) mo.observe(tb,{attributes:true,attributeFilter:['class'],subtree:true});
+  document.querySelectorAll('#alerts-panel .alert-page').forEach(function(e){ mo.observe(e,{attributes:true,attributeFilter:['data-remtab']}); });
+  var tr=document.getElementById('tour-root'); if(tr) mo.observe(tr,{attributes:true,attributeFilter:['class']});
+  // also straight away after switching tabs, for anything that reads the page in the same moment
+  var o=window.switchTab; if(typeof o==='function'){ window.switchTab=function(){ var r=o.apply(this,arguments); try{ sync(); }catch(e){} return r; }; }
+  sync();
+})();
+</script>

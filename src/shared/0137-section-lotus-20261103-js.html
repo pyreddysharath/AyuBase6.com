@@ -1,0 +1,86 @@
+<script id="section-lotus-20261103-js">
+(function(){
+  var SEL='.body-age-section,.activity-type-section,.card,.rout-card,.mind-card,.alert-card,.calc-card', STEP=280, K=0.6, count=0;
+  // [side, share of the lotus that sits outside the box (0 = whole), inset when whole]
+  var PATS=[['R',.38],['L',0,.2],['L',.45],['R',0,.2],['R',.5],['L',.32]];
+  function topLevel(el){ return !el.parentElement || !el.parentElement.closest(SEL); }
+  function size(W,H,j){ var w=Math.min(.62*W,250); w=Math.min(w,(H-14)/K); return Math.max(60,Math.round(w*(j?.85:1))); }
+  function make(card,j,W,H){
+    var st=card._sl, p=PATS[(st.seed+j*2)%PATS.length], side=p[0];
+    if(j%2) side=side==='R'?'L':'R';
+    var w=size(W,H,j), h=Math.round(w*K);
+    var top=Math.round(j*STEP+Math.max(6,(Math.min(STEP,H)-h)/2));
+    top=Math.max(6,Math.min(top,H-h-6));
+    var el=document.createElement('div'); el.className='sec-lotus';
+    el.style.width=w+'px'; el.style.height=h+'px'; el.style.top=top+'px';
+    var edge=side==='R'?'right':'left';
+    if(p[1]>0) el.style[edge]=(-Math.round(p[1]*w))+'px';
+    else el.style[edge]='max(10px, calc('+((p[2]||.2)*100)+'% - '+Math.round(w/2)+'px))';
+    st.layer.appendChild(el);
+    var vis=p[1]>0?Math.round(w*(1-p[1])):w, inset=Math.max(10,Math.round((p[2]||.2)*W-w/2)), x0,x1;
+    if(side==='R'){ x1=p[1]>0?W:W-inset; x0=x1-vis; } else { x0=p[1]>0?0:inset; x1=x0+vis; }
+    return {el:el,top:top,h:h,side:side,x0:x0,x1:x1};
+  }
+  // The second image of a section sits on the other side, just past the middle; it is whole or cropped by its size, and the crop (top / bottom / none) changes from one section to the next.
+  var VT=['bottom','mid','top','mid'];   // a bottom crop is never followed by a top crop, so two neighbouring sections never read as one image
+  function makeSecond(card,W,H){
+    var st=card._sl, f=st.items[0], fs=f.side, type=VT[st.vt];
+    var w=Math.min(.62*W,250)*.6, gap=Math.round(.08*W);
+    var startX=fs==='L'?Math.max(Math.round(W/2+gap),Math.round(f.x1+6)):0, avail=fs==='L'?W-startX:Math.min(Math.round(W/2-gap),Math.round(f.x0-6));
+    w=Math.min(w,avail/.62);                       // at most ~40% of it is cropped sideways
+    var h=w*K, maxH=H*.62; if(h>maxH){ w=maxH/K; h=maxH; }
+    w=Math.round(w); h=Math.round(h);
+    if(w<64) return null;
+    var el=document.createElement('div'); el.className='sec-lotus';
+    el.style.width=w+'px'; el.style.height=h+'px'; el.style.opacity='.2';
+    var top;
+    if(type==='bottom') top=H-Math.round(h*.6);
+    else if(type==='top') top=-Math.round(h*.4);
+    else top=(f.top+f.h/2<H/2)?Math.max(6,H-h-8):8;           // whole, in the half the first image is not in
+    el.style.top=top+'px';
+    if(fs==='L'){ el.style.left=startX+'px'; }                  // first at left -> this one slightly right of the middle
+    else { el.style.right=(W-avail)+'px'; }                     // first at right -> slightly left of the middle
+    st.layer.appendChild(el);
+    return {el:el,top:top,h:h,side:fs==='L'?'R':'L',free:true};
+  }
+  function update(card){
+    var st=card._sl, W=card.clientWidth, H=card.clientHeight;
+    if(!W||!H) return;
+    if(Math.abs(W-st.w)>3){ st.layer.innerHTML=''; st.items=[]; st.w=W; }
+    var pid=(card.closest('.tab-panel')||{}).id; if(pid==='alerts-panel' && card.closest('.alert-page[data-remtab="breaks"]')) pid='routines-panel'; var one=/^(activity|nutrition|alerts|calculator)-panel$/.test(pid||'');   // these tabs keep one image per box; the rest go in the page background
+    var spread=(pid==='alerts-panel'&&H>=300);          // an opened reminder card: the image it already had stays put, and more are added below it
+    if(st.h&&Math.abs(H-st.h)>3&&st.items.length>1){ st.items.slice(1).forEach(function(it){ it.el.remove(); }); st.items.length=1; }
+    st.h=H; st.spread=spread;
+    if(spread){
+      if(!st.items.length) st.items.push(make(card,0,W,H));
+      var f0=st.items[0], y0=f0.top+f0.h+10, ne=Math.max(0,Math.floor((H-y0)/210)); if(ne<1&&H-y0>=130) ne=1;
+      while(st.items.length<1+ne){
+        var js=st.items.length, ws=Math.round(Math.min(.5*W,200)*(js%2?1:.88)), hs=Math.round(ws*K), cyS=y0+(js-.5)*(H-y0)/ne, tpS=Math.max(6,Math.min(Math.round(cyS-hs/2),H-hs-6));
+        var sdS=(js%2&&card.id!=='custom-reminders-card')?(f0.side==='L'?'R':'L'):f0.side, elS=document.createElement('div'); elS.className='sec-lotus'; elS.style.width=ws+'px'; elS.style.height=hs+'px'; elS.style.top=tpS+'px';
+        var x0S,x1S;
+        if(js%2){ var shS=.4, vsS=Math.round(ws*(1-shS)); elS.style[sdS==='R'?'right':'left']=(-Math.round(shS*ws))+'px'; x0S=sdS==='R'?W-vsS:0; x1S=sdS==='R'?W:vsS; }      // cropped at the card's edge
+        else { var inS=Math.round(.1*W); elS.style[sdS==='R'?'right':'left']=inS+'px'; x0S=sdS==='R'?W-inS-ws:inS; x1S=x0S+ws; }                                   // whole
+        st.layer.appendChild(elS); st.items.push({el:elS,top:tpS,h:hs,side:sdS,x0:x0S,x1:x1S,free:true}); }
+      st.items.forEach(function(it){ it.el.style.display=''; });
+      return;
+    }
+    var n=Math.max(one?1:(H>=88?2:1),Math.round(H/STEP));
+    while(st.items.length<n){ var j=st.items.length, it=(j===1)?makeSecond(card,W,H):make(card,j,W,H); if(!it){ it={el:document.createElement('div'),top:0,h:0,side:'L',free:true,dead:true}; it.el.style.display='none'; } st.items.push(it); }   // existing ones never move
+    st.items.forEach(function(it,j){ if(it.dead) return; it.el.style.display=(j===0||it.free||it.top+it.h<=H-4)?'':'none'; });
+    if(card.id==='lab-insights-card') st.items.forEach(function(it){ if(it.side==='L'||it.el.style.left) it.el.style.display='none'; });   // its left image now sits in the page background, across the gap above it
+  }
+  window.__secLotusUpdate=update;
+  var ro=window.ResizeObserver?new ResizeObserver(function(es){ es.forEach(function(e){ if(e.target._sl) update(e.target); }); }):null;
+  function setup(card){
+    if(card._sl||!topLevel(card)) return;
+    var layer=document.createElement('div'); layer.className='sec-lotus-layer'; layer.setAttribute('aria-hidden','true');
+    card.appendChild(layer);
+    if(getComputedStyle(card).position==='static') card.style.position='relative';
+    card._sl={layer:layer,items:[],w:0,seed:(count*5+3)%PATS.length,vt:count%4}; count++;
+    if(ro) ro.observe(card); update(card);
+  }
+  function scan(){ document.querySelectorAll('.tab-panel '+SEL.split(',').join(', .tab-panel ')).forEach(setup); }
+  scan();
+  var t=null; new MutationObserver(function(){ clearTimeout(t); t=setTimeout(scan,150); }).observe(document.body,{childList:true,subtree:true});
+})();
+</script>

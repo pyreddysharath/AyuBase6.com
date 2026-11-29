@@ -1,0 +1,159 @@
+<script id="ux-pass-js-20261031">
+(function(){
+  'use strict';
+  function $(id){ return document.getElementById(id); }
+  function ready(ms){ var w=String(ms||'').trim().split(/\s+/).length; return Math.max(6000, 4000+w*330); }
+  function installed(){ var st=typeof window.ayuInstallState==='function' ? window.ayuInstallState() : 'unknown'; return st==='app'||st==='installed'; }
+
+  // ---------- order under a toggle header: i panel, options, install message, blocked message last ----------
+  function place(card,hdrSel,ids){
+    var hd=card&&card.querySelector(hdrSel); if(!hd) return;
+    var anchor=hd, info=card.querySelector('.ux-info-open'); if(info && info.previousElementSibling===hd) anchor=info;
+    ids.forEach(function(id){ var el=$(id); if(el){ anchor.after(el); anchor=el; } });
+  }
+  function placeAll(){
+    place($('reminder-hours-card'),'.alert-card-hdr',['reminders-install-nudge','reminders-notif-error']);
+    place($('routines-notify-card'),'.rout-card-hdr',['routines-install-nudge','rout-notif-hint','routines-remind-panel']);
+  }
+
+  // ---------- a message that disappears once it has been readable long enough ----------
+  // Messages that are on screen together disappear together: the time is twice the reading time
+  // of all of their text combined.
+  var GROUPS={ reminders:['reminders-install-nudge','reminders-notif-error'], routines:['routines-install-nudge','rout-notif-hint'] };
+  var GROUP_OF={ 'reminders-notif-error':'reminders','reminders-install-nudge':'reminders','rout-notif-hint':'routines','routines-install-nudge':'routines' };
+  function isShown(el){ return el && !el.hidden && getComputedStyle(el).display!=='none'; }
+  function armGroup(g){
+    var ids=GROUPS[g], text='', els=ids.map($).filter(isShown);
+    els.forEach(function(el){ text+=' '+el.textContent; });
+    clearTimeout(GROUPS[g].timer);
+    GROUPS[g].timer=setTimeout(function(){ ids.forEach(function(id){ var el=$(id); if(!el) return; el.hidden=true; if(el.style.display) el.style.display='none'; }); }, ready(text)*2);
+  }
+  window.ayuArmGroup=function(hintId){ var g=GROUP_OF[hintId]; if(!g) return false; setTimeout(function(){ armGroup(g); },0); return true; };
+  function showTimed(el){
+    if(!el) return; el.hidden=false; armGroup(GROUP_OF[el.id]);
+  }
+  var SHORT='<b>Install AyuBase6</b> so reminders keep running in its own window.';
+  // Computers get reminders from the open app or tab (no background push there), so say that, and that other tabs/windows are fine.
+  var DESK=!(typeof NUDGE_IS_PHONE!=='undefined' && NUDGE_IS_PHONE);
+  var SW=DESK?' Other tabs and windows are fine.':'';
+  function GEN(){
+    if(DESK) return '<b>Keep AyuBase6 open</b>, in a browser tab or the installed app, to get reminders on this computer.'+SW;
+    var bg=(window.ayuPush && window.ayuPush.api) ? ' When the app is closed, alerts arrive only if it is installed.' : '';
+    return '<b>Keep AyuBase6 open</b> so reminders keep running, in this tab or the installed app.'+bg;
+  }
+  function nudgeFor(sec){ return $(sec==='routines'?'routines-install-nudge':'reminders-install-nudge'); }
+  var origInstall=window.installApp;
+  window.installApp=function(section){
+    var sec=(section==='routines')?'routines':'reminders';
+    var help=$(sec==='routines'?'routines-install-help':'install-help'), nd=nudgeFor(sec);
+    return Promise.resolve(typeof origInstall==='function' ? origInstall(section) : 0).then(function(){
+      if(!nd) return;
+      var st=window.ayuInstallState();
+      if(st==='app') nd.innerHTML='<b>AyuBase6 is installed.</b> Keep it open so reminders keep running.'+SW;
+      else if(st==='installed') nd.innerHTML='<b>AyuBase6 appears to be installed.</b> Open it from your home screen or app window and keep it open so reminders keep running.'+SW;
+      else if(st==='prompt') nd.innerHTML=SHORT+SW;
+      else nd.innerHTML='<div>'+GEN()+'</div>'+((help && help.style.display!=='none' && help.innerHTML) ? '<div class="inst-q">Not installed yet?</div><div>'+help.innerHTML+'</div>' : '');
+      if(help) help.style.display='none';
+      placeAll(); showTimed(nd);
+    });
+  };
+  // Switching notifications on: nothing to suggest when the app is certainly or apparently installed.
+  window.ayuOfferInstall=function(section){
+    var sec=(section==='routines')?'routines':'reminders';
+    return window.ayuResolveState().then(function(st){
+      if((st==='app'||st==='installed') && !DESK){ var nd=nudgeFor(sec); if(nd) nd.hidden=true; return; }   // phones: nothing to say when installed
+      return window.installApp(sec);
+    });
+  };
+
+  // the "Notifications are blocked…" messages hide themselves too (they already do; keep them last)
+  placeAll();
+
+  // ---------- an i panel opens directly under the row that holds its i ----------
+  var INFO={ 'lab-info-btn':['lab-info-panel','.calc-card-hdr'], 'lab-disclaimer-btn':['lab-disclaimer-panel','.calc-card-hdr'],
+             'tracker-info-btn':['tracker-info-panel','.calc-card-hdr'], 'reminder-hours-info-btn':['reminder-hours-info','.alert-card-hdr'] };
+  function pairFor(btn){
+    if(INFO[btn.id]) return INFO[btn.id];
+    if(btn.classList.contains('rout-info-btn')){ var m=/'(\w+)'/.exec(btn.getAttribute('onclick')||''); if(m && (m[1]==='wake'||m[1]==='notify')) return ['rout-info-'+m[1],'.rout-card-hdr']; }
+    return null;
+  }
+  document.addEventListener('click',function(e){
+    var btn=e.target.closest&&e.target.closest('button'); if(!btn) return;
+    var pr=pairFor(btn); if(!pr) return;
+    setTimeout(function(){
+      var panel=$(pr[0]), hd=btn.closest(pr[1]); if(!panel||!hd) return;
+      document.querySelectorAll('.ux-info-open').forEach(function(x){ if(x!==panel) x.classList.remove('ux-info-open'); });
+      if(getComputedStyle(panel).display!=='none'){ hd.after(panel); panel.classList.add('ux-info-open'); } else panel.classList.remove('ux-info-open');
+    },0);
+  },true);
+
+  // ---------- Health Breaks i: shorter ----------
+  window.toggleReminderHoursInfo=function(){
+    var pnl=$('reminder-hours-info'), btn=$('reminder-hours-info-btn'); if(!pnl) return;
+    pnl.innerHTML='<strong>Health Breaks</strong><p>Sets the hours for every section. You can still change them inside a section.</p>'
+      +'<strong>Controls</strong><ul><li>The switch (top right) turns all reminders on or off. The first time, your browser asks for permission.</li>'
+      +'<li>The reset icon restores the defaults. To install AyuBase6, see <b>Backup & Restore → Download App</b>.</li></ul>'
+      +'<strong>On a computer</strong><ul><li>Reminders work whenever AyuBase6 is open in a browser tab or the app window. It does not need to be in front, so you can use other tabs and windows. They work without internet too. The computer must stay awake.</li></ul><strong>On a phone</strong><ul><li>Reminders come only from the open app, so keep it open, with or without internet. This can’t be guaranteed: a phone may pause a locked or background app.</li><li><b>Android:</b> set Battery to Unrestricted (Settings → Apps → AyuBase6 → Battery).</li><li><b>iPhone:</b> open the app from its Home Screen icon. Check that Settings → Notifications → AyuBase6 is allowed. If reminders are late, turn off Low Power Mode and any Focus that silences the app.</li></ul><strong>Good to know</strong><ul>'
+      +'<li><b>To install:</b> see <b>Backup & Restore → Download App</b>.</li>'
+      +'<li>The install tip and any “notifications blocked” warning appear when you switch the toggle on, then disappear together after a while. Everything they say is here.</li>'
+      +'<li><b>Next</b> under a section title is when that reminder will fire while AyuBase6 is open. After a locked or paused phone, it updates when you come back.</li>'
+      +'<li>Each notification window can disable that reminder, disable all, or close.</li></ul>';
+    var open=pnl.style.display==='none'; pnl.style.display=open?'block':'none'; if(btn) btn.setAttribute('aria-expanded',String(open));
+  };
+
+  // ---------- shorter wording ----------
+  var NOTE='<div class="section-notif-note"><strong class="section-notif-title">Notifications</strong><ul><li><b>Preview notification</b> is only an example and changes no settings.</li><li>How alerts are delivered on a computer and on a phone is in the <b>Health Breaks</b> (i).</li></ul></div>';
+  var ABOUT={
+    'break':'<p class="alert-card-sub">Give your eyes a break from screens.</p><strong>The 20-20-20 rule:</strong> every 20 minutes, look at something 20 feet (6 m) away for 20 seconds.<ul><li>Reduces eye strain and dryness</li><li>Fewer screen-related headaches</li><li>Encourages blinking, which re-moistens the eyes</li></ul>',
+    'walk':'<p class="alert-card-sub">Short movement breaks to offset long sitting.</p>Stand, stretch or walk for 2–5 minutes at each reminder.<ul><li>Improves circulation and reduces stiffness</li><li>Eases posture strain</li><li>Gives a small energy and focus boost</li></ul>',
+    'drink':'<p class="alert-card-sub">Drink steadily through the day, in small slow sips.</p><ul><li>Slow sipping is gentler on the stomach and may reduce bloating</li><li>Stop when comfortably hydrated; don’t force extra water</li><li>Drink more when it is hot or you are active, and follow any fluid limits your clinician advises</li></ul>',
+    'break-ex':'<p class="alert-card-sub">A guided exercise for your eye muscles.</p>Follow the moving dot through patterns such as zigzag, figure-8, loop, star and cross.<ul><li>Up to 2 sessions a day: morning and evening</li><li>Each session lasts 2:15; don’t repeat it back-to-back</li><li>3–5 days a week; rest on the other days</li></ul>'
+  };
+  function rewrite(){
+    Object.keys(ABOUT).forEach(function(k){
+      var t=$('alert-'+k+'-task'); if(!t || t.dataset.ux==='1') return;
+      t.innerHTML='<strong class="section-notif-title section-about-title">About</strong>'+ABOUT[k]+NOTE; t.dataset.ux='1';
+    });
+    var tp=$('tracker-info-panel');
+    if(tp && tp.dataset.ux!=='1'){ tp.dataset.ux='1';
+      tp.innerHTML='<p class="calc-sub" style="margin:0 0 6px">Add a reading and it gets its own section. Colours compare your latest reading with its range:</p>'
+      +'<ul style="margin:6px 0 0 18px;padding:0">'
+      +'<li><span class="trk-green"><b>Green</b></span> — within the range</li>'
+      +'<li><span class="trk-redgreen"><b>Red, green side bar</b></span> — outside the range, but closer than the previous reading (improved)</li>'
+      +'<li><span class="trk-redorange"><b>Red, orange side bar</b></span> — outside the range, same as the previous reading</li>'
+      +'<li><span class="trk-red"><b>Red</b></span> — outside the range and further than before, or nothing to compare with</li>'
+      +'<li><span class="trk-grey"><b>Grey</b></span> — no range to compare with</li></ul>'
+      +'<p class="calc-sub" style="margin:8px 0 0"><b>Weight</b> is judged against the healthy BMI range (18.5–24.9) for your saved height. <b>Height</b> is green when higher than the previous reading. <b>Blood Pressure</b> judges systolic and diastolic together. Each entry in a list is coloured against the one before it.</p>'
+      +'<p class="calc-sub" style="margin:8px 0 0">Educational only, not a diagnosis. Readings stay on this device.</p>'; }
+    var li=$('lab-info-panel'); if(li && li.dataset.ux!=='1'){ li.dataset.ux='1'; li.textContent='Upload a text-based PDF lab report or add values yourself. We flag anything outside the normal range, what it relates to, and food-based remedies.'; }
+    var ld=$('lab-disclaimer-panel'); if(ld && ld.dataset.ux!=='1'){ ld.dataset.ux='1'; ld.innerHTML='<b>Disclaimer:</b> educational information only, not a diagnosis. Your numbers are compared with general reference ranges, and nothing here prescribes medicine. Review your results, and any medicine or supplement decisions, with a doctor.'; }
+    var rw=$('rout-info-wake'); if(rw && rw.dataset.ux!=='1'){ rw.dataset.ux='1';
+      rw.innerHTML='<strong>Wake-up zones</strong><ul style="margin:4px 0 8px 18px;padding:0">'
+      +'<li>🟢 <b>5:30 – 7:30 AM</b> healthy range</li>'
+      +'<li>🟠 <b>4:30 – 5:30</b> early: fine if you still sleep 7+ hours. <b>7:30 – 8:30</b> later side</li>'
+      +'<li>🔴 <b>Before 4:30</b> usually means short sleep. <b>After 8:30</b> is late for morning daylight and a steady body clock</li></ul>'
+      +'<strong>What the evidence says</strong><ul style="margin:4px 0 8px 18px;padding:0">'
+      +'<li>No clock time is proven best. Research supports 7+ hours of sleep, a regular schedule and daylight in the morning.</li>'
+      +'<li>Large studies link very early or very late sleep timing with higher health risks, and genetic studies link earlier sleep timing with lower depression risk. They show association, not cause, and they measure sleep timing, not wake time alone.</li>'
+      +'<li>Waking early is healthy only if you go to bed early enough. Cutting sleep short to wake early is not.</li>'
+      +'<li>Brahma muhurta (about 1½ hours before sunrise) is a traditional practice. No clinical trials show a benefit specific to that time.</li></ul>'
+      +'Pick a time you can keep every day. Every activity shifts with it, and Sleep is set about 7¼–8 hours before the next wake-up. General guidance, not medical advice.'
+      +'<div style="font-size:.74rem;opacity:.75;margin-top:6px">Sources: AASM/SRS sleep duration consensus (2015); UK Biobank actigraphy study (Sleep journal); Daghlas et al., JAMA Psychiatry 2021.</div>'; }
+    var rn=$('rout-info-notify'); if(rn && rn.dataset.ux!=='1'){ rn.dataset.ux='1';
+      rn.innerHTML='<strong>Notify Me</strong><p style="margin:2px 0 6px">The switch turns notifications for every activity on or off. The options appear once it is on.</p>'
+      +'<ul style="margin:4px 0 8px 18px;padding:0"><li><b>At start:</b> one notification when an activity begins.</li>'
+      +'<li><b>Start + before end:</b> also a reminder 15 minutes before its window closes (activities shorter than 15 minutes get only the start).</li>'
+      +'<li>Each notification has <b>Done</b> (ticks it) and <b>Not yet</b>.</li>'
+      +'</ul>'
+      +'<div class="ayu-ac-note"><div class="ayu-ac-h">Closes by itself?</div><div>Auto-close applies to all Care notifications. To turn it on, go to Settings → Notifications → Care → Auto-close after.</div></div>'
+      +'<strong>On a computer</strong><ul style="margin:4px 0 0 18px;padding:0"><li>Notifications work whenever AyuBase6 is open in a browser tab or the app window. It does not need to be in front, so you can use other tabs and windows. They work without internet too. The computer must stay awake.</li></ul><strong>On a phone</strong><ul style="margin:4px 0 0 18px;padding:0"><li>Notifications come only from the open app, so keep it open, with or without internet. This can’t be guaranteed: a phone may pause a locked or background app.</li><li><b>Android:</b> set Battery to Unrestricted (Settings → Apps → AyuBase6 → Battery).</li><li><b>iPhone:</b> open the app from its Home Screen icon. Check that Settings → Notifications → AyuBase6 is allowed. If notifications are late, turn off Low Power Mode and any Focus that silences the app.</li></ul><strong>Good to know</strong><ul style="margin:4px 0 0 18px;padding:0">'
+      +'<li><b>To install:</b> see <b>Backup & Restore → Download App</b>.</li>'
+      +'<li>The install tip and any “notifications blocked” warning appear when you switch the toggle on, then disappear together after a while. Everything they say is here.</li></ul>'; }
+    var rp=$('rout-info-palms'); if(rp && rp.dataset.ux!=='1'){ rp.dataset.ux='1'; rp.innerHTML='<ol><li>Rub your palms together briskly for about 10 seconds, with firm but comfortable friction, until they feel warm.</li><li>Close your eyes and cup your warm palms over them. Your palms (not your fingers) cover the eyes, your fingers rest on your forehead, and the heels of your hands sit on your cheekbones.</li><li>Keep a small gap so nothing presses on the eyeballs.</li><li>Hold for about 30 seconds, breathing slowly.</li></ol><p>The warmth and gentle cover relax the eye muscles and improve blood flow, easing your eyes into the day instead of going straight to bright light or a screen.</p>'; }
+    var rwt=$('rout-info-water'); if(rwt && rwt.dataset.ux!=='1'){ rwt.dataset.ux='1'; rwt.innerHTML='<p>Rehydrates you after the overnight fast and kick-starts digestion. You lose water through breathing and sweat even while asleep.</p><strong>How much</strong><ul><li>1–2 glasses: about 250–500 ml (one glass is about 250 ml). Have more on hot days or after sweating.</li></ul><strong>How to drink it</strong><ul><li>Take small sips instead of big gulps, and finish the 1–2 glasses over about 5–10 minutes.</li><li>Pause between sips.</li><li>Warm (not hot) water is a good choice in the morning. It is gentle on an empty stomach, and many people find it helps the bowels move. Plain room-temperature water hydrates just as well, and water that is too hot can scald your mouth and throat.</li></ul><strong>Why slowly</strong><ul><li>Your body takes in water gradually, so more of it is used instead of passing straight through.</li><li>You swallow less air, so there is less bloating and burping.</li><li>An empty stomach copes better with small amounts. Gulping can leave you feeling heavy or queasy.</li></ul>'; }
+  }
+  function go(){ rewrite(); placeAll(); }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',go); else go();
+  window.addEventListener('load',go); [900,2000,4000].forEach(function(ms){ setTimeout(go,ms); });
+})();
+</script>

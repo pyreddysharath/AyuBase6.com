@@ -1,0 +1,117 @@
+<script id="reminders-custom-dropdown-behaviour-20261029">
+(function(){
+  'use strict';
+  const panel = document.getElementById('alerts-panel');
+  if (!panel || panel.dataset.customOptionMenusReady === '1') return;
+  panel.dataset.customOptionMenusReady = '1';
+  let active = null;
+  function closeMenu(){
+    if (!active) return;
+    active.menu.classList.remove('open');
+    active.trigger.setAttribute('aria-expanded','false');
+    active = null;
+  }
+  function placeMenu(item){
+    const r = item.trigger.getBoundingClientRect();
+    item.menu.style.minWidth = Math.max(160, r.width) + 'px';
+    item.menu.style.maxWidth = Math.max(160, Math.min(window.innerWidth - 16, r.width + 120)) + 'px';
+    item.menu.style.left = Math.max(8, Math.min(r.left, window.innerWidth - Math.max(160,r.width) - 8)) + 'px';
+    item.menu.style.visibility = 'hidden';
+    item.menu.classList.add('open');
+    const h = item.menu.getBoundingClientRect().height;
+    const below = window.innerHeight - r.bottom - 8;
+    const above = r.top - 8;
+    item.menu.style.top = (below >= Math.min(h, 220) || below >= above ? Math.min(window.innerHeight-h-8, r.bottom+4) : Math.max(8,r.top-h-4)) + 'px';
+    item.menu.style.visibility = '';
+  }
+  function build(select){
+    if (select.dataset.customOptionMenu === '1' || !select.options.length) return;
+    // Leave the Personal Reminders reference controls native; only replace menus in the reminder cards.
+    if (select.closest('#custom-reminders-card')) return;
+    select.dataset.customOptionMenu = '1';
+    const cs = getComputedStyle(select);
+    const wrap = document.createElement('span');
+    wrap.className = 'reminder-custom-select-wrap';
+    wrap.style.cssText = 'position:relative;display:inline-flex;min-width:0;max-width:100%;vertical-align:middle;';
+    if (select.classList.contains('alert-sound-select')) wrap.style.flex = '1 1 0';
+    else if (select.classList.contains('alert-interval-select')) { wrap.style.flex = '0 1 auto'; wrap.style.maxWidth = '132px'; }
+    select.parentNode.insertBefore(wrap, select);
+    wrap.appendChild(select);
+    select.style.setProperty('position','absolute','important');
+    select.style.setProperty('inset','0','important');
+    select.style.setProperty('width','100%','important');
+    select.style.setProperty('height','100%','important');
+    select.style.setProperty('opacity','0','important');
+    select.style.setProperty('pointer-events','none','important');
+    select.style.setProperty('z-index','-1','important');
+    const trigger = document.createElement('button');
+    trigger.type = 'button'; trigger.className = 'reminder-custom-select-trigger';
+    trigger.setAttribute('aria-haspopup','listbox'); trigger.setAttribute('aria-expanded','false');
+    trigger.setAttribute('aria-label', select.getAttribute('aria-label') || select.id || 'Choose an option');
+    const isSound = select.classList.contains('alert-sound-select') && select.closest('.alert-sound-row');
+    if (isSound) trigger.classList.add('sound-trigger');
+    // Retain the closed field's measured size and flex behaviour; menu options use shared typography.
+    const rect = select.getBoundingClientRect();
+    if (rect.width > 0) trigger.style.width = '100%';
+    if (select.classList.contains('alert-interval-select')) trigger.style.maxWidth = '132px';
+    const menu = document.createElement('div'); menu.className = 'reminder-custom-select-menu';
+    menu.setAttribute('role','listbox'); menu.setAttribute('aria-label',trigger.getAttribute('aria-label'));
+    const item = {select,trigger,menu,wrap};
+    function sync(){
+      const opt = select.options[select.selectedIndex];
+      trigger.replaceChildren();
+      const label = document.createElement('span'); label.className='reminder-trigger-label'; label.textContent = opt ? opt.textContent.trim() : '';
+      label.style.cssText = 'overflow:hidden;text-overflow:ellipsis;';
+      const chevron = document.createElement('span'); chevron.className='reminder-select-chevron'; chevron.setAttribute('aria-hidden','true'); chevron.textContent='▾';
+      trigger.append(label,chevron);
+      [...menu.children].forEach((b,i)=>{b.setAttribute('aria-selected',String(i===select.selectedIndex));});
+    }
+    [...select.options].forEach((opt,i)=>{
+      const b=document.createElement('button'); b.type='button'; b.setAttribute('role','option');
+      b.textContent=opt.textContent.trim(); b.setAttribute('aria-selected',String(i===select.selectedIndex));
+      b.addEventListener('click',()=>{
+        select.selectedIndex=i;
+        select.dispatchEvent(new Event('change',{bubbles:true}));
+        sync(); closeMenu(); trigger.focus({preventScroll:true});
+      });
+      menu.appendChild(b);
+    });
+    trigger.addEventListener('click',()=>{
+      if (typeof window.ayuIsSoundSelect === 'function' && window.ayuIsSoundSelect(select) && typeof window.ayuOpenSoundList === 'function') { closeMenu(); window.ayuOpenSoundList(select); return; }   // every Sound list is the same one (System / App / Your own), drawn when it is opened
+      if (select.classList.contains('alert-interval-select') && typeof window.openReminderIntervalPicker === 'function') {
+        closeMenu();
+        window.openReminderIntervalPicker(select);
+        return;
+      }
+      if(active && active.trigger===trigger){closeMenu();return;}
+      closeMenu(); active=item; sync(); placeMenu(item); trigger.setAttribute('aria-expanded','true');
+      const chosen=menu.querySelector('[aria-selected="true"]'); if(chosen) chosen.scrollIntoView({block:'nearest'});
+    });
+    select.addEventListener('change',sync); select.addEventListener('ayu-options-sorted',sync);
+    wrap.appendChild(trigger); document.body.appendChild(menu);
+    // CSS width follows the original control's flex sizing, including the sound-row controls.
+    const ro = new ResizeObserver(()=>{
+      const r=select.getBoundingClientRect();
+      if(r.width>0){wrap.style.width=r.width+'px'; trigger.style.width='100%';}
+    });
+    ro.observe(wrap);
+    sync();
+  }
+  function init(){ panel.querySelectorAll('select').forEach(build); }
+  init();
+  // Eye exercise / other controls can be rendered later; initialize any new selects without touching Personal Reminders.
+  const observer = new MutationObserver(()=>init()); observer.observe(panel,{childList:true,subtree:true});
+  document.addEventListener('click',e=>{if(active && !active.menu.contains(e.target) && !active.trigger.contains(e.target)) closeMenu();});
+  document.addEventListener('keydown',e=>{
+    if(!active)return;
+    if(e.key==='Escape'){closeMenu();return;}
+    const buttons=[...active.menu.querySelectorAll('button')]; const idx=buttons.indexOf(document.activeElement);
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();(buttons[Math.max(0,Math.min(buttons.length-1,idx+(e.key==='ArrowDown'?1:-1)))]||buttons[0])?.focus();}
+    if(e.key==='Tab') closeMenu();
+  });
+  window.addEventListener('resize',()=>{if(active)placeMenu(active);});
+  window.addEventListener('scroll',()=>{if(active)placeMenu(active);},true);
+})();
+</script>
+
+

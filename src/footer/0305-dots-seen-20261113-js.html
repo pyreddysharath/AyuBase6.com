@@ -1,0 +1,42 @@
+<script id="dots-seen-20261113-js">
+/* The dot on the first footer icon and on its tabs:
+   - Backup & Restore: shown when a backup is due; opening the section clears it, and it comes back only when a setting changes after that.
+   - App Updates (the app): shown while an update is waiting, until the update banner is used (Update or ×) or the app is updated. */
+(function(){
+  function $(i){ return document.getElementById(i); }
+  function get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+  function set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+  function sig(){ try{ return window.ayuBackupSig ? window.ayuBackupSig() : ''; }catch(e){ return ''; } }
+  function due(){
+    try{ var g=window.ayuGBackup; if(window.AYU_ANDROID && g && g.enabled()) return !!g.warn(); }catch(e){}
+    try{ return !!(window.ayuChangedGroups && window.ayuChangedGroups().length); }catch(e){ return false; }
+  }
+  function bkpOn(){ return due() && get('ayuBkpSeen')!==sig(); }
+  function updOn(){ try{ var u=window.ayuNative && window.ayuNative.update, l=u && u.latest; return !!l && get('ayuUpdAck')!==String(l.versionCode); }catch(e){ return false; } }
+  function open(){ var s=$('sec-backup'); return !!(s && s.offsetParent!==null); }
+  function enforce(){
+    if(open() && due() && get('ayuBkpSeen')!==sig()) set('ayuBkpSeen',sig());   // seen: the dot goes until something changes again
+    var b=bkpOn(), u=updOn(), tab=$('tab-backup');
+    if(tab && tab.classList.contains('needs-backup')!==(b||u)) tab.classList.toggle('needs-backup',b||u);
+    if(tab && tab.classList.contains('has-upd')!==u) tab.classList.toggle('has-upd',u);   // an app update waiting: the logo instead of the orange dot
+    var db=document.querySelector('#subtab-bkp .fs-dot'), da=document.querySelector('#subtab-app .fs-dot');
+    if(db && db.classList.contains('on')!==b) db.classList.toggle('on',b);
+    if(da && da.classList.contains('on')!==u) da.classList.toggle('on',u);
+  }
+  window.ayuAppDot=function(){ return bkpOn() || updOn(); };
+  window.ayuUpdDot=updOn;
+  window.ayuDotsEnforce=enforce;
+  var paintWas=window.ayuAppDotsPaint;
+  if(typeof paintWas==='function') window.ayuAppDotsPaint=function(){ try{ paintWas.apply(this,arguments); }catch(e){} enforce(); };
+  document.addEventListener('click',function(){ setTimeout(enforce,160); setTimeout(enforce,600); },true);
+  document.addEventListener('change',function(){ setTimeout(enforce,300); },true);
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden) setTimeout(enforce,400); });
+  window.addEventListener('ayu-update-info',function(){ setTimeout(enforce,50); });
+  window.addEventListener('load',function(){ setTimeout(enforce,300); });   // once when the page has loaded; after that only the update check's own result (above) and the existing triggers
+  setTimeout(enforce,300);
+  // the older painters run after this script loads: follow each of their runs
+  function follow(){ var f=window.ayuBackupRefreshDot; if(typeof f==='function' && !f.__seen){ var w=function(){ var r=f.apply(this,arguments); try{ enforce(); }catch(e){} return r; }; w.__seen=true; w.__sub=f.__sub; window.ayuBackupRefreshDot=w; } }
+  var fn=0, fi=setInterval(function(){ follow(); if(++fn>30) clearInterval(fi); },400);
+  setInterval(enforce,1500); setTimeout(enforce,700);
+})();
+</script>

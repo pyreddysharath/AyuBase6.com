@@ -1,0 +1,73 @@
+<script id="hb-solo-20261108-js">
+(function(){
+  var APP=!!window.AYU_ANDROID, M='ayubase6-notif-master-on', S='ayubase6_reminder_section_states_v1', V='ayuBase6-hb-v2', KEYS=['drink','walk','break','posture','stretch','breathe','eyeex'];
+  function g(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+  function p(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+  // once: the main switch goes away. New here or had the main switch off: every section off. On: as they were.
+  if(g(V)!=='1'){
+    var m=g(M), st=null; try{ st=JSON.parse(g(S)||'null'); }catch(e){}
+    var has=st && KEYS.some(function(k){ return typeof st[k]==='boolean'; });
+    if((m===null && !has) || m!=='1'){ st={}; KEYS.forEach(function(k){ st[k]=false; }); p(S,JSON.stringify(st)); }   // new here: every section off until turned on
+    p(M,'1'); p(V,'1');
+  }
+  // the old main switch is always on now; each section's own switch decides
+  window.isMasterNotifyOn=function(){ return true; };
+  // a reminder that is really on: a Health Breaks section, Checks → Notify Me, an alarm, or a Personal Reminder (for the footer dots)
+  window.ayuNotifWanted=function(){
+    if(KEYS.some(function(k){ var e=document.getElementById(k==='eyeex'?'eye-ex-notify':'alert-'+k+'-notify'); return e && e.checked; })) return true;
+    try{ if(typeof routineNotificationsEnabled==='function' && routineNotificationsEnabled()) return true; }catch(e){}
+    try{ if(window.ayuAlarmsOn && window.ayuAlarmsOn()) return true; }catch(e){}   // Wake-up Alarm and Reminders alarms (the website shows a notification too)
+    return [].some.call(document.querySelectorAll('#custom-reminders-list .custom-reminder-item'),function(it){ try{ var d=JSON.parse(it.dataset.reminder||'{}'); return d.enabled!==false && d.on!==false; }catch(e){ return false; } });
+  };
+  document.addEventListener('change',function(){ [300,1200].forEach(function(t){ setTimeout(function(){ try{ if(window.ayuFooterDots) window.ayuFooterDots(); }catch(e){} },t); }); },true);
+  window.addEventListener('load',function(){ setTimeout(function(){ try{ if(window.ayuFooterDots) window.ayuFooterDots(); }catch(e){} },1500); });
+  var sm=window.setMasterNotifyFlag; window.setMasterNotifyFlag=function(){ if(typeof sm==='function') sm(true); };
+
+  // the first tap in Reminders or Checks with a reminder or alarm on asks for permission to notify
+  var asked=false;
+  function wantAsk(){ return !asked && typeof Notification!=='undefined' && Notification.permission==='default'; }
+  function anyOn(){ return KEYS.some(function(k){ var e=document.getElementById(k==='eyeex'?'eye-ex-notify':'alert-'+k+'-notify'); return e && e.checked; }); }
+  function refreshNotify(){
+    var ok=typeof Notification!=='undefined' && Notification.permission==='granted';
+    try{ ['drink','walk','break'].forEach(function(k){ if(window.alertState && alertState[k]) alertState[k].notify=!!alertState[k].enabled && ok; }); }catch(e){}
+    try{ if(typeof eyeExState!=='undefined') eyeExState.notify=!!eyeExState.enabled && ok; }catch(e){}
+    try{ if(typeof refreshNotifStatusUI==='function') refreshNotifStatusUI(); }catch(e){}
+    try{ document.dispatchEvent(new Event('ayu-reminders-changed')); }catch(e){}
+  }
+  document.addEventListener('click',function(e){
+    if(!wantAsk() || !e.target || !e.target.closest || !e.target.closest('#alerts-panel, #routines-panel')) return;
+    setTimeout(function(){
+      if(!wantAsk() || !(anyOn() || (window.ayuAlarmsOn && window.ayuAlarmsOn()))) return; asked=true;   // a reminder or an alarm is on
+      try{ Promise.resolve(typeof requestNotificationPermission==='function' ? requestNotificationPermission() : Notification.requestPermission()).then(refreshNotify,refreshNotify); }catch(x){}
+    },50);
+  },true);
+  window.addEventListener('load',function(){ setTimeout(refreshNotify,800); });
+
+  // Eyes (Exercise): "On these days" replaces "Days per week" (Mon, Tue, Thu, Fri by default)
+  function exDays(){
+    var sel=document.getElementById('eye-ex-days'), row=sel && sel.closest('.alert-row'); if(row) row.classList.add('ayu-ex-dpw-off');
+    try{ if(window.ayuDays && typeof eyeExState!=='undefined') eyeExState.weekdays=window.ayuDays.get('rem-eyeex').slice(); }catch(e){}
+  }
+  document.addEventListener('ayu-reminders-changed',function(){ setTimeout(exDays,0); });
+  var n=0, iv=setInterval(function(){ exDays(); if(++n>30) clearInterval(iv); },300);
+
+  // the i texts: each section has its own switch, hours and days
+  var HB='<strong>Health Breaks</strong><p>Four short reminders for screen time: eye breaks, walking, water and eye exercise. Each one has its own switch, hours and days.</p>'
+    +'<strong>Each section</strong><ul><li>Turn its switch on to see and change its hours, days, sound, Read aloud and Vibrate. Turn it off to hide them.</li>'
+    +'<li>The chevron folds an open section.</li><li>The first time, your '+(APP?'phone':'browser')+' asks for permission to notify you.</li>'
+    +'<li>Reset (at the bottom) restores the defaults. To install AyuBase6, see <b>Backup &amp; Restore → Download App</b>.</li></ul>';
+  document.addEventListener('click',function(e){
+    if(!e.target || !e.target.closest || !e.target.closest('#reminder-hours-info-btn')) return;
+    setTimeout(function(){ var pn=document.getElementById('reminder-hours-info'); if(!pn) return; var h=pn.innerHTML, i=h.indexOf('<strong>On a computer</strong>'); if(i>0) pn.innerHTML=HB+h.slice(i); },0);
+  },true);
+  var NOTE='<strong class="section-notif-title">Notifications</strong><ul><li>Use this section’s switch to turn its reminder on or off; its fields show while it is on.</li><li>Set its own hours and days here.</li><li>Preview notification is only an example and changes no settings.</li>'
+    +'<li>The first time, your '+(APP?'phone':'browser')+' asks for permission to notify you.</li>'
+    +'<li>'+(APP?'The app reminds you even when it is closed.':'On the website, reminders run while AyuBase6 is open in a browser tab or the installed app.')+'</li>'
+    +'<li>The chevron opens or folds the section. Reset (at the bottom of the page) restores the defaults.</li></ul>';
+  function notes(){
+    document.querySelectorAll('#alerts-panel .alert-card .ayu-desc .section-notif-note').forEach(function(d){ if(!d.dataset.ayuV3){ d.dataset.ayuV3='1'; d.innerHTML=NOTE; } });
+    document.querySelectorAll('#alert-card-break-ex-about li').forEach(function(li){ if(/^3–5 days a week/.test(li.textContent)) li.textContent='3–5 days a week (Mon, Tue, Thu, Fri by default); rest on the other days'; });
+  }
+  var k2=0, iv2=setInterval(function(){ notes(); if(++k2>20) clearInterval(iv2); },400);
+})();
+</script>

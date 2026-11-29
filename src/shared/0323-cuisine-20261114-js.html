@@ -1,0 +1,53 @@
+<script id="cuisine-20261114-js">
+(function(){
+  var KEY='ayuBase6-food-cuisine', ORDER=['S','N','E','W','C'];
+  var NAME={S:'South Indian',N:'North Indian',E:'East Indian',W:'West Indian',C:'Continental',A:'Any cuisine'};
+  var SYM={S:'S',N:'N',E:'E',W:'W',C:'C',A:'★'};
+  function load(){ try{ var v=JSON.parse(localStorage.getItem(KEY)||'[]'); return Array.isArray(v)?v.filter(function(c){ return ORDER.indexOf(c)>=0; }):[]; }catch(e){ return []; } }
+  var st=load();
+  function save(){ try{ localStorage.setItem(KEY,JSON.stringify(st)); }catch(e){} }
+  function paint(){
+    var row=document.getElementById('cu-row'); if(!row) return;
+    row.innerHTML=ORDER.concat(['A']).map(function(c){
+      var on=c==='A' ? !st.length : st.indexOf(c)>=0;
+      return '<button type="button" class="cu-c" data-c="'+c+'" aria-pressed="'+on+'"><b>'+SYM[c]+'</b>'+(c==='A'?'Any':NAME[c])+'</button>';
+    }).join('');
+  }
+  function plan(){
+    var r=document.getElementById('results');
+    if(r && r.style.display==='block' && typeof buildRecipes==='function' && typeof getDiets==='function'){ var d=getDiets(); try{ buildRecipes(d.length?d:['veg']); }catch(e){} }
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest && e.target.closest('#cu-row .cu-c'); if(!b) return;
+    var c=b.getAttribute('data-c');
+    if(c==='A') st=[]; else { var i=st.indexOf(c); if(i>=0) st.splice(i,1); else st.push(c); }
+    save(); paint(); plan();
+  });
+  window.ayuCuisine={
+    get:function(){ return st.slice(); },
+    badge:function(r){
+      var code=String((r&&r.cuisine)||'A'); if(!code) code='A';
+      return code.split('').map(function(c){ return '<span class="cu-b" data-c="'+c+'" role="button" tabindex="0" aria-label="'+NAME[c]+'">'+SYM[c]+'</span>'; }).join('');
+    },
+    reset:function(){ st=[]; save(); paint(); plan(); }
+  };
+  // tap a badge: its cuisine name shows above it; the next tap anywhere hides it
+  var tip=null, tt=0;
+  function hide(){ if(tip){ tip.remove(); tip=null; } clearTimeout(tt); }
+  function show(b){
+    hide(); var names=[]; var el=b; var row=b.parentNode;
+    [].forEach.call(row.querySelectorAll('.cu-b'),function(x){ names.push(NAME[x.getAttribute('data-c')]); });
+    tip=document.createElement('div'); tip.className='cu-tip'; tip.textContent=names.join(' · ');
+    var r=b.getBoundingClientRect(); tip.style.left=Math.max(60,Math.min(window.innerWidth-60,r.left+r.width/2))+'px'; tip.style.top=(r.top-6)+'px';
+    document.body.appendChild(tip); tt=setTimeout(hide,2600);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest && e.target.closest('.cu-b');
+    if(!b){ hide(); return; }
+    e.stopPropagation(); e.preventDefault(); show(b);
+  },true);
+  document.addEventListener('keydown',function(e){ var b=e.target.closest&&e.target.closest('.cu-b'); if(b && (e.key==='Enter'||e.key===' ')){ e.preventDefault(); show(b); } });
+  window.addEventListener('scroll',hide,true);
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',paint); else paint();
+})();
+</script>

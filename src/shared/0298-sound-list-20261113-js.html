@@ -1,0 +1,71 @@
+<script id="sound-list-20261113-js">
+(function(){
+  var SEL='select[id$="-sound"]:not(#eye-ex-count):not(#eye-ex-days), select[id$="-tone"], select[name="sound"], #chk-sound';
+  var GC={};   // every group in the colour of its section
+  function accent(sel){ try{ var el=document.createElement('i'); el.style.color='var(--footer-accent,#73961b)'; document.body.appendChild(el); var c=getComputedStyle(el).color; el.remove(); if(c && !/rgba?\(0, 0, 0(, 0)?\)|transparent/.test(c)) return c; }catch(e){} return '#73961b'; }   // the open section's colour
+  function mark(){ document.querySelectorAll(SEL).forEach(function(s){ if(!s.classList.contains('ayu-own-list')) s.classList.add('ayu-own-list'); }); }
+  function close(){ var d=document.getElementById('ayu-snd'); if(d) d.remove(); stopRowSound(); }
+  // the small play button on every row of the list: plays that sound, tap again to stop (it also stops by itself after 4 s, when another row is played, or when the list closes)
+  var rowTimer=null, rowBtn=null;
+  var PL_I='<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M7.5 4.5v15l12-7.5z"/></svg>', ST_I='<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
+  function stopRowSound(){
+    clearTimeout(rowTimer); rowTimer=null;
+    try{ if(window.ayuTones) window.ayuTones.stop(); }catch(e){}
+    try{ var n=window.ayuNative; if(n && n.stopPreview) n.stopPreview(); }catch(e){}
+    if(rowBtn){ rowBtn.innerHTML=PL_I; rowBtn.title='Play'; rowBtn.setAttribute('aria-label','Play this sound'); rowBtn.classList.remove('ply'); rowBtn=null; }
+  }
+  function ayuPlayRowSound(sel,v,btn){
+    if(btn && rowBtn===btn){ stopRowSound(); return; }   // second tap = stop
+    stopRowSound();
+    try{
+      if(/(-al-tone|^clk-t-tone)$/.test(sel.id||'')){
+        var n=window.ayuNative; if(n && n.previewTone){ n.previewTone(v).catch(function(){}); } else if(window.ayuTones){ window.ayuTones.start(v,true); }
+      } else if(typeof window.playAlertPreset==='function') window.playAlertPreset(v);
+    }catch(e){}
+    if(btn){ rowBtn=btn; btn.innerHTML=ST_I; btn.title='Stop'; btn.setAttribute('aria-label','Stop'); btn.classList.add('ply'); rowTimer=setTimeout(stopRowSound,4000); }
+  }
+  function open(sel){
+    close();
+    if(typeof window.ayuSoundUnify==='function') window.ayuSoundUnify(sel);   // names, groups and order are put right when it opens
+    var ac=accent(sel), d=document.createElement('div'); d.id='ayu-snd'; d.setAttribute('role','dialog'); d.setAttribute('aria-label','Sound'); d.style.setProperty('--as-c',ac);
+    var h='<div class="as-box"><div class="as-hd"><span>Sound</span><button type="button" class="as-x" aria-label="Close">×</button></div><div class="as-list">';
+    function opt(o,g){ if(/^(none|silent)$/i.test(o.value)) return ''; var dv=o.value.replace(/"/g,'&quot;'); return '<div class="as-r" style="--g:'+g+'"><button type="button" class="as-o'+(o.value===sel.value?' on':'')+'" data-v="'+dv+'"><i></i><span>'+o.textContent.replace(/</g,'&lt;')+'</span></button>'+(o.value==='upload'?'':'<button type="button" class="as-pl" data-p="'+dv+'" aria-label="Play this sound" title="Play"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M7.5 4.5v15l12-7.5z"/></svg></button>')+'</div>'; }
+    [].forEach.call(sel.children,function(c){
+      if(c.tagName==='OPTGROUP'){ var g=GC[String(c.label).toLowerCase()]||ac; h+='<div class="as-g" style="--g:'+g+'">'+c.label+'</div>'; [].forEach.call(c.children,function(o){ h+=opt(o,g); }); }
+      else if(c.tagName==='OPTION') h+=opt(c, ac);
+    });
+    d.innerHTML=h+'</div></div>'; document.body.appendChild(d);
+    var on=d.querySelector('.as-o.on'); if(on) on.scrollIntoView({block:'center'});
+    d.addEventListener('click',function(e){
+      e.stopPropagation();
+      var pb=e.target.closest('.as-pl');
+      if(pb){ ayuPlayRowSound(sel,pb.dataset.p,pb); return; }
+      var b=e.target.closest('.as-o');
+      if(b){ var v=b.dataset.v; close(); if(sel.value!==v){ sel.value=v; sel.dispatchEvent(new Event('change',{bubbles:true})); } return; }
+      if(e.target===d || e.target.closest('.as-x')) close();
+    });
+  }
+  // the lists cannot be tapped themselves (so the phone's pop-up never opens): a tap on their place opens the app's list
+  document.addEventListener('click',function(e){
+    if(document.getElementById('ayu-snd') || e.clientX===undefined) return;
+    var hit=null; document.querySelectorAll('select.ayu-own-list').forEach(function(s){ if(hit || s.disabled || s.offsetParent===null) return; var r=s.getBoundingClientRect(); if(e.clientX>=r.left && e.clientX<=r.right && e.clientY>=r.top && e.clientY<=r.bottom) hit=s; });
+    if(!hit) return;
+    var top=document.elementFromPoint(e.clientX,e.clientY); if(top && top.closest && top.closest('button, a, input')) return;   // something else is on top of it
+    if(top && top.closest && top.closest('.tp-overlay, [aria-modal="true"], [role="dialog"], [role="alertdialog"]')) return;   // a pop-up (time picker, notes, update) is open over it
+    e.preventDefault(); e.stopPropagation(); open(hit);
+  },true);
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape') close(); });
+  window.ayuIsSoundSelect=function(s){ try{ return !!(s && s.matches && s.matches(SEL)); }catch(e){ return false; } }; window.ayuOpenSoundList=open;
+  mark(); setInterval(mark,800);
+  // the phone's own alarm sounds and ringtones, for the alarm lists
+  function phoneTones(){
+    var n=window.ayuNative; if(!n || typeof n.listTones!=='function') return;
+    n.listTones().then(function(l){
+      if(!Array.isArray(l)) return; var s=JSON.stringify(l); try{ if(localStorage.getItem('ayuPhoneTones')===s) return; localStorage.setItem('ayuPhoneTones',s); }catch(e){ return; }
+      if(typeof window.ayuToneOptions!=='function') return;
+      ['wake-al-tone','rem-al-tone','remf-al-tone','clk-t-tone'].forEach(function(id){ var el=document.getElementById(id); if(!el) return; var v=el.value; el.innerHTML=window.ayuToneOptions(); el.value=v; });
+    }).catch(function(){});
+  }
+  setTimeout(phoneTones,2500);
+})();
+</script>

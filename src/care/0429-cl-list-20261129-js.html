@@ -1,0 +1,35 @@
+<script id="cl-list-20261129-js">
+(function(){
+  var T=/(\d{1,2}:\d{2})\s?([AP]M)/i, q=0;
+  function nm0(l){ var s=l.querySelector(':scope > span:not(.cl-st)'); return s ? { s:s, x:s.querySelector(':scope > .cl-d') } : null; }
+  function paint(){
+    q=0;
+    document.querySelectorAll('#ayu-checklist > .ayu-cl-part').forEach(function(p){
+      var all=p.querySelectorAll('.rout-cb'), n=0;
+      all.forEach(function(c){ if(c.checked) n++; });
+      var h=p.querySelector(':scope > h2'); if(h){ var v=n+' of '+all.length+' done', k=h.querySelector('.cl-cnt'); if(!k){ k=document.createElement('span'); k.className='cl-cnt'; h.appendChild(k); } if(k.textContent!==v) k.textContent=v; }
+      p.querySelectorAll('.rout-check').forEach(function(l){
+        var ib=l.parentElement.querySelector(':scope > .rout-info-btn'), nm=l.querySelector(':scope > span:not(.cl-st)');
+        if(ib && nm){ var tm=nm.querySelector('.rout-time'); nm.insertBefore(ib,tm||null); ib.addEventListener('click',function(e){ e.preventDefault(); }); }
+        var t=l.querySelector('.rout-time'); if(!t) return;
+        var row=l.parentElement, m=T.exec(t.textContent||''), st=row.querySelector(':scope > .cl-st');
+        if(!st){ st=document.createElement('span'); st.className='cl-st'; row.appendChild(st); }
+        var want=m ? m[1]+' '+m[2].toUpperCase() : ''; if(st.textContent!==want) st.textContent=want;
+        var dm=/\)?\s*[AP]M\s*,\s*([^)]*)\)?\s*$/i.exec(t.textContent||''), dt=dm?dm[1].trim():'', ne=l.querySelector(':scope > span:not(.cl-st)');
+        if(ne){
+          var tn=[].filter.call(ne.childNodes,function(n){ return n.nodeType===3 && n.nodeValue.trim(); })[0];
+          if(tn){ var v=tn.nodeValue, k=v.indexOf('('); if(k>0){ ne.setAttribute('data-sp',v.slice(k).trim()); tn.nodeValue=v.slice(0,k).replace(/\s+$/,'')+' '; } else if(!ne.hasAttribute('data-sp')) ne.setAttribute('data-sp',''); }
+          var parts=[], sp=ne.getAttribute('data-sp'); if(sp) parts.push(sp); if(dt) parts.push('('+dt+')');
+          var want=parts.join(' '), x=ne.querySelector(':scope > .cl-d');
+          if(want){ if(!x){ x=document.createElement('span'); x.className='cl-d'; ne.appendChild(x); } if(x.textContent!==want) x.textContent=want; } else if(x) x.remove();
+        }
+      });
+    });
+  }
+  function soon(){ if(!q) q=setTimeout(paint,60); }
+  document.addEventListener('change',soon,true); document.addEventListener('click',soon,true);
+  document.addEventListener('visibilitychange',soon);
+  [400,1500,3500].forEach(function(ms){ setTimeout(paint,ms); });
+  var iv=setInterval(function(){ var b=document.getElementById('ayu-checklist'); if(!b) return; clearInterval(iv); new MutationObserver(soon).observe(b,{childList:true,subtree:true,characterData:true}); paint(); },500);
+})();
+</script>

@@ -1,0 +1,22 @@
+<script id="checklist-20261109-js">
+(function(){
+  function $(i){ return document.getElementById(i); }
+  var ICON='<svg class="section-title-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 2h6a1 1 0 011 1v1h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2V3a1 1 0 011-1zm1 2v1h4V4h-4zM6 6v14h12V6h-2v1a1 1 0 01-1 1H9a1 1 0 01-1-1V6H6zm9.3 4.3l1.4 1.4-5.2 5.2-3.2-3.2 1.4-1.4 1.8 1.8 3.8-3.8z"/></svg>';
+  function build(){
+    if($('ayu-checklist')) return true;
+    var page=document.querySelector('#routines-panel .rout-page'), day=$('start-my-day-card'), nc=$('routines-notify-card');
+    if(!page || !day || !nc || nc.parentNode!==day) return false;   // wait until Notify Me has its place in My Day Plan (and its Reset exists)
+    var parts=[].filter.call(page.children,function(c){ return c.classList.contains('rout-card') && c!==day; });
+    if(parts.length<3) return false;
+    var box=document.createElement('div'); box.id='ayu-checklist'; box.className='rout-card ayu-checklist';
+    box.innerHTML='<div class="rout-card-hdr ayu-cl-hdr"><h2>'+ICON+' Daily Checklist</h2></div>';
+    page.insertBefore(box,parts[0]);
+    box.appendChild(nc);
+    parts.forEach(function(p){ p.classList.add('ayu-cl-part'); box.appendChild(p); });
+    try{ window.dispatchEvent(new Event('resize')); }catch(e){}
+    return true;
+  }
+  var n=0, iv=setInterval(function(){ if(build() || ++n>80) clearInterval(iv); },250);
+  document.addEventListener('DOMContentLoaded',build);
+})();
+</script>

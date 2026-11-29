@@ -1,0 +1,32 @@
+<script id="bell-all-20261128-js">
+(function(){
+  var ON='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a6 6 0 0 0-6 6c0 6-3 8-3 8h18s-3-2-3-8a6 6 0 0 0-6-6zM10 19a2 2 0 0 0 4 0z"/></svg>';
+  var OFF='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a6 6 0 0 0-6 6c0 6-3 8-3 8h18s-3-2-3-8a6 6 0 0 0-6-6zM10 19a2 2 0 0 0 4 0z"/><path d="M3.5 3.5l17 17" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>';
+  function nameOf(inp,fallback){ var a=inp.getAttribute('aria-label')||fallback||'Notifications'; return a.replace(/^Enable /,'').replace(/^Turn (the )?/,'').replace(/ on or off$/,''); }
+  function paint(b,force){
+    var i=b._in; if(!i||!i.isConnected) return; var on=(force===undefined)?i.checked:force;
+    if(b._on===on) return; b._on=on; b.innerHTML=on?ON:OFF; b.setAttribute('aria-pressed',String(on));
+    b.title=(b._nm||'Notifications')+(on?': on, tap to turn off':': off, tap to turn on'); b.setAttribute('aria-label',b.title);
+  }
+  function make(inp,nm){
+    var b=document.createElement('button'); b.type='button'; b.className='ayu-bell'; b._in=inp; b._nm=nm;
+    b.addEventListener('keydown',function(e){ e.stopPropagation(); });
+    return b;
+  }
+  function addAfter(lab,inp,nm){
+    if(!lab||!inp||(lab.nextElementSibling&&lab.nextElementSibling.classList.contains('ayu-bell'))) return;
+    var b=make(inp,nm); lab.after(b); paint(b);
+  }
+  function scan(){
+    document.querySelectorAll('.alert-card-hdr > .master-switch, .alert-card-hdr .alert-enabled-toggle, #chk-alarm .ayu-sub-hdr > .master-switch').forEach(function(l){ addAfter(l,l.querySelector('input'),nameOf(l.querySelector('input')||l)); });
+    document.querySelectorAll('.cri-hdr .master-switch').forEach(function(l){ if(l.closest('.med-item')) return; var i=l.querySelector('input'); addAfter(l,i,nameOf(i)); });
+    var h=document.querySelector('#ayu-checklist .ayu-cl-hdr'), i2=document.getElementById('routines-master-toggle');
+    if(h&&i2&&!h.querySelector('.ayu-bell')){ var ed=h.querySelector('.ayu-cl-edit'), b=make(i2,'Notify Me'); if(ed) h.insertBefore(b,ed); else h.append(b); paint(b); }
+    document.querySelectorAll('.ayu-bell').forEach(function(x){ paint(x); });
+  }
+  // a section header can swallow clicks on its way down, so the bell is caught first, at the document
+  document.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('.ayu-bell'); if(!b||!b._in) return; e.stopPropagation(); e.preventDefault(); var inp=b._in; paint(b,!inp.checked); requestAnimationFrame(function(){ setTimeout(function(){ inp.click(); paint(b); },0); }); },true);   // the switch moves at once; the heavy work (schedule, sync) follows after the frame
+  scan(); setInterval(scan,500);
+  document.addEventListener('change',function(){ setTimeout(scan,0); },true);
+})();
+</script>

@@ -1,0 +1,30 @@
+<script id="info-icons-20261105-js">
+(function(){
+  // each i keeps the colour it has at rest (hover and open states turn the text white elsewhere)
+  var SEL='.calc-info-btn,.reminder-hours-info-btn,.ayu-desc-btn,.alert-info-btn:not(#custom-reminder-add),.notif-info-btn,.backup-info-btn,.othersites-info-btn';
+  // reads first, writes after: one style calculation for all the buttons (reading and writing one by one made the page re-measure itself for every i)
+  function pass(){
+    var todo=[], hov=false, list=document.querySelectorAll(SEL), i, b, c;
+    for(i=0;i<list.length;i++){ b=list[i];
+      if(b.style.getPropertyValue('--ii-c')) continue;
+      if(!(b.classList.contains('ayu-desc-btn')||b.classList.contains('othersites-info-btn')||b.textContent.trim()==='i')) continue;
+      if(b.classList.contains('active')||b.getAttribute('aria-expanded')==='true') continue;
+      if(b.matches(':hover')){ hov=true; continue; }
+      todo.push(b);
+    }
+    var cols=[]; for(i=0;i<todo.length;i++) cols.push(getComputedStyle(todo[i]).color);
+    for(i=0;i<todo.length;i++){ c=cols[i]; if(!c||c==='rgba(0, 0, 0, 0)'||c==='transparent') continue; todo[i].style.setProperty('--ii-c',c); todo[i].classList.add('ayu-i'); }
+    if(hov && !pass.again){ pass.again=1; setTimeout(function(){ pass.again=0; soon(); },1000); }
+  }
+  var t=null; function soon(){ if(t) return; t=setTimeout(function(){ t=null; pass(); },250); }
+  // only when an i is added (or one changes its own text) is there anything to do
+  function watch(ms){
+    for(var i=0;i<ms.length;i++){ var m=ms[i], tg=m.target;
+      if(tg.nodeType===1 && tg.matches && tg.matches(SEL)){ soon(); return; }
+      for(var j=0;j<m.addedNodes.length;j++){ var n=m.addedNodes[j]; if(n.nodeType===1 && ((n.matches&&n.matches(SEL))||(n.querySelector&&n.querySelector(SEL)))){ soon(); return; } }
+    }
+  }
+  function run(){ pass(); new MutationObserver(watch).observe(document.body,{childList:true,subtree:true}); setTimeout(pass,1500); }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',run); else run();
+})();
+</script>

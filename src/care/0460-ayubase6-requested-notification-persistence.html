@@ -1,0 +1,130 @@
+<script id="ayubase6-requested-notification-persistence">
+(function(){
+  const KEYS=['drink','walk','break','posture','stretch','breathe','eyeex'];
+  const MASTER_KEY='ayubase6_notifications_master_enabled';
+  const STATE_KEY='ayubase6_reminder_section_states_v1';
+  function getStates(){try{return JSON.parse(localStorage.getItem(STATE_KEY)||'{}')}catch(e){return {}}}
+  function saveStates(){
+    const states={};
+    KEYS.forEach(k=>{
+      const el=document.getElementById(k==='eyeex'?'eye-ex-notify':'alert-'+k+'-notify');
+      if(el) states[k]=!!el.checked;
+    });
+    try{localStorage.setItem(STATE_KEY,JSON.stringify(states))}catch(e){}
+  }
+  const SECTION_CARD={drink:'alert-card-drink',walk:'alert-card-walk',break:'alert-card-break',posture:'alert-card-posture',stretch:'alert-card-stretch',breathe:'alert-card-breathe',eyeex:'alert-card-break-ex'};
+  function masterExplicitlyOn(){
+    try{ return localStorage.getItem('ayubase6-notif-master-on')==='1'; }catch(e){ return false; }
+  }
+  function applySavedStates(){
+    let states=getStates();
+    const hasSaved=KEYS.some(k=>typeof states[k]==='boolean');
+    // Older visits saved only the master button state: if it was "Disable All", every section was on.
+    if(!hasSaved){
+      // Nothing saved: every section starts off (all on only if the master was left on).
+      const allOn=masterExplicitlyOn();
+      states={}; KEYS.forEach(k=>{states[k]=allOn;});
+    }
+    KEYS.forEach(k=>{
+      const el=document.getElementById(k==='eyeex'?'eye-ex-notify':'alert-'+k+'-notify');
+      if(!el || typeof states[k]!=='boolean') return;
+      const on=states[k];
+      el.checked=on;
+      el.setAttribute('aria-checked',String(on));
+      // The visible switch in the card header, and the card's dimmed look.
+      const card=document.getElementById(SECTION_CARD[k]);
+      if(card){
+        const hdrToggle=card.querySelector('.alert-enabled-toggle input');
+        if(hdrToggle) hdrToggle.checked=on;
+        card.classList.toggle('alert-disabled',!on);
+      }
+      const canNotify=on && typeof isMasterNotifyOn==='function' && isMasterNotifyOn() && typeof Notification!=='undefined' && Notification.permission==='granted';
+      if(k==='eyeex'){
+        if(typeof eyeExState!=='undefined'){ eyeExState.enabled=on; eyeExState.notify=canNotify; }
+      } else if(typeof alertState!=='undefined' && alertState[k]){
+        alertState[k].enabled=on;
+        alertState[k].notify=canNotify;
+        if(typeof scheduleAlertTimer==='function') scheduleAlertTimer(k);
+      }
+    });
+    if(typeof refreshNotifStatusUI==='function') refreshNotifStatusUI();
+  }
+  window.ayuSaveReminderStates=saveStates;
+  // Each section's "i" panel opens directly under its title row (above the From / Remind every rows).
+  function placeInfoPanels(){
+    ['drink','walk','break','posture','stretch','breathe','break-ex'].forEach(function(k){
+      var card=document.getElementById('alert-card-'+k);
+      var anchor=card && card.querySelector('.alert-preview-row');
+      var task=document.getElementById('alert-'+k+'-task');
+      if(anchor && task && anchor.nextElementSibling!==task) anchor.after(task);
+    });
+  }
+  // The Eyes (Exercise) header switch drives that section's own control, like the other three do.
+  function linkExerciseHeaderSwitch(){
+    const card=document.getElementById('alert-card-break-ex');
+    const hdr=card && card.querySelector('.alert-enabled-toggle input');
+    const main=document.getElementById('eye-ex-notify');
+    if(!hdr || !main || hdr.dataset.ayuLinked) return;
+    hdr.dataset.ayuLinked='1';
+    hdr.addEventListener('change',function(){
+      if(main.checked!==hdr.checked){
+        main.checked=hdr.checked;
+        main.dispatchEvent(new Event('change',{bubbles:true}));
+      }
+    });
+  }
+  document.addEventListener('change',function(e){
+    if(e.target && (e.target.matches('#alerts-panel .notify-cb') || e.target.id==='eye-ex-notify')){
+      saveStates();
+    }
+  },true);
+  window.addEventListener('load',function(){ placeInfoPanels(); linkExerciseHeaderSwitch(); applySavedStates(); });
+  document.addEventListener('DOMContentLoaded',function(){
+    placeInfoPanels();
+    linkExerciseHeaderSwitch();
+    applySavedStates();
+    // Add explicit controls to in-page notification cards so the current
+    // notification can be dismissed or all reminders disabled immediately.
+    document.querySelectorAll('.notif-mock').forEach(mock=>{
+      if(mock.querySelector('.ayu-notification-actions')) return;
+      const actions=document.createElement('div');
+      actions.className='ayu-notification-actions';
+      actions.innerHTML='<button type="button" data-ayu-disable-current data-tooltip="Disable this reminder" title="Disable this reminder" aria-label="Disable this reminder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h13"/><path d="M10 21h4"/><path d="M16 12h6"/></svg></button><button type="button" data-ayu-disable-all data-tooltip="Disable all notifications" title="Disable all notifications" aria-label="Disable all notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/><path d="M4 4l16 16"/></svg></button>';
+      mock.appendChild(actions);
+    });
+  });
+  document.addEventListener('click',function(e){
+    const disableCurrent=e.target.closest('[data-ayu-disable-current]');
+    if(disableCurrent){
+      const card=disableCurrent.closest('.notif-mock');
+      const keyByCard={'alert-drink-notif-mock':'drink','alert-walk-notif-mock':'walk','alert-break-notif-mock':'break','alert-posture-notif-mock':'posture','alert-stretch-notif-mock':'stretch','alert-breathe-notif-mock':'breathe','eye-ex-notif-mock':'eyeex'};
+      const key=card && keyByCard[card.id];
+      if(key){
+        const input=document.getElementById(key==='eyeex'?'eye-ex-notify':'alert-'+key+'-notify');
+        if(input){input.checked=false;input.setAttribute('aria-checked','false');input.dispatchEvent(new Event('change',{bubbles:true}));}
+        const sectionCard=document.getElementById(({drink:'alert-card-drink',walk:'alert-card-walk',break:'alert-card-break',posture:'alert-card-posture',stretch:'alert-card-stretch',breathe:'alert-card-breathe',eyeex:'alert-card-break-ex'})[key]);
+        if(sectionCard){const headerSwitch=sectionCard.querySelector('.alert-enabled-toggle input');if(headerSwitch)headerSwitch.checked=false;sectionCard.classList.add('alert-disabled');}
+        if(window.alertState && alertState[key]){alertState[key].enabled=false;alertState[key].notify=false;if(typeof scheduleAlertTimer==='function')scheduleAlertTimer(key);}
+        if(key==='eyeex' && typeof eyeExState!=='undefined'){eyeExState.enabled=false;eyeExState.notify=false;}
+        if(typeof saveStates==='function')saveStates();
+        if(typeof refreshNotifStatusUI==='function')refreshNotifStatusUI();
+      }
+      if(card) card.classList.remove('show');
+      return;
+    }
+    const disable=e.target.closest('[data-ayu-disable-all]');
+    if(disable){
+      if(typeof setMasterNotifyFlag==='function') setMasterNotifyFlag(false);
+      if(typeof syncAllAppNotifications==='function') syncAllAppNotifications(false);
+      if(typeof refreshNotifStatusUI==='function') refreshNotifStatusUI();
+      KEYS.forEach(k=>{
+        const el=document.getElementById(k==='eyeex'?'eye-ex-notify':'alert-'+k+'-notify');
+        if(el){el.checked=false;el.setAttribute('aria-checked','false')}
+        if(window.alertState && alertState[k]){alertState[k].enabled=false;alertState[k].notify=false;if(typeof scheduleAlertTimer==='function')scheduleAlertTimer(k)}
+      });
+      saveStates();
+      document.querySelectorAll('.notif-mock.show').forEach(x=>x.classList.remove('show'));
+    }
+  });
+})();
+</script>
