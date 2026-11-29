@@ -27563,6 +27563,8 @@ html body #alerts-panel .med-form .med-doses:not(#mf1):not(#mf2):not(#mf3):not(#
 html body .med-form .rx-up:not(#mf1):not(#mf2):not(#mf3):not(#mf4):not(#mf5):not(#mf6):not(#mf7):not(#mf8):not(#rq1):not(#rq2):not(#rq3):not(#rq4){min-height:33px !important;height:33px !important;font-size:.95rem !important}
 /* Save and Cancel appear only once there is a medicine, or a prescription has been uploaded */
 html body #alerts-panel .med-form:has(.med-doses:empty):has(.rx-review[hidden]):has(.rx-have[hidden]) .reminder-form-actions:not(#mf1):not(#mf2):not(#mf3):not(#mf4):not(#mf5):not(#mf6):not(#mf7):not(#mf8){display:none !important}
+html body #alerts-panel .med-form .md-undo:not(#mf1):not(#mf2):not(#mf3):not(#mf4):not(#mf5):not(#mf6):not(#mf7):not(#mf8){display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0;padding:6px 8px 6px 12px;border-radius:12px;background:color-mix(in srgb,var(--footer-accent,#0f766e) 14%,#fff);color:var(--footer-accent,#0f766e);font-size:.82rem;font-weight:700}
+html body #alerts-panel .med-form .md-undo button:not(#mf1):not(#mf2):not(#mf3):not(#mf4):not(#mf5):not(#mf6):not(#mf7):not(#mf8){border:0;background:var(--footer-accent,#0f766e);color:#fff;border-radius:10px;padding:5px 14px;font:inherit;font-weight:800;cursor:pointer}
 </style>
 <style id="med-times-20261129">
 html body #alerts-panel .med-form .ts.ts-multi:not(#mf1):not(#mf2):not(#mf3):not(#mf4):not(#mf5):not(#mf6):not(#mf7):not(#mf8){background:color-mix(in srgb,var(--footer-accent,#0f766e) 8%,#fff) !important;border:1.5px solid color-mix(in srgb,var(--footer-accent,#0f766e) 35%,#fff) !important;border-radius:14px !important;padding:10px 10px 2px !important;margin:0 0 10px !important;position:relative}
@@ -30967,6 +30969,14 @@ html body #alerts-panel .med-item.open > .cri-hdr{display:none !important}
       return t;
     }
     function allRow(){ var gs=groups(), r=form.querySelector('.med-all-row'), bt=form.querySelector('.med-all'); if(!r||!bt) return; r.hidden=gs.length<1; var anyShut=gs.some(function(g){ return !openG[gid(g[0])]; }); bt.dataset.mode=anyShut?'open':'close'; bt.querySelector('.med-all-t').textContent=anyShut?'Expand all':'Collapse all'; bt.setAttribute('aria-expanded',String(!anyShut)); }
+    var undoT=null;
+    function undoBar(label,gone){   // after a ✕: Undo for 5 seconds
+      var old=form.querySelector('.md-undo'); if(old) old.remove(); clearTimeout(undoT);
+      var u=document.createElement('div'); u.className='md-undo'; u.setAttribute('role','status'); u.innerHTML='<span></span><button type="button">Undo</button>'; u.firstChild.textContent=label;
+      box.after(u);
+      u.querySelector('button').addEventListener('click',function(){ gone.slice().sort(function(a,b){ return a.i-b.i; }).forEach(function(r){ doses.splice(Math.min(r.i,doses.length),0,r.x); }); clearTimeout(undoT); u.remove(); draw(); });
+      undoT=setTimeout(function(){ u.remove(); },5000);
+    }
     function draw(){ box.innerHTML=''; groups().forEach(function(g){ box.append(groupBlock(g)); }); allRow(); }
     function toggle(head,body,flag,key,store){ head.addEventListener('click',function(){ var o=body.hidden; body.hidden=!o; head.setAttribute('aria-expanded',String(o)); var bx=head.closest('.mg,.ts'); if(bx) bx.classList.toggle('open',o); store[key]=o; }); }
     function groupBlock(g){
@@ -31003,7 +31013,7 @@ html body #alerts-panel .med-item.open > .cri-hdr{display:none !important}
           try{ var cv=await rxCanvas(f), p=rxScale(cv,640,.6); g.forEach(function(x){ x.pic=p; }); paintPic(); }catch(e){ msg('Could not read that picture.'); }
         });
       })();
-      var rm=b.querySelector('.md-x'); if(rm) rm.addEventListener('click',function(){ g.forEach(function(x){ doses.splice(doses.indexOf(x),1); }); draw(); });
+      var rm=b.querySelector('.md-x'); if(rm) rm.addEventListener('click',function(){ var gone=g.map(function(x){ return {x:x,i:doses.indexOf(x)}; }); g.forEach(function(x){ doses.splice(doses.indexOf(x),1); }); draw(); undoBar('Medicine removed',gone); });
       var dayBox=b.querySelector('.md-days');
       function drawDays(){
         dayBox.innerHTML='';
@@ -31038,7 +31048,7 @@ html body #alerts-panel .med-item.open > .cri-hdr{display:none !important}
         +'</div>';
       var t=s.querySelector('.ts-t'); function paint(){ t.textContent=tsTitle(m,weekly); if(onChange) onChange(); } paint();
       toggle(s.querySelector('.ts-h'),s.querySelector('.ts-b'),null,m.n,openT);
-      var rm=s.querySelector('.md-x'); if(rm) rm.addEventListener('click',function(){ doses.splice(doses.indexOf(m),1); draw(); });
+      var rm=s.querySelector('.md-x'); if(rm) rm.addEventListener('click',function(){ var gone=[{x:m,i:doses.indexOf(m)}]; doses.splice(doses.indexOf(m),1); draw(); undoBar('Time removed',gone); });
       var tb=s.querySelector('.md-time'); function showT(){ tb.textContent=clock(m.time); paint(); } showT();
       tb.addEventListener('click',function(){ if(typeof openTimePicker==='function'){ openTimePicker('custom',m.time,function(v){ m.time=v; showT(); },'Select time'); var hp=function(){ var o=document.querySelector('.tp-overlay:last-of-type'); if(o){ o.classList.remove('alert-tp'); o.classList.add('health-tp'); } }; hp(); setTimeout(hp,0); setTimeout(hp,150); } });
       var dt=s.querySelector('.md-date'); dt.value=m.date||iso(); dt.addEventListener('change',function(){ if(dt.value){ m.date=dt.value; paint(); } });
@@ -31397,7 +31407,7 @@ html body #alerts-panel .med-item .cri-hdr .custom-reminder-delete::before,html 
 html body #alerts-panel .med-item .cri-hdr .cri-chev svg{display:none !important}
 html body #alerts-panel .med-item .cri-hdr .cri-chev::before{content:"";display:block;width:18px;height:18px;background:currentColor;-webkit-mask:var(--med-c) center/contain no-repeat;mask:var(--med-c) center/contain no-repeat}
 html body #alerts-panel .med-form .md-x{box-sizing:border-box !important;width:16px !important;height:16px !important;min-width:16px !important;min-height:16px !important;padding:0 !important;margin:0 !important;display:inline-flex !important;align-items:center;justify-content:center;font-size:15px !important;line-height:0 !important;flex:none}
-html body #alerts-panel .med-form .md-x::before{content:"";display:block;width:16px;height:16px;background:currentColor;-webkit-mask:var(--med-x) center/contain no-repeat;mask:var(--med-x) center/contain no-repeat}
+html body #alerts-panel .med-form .md-x::before{content:"";display:block;width:9px;height:9px;background:currentColor;-webkit-mask:var(--med-x) center/contain no-repeat;mask:var(--med-x) center/contain no-repeat}
 </style>
 
 <style id="med-groups-20261124j">
