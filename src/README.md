@@ -10,7 +10,7 @@
 - `tools/shots.py save|check tests/baseline`: pictures of every tab and section (phone and desktop). `check` fails on any visual difference.
   After a deliberate design change run `save` again so the new look becomes the reference.
 - `tools/check.sh`: runs both checks. Run it before every commit.
-- `tools/classify.py` / `tools/area-tokens.json`: sorts pieces into tab folders by the ids and classes only that tab uses.
+- `tools/prune.js`, `tools/deadsel.js`, `tools/rmsel.js`: remove style rules that can never apply (overridden, or needing a class/id that does not exist, or a retired look). Dry run first; run the screenshot check after.
 
 Rules for new code: styles go in the piece of the tab they affect; no `!important` and no `:not(#x1)` id stacking in new styles.
 Restore points: branches `stable-v321` (last version before this structure) and `stable-2026-11-29`.
