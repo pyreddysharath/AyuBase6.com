@@ -1,0 +1,189 @@
+<script id="custom-break-20261201-js">
+/* Health Breaks: the person's own breaks. "+ Add break" (before Reset) asks for a name and a time; the break then has the same fields as the others:
+   switch, times, days, sound, preview, and the (i) text. They are saved on this device, ring while the app is open, and go to the phone as
+   Personal Reminder rules (ayuPush.buildRules), so the Android app needs no change. */
+(function(){
+  var K='ayuBase6-custom-breaks', WK=[1,2,3,4,5], ALL=[0,1,2,3,4,5,6];
+  var DN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'], DL=['S','M','T','W','T','F','S'], ORDER=[1,2,3,4,5,6,0];
+  function $(s,r){ return (r||document).querySelector(s); }
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function p2(n){ return String(n).padStart(2,'0'); }
+  function toMin(t){ var m=/^(\d{1,2}):(\d{2})$/.exec(t||''); return m ? (+m[1])*60+(+m[2]) : null; }
+  function clock(t){ var m=/^(\d{1,2}):(\d{2})$/.exec(t||''); if(!m) return t||''; var h=+m[1]; return ((h%12)||12)+':'+m[2]+' '+(h<12?'AM':'PM'); }
+  function load(){ try{ var a=JSON.parse(localStorage.getItem(K)||'[]'); return Array.isArray(a) ? a.filter(function(x){ return x && x.id && x.name; }) : []; }catch(e){ return []; } }
+  var list=load();
+  function save(){ try{ localStorage.setItem(K,JSON.stringify(list)); }catch(e){} }
+  function uid(){ return 'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5); }
+  function group(){ return $('#alerts-panel .ayu-rem-group'); }
+  var CHEV='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+  var ICON='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2"/><path d="M5 3.5L2.5 6M19 3.5L21.5 6"/></svg>';
+  function src(sel){ var e=$(sel); return e ? e.innerHTML : ''; }
+  function bellSvg(){ return src('#alert-card-walk .ayu-bell') || '🔔'; }
+  function playSvg(){ return src('#alert-walk-play') || '▶'; }
+  function muteSvg(){ return src('#alert-walk-mute') || '🔊'; }
+  function tones(){ return (typeof window.ayuToneOptions==='function' ? window.ayuToneOptions().replace(/<optgroup label="Your own">[\s\S]*?<\/optgroup>/,'').replace(/<option value="none">[^<]*<\/option>/,'') : '<option value="xylophone">Xylophone</option>'); }
+  function pick(t,cb){ if(typeof openTimePicker==='function') openTimePicker('custom',t,cb,'Select time'); }
+
+  function daysQuick(c){ var s=(c.days||[]).slice().sort().join(); return s===ALL.slice().sort().join() ? 'all' : (s===WK.slice().sort().join() ? 'week' : (s==='0,6' ? 'wkend' : '')); }
+
+  function cardHtml(c){
+    var info='<p class="alert-card-sub">Your own break.</p>Sends a notification at the times you choose, on the days you choose.<ul><li>Use the switch to turn it on or off</li><li>Add more than one time if you need</li><li>Preview notification is only an example and changes no settings</li><li>On the website, it rings while AyuBase6 is open in a browser tab or the installed app. In the Android app it rings with the app closed too</li></ul>';
+    return '<div class="alert-card-hdr" role="button" tabindex="0" aria-expanded="true"><div class="nx-wrap"><h2>'+ICON+'<span class="section-title-text">'+esc(c.name)+'</span><button type="button" class="ayu-desc-btn ayu-i" aria-label="About '+esc(c.name)+'" title="About '+esc(c.name)+'" aria-expanded="false"></button></h2></div>'
+      +'<span class="ayu-cl-cap"><label class="alert-enabled-toggle"><input type="checkbox" class="cb-on" aria-label="Enable '+esc(c.name)+'"></label><button type="button" class="ayu-bell cb-bell" aria-pressed="false" aria-label="'+esc(c.name)+': off, tap to turn on">'+bellSvg()+'</button></span>'
+      +'<button type="button" class="alert-card-chev" aria-label="Expand or collapse" aria-expanded="true" tabindex="-1">'+CHEV+'</button></div>'
+      +'<div class="ayu-desc">'+info+'</div>'
+      +'<div class="per-reminder-schedule cb-times-wrap" aria-label="'+esc(c.name)+' times"><div class="per-reminder-schedule-times cb-times"></div></div>'
+      +'<div class="otd-row ayu-hb-days cb-days" role="group"><div class="otd-title">On these days</div><div class="day-chips" role="group" aria-label="On these days">'+ORDER.map(function(d){ return '<button type="button" class="day-chip" data-d="'+d+'" aria-label="'+DN[d]+'" aria-pressed="false">'+DL[d]+'</button>'; }).join('')+'</div>'
+        +'<div class="day-quick"><button type="button" data-q="all" aria-pressed="false">Daily</button><button type="button" data-q="week" aria-pressed="false">Weekdays</button><button type="button" data-q="wkend" aria-pressed="false">Weekends</button></div></div>'
+      +'<div class="alert-row alert-sound-line"><div class="alert-row-lbl dotted-lbl">Sound</div><div class="alert-sound-row"><select class="alert-sound-select ayu-own-list ayu-sf cb-sound" aria-label="Sound">'+tones()+'</select><span class="ayu-spill"><button type="button" class="alert-icon-btn ayu-spb cb-play" title="Preview sound" aria-label="Preview sound">'+playSvg()+'</button><button type="button" class="alert-icon-btn ayu-spb ayu-spm cb-mute" title="Mute" data-m="0" aria-label="Mute">'+muteSvg()+'</button></span></div></div>'
+      +'<div class="alert-preview-row cb-prev-row"><button type="button" class="alert-preview-btn ayu-prev-btn cb-prev">Preview notification</button><span class="ayu-prev-msg" hidden></span></div>'
+      +'<div class="cb-acts"><button type="button" class="cb-rename">Rename</button><button type="button" class="cb-del">Delete this break</button></div>';
+  }
+  function paint(card,c){
+    card.classList.toggle('alert-disabled',!c.on); card.classList.toggle('ayu-sub-off',!c.on);
+    var on=$('.cb-on',card); on.checked=!!c.on; var b=$('.cb-bell',card); b.setAttribute('aria-pressed',String(!!c.on)); b.setAttribute('aria-label',c.name+(c.on?': on, tap to turn off':': off, tap to turn on')); b.title=b.getAttribute('aria-label');
+    var t=$('.cb-times',card), h='<span class="per-reminder-from">At</span>';
+    (c.times||[]).forEach(function(x,i){ h+='<span class="cb-t"><button type="button" class="eye-ex-time-item cb-time" data-i="'+i+'" aria-label="Change time '+(i+1)+'">'+esc(clock(x))+'</button>'+((c.times||[]).length>1?'<button type="button" class="cb-tx" data-i="'+i+'" aria-label="Remove '+esc(clock(x))+'" title="Remove">✕</button>':'')+'</span>'; });
+    h+='<button type="button" class="cb-addtime" aria-label="Add another time">+ Add time</button>'; t.innerHTML=h;
+    card.querySelectorAll('.day-chip').forEach(function(d){ d.setAttribute('aria-pressed',String((c.days||[]).indexOf(+d.dataset.d)>=0)); });
+    var q=daysQuick(c); card.querySelectorAll('.day-quick button').forEach(function(d){ var o=d.dataset.q===q; d.classList.toggle('on',o); d.setAttribute('aria-pressed',String(o)); });
+    var s=$('.cb-sound',card); if(s.value!==c.sound) s.value=c.sound||'xylophone';
+    var m=$('.cb-mute',card); m.dataset.m=c.muted?'1':'0'; m.setAttribute('aria-pressed',String(!!c.muted)); m.title=c.muted?'Unmute':'Mute';
+    var nm=$('.section-title-text',card); if(nm.textContent!==c.name) nm.textContent=c.name;
+  }
+  function get(id){ return list.filter(function(x){ return x.id===id; })[0]; }
+  function build(c){
+    var card=document.createElement('div'); card.className='alert-card ayu-has-desc ayu-cb'; card.id='alert-card-cb-'+c.id; card.dataset.cb=c.id; card.innerHTML=cardHtml(c);
+    var hdr=$('.alert-card-hdr',card);
+    function toggle(){ var cl=!card.classList.contains('collapsed'); card.classList.toggle('collapsed',cl); hdr.setAttribute('aria-expanded',String(!cl)); $('.alert-card-chev',card).setAttribute('aria-expanded',String(!cl)); }
+    hdr.addEventListener('click',function(e){ if(e.target.closest('.alert-enabled-toggle,.ayu-bell,.ayu-desc-btn,input,label')) return; toggle(); });
+    hdr.addEventListener('keydown',function(e){ if((e.key==='Enter'||e.key===' ') && e.target===hdr){ e.preventDefault(); toggle(); } });
+    var ib=$('.ayu-desc-btn',card); ib.addEventListener('click',function(e){ e.stopPropagation(); e.stopImmediatePropagation(); var o=!card.classList.contains('ayu-desc-on'); card.classList.toggle('ayu-desc-on',o); ib.setAttribute('aria-expanded',String(o)); },true);
+    function setOn(v){ var x=get(c.id); if(!x) return; x.on=!!v; save(); paint(card,x); if(x.on) askPermission(); }
+    $('.cb-on',card).addEventListener('change',function(e){ setOn(e.target.checked); });
+    $('.cb-bell',card).addEventListener('click',function(e){ e.stopPropagation(); var x=get(c.id); if(x) setOn(!x.on); });
+    card.addEventListener('click',function(e){
+      var x=get(c.id); if(!x) return;
+      var t=e.target.closest('.cb-time'); if(t){ var i=+t.dataset.i; pick(x.times[i],function(v){ if(!v) return; x.times[i]=v; x.times=uniq(x.times); save(); paint(card,x); }); return; }
+      var rx=e.target.closest('.cb-tx'); if(rx){ x.times.splice(+rx.dataset.i,1); if(!x.times.length) x.times=['10:00']; save(); paint(card,x); return; }
+      if(e.target.closest('.cb-addtime')){ pick('12:00',function(v){ if(!v) return; x.times=uniq(x.times.concat([v])); save(); paint(card,x); }); return; }
+      var dc=e.target.closest('.day-chip'); if(dc){ var d=+dc.dataset.d, a=x.days.slice(), k=a.indexOf(d); if(k>=0){ if(a.length>1) a.splice(k,1); } else a.push(d); x.days=a.sort(); save(); paint(card,x); return; }
+      var dq=e.target.closest('.day-quick button'); if(dq){ x.days=dq.dataset.q==='week'?WK.slice():(dq.dataset.q==='wkend'?[6,0]:ALL.slice()); save(); paint(card,x); return; }
+      if(e.target.closest('.cb-play')){ if(typeof playAlertPreset==='function') playAlertPreset(x.sound||'xylophone'); return; }
+      if(e.target.closest('.cb-mute')){ x.muted=!x.muted; save(); paint(card,x); return; }
+      if(e.target.closest('.cb-prev')){ preview(card,x); return; }
+      if(e.target.closest('.cb-rename')){ rename(card,x); return; }
+      if(e.target.closest('.cb-del')){ remove(card,x); return; }
+    });
+    $('.cb-sound',card).addEventListener('change',function(e){ var x=get(c.id); if(!x) return; x.sound=e.target.value; save(); if(typeof playAlertPreset==='function') playAlertPreset(x.sound); });
+    paint(card,c); return card;
+  }
+  function uniq(a){ var o=[]; a.forEach(function(t){ if(o.indexOf(t)<0) o.push(t); }); return o.sort(); }
+  function askPermission(){ try{ if('Notification' in window && Notification.permission==='default') Notification.requestPermission().catch(function(){}); }catch(e){} }
+  function preview(card,x){
+    var m=$('.ayu-prev-msg',card); function say(t){ m.textContent=t; m.hidden=!t; clearTimeout(m._t); m._t=setTimeout(function(){ m.hidden=true; },4000); }
+    try{
+      if(!('Notification' in window) || Notification.permission!=='granted'){ askPermission(); say('Allow notifications to see the preview.'); return; }
+      if(typeof showNudgeNotification==='function') showNudgeNotification(x.name,'Time for your break.',{key:'cbprev',theme:'reminders'});
+      if(!x.muted && typeof playAlertPreset==='function') playAlertPreset(x.sound||'xylophone');
+    }catch(e){}
+  }
+  function rename(card,x){
+    var h=$('.section-title-text',card); if(!h || $('.cb-nm',card)) return;
+    var i=document.createElement('input'); i.className='cb-nm'; i.maxLength=40; i.value=x.name; i.setAttribute('aria-label','Break name');
+    h.replaceWith(i); i.focus(); i.select();
+    function done(ok){ var v=i.value.trim(); if(ok && v){ x.name=v.slice(0,40); save(); } var s=document.createElement('span'); s.className='section-title-text'; s.textContent=x.name; i.replaceWith(s); paint(card,x); }
+    i.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); done(true); } else if(e.key==='Escape') done(false); });
+    i.addEventListener('blur',function(){ done(true); });
+    i.addEventListener('click',function(e){ e.stopPropagation(); });
+  }
+  function remove(card,x){
+    var idx=list.indexOf(x); list.splice(idx,1); save();
+    var bar=document.createElement('div'); bar.className='cb-undo'; bar.setAttribute('role','status'); bar.innerHTML='<span>'+esc(x.name)+' deleted</span><button type="button">Undo</button>';
+    card.replaceWith(bar);
+    var t=setTimeout(function(){ bar.remove(); render(); },5000);
+    bar.querySelector('button').addEventListener('click',function(){ clearTimeout(t); list.splice(Math.min(idx,list.length),0,x); save(); render(); });
+  }
+
+  // + Add break: name and time, then the card
+  function addRow(){
+    var r=document.createElement('div'); r.className='cb-addrow'; r.id='ayu-cb-addrow';
+    r.innerHTML='<button type="button" class="cb-add"><span class="cb-plus" aria-hidden="true">+</span><span>Add break</span></button>';
+    $('.cb-add',r).addEventListener('click',function(){ openForm(r); });
+    return r;
+  }
+  function openForm(r){
+    if($('.cb-form',r)) return;
+    var f=document.createElement('form'); f.className='cb-form'; f.noValidate=true; var time='10:00';
+    f.innerHTML='<input class="cb-fname" maxlength="40" autocomplete="off" placeholder="Break name" aria-label="Break name"><div class="cb-frow"><span class="cb-flbl">Time</span><button type="button" class="eye-ex-time-item cb-ftime">'+esc(clock(time))+'</button></div><div class="cb-fmsg" role="alert" hidden></div><div class="cb-fbtns"><button type="submit" class="cb-save">Save</button><button type="button" class="cb-cancel">Cancel</button></div>';
+    r.appendChild(f); $('.cb-add',r).hidden=true; $('.cb-fname',f).focus();
+    $('.cb-ftime',f).addEventListener('click',function(){ pick(time,function(v){ if(v){ time=v; $('.cb-ftime',f).textContent=clock(v); } }); });
+    function close(){ f.remove(); $('.cb-add',r).hidden=false; }
+    $('.cb-cancel',f).addEventListener('click',close);
+    $('.cb-fname',f).addEventListener('input',function(){ $('.cb-fname',f).classList.remove('cb-bad'); $('.cb-fmsg',f).hidden=true; });
+    f.addEventListener('submit',function(e){
+      e.preventDefault(); var n=$('.cb-fname',f), v=n.value.trim();
+      if(!v){ n.classList.add('cb-bad'); var m=$('.cb-fmsg',f); m.textContent='Enter a name for the break.'; m.hidden=false; n.focus(); return; }
+      var c={ id:uid(), name:v.slice(0,40), on:true, times:[time], days:WK.slice(), sound:'xylophone', muted:false };
+      list.push(c); save(); askPermission(); close(); render(); var card=$('#alert-card-cb-'+c.id); if(card && card.scrollIntoView) card.scrollIntoView({block:'nearest',behavior:'smooth'});
+    });
+  }
+  function render(){
+    var g=group(); if(!g) return false;
+    var anchor=$('#alert-card-break-ex',g); if(!anchor) return false;
+    g.querySelectorAll('.alert-card.ayu-cb').forEach(function(c){ if(!get(c.dataset.cb)) c.remove(); });
+    var prev=anchor;
+    list.forEach(function(c){
+      var card=$('#alert-card-cb-'+c.id,g);
+      if(!card){ card=build(c); }
+      if(prev.nextElementSibling!==card) prev.after(card);
+      prev=card;
+    });
+    var ar=$('#ayu-cb-addrow',g); if(!ar) ar=addRow();
+    if(prev.nextElementSibling!==ar) prev.after(ar);
+    return true;
+  }
+
+  // ring while the app is open
+  var last={};
+  setInterval(function(){
+    try{
+      if(window.ayuLeader===false) return;
+      var n=new Date(), hm=p2(n.getHours())+':'+p2(n.getMinutes()), day=n.getFullYear()+'-'+p2(n.getMonth()+1)+'-'+p2(n.getDate());
+      list.forEach(function(c){
+        if(!c.on || (c.days||[]).indexOf(n.getDay())<0 || (c.times||[]).indexOf(hm)<0) return;
+        var k=c.id+day+hm; if(last[k]) return; last[k]=1;
+        if(!('Notification' in window) || Notification.permission!=='granted') return;
+        if(typeof showNudgeNotification==='function') showNudgeNotification(c.name,'Time for your break.',{key:'cb'+c.id,theme:'reminders'});
+      });
+    }catch(e){}
+  },15000);
+
+  // the phone: each break goes with the Personal Reminders (times and days)
+  function wrap(){
+    var P=window.ayuPush; if(!P || typeof P.buildRules!=='function') return false; if(P._cb) return true;
+    var bp=P.buildRules;
+    P.buildRules=function(){
+      var r=bp.apply(this,arguments), on=list.filter(function(c){ return c.on && (c.times||[]).length; });
+      try{
+        if(!on.length || typeof Notification==='undefined' || Notification.permission!=='granted') return r;
+        if(!r){ r={ v:1, tz:'UTC', phone:(typeof NUDGE_IS_PHONE!=='undefined' && !!NUDGE_IS_PHONE), reminders:[], exercise:null, checks:null, custom:[] }; try{ r.tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'; }catch(e){} }
+        r.custom=r.custom||[];
+        on.forEach(function(c){
+          var o={ id:'cb-'+c.id, name:c.name, mode:'selected', times:c.times.map(toMin).filter(function(m){ return m!==null; }) };
+          if(c.days && c.days.length && c.days.length<7) o.days=c.days.slice();
+          if(c.muted) o.sound='none';
+          r.custom.push(o);
+        });
+      }catch(e){}
+      return r;
+    };
+    P._cb=true; return true;
+  }
+  window.ayuCustomBreaks={ count:function(){ return list.length; }, clear:function(){ list=[]; save(); var g=group(); if(g){ g.querySelectorAll('.alert-card.ayu-cb,.cb-undo').forEach(function(c){ c.remove(); }); } } };
+  window.addEventListener('ayu-restored',function(){ list=load(); render(); });
+  var n=0, iv=setInterval(function(){ render(); wrap(); if(++n>80) clearInterval(iv); },250);
+  render();
+  if(group()) new MutationObserver(function(){ if(!$('#ayu-cb-addrow') || list.some(function(c){ return !$('#alert-card-cb-'+c.id); })) render(); }).observe(group(),{childList:true});
+})();
+</script>

@@ -316,7 +316,15 @@
       +'<div class="reminder-form-actions"><button class="save-reminder" type="submit">Save</button><button class="cancel-reminder" type="button">Cancel</button></div>';
     form.elements.name.value=saved.name||'';
     var box=form.querySelector('.med-doses'), openG={}, openT={};
-    function msg(t){ var m=form.querySelector('.med-msg'); m.textContent=t||''; m.hidden=!t; }
+    var mEl=form.querySelector('.med-msg');
+    // a message about a field sits right under that field, which is marked amber; other messages stay above Save
+    function msg(t,field,after){
+      form.querySelectorAll('.mf-bad').forEach(function(x){ x.classList.remove('mf-bad'); });
+      mEl.classList.remove('mf-amber'); mEl.style.removeProperty('order'); mEl.textContent=t||''; mEl.hidden=!t;
+      if(t && field){ field.classList.add('mf-bad'); mEl.classList.add('mf-amber'); (after||field).after(mEl); mEl.style.setProperty('order',getComputedStyle(after||field).order,'important'); }
+      else { var a=form.querySelector('.reminder-form-actions'); if(a && mEl.nextElementSibling!==a) a.before(mEl); }
+    }
+    form.addEventListener('input',function(e){ if(e.target.classList && e.target.classList.contains('mf-bad')) msg(''); });
     function gid(d){ return d.g!=null ? String(d.g) : 'n'+d.n; }
     function groups(){ var o=[],seen={}; doses.forEach(function(d){ var k=gid(d); if(!seen[k]){ seen[k]=[]; o.push(seen[k]); } seen[k].push(d); }); return o; }
     if(!existing && doses[0]) openG[gid(doses[0])]=true;   // a new medicine opens its first section to type in; a saved one starts collapsed
@@ -544,13 +552,13 @@
     form.addEventListener('submit',function(e){
       e.preventDefault(); msg('');
       var name=String(form.elements.name.value).trim();
-      if(!name){ msg('Enter a person or treatment name.'); form.elements.name.focus(); return; }
+      if(!name){ msg('Enter a person or treatment name.',form.elements.name,form.querySelector('.mf-top')); form.elements.name.focus(); return; }
       var today=iso(), start=saved.start||today, out=[], gs=groups();
       if(!gs.length){ msg('Add at least one medicine.'); return; }
-      function fail(t,gk,tn){ openG[gk]=true; if(tn!=null) openT[tn]=true; draw(); msg(t); }
+      function fail(t,gk,tn,gi2){ openG[gk]=true; if(tn!=null) openT[tn]=true; draw(); var mi=gi2!=null ? form.querySelectorAll('.md-med')[gi2] : null; if(mi){ msg(t,mi,mi.closest('.md-r-med')); mi.focus(); } else msg(t); }
       for(var gi=0;gi<gs.length;gi++){
         var g=gs[gi], d=g[0], gk=gid(d), med=String(d.med||'').trim();
-        if(!med) return fail('Enter the medicine name'+(gs.length>1 ? ' for entry '+(gi+1) : '')+'.',gk);
+        if(!med) return fail('Enter the medicine name'+(gs.length>1 ? ' for entry '+(gi+1) : '')+'.',gk,null,gi);
         for(var k=0;k<g.length;k++){
           var m=g[k], x={n:m.n,g:gk,med:med,time:m.time,rep:d.rep==='once'?'once':'week',food:m.food||'',muted:!!snd.muted,sound:snd.sound||'xylophone',vibrate:snd.vibrate===true};
           if(!/^\d{2}:\d{2}$/.test(x.time)) return fail('Choose a time for '+med+'.',gk,m.n);
@@ -632,61 +640,71 @@
     return h+'</tbody></table></div>';
   }
   function openHistory(){
-    var now=new Date(), view=(window.innerWidth<700 ? 'week' : 'month'), ym=now.getFullYear()*12+now.getMonth(), wend=iso(now);
-    var ov=document.createElement('div'); ov.className='tp-overlay';
-    ov.innerHTML='<div class="tp-dialog med-hist" role="dialog" aria-modal="true" aria-label="Medicine history"><div class="mh-top"><div class="mh-title">Medicine history</div><button type="button" class="mh-x" aria-label="Close">✕</button></div>'
-      +'<div class="mh-bar"><button type="button" class="mh-nav" data-s="-1" aria-label="Earlier">‹</button><span class="mh-lab"></span><button type="button" class="mh-nav" data-s="1" aria-label="Later">›</button>'
-      +'<div class="md-seg mh-views" role="group" aria-label="Range"><button type="button" data-v="week">Week</button><button type="button" data-v="month">Month</button><button type="button" data-v="three">3 months</button></div></div>'
-      +'<div class="mh-body"></div>'
-      +'<div class="mh-lg"><span><b class="ok"></b>Taken</span><span><b class="sk"></b>Skipped</span><span><b class="ms"></b>Missed</span><span><b class="f"></b>Not due yet</span></div>'
-      +'<div class="mh-act"><button type="button" class="mh-pdf">Download PDF</button><button type="button" class="mh-clear">Clear history</button><button type="button" class="mh-close">Close</button></div></div>';
-    var body=ov.querySelector('.mh-body'), lab=ov.querySelector('.mh-lab');
+    var l=list(); if(!l) return;
+    var old=l.querySelector(':scope > .med-hist-in'); if(old){ old.remove(); var hb=l.querySelector('.med-hist-btn'); if(hb) hb.setAttribute('aria-expanded','false'); return; }
+    var head=l.querySelector(':scope > .med-sec-h.med-h-med'); if(!head) return;
+    var today=iso(new Date()), to=today, from=addDays(today,-6);
+    var box=document.createElement('div'); box.className='med-hist-in'; box.setAttribute('role','region'); box.setAttribute('aria-label','Medicine history');
+    box.innerHTML='<div class="mh-top"><div class="mh-title">Medicine history</div><button type="button" class="mh-x" aria-label="Close history" title="Close">✕</button></div>'
+      +'<div class="mh-range"><label><span>From</span><input type="date" class="mh-from" max="'+today+'"></label><label><span>To</span><input type="date" class="mh-to" max="'+today+'"></label></div>'
+      +'<div class="md-seg mh-views" role="group" aria-label="Range"><button type="button" data-n="7">7 days</button><button type="button" data-n="30">30 days</button><button type="button" data-n="90">90 days</button></div>'
+      +'<div class="mh-sum"></div><div class="mh-list" tabindex="0"></div>'
+      +'<div class="mh-act"><button type="button" class="mh-pdf">Download PDF</button><button type="button" class="mh-clear">Clear history</button></div>';
+    head.after(box); var hb2=l.querySelector('.med-hist-btn'); if(hb2) hb2.setAttribute('aria-expanded','true');
+    var fi=box.querySelector('.mh-from'), ti=box.querySelector('.mh-to'), list_=box.querySelector('.mh-list'), sum=box.querySelector('.mh-sum');
+    var LAB={ok:'Taken',sk:'Skipped',ms:'Missed',f:'Not due yet'};
+    function daysOf(){ var o=[], d=to; for(var i=0;i<400 && d>=from;i++){ o.push(d); d=addDays(d,-1); } return o; }
+    function dayLabel(ds){ var dt=new Date(ds+'T00:00:00'); return ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][dt.getDay()]+' '+dt.getDate()+' '+MON[dt.getMonth()]+(ds===today?' · Today':''); }
     function render(){
-      var L=logLoad(), now2=new Date(), rows=rowsOf();
-      ov.querySelectorAll('.mh-views button').forEach(function(b){ b.setAttribute('aria-pressed',String(b.dataset.v===view)); });
-      if(!rows.length){ body.innerHTML='<p class="mh-none">No medicines yet. Add one with + in Personal Reminders.</p>'; lab.textContent=''; return; }
-      if(view==='week'){ lab.textContent=fmtDate(addDays(wend,-6))+' – '+fmtDate(wend); body.innerHTML=weekTable(wend,L,now2); }
-      else if(view==='month'){ var y=Math.floor(ym/12), m=ym%12; lab.textContent=MONF[m]+' '+y; body.innerHTML=monthTable(y,m,L,now2); }
-      else { lab.textContent=MON[(ym-2+1200)%12]+' – '+MON[ym%12]+' '+Math.floor(ym/12); var s=''; for(var k=2;k>=0;k--){ var q=ym-k; s+=monthTable(Math.floor(q/12),q%12,L,now2); } body.innerHTML=s; }
-      body.querySelectorAll('.mh-wrap').forEach(function(w){ var t=w.querySelector('th.td'); if(t) w.scrollLeft=Math.max(0,t.offsetLeft-w.clientWidth+90); });
+      fi.value=from; ti.value=to;
+      box.querySelectorAll('.mh-views button').forEach(function(b){ b.setAttribute('aria-pressed',String(to===today && from===addDays(today,-(+b.dataset.n-1)))); });
+      var L=logLoad(), now2=new Date(), rows=rowsOf(), n={ok:0,sk:0,ms:0}, h='';
+      if(!rows.length){ list_.innerHTML='<p class="mh-none">No medicines yet. Add a treatment above.</p>'; sum.textContent=''; return; }
+      daysOf().forEach(function(ds){
+        var it='';
+        rows.forEach(function(r){
+          var st=cellState(r.it,r.x,ds,L,now2); if(st==='n') return; if(n[st]!=null) n[st]++;
+          var can=(st==='ok'||st==='sk'||st==='ms');
+          it+='<div class="mh-r '+st+'"'+(can?' data-k="'+r.d.mid+'d'+r.x.n+'" data-d="'+ds+'" role="button" tabindex="0" aria-label="'+esc(r.d.name)+' '+esc(r.x.med||'')+' '+clock(r.x.time)+' '+ds+', '+LAB[st]+'. Tap to change"':'')+'><span class="mh-tm">'+esc(clock(r.x.time))+'</span><span class="mh-nm2"><b>'+esc(r.x.med||'Medicine')+'</b><small>'+esc(r.d.name)+'</small></span><span class="mh-st">'+LAB[st]+'</span></div>';
+        });
+        if(it) h+='<div class="mh-day"><div class="mh-dh">'+dayLabel(ds)+'</div>'+it+'</div>';
+      });
+      var tot=n.ok+n.sk+n.ms;
+      sum.innerHTML=tot ? '<span class="ok">Taken '+n.ok+'</span><span class="sk">Skipped '+n.sk+'</span><span class="ms">Missed '+n.ms+'</span><span class="pc">'+Math.round(n.ok*100/tot)+'% taken</span>' : '';
+      list_.innerHTML=h||'<p class="mh-none">Nothing due in these dates.</p>';
     }
-    function step(s){
-      if(view==='week') wend=addDays(wend,7*s); else ym+=(view==='three'?3:1)*s;
-    }
-    ov.querySelectorAll('.mh-nav').forEach(function(b){ b.addEventListener('click',function(){ step(+b.dataset.s); render(); }); });
-    ov.querySelectorAll('.mh-views button').forEach(function(b){ b.addEventListener('click',function(){ view=b.dataset.v; render(); }); });
+    function setRange(f,t){ if(!/^\d{4}-\d{2}-\d{2}$/.test(f||'')||!/^\d{4}-\d{2}-\d{2}$/.test(t||'')) return; if(t>today) t=today; if(f>t) f=t; if(addDays(f,92)<t) f=addDays(t,-92); from=f; to=t; render(); }
+    fi.addEventListener('change',function(){ var f=fi.value, t=to; if(f>t) t=f; setRange(f,t); });
+    ti.addEventListener('change',function(){ var t=ti.value, f=from; if(f>t) f=t; setRange(f,t); });
+    [fi,ti].forEach(function(i){ i.addEventListener('click',function(){ try{ if(i.showPicker) i.showPicker(); }catch(e){} }); });
+    box.querySelectorAll('.mh-views button').forEach(function(b){ b.addEventListener('click',function(){ setRange(addDays(today,-(+b.dataset.n-1)),today); }); });
     function cycle(c){
       var k=c.dataset.k, d=c.dataset.d, m=/^(x[a-z0-9]+)d(\d+)$/.exec(k); if(!m) return;
       var cur=(logLoad()[k]||{})[d]; var nx=cur==='t' ? 's' : (cur==='s' ? '' : 't');
-      logSet(m[1],m[2],d,nx); render();
+      var y=list_.scrollTop; logSet(m[1],m[2],d,nx); render(); list_.scrollTop=y;
     }
-    body.addEventListener('click',function(e){ var c=e.target.closest && e.target.closest('.mh-c[data-k]'); if(c) cycle(c); });
-    body.addEventListener('keydown',function(e){ if(e.key!=='Enter' && e.key!==' ') return; var c=e.target.closest && e.target.closest('.mh-c[data-k]'); if(c){ e.preventDefault(); cycle(c); } });
-    function close(){ ov.remove(); document.removeEventListener('keydown',esc,true); }
-    function esc(e){ if(e.key==='Escape'){ e.stopPropagation(); close(); } }
-    ov.addEventListener('click',function(e){ if(e.target===ov) close(); });
-    ov.querySelector('.mh-x').addEventListener('click',close); ov.querySelector('.mh-close').addEventListener('click',close); document.addEventListener('keydown',esc,true);
-    var clr=ov.querySelector('.mh-clear'), undoT=0, backup=null;
+    list_.addEventListener('click',function(e){ var c=e.target.closest && e.target.closest('.mh-r[data-k]'); if(c) cycle(c); });
+    list_.addEventListener('keydown',function(e){ if(e.key!=='Enter' && e.key!==' ') return; var c=e.target.closest && e.target.closest('.mh-r[data-k]'); if(c){ e.preventDefault(); cycle(c); } });
+    box.querySelector('.mh-x').addEventListener('click',function(){ box.remove(); var b=l.querySelector('.med-hist-btn'); if(b) b.setAttribute('aria-expanded','false'); });
+    var clr=box.querySelector('.mh-clear'), undoT=0, backup=null;
     function toast(){
-      var t=ov.querySelector('.mh-toast'); if(t) t.remove();
+      var t=box.querySelector('.mh-toast'); if(t) t.remove();
       t=document.createElement('div'); t.className='mh-toast'; t.innerHTML='<span>History cleared</span><button type="button" class="mh-undo">Undo</button>';
-      ov.querySelector('.med-hist').append(t);
+      box.append(t);
       t.querySelector('.mh-undo').addEventListener('click',function(){ clearTimeout(undoT); try{ if(backup!=null) localStorage.setItem(LK,backup); }catch(e){} backup=null; t.remove(); render(); });
       undoT=setTimeout(function(){ t.remove(); backup=null; },5000);
     }
     clr.addEventListener('click',function(){
       try{ backup=localStorage.getItem(LK); localStorage.removeItem(LK); }catch(e){} render(); toast();
     });
-    ov.querySelector('.mh-pdf').addEventListener('click',function(){ pdf(view==='week' ? 'week' : 'month',ym,wend); });
-    document.body.append(ov); render();
+    box.querySelector('.mh-pdf').addEventListener('click',function(){ pdf(daysOf().reverse()); });
+    render();
   }
-  function pdf(view,ym,wend){
+  function pdf(days){
     if(!window.jspdf){ alert('The PDF tool could not be loaded. Please check your internet connection and try again.'); return; }
-    var rows=rowsOf(); if(!rows.length) return;
+    var rows=rowsOf(); if(!rows.length || !days.length) return;
     var doc=new window.jspdf.jsPDF({unit:'pt',format:'a4',orientation:'landscape'}), W=doc.internal.pageSize.getWidth(), H=doc.internal.pageSize.getHeight(), M=36;
-    var L=logLoad(), now=new Date(), days=[], title;
-    if(view==='week'){ for(var i=6;i>=0;i--) days.push(addDays(wend,-i)); title=fmtDate(days[0])+' – '+fmtDate(days[6])+' '+(new Date(days[6]+'T00:00:00')).getFullYear(); }
-    else { var y=Math.floor(ym/12), m=ym%12, last=new Date(y,m+1,0).getDate(); for(var d=1;d<=last;d++) days.push(y+'-'+p2(m+1)+'-'+p2(d)); title=MONF[m]+' '+y; }
+    var L=logLoad(), now=new Date(), title=fmtDate(days[0])+' – '+fmtDate(days[days.length-1])+' '+(new Date(days[days.length-1]+'T00:00:00')).getFullYear();
     var nameW=150, pctW=34, cw=Math.min(24,(W-2*M-nameW-pctW)/days.length), rh=24, y0=M;
     function head(){
       doc.setFont('helvetica','bold'); doc.setFontSize(15); doc.setTextColor(115,150,27); doc.text('Medicine history · '+title,M,y0+12);
@@ -709,7 +727,7 @@
       doc.setFontSize(8); doc.setTextColor(115,150,27); doc.text(tot ? Math.round(ok*100/tot)+'%' : '-',M+nameW+days.length*cw+pctW/2,y0+13,{align:'center'});
       y0+=rh;
     });
-    doc.save('medicine-history-'+(view==='week'?wend:title.replace(/\s+/g,'-').toLowerCase())+'.pdf');
+    doc.save('medicine-history-'+days[0]+'-to-'+days[days.length-1]+'.pdf');
   }
   window.ayuMedHistory=openHistory;
 

@@ -1,0 +1,45 @@
+<script>
+// Treatment tab: one buttons row above the list, one Treatment header (History + expand / collapse all) above the treatments
+(function(){
+  function $(s,r){ return (r||document).querySelector(s); }
+  var CH='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8l5 5 5-5"/><path d="M7 14l5 5 5-5"/></svg>';
+  function list(){ return $('#custom-reminders-list'); }
+  function place(){
+    var l=list(), card=$('#custom-reminders-card'), row=$('.med-addrow'); if(!l||!card||!row) return;
+    if(card.dataset.mode==='med'){ if(row.nextElementSibling!==l) l.before(row); }
+    else if(l.nextElementSibling!==row) l.after(row);
+  }
+  function head(){
+    var l=list(), h=l && $(':scope > .med-sec-h.med-h-med',l); if(!h) return;
+    var all=$('.med-all-main',h);
+    if(!all){
+      var sp=document.createElement('span'); sp.className='med-sec-sp'; var hb=$('.med-hist-btn',h); h.insertBefore(sp,hb);
+      all=document.createElement('button'); all.type='button'; all.className='med-all-main'; all.setAttribute('aria-label','Expand or collapse all'); all.innerHTML=CH; h.append(all);
+      all.addEventListener('click',function(){
+        var bs=[].slice.call(l.querySelectorAll('.med-form .med-all')), shut=bs.some(function(b){ return b.dataset.mode==='open'; });
+        bs.forEach(function(b){ if(shut ? b.dataset.mode==='open' : b.dataset.mode==='close') b.click(); });
+      });
+    }
+    var bs=[].slice.call(l.querySelectorAll('.med-form .med-all')); all.dataset.mode=bs.some(function(b){ return b.dataset.mode==='open'; })?'open':'close';
+  }
+  // Upload / Add treatment while a form with changes is open: that form takes it (saves, then a new one opens), so nothing typed is lost
+  function dirtyForm(){
+    var l=list(); if(!l) return null;
+    var fs=[].slice.call(l.querySelectorAll('.med-form'));
+    for(var i=0;i<fs.length;i++){ var a=$('.reminder-form-actions',fs[i]); if(a && !a.hidden) return fs[i]; }
+    return null;
+  }
+  function hook(){
+    var row=$('.med-addrow'); if(!row || row.dataset.t2) return; row.dataset.t2='1';
+    row.addEventListener('click',function(e){
+      var b=e.target.closest && e.target.closest('.ma-btn'); if(!b) return;
+      var t=b.dataset.t; if(t!=='med' && t!=='med-up') return;
+      var f=dirtyForm(); if(!f) return;
+      var inner=$(t==='med'?'.mf-add-treat':'.rx-up',f); if(!inner) return;
+      e.stopImmediatePropagation(); e.preventDefault(); inner.click();
+    },true);
+  }
+  function tick(){ place(); hook(); head(); }
+  setInterval(tick,300); tick();
+})();
+</script>

@@ -42,7 +42,9 @@
     var pg=document.querySelector('#alerts-panel .alert-page[data-remtab]'), t=pg?pg.dataset.remtab:'';
     var only={breaks:['reminder-hours-card','alert-card-break','alert-card-walk','alert-card-drink','alert-card-posture','alert-card-stretch','alert-card-breathe','alert-card-break-ex'],alarm:['rem-alarm-card'],personal:['custom-reminders-card']}[t];
     if(only) list=list.filter(function(x){ return only.indexOf(x[0])>=0; });
-    return list.map(function(x){ var c=$(x[0]); return c ? {name:title(c), clear:x[1], note:x[2]} : null; }).filter(Boolean);
+    var out=list.map(function(x){ var c=$(x[0]); return c ? {name:title(c), clear:x[1], note:x[2]} : null; }).filter(Boolean);
+    if((!only || only.indexOf('alert-card-break')>=0) && window.ayuCustomBreaks && window.ayuCustomBreaks.count()) out.push({name:'My own breaks', note:'Deletes them', clear:function(){ window.ayuCustomBreaks.clear(); }, });
+    return out;
   }
 
   function ask(panel, btn, sections){
