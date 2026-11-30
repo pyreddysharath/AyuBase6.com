@@ -33,6 +33,8 @@ def go(fs):
     revert(saved)
     if len(saved)==1: skipped.extend(saved); print('needs it:',list(saved)[0],flush=True); return
     ks=list(saved); h=len(ks)//2; go(ks[:h]); go(ks[h:])
+SK=os.environ.get('SKIPLOG')
+if SK: files=[f for f in files if f not in {l.split('needs it: ')[1].strip() for l in open(SK) if 'needs it: ' in l}]
 go(files)
 subprocess.run(['python3','tools/build.py'],check=True,capture_output=True)
 print('changed',len(kept),'pieces; kept as they were',len(skipped))
