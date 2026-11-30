@@ -926,7 +926,7 @@ html body #tab-btns .tab-btn.mind.active .tab-btn-icon path[stroke="white"]:not(
   <h1 class="ayu-content-page-title" style="--ayu-page-accent:#225cff">Mind</h1>
   <div class="mind-page">
 
-    <div class="mind-card">
+    <div class="mind-card" data-tone="cyan">
       <div class="mind-card-hdr"><span class="mind-icon">🌅</span><h2>Rise &amp; Reset</h2></div>
       <ul class="mind-topic-list">
         <li>Morning mood is a teaser of the day. The decision is yours as to how the main picture should be.</li>
@@ -936,7 +936,7 @@ html body #tab-btns .tab-btn.mind.active .tab-btn-icon path[stroke="white"]:not(
       </ul>
     </div>
 
-    <div class="mind-card">
+    <div class="mind-card" data-tone="turq">
       <div class="mind-card-hdr"><span class="mind-icon">🚦</span><h2>Traffic Therapy</h2></div>
       <ul class="mind-topic-list">
         <li>Just think whether your reaction is worth it.</li>
@@ -945,7 +945,7 @@ html body #tab-btns .tab-btn.mind.active .tab-btn-icon path[stroke="white"]:not(
       </ul>
     </div>
 
-    <div class="mind-card">
+    <div class="mind-card" data-tone="cyan">
       <div class="mind-card-hdr"><span class="mind-icon">💪</span><h2>Work on Yourself</h2></div>
       <ul class="mind-topic-list">
         <li>Learning something new for a few minutes a day brings returns with compound interest.</li>
@@ -955,7 +955,7 @@ html body #tab-btns .tab-btn.mind.active .tab-btn-icon path[stroke="white"]:not(
       </ul>
     </div>
 
-    <div class="mind-card">
+    <div class="mind-card" data-tone="turq">
       <div class="mind-card-hdr"><span class="mind-icon">🌙</span><h2>Sign-Off</h2></div>
       <ul class="mind-topic-list">
         <li>The best medicine is sleep.</li>
@@ -7503,15 +7503,7 @@ function nudgeOpenFromWindow(win, key){
   try{ if(typeof switchTab==='function') switchTab(section); }catch(e){}
   nudgeShowSection(key);
 }
-// Phones: Reminders notifications carry two text buttons (Android shows them; iPhone does not).
-function nudgeDisableActions(){
-  return NUDGE_IS_PHONE ? [ {action:'disable-this', title:'Turn off this'} ] : undefined;
-}
 function handleNudgeClick(key, action){
-  if((action==='disable-this'||action==='disable-all') && /^(break|walk|drink|posture|stretch|breathe|eyeex)$/.test(String(key))){
-    try{ const h=nudgeDefaultHandlers(key); (action==='disable-all'?h.onDisableAll:h.onDisableThis)(); }catch(e){}
-    return;
-  }
   if(key==='break') return;   // Eyes (20-20-20) has no timer; tapping it just opens the app
   if(typeof key==='string' && /^routine-(end-|again-)?[a-z]+$/.test(key) && (action==='done'||action==='not-yet')){
     routineAction(key.replace(/^routine-(end-|again-)?/,''), action); return;
@@ -7600,7 +7592,7 @@ function eyeStartPrompt(){
 }
 function showEyeReminderNotification(){
   return showNudgeNotification(ALERT_LABELS.break.title, eyeStartPrompt(), {
-    key:'break', actions:nudgeDisableActions()
+    key:'break'
   });
 }
 
@@ -7639,15 +7631,6 @@ function setEyeMockTimer(text, cls){
 // Picture-in-Picture style window, which has no address bar; otherwise as a
 // small browser pop-up. If neither is allowed the normal system notification is used.
 function nudgeEsc(t){ return String(t).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
-const NUDGE_ICON_THIS='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h13"/><path d="M10 21h4"/><path d="M16 12h6"/></svg>';
-const NUDGE_ICON_CLOSE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-const NUDGE_ICON_ALL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/><path d="M4 4l16 16"/></svg>';
-function nudgePopupIcons(o){
-  const t=nudgeEsc(o.thisLabel||'Disable this reminder'), a=nudgeEsc(o.allLabel||'Disable all notifications'), c=nudgeEsc(o.closeLabel||'Close');
-  return '<div class="ic"><button type="button" data-pop-this data-tip="'+t+'" aria-label="'+t+'">'+NUDGE_ICON_THIS+'</button>'
-    +'<button type="button" data-pop-all data-tip="'+a+'" aria-label="'+a+'">'+NUDGE_ICON_ALL+'</button>'
-    +'</div>';
-}
 function nudgePopupButtons(o){
   if(!o.buttons||!o.buttons.length) return '';
   return '<div class="btns">'+o.buttons.map(b=>'<button type="button" data-pop-act="'+nudgeEsc(b.act)+'"'+(b.primary?' class="y"':'')+'>'+nudgeEsc(b.label)+'</button>').join('')+'</div>';
@@ -7663,16 +7646,19 @@ function nudgePopupWire(win, doc, o){
     win.setTimeout(closeWin,2600);
   };
   doc.body.addEventListener('click',e=>{ if(e.target.closest('button')) return; if(confirmed){ closeWin(); return; } nudgeOpenFromWindow(win,o.popKey); });
-  const t=doc.querySelector('[data-pop-this]'), a=doc.querySelector('[data-pop-all]'), x=doc.querySelector('[data-pop-close]');
-  if(x) x.onclick=closeWin;
-  if(t) t.onclick=()=>{ try{ o.onDisableThis&&o.onDisableThis(); }catch(e){} confirmIn('Reminder turned off','You can turn it back on in Reminders.'); };
-  if(a) a.onclick=()=>{ try{ o.onDisableAll&&o.onDisableAll(); }catch(e){} confirmIn('All reminders turned off','You can turn them back on in Reminders.'); };
   doc.querySelectorAll('[data-pop-act]').forEach(btn=>{ btn.onclick=()=>{ const act=btn.getAttribute('data-pop-act'); try{ o.onAction&&o.onAction(act); }catch(e){} if(act==='done') confirmIn('Marked as done','Nice work.'); else if(act==='not-yet') confirmIn('Noted \u2014 not yet','We will not mark it as done.'); else closeWin(); }; });
 }
 function nudgePosturePic(o){   // the posture reminder shows the sitting picture in its window
   if(!o || o.popKey!=='posture') return '';
   const pi=document.getElementById('posture-pic'); if(!pi || !/^data:/.test(pi.src||'')) return '';
   return '<img src="'+pi.src+'" alt="" style="display:block;width:100%;aspect-ratio:720/470;margin:6px 0 8px;border-radius:10px">';
+}
+// What each reminder counts down: Eyes (20-20-20) one stage of 20 seconds; Breathing 4 rounds of in 4, hold 4, out 4, hold 4.
+function nudgePlan(key){
+  const k=String(key||'').replace(/^preview-/,'');
+  if(k==='break') return { stages:[{label:'Look 20 feet away',secs:EYE_TIMER_SECS}], rounds:1, list:false, sound:'break', done:'20 seconds done' };
+  if(k==='breathe') return { stages:[{label:'Breathe in',secs:4},{label:'Hold',secs:4},{label:'Breathe out',secs:4},{label:'Hold',secs:4}], rounds:4, list:true, sound:'breathe', done:'4 rounds complete' };
+  return null;
 }
 function nudgePopupContent(win, title, msg, withTimer, exerciseVideoSrc, o){
   o=o||{};
@@ -7688,38 +7674,48 @@ function nudgePopupContent(win, title, msg, withTimer, exerciseVideoSrc, o){
     +'p{margin:0;font-size:13px;line-height:1.4}'
     +'.t{margin-top:16px;font-size:28px;font-weight:800;color:'+T.accent+';line-height:1;cursor:pointer;user-select:none}'
     +'.t.run,.t.done{cursor:default}'
+    +'button.t{display:block;border:0;background:none;padding:0;font-family:inherit}'
+    +'.pl-now{margin-top:12px;min-height:20px;font-size:13px}.pl-now b{font-size:16px}'
+    +'.pl-list{margin:10px 0 0;padding:0;list-style:none;font-size:12px;line-height:1.6}.pl-list li.on{font-weight:800}.pl-list li.ok{opacity:.55}'
+    +'.pl-bar{margin-top:8px;height:5px;border-radius:3px;background:'+T.accent+'40}.pl-bar i{display:block;height:5px;width:0;border-radius:3px;background:'+T.accent+'}'
     +'.ex-toggle{display:inline-flex;align-items:center;gap:6px;margin-top:10px;border:1px solid '+T.accent+';border-radius:9px;padding:6px 9px;background:#fff;color:'+T.accent+';font-weight:700;cursor:pointer;font-size:12px}'+'.ex-toggle svg{width:15px;height:15px;display:block;fill:currentColor;flex:none}'
     +'.ex-video{display:none;width:100%;max-height:58vh;margin-top:8px;border-radius:10px;background:#304007}'
-        +'.ic{display:flex;justify-content:flex-end;gap:6px;margin-top:18px;position:relative;z-index:2}'
-    +'.ic button{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;padding:0;border:1px solid '+T.accent+';border-radius:50%;background:rgba(255,255,255,.85);color:'+T.accent+';cursor:pointer}'
-    +'.ic button:hover{background:#fff}.ic svg{width:15px;height:15px;display:block}'
-    +'.ic button{position:relative}'
-    +'.ic button::after{content:attr(data-tip);position:absolute;bottom:32px;right:0;white-space:nowrap;padding:4px 8px;border-radius:6px;background:rgba(21,28,35,.9);color:#fff;font:600 11px/1.2 system-ui,sans-serif;opacity:0;pointer-events:none;transition:opacity .12s;z-index:5}'
-    +'.ic button:hover::after,.ic button:focus-visible::after{opacity:1}'
     +'.btns{display:flex;gap:8px;margin-top:10px}.btns button{flex:1;min-height:32px;border-radius:9px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;border:1px solid '+T.accent+';background:#fff;color:'+T.accent+'}.btns button.y{background:'+T.accent+';color:#fff}'
     +'.c.expanded{max-height:90vh;overflow:auto}'
     +'.c.expanded .ex-video{display:block}';
   doc.head.innerHTML='<meta charset="utf-8"><title>'+nudgeEsc(title)+'</title><style>'+css+'</style>';   // the title must be set after the head is rebuilt, or the window is called "about:blank"
   doc.body.innerHTML='<svg class="bg" viewBox="9.5 14 45 27" aria-hidden="true">'+lotus+'</svg>'
     +'<div class="c"><h1>'+nudgeEsc(title)+'</h1>'+nudgePosturePic(o)+'<p>'+nudgeEsc(msg).replace(/\n/g,'<br>')+'</p>'+nudgePopupButtons(o)
-    +(withTimer?'<div class="t" id="n" title="Click to start the timer">\u25B6 '+(o.timerSecs||EYE_TIMER_SECS)+'s</div>':'')
-    +(title==='Eye Exercise' && exerciseVideoSrc?'<button type="button" class="ex-toggle" id="ex-toggle" aria-expanded="false" title="Expand guided eye exercise video"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span>Exercise video</span></button><video class="ex-video" id="ex-video" controls playsinline muted preload="metadata" src="'+exerciseVideoSrc.replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'"></video>':'')+nudgePopupIcons(o)+'</div>';
+    +(withTimer&&o.plan?'<div class="pl-now" id="pn"></div><button type="button" class="t" id="n">\u25B6 Start</button>'
+      +(o.plan.list?'<ul class="pl-list" id="pl">'+o.plan.stages.map(g=>'<li>\u25CB '+nudgeEsc(g.label)+' '+g.secs+'s</li>').join('')+'</ul><div class="pl-bar"><i id="pb"></i></div>':''):'')
+    +(title==='Eye Exercise' && exerciseVideoSrc?'<button type="button" class="ex-toggle" id="ex-toggle" aria-expanded="false" title="Expand guided eye exercise video"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span>Exercise video</span></button><video class="ex-video" id="ex-video" controls playsinline muted preload="metadata" src="'+exerciseVideoSrc.replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'"></video>':'')+'</div>';
   if(title==='Eye Exercise'){const w0=win.innerWidth; const toggle=doc.getElementById('ex-toggle'), card=doc.querySelector('.c'), video=doc.getElementById('ex-video');if(toggle&&card&&video)toggle.onclick=()=>{const expanded=card.classList.toggle('expanded');toggle.setAttribute('aria-expanded',String(expanded));toggle.innerHTML=expanded?'✕ <span>Hide exercise video</span>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span>Exercise video</span>';if(expanded){try{win.resizeTo(420,520)}catch(e){};video.play().catch(()=>{});}else{video.pause();try{ win.resizeBy(w0-win.innerWidth,0); const dh=Math.ceil(card.getBoundingClientRect().height)-win.innerHeight; if(Math.abs(dh)>1) win.resizeBy(0,dh); }catch(e){}}};}
   nudgePopupWire(win, doc, o);
   // Fit the window to its content so no empty strip is left below the icons.
   try{ const card=doc.querySelector('.c'); const dh=Math.ceil(card.getBoundingClientRect().height)-win.innerHeight; if(Math.abs(dh)>1) win.resizeBy(0,dh); }catch(e){}
-  if(!withTimer) return;
-  const num=doc.getElementById('n'); let iv=null, end=0;
+  if(!withTimer || !o.plan) return;
+  const plan=o.plan, num=doc.getElementById('n'), now=doc.getElementById('pn'), bar=doc.getElementById('pb'), rows=[].slice.call(doc.querySelectorAll('#pl li'));
+  const per=plan.stages.reduce((a,g)=>a+g.secs,0), total=per*plan.rounds*1000; let iv=null, t0=0;
   const tick=()=>{
-    const left=Math.max(0, Math.ceil((end-Date.now())/1000));
-    if(left>0){ num.textContent=left+'s'; return; }
-    win.clearInterval(iv); num.className='t done'; num.textContent='\u2705 Done';
-    try{ const st=o.timerSecs?eyeExState:alertState.break; if(st && !st.muted) playAlertPreset(st.sound); }catch(e){}   // sound when the timer ends
-    if(!o.timerSecs) win.setTimeout(()=>{ try{ win.close(); }catch(e){} },2000);   // Eyes (20-20-20): the window goes away 2 seconds after Done
+    const el=Date.now()-t0;
+    if(el>=total){
+      win.clearInterval(iv); num.className='t done'; num.textContent='\u2705 Done'; if(now) now.textContent=plan.done;
+      rows.forEach(r=>{ r.className='ok'; r.textContent=r.textContent.replace(/^\S+/,'\u2713'); }); if(bar) bar.style.width='100%';
+      try{ const st=alertState[plan.sound]; if(st && !st.muted) playAlertPreset(st.sound); }catch(e){}   // sound when the timer ends
+      win.setTimeout(()=>{ try{ win.close(); }catch(e){} },2000);   // the window goes away 2 seconds after Done
+      return;
+    }
+    const r=Math.floor(el/(per*1000)), w=el-r*per*1000; let acc=0, gi=0;
+    for(;gi<plan.stages.length;gi++){ if(w<(acc+plan.stages[gi].secs)*1000) break; acc+=plan.stages[gi].secs; }
+    const g=plan.stages[gi], left=Math.ceil(((acc+g.secs)*1000-w)/1000);
+    num.textContent=left+'s';
+    if(now) now.innerHTML='<b>'+nudgeEsc(g.label)+'</b>'+(plan.rounds>1?' \u00B7 round '+(r+1)+' of '+plan.rounds:'');
+    rows.forEach((row,k)=>{ row.className=k<gi?'ok':k===gi?'on':''; row.textContent=(k<gi?'\u2713':k===gi?'\u25CF':'\u25CB')+row.textContent.replace(/^\S+/,''); });
+    if(bar) bar.style.width=Math.min(100,Math.round(el/total*100))+'%';
   };
   num.onclick=()=>{
     if(iv) return;
-    num.className='t run'; end=Date.now()+(o.timerSecs||EYE_TIMER_SECS)*1000; tick(); iv=win.setInterval(tick,250);
+    num.className='t run'; t0=Date.now(); tick(); iv=win.setInterval(tick,250);
   };
 }
 function nudgeNativeFallback(key, title, msg){
@@ -7739,18 +7735,6 @@ function nudgeSlot(key,W,H){
   NUDGE_WINS.filter(x=>x.key!==key).forEach(x=>{ if(floor-used-x.H<10){ col++; used=0; } used+=x.H+gap; });
   if(floor-used-H<10){ col++; used=0; }
   return { left:Math.max(0,aw-W-20-col*(W+gap)), top:Math.max(0,floor-used-H) };
-}
-function nudgeDefaultHandlers(key){
-  if(/^routine-/.test(key)){
-    const act=key.replace(/^routine-(checkin-)?/,'');
-    return { thisLabel:'Disable this activity’s reminders', allLabel:'Disable all Checks notifications',
-      onDisableThis:()=>{ if(typeof muteRoutineNotification==='function') muteRoutineNotification(act); },
-      onDisableAll:()=>{ if(typeof routineNotificationsEnabled==='function' && routineNotificationsEnabled()) enableRoutineNotifications(); } };
-  }
-  const mock=key==='eyeex' ? 'eye-ex-notif-mock' : 'alert-'+key+'-notif-mock';
-  return { thisLabel:'Disable this reminder', allLabel:'Disable all notifications',
-    onDisableThis:()=>{ const b=document.querySelector('#'+mock+' [data-ayu-disable-current]'); if(b) b.click(); },
-    onDisableAll:()=>{ const b=document.querySelector('[data-ayu-disable-all]'); if(b) b.click(); } };
 }
 const NUDGE_PENDING={};   // pop-up windows that have been opened and are waiting to be filled
 window.__ayuPopupReady=function(name){ const f=NUDGE_PENDING[name]; if(f){ delete NUDGE_PENDING[name]; setTimeout(f,0); } };
@@ -7793,9 +7777,10 @@ function nudgeMeasureH(title,msg,timer,W,hasVideo,o){
   }catch(e){ return 0; }
 }
 function openNudgePopup(key, title, msg, o){
-  o=Object.assign({}, nudgeDefaultHandlers(key), o||{}, {popKey:key});
+  o=Object.assign({}, o||{}, {popKey:key});
   if(!o.theme && /^(preview-)?(break|walk|drink|posture|stretch|breathe|eyeex)$/.test(key||'')) o.theme='routines';   // Health Breaks belong to Care: coral pink
-  const timer=!!o.timer;
+  if(!o.plan) o.plan=nudgePlan(key);
+  const timer=!!o.plan;
   // Size each popup to its own title/body instead of giving every reminder a large fixed window.
   const msgLen=String(msg||'').length, titleLen=String(title||'').length, textLen=msgLen+titleLen;
   const W=key==='posture'?360:Math.max(270,Math.min(360,Math.round(250+Math.min(110,textLen)*0.65)));
@@ -8004,12 +7989,12 @@ function previewAlertNotification(key){
   if(!alertState[key].muted) playAlertPreset(alertState[key].sound);
   if(NUDGE_IS_PHONE && typeof Notification!=='undefined' && Notification.permission==='granted'){
     const info=ALERT_LABELS[key];
-    if(showNudgeNotification(info.title, key==='break'?eyeStartPrompt():info.msg, {key:'preview-'+key, previewLike:key, actions:nudgeDisableActions()})) return;
+    if(showNudgeNotification(info.title, key==='break'?eyeStartPrompt():info.msg, {key:'preview-'+key, previewLike:key})) return;
   }
   if(openNudgePopup(key, ALERT_LABELS[key].title, ALERT_LABELS[key].msg, {})) return;
   if(typeof Notification!=='undefined' && Notification.permission==='granted'){
     const info=ALERT_LABELS[key];
-    if(showNudgeNotification(info.title, key==='break'?eyeStartPrompt():info.msg, {key:'preview-'+key, previewLike:key, actions:nudgeDisableActions()})) return;
+    if(showNudgeNotification(info.title, key==='break'?eyeStartPrompt():info.msg, {key:'preview-'+key, previewLike:key})) return;
   }
   const mock=document.getElementById('alert-'+key+'-notif-mock');
   if(mock){ mock.classList.add('show'); }
@@ -8020,7 +8005,7 @@ function fireAlert(key){
   let shown=false;
   if(alertState[key].notify && typeof Notification!=='undefined' && Notification.permission==='granted'){
     shown = (!NUDGE_IS_PHONE && openNudgePopup(key, info.title, info.msg, {}))
-      || ((key==='break') ? showEyeReminderNotification() : showNudgeNotification(info.title, info.msg, {key:key, actions:nudgeDisableActions()}));
+      || ((key==='break') ? showEyeReminderNotification() : showNudgeNotification(info.title, info.msg, {key:key}));
   }
   if(!shown){
     const mock=document.getElementById('alert-'+key+'-notif-mock');
@@ -8490,10 +8475,10 @@ function onEyeExNotifyChange(){
 function previewEyeExNotification(){
   if(!eyeExState.muted) playAlertPreset(eyeExState.sound);
   // phones: the real system notification first (as the other Health Breaks previews)
-  if(NUDGE_IS_PHONE && typeof Notification!=='undefined' && Notification.permission==='granted' && showNudgeNotification('Eye Exercise', 'Time for your guided eye exercise — follow the dot for 30 seconds.', {key:'preview-eyeex', previewLike:'eyeex', actions:nudgeDisableActions()})) return;
+  if(NUDGE_IS_PHONE && typeof Notification!=='undefined' && Notification.permission==='granted' && showNudgeNotification('Eye Exercise', 'Time for your guided eye exercise — follow the dot for 30 seconds.', {key:'preview-eyeex', previewLike:'eyeex'})) return;
   if(openNudgePopup('eyeex', 'Eye Exercise', 'Time for your guided eye exercise — follow the dot for 30 seconds.', {})) return;
   if(typeof Notification!=='undefined' && Notification.permission==='granted'){
-    if(showNudgeNotification('Eye Exercise', 'Time for your guided eye exercise — follow the dot for 30 seconds.', {key:'preview-eyeex', previewLike:'eyeex', actions:nudgeDisableActions()})) return;
+    if(showNudgeNotification('Eye Exercise', 'Time for your guided eye exercise — follow the dot for 30 seconds.', {key:'preview-eyeex', previewLike:'eyeex'})) return;
   }
   const mock=document.getElementById('eye-ex-notif-mock');
   if(mock) mock.classList.add('show');
@@ -8503,7 +8488,7 @@ function fireEyeExAlert(){
   let shown=false;
   if(eyeExState.notify && typeof Notification!=='undefined' && Notification.permission==='granted'){
     shown=(!NUDGE_IS_PHONE && openNudgePopup('eyeex', 'Eye Exercise', 'Time for your guided eye exercise — follow the dot for 30 seconds.', {}))
-      || showNudgeNotification('Eye Exercise', 'Time for your guided eye exercise — follow the dot for 30 seconds.', {key:'eyeex', actions:nudgeDisableActions()});
+      || showNudgeNotification('Eye Exercise', 'Time for your guided eye exercise — follow the dot for 30 seconds.', {key:'eyeex'});
   }
   if(!shown){
     const mock=document.getElementById('eye-ex-notif-mock');
