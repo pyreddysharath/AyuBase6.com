@@ -1,0 +1,194 @@
+<script id="plan-20261201-js">
+/* Plan states (Guest, Trial, Premium, Expired, Gift): TEST MODE ONLY.
+   Everything below does nothing unless the test switch is on (7 quick taps on empty space in Backup & Restore > App updates, or ?plantest=1).
+   Without the switch the app behaves exactly as before. Login and Play billing are not connected yet: sign-in and Subscribe are simulated here. */
+(function(){
+  var FLAG='ayuBase6-plan-test', KEY='ayuBase6-plan', CH='ayuBase6-plan-chosen', DAY=864e5, TRIAL=30;
+  function g(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+  function s(k,v){ try{ if(v===null) localStorage.removeItem(k); else localStorage.setItem(k,v); }catch(e){} }
+  function on(){ return g(FLAG)==='1'; }
+  function load(){ try{ return JSON.parse(g(KEY)||'null')||{}; }catch(e){ return {}; } }
+  function save(o){ s(KEY,JSON.stringify(o)); changed(); }
+  function st(){
+    var o=load(); if(!o.signed) return {k:'guest'};
+    if(o.mode==='premium') return {k:'premium'};
+    if(o.mode==='gift') return {k:'gift'};
+    if(o.mode==='expired') return {k:'expired'};
+    var left=TRIAL-Math.floor((Date.now()-(o.trialStart||Date.now()))/DAY);
+    return left>0 ? {k:'trial',left:left} : {k:'expired'};
+  }
+  function locked(){ var k=st().k; return k==='guest' || k==='expired'; }
+  function esc(t){ return String(t).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  var API=window.ayuPlan={ on:on, state:st, locked:locked };
+
+  // ── the hidden switch: 7 quick taps on empty space in the App updates part of Backup & Restore ──
+  var taps=0, tt=0;
+  document.addEventListener('click',function(e){
+    var a=document.getElementById('sec-app'); if(!a || !a.contains(e.target) || (e.target.closest && e.target.closest('button,a,input,label,select,textarea'))) return;
+    var n=Date.now(); taps=(n-tt<2500) ? taps+1 : 1; tt=n;
+    if(taps>=7){ taps=0; s(FLAG,on()?'0':'1'); location.reload(); }
+  },true);
+  if(!on()) return;
+
+  // ── what the phone is told: while locked, only the free allowance (water, two medicines) keeps ringing ──
+  API.filter=window.ayuPlanFilter=function(r){
+    if(!r || !on() || !locked()) return r;
+    try{
+      r.reminders=(r.reminders||[]).filter(function(x){ return x.key==='drink'; });
+      r.exercise=null; r.checks=null; r.alarms=[];
+      var seen={}, n=0;
+      r.custom=(r.custom||[]).filter(function(c){
+        if(!c.med) return false; var i=String(c.id).lastIndexOf('d'), m=i>0 ? String(c.id).slice(0,i) : String(c.id);
+        if(!seen[m]){ if(n>=2) return false; seen[m]=1; n++; } return true;
+      });
+    }catch(e){}
+    return r;
+  };
+
+  // ── sign in / out (simulated until Google sign-in is connected) ──
+  API.signIn=function(){ var o=load(); o.signed=true; o.name='Test user'; o.email='test.user@gmail.com'; if(!o.trialStart) o.trialStart=Date.now(); if(!o.mode||o.mode==='') o.mode='trial'; save(o); };
+  API.signOut=function(){ var o=load(); o.signed=false; save(o); s(CH,null); };
+  API.set=function(kind,left){
+    var o=load(); o.signed=true; o.name='Test user'; o.email='test.user@gmail.com';
+    if(kind==='guest'){ o.signed=false; }
+    else if(kind==='trial'){ o.mode='trial'; o.trialStart=Date.now()-(TRIAL-left)*DAY+3600e3; }
+    else o.mode=kind;
+    save(o);
+  };
+  API.welcome=function(kind){
+    if(kind==='google') API.signIn();
+    s(CH,'1'); document.documentElement.classList.remove('ayu-welcome-on'); changed();
+  };
+
+  // ── free allowance: the Water card and the first two medicines ──
+  function isFree(el){
+    if(el.closest('#alert-card-drink')) return true;
+    var it=el.closest('#custom-reminders-list .custom-reminder-item');
+    if(it){ var all=[].slice.call(document.querySelectorAll('#custom-reminders-list .custom-reminder-item')); return all.indexOf(it)<2; }
+    return false;
+  }
+  var PANELS='#routines-panel,#alerts-panel,#calculator-panel';
+  document.addEventListener('click',function(e){
+    if(!on() || !locked()) return; var t=e.target; if(!t || !t.closest || !t.closest(PANELS)) return;
+    var sw=t.closest('.master-switch');
+    if(sw){
+      var inp=sw.querySelector('input'); if(!inp) return;
+      var turningOn=(t===inp) ? inp.checked : !inp.checked;
+      if(turningOn && !isFree(sw)){ e.preventDefault(); e.stopPropagation(); if(t===inp) inp.checked=false; sheet(); }
+      return;
+    }
+    if(st().k==='guest'){
+      var b=t.closest('button'); if(b && /^\s*(\+|add\b|save\b|upload|new\b)/i.test(b.textContent||'')){ e.preventDefault(); e.stopPropagation(); sheet(); }
+    }
+  },true);
+
+  // alerts that are on but paused (expired): a small "Paused" tag
+  function mark(){
+    var ex=on() && st().k==='expired';
+    document.querySelectorAll(PANELS.split(',').map(function(p){ return p+' .master-switch'; }).join(',')).forEach(function(sw){
+      var inp=sw.querySelector('input'), p=!!(ex && inp && inp.checked && !isFree(sw));
+      if(sw.classList.contains('ayu-paused')!==p) sw.classList.toggle('ayu-paused',p);
+    });
+  }
+  setInterval(mark,1500);
+
+  // ── the sign-in / subscribe sheet ──
+  var sh=null;
+  function sheet(){
+    closeSheet(); var k=st().k;
+    sh=document.createElement('div'); sh.id='ayu-pfs';
+    var g=(k==='guest');
+    sh.innerHTML='<div class="pfs-scr"></div><div class="pfs-card"><span class="pfs-pill">Reminders &amp; alarms</span>'
+      +'<div class="pfs-t">'+(g?'Sign in to turn this on':'Your free trial ended')+'</div>'
+      +'<div class="pfs-s">'+(g?'Start your free 30 days. No card needed.':'Subscribe to resume your alerts. Your settings are kept.')+'</div>'
+      +(g?'<button type="button" class="pfs-b" data-a="google"><b>G</b>Continue with Google</button>':'<button type="button" class="pfs-b pfs-p" data-a="sub">Subscribe</button>')
+      +'<button type="button" class="pfs-l" data-a="no">'+(g?'Not now':'Continue free')+'</button></div>';
+    document.body.appendChild(sh);
+    sh.addEventListener('click',function(e){
+      var a=e.target.closest&&e.target.closest('[data-a]'); if(!a && !e.target.classList.contains('pfs-scr')) return;
+      var v=a?a.dataset.a:'no';
+      if(v==='google') API.signIn(); if(v==='sub') API.set('premium');
+      closeSheet();
+    });
+  }
+  function closeSheet(){ if(sh){ sh.remove(); sh=null; } }
+
+  // ── the profile circle and its card ──
+  var FOOT=[['backup','Backup & Restore'],['settings','Settings'],['announcements','Announcements'],['help','Help'],['legal','Legal'],['othersites','Other sites']];
+  var pf=document.createElement('button'); pf.type='button'; pf.id='ayu-pf'; pf.setAttribute('aria-label','Profile'); document.body.appendChild(pf);
+  var card=null;
+  var USER='<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20c.8-4 4-6 7.5-6s6.7 2 7.5 6"/></svg>';
+  function tabDot(id){ var t=document.getElementById('tab-'+id); return !!(t && (t.classList.contains('has-on')||t.classList.contains('has-prob')||t.classList.contains('has-ann')||t.classList.contains('has-due')||t.classList.contains('has-upd'))); }
+  function init(o){ var n=(o.name||'S').trim(); return n.charAt(0).toUpperCase(); }
+  function render(){
+    var x=st(), o=load(), k=x.k;
+    pf.className=k==='guest'?'g':(k==='trial'?'t':(k==='expired'?'t':'p'));
+    var dot=FOOT.some(function(f){ return tabDot(f[0]); });
+    pf.innerHTML=(k==='guest'?USER:'<span>'+esc(init(o))+'</span>')
+      +(k==='trial'?'<i class="bd">'+x.left+'d</i>':'')+((k==='premium'||k==='gift')?'<i class="bd">★</i>':'')+(k==='expired'?'<i class="bd bx">!</i>':'')+(dot?'<i class="rd"></i>':'');
+    if(card) buildCard();
+  }
+  function changed(){ render(); mark(); try{ if(window.ayuNative && ayuNative.sync) ayuNative.sync(); }catch(e){} try{ document.dispatchEvent(new Event('ayu-plan-changed')); }catch(e){} }
+  function planBlock(){
+    var x=st(), o=load();
+    if(x.k==='guest') return '<div class="pfc-h"><div class="pfc-av g">'+USER+'</div><div><b>Guest</b><small>Not signed in</small></div></div><div class="pfc-pl"><b>Start your free 30 days</b><small>Sign in to turn on reminders and alarms</small></div><button type="button" class="pfc-b pfc-p" data-a="google">Sign in with Google</button>';
+    var who='<div class="pfc-h"><div class="pfc-av'+((x.k==='premium'||x.k==='gift')?' p':'')+'">'+esc(init(o))+'</div><div><b>'+esc(o.name||'')+'</b><small>'+esc(o.email||'')+'</small></div></div>';
+    if(x.k==='trial') return who+'<div class="pfc-pl"><b>Free trial · '+x.left+' day'+(x.left===1?'':'s')+' left</b><small>Everything is on. Then Premium from the Play Store</small></div><button type="button" class="pfc-b pfc-p" data-a="sub">Subscribe</button>';
+    if(x.k==='expired') return who+'<div class="pfc-pl pfc-x"><b>Free trial ended</b><small>Your data is kept. Alerts are paused</small></div><button type="button" class="pfc-b pfc-p" data-a="sub">Subscribe</button>';
+    if(x.k==='gift') return who+'<div class="pfc-pl pfc-pr"><b>Premium · gifted</b><small>All reminders and alarms are on</small></div>';
+    return who+'<div class="pfc-pl pfc-pr"><b>Premium</b><small>All reminders and alarms are on</small></div><button type="button" class="pfc-b" data-a="manage">Manage plan</button>';
+  }
+  function buildCard(){
+    var rows=FOOT.map(function(f){
+      var t=document.getElementById('tab-'+f[0]), sv=t?t.querySelector('svg'):null;
+      return '<button type="button" class="pfc-r" data-f="'+f[0]+'">'+(sv?sv.outerHTML:'')+'<span>'+esc(f[1])+'</span>'+(tabDot(f[0])?'<i></i>':'')+'</button>';
+    }).join('');
+    var x=st(), signed=!!load().signed;
+    var test='<div class="pfc-test"><b>Test mode</b><div class="pfc-tc">'
+      +[['guest','Guest'],['trial:29','Trial 29d'],['trial:5','Trial 5d'],['trial:1','Trial 1d'],['premium','Premium'],['gift','Gift'],['expired','Expired']].map(function(c){ return '<button type="button" data-t="'+c[0]+'">'+c[1]+'</button>'; }).join('')
+      +'</div><button type="button" class="pfc-off" data-a="testoff">Turn test mode off</button></div>';
+    card.innerHTML=planBlock()+'<div class="pfc-ft">'+rows+'<button type="button" class="pfc-r" data-a="how"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="7 4 20 12 7 20 7 4"/></svg><span>How it works</span></button></div>'
+      +(signed?'<button type="button" class="pfc-so" data-a="out">Sign out</button>':'')+test;
+  }
+  function openCard(){
+    if(card){ closeCard(); return; }
+    card=document.createElement('div'); card.id='ayu-pfc'; document.body.appendChild(card); buildCard();
+    var scr=document.createElement('div'); scr.id='ayu-pfc-scr'; document.body.appendChild(scr); scr.addEventListener('click',closeCard);
+    card.addEventListener('click',function(e){
+      var b=e.target.closest&&e.target.closest('button'); if(!b) return;
+      var a=b.dataset.a, f=b.dataset.f, t=b.dataset.t;
+      if(f){ closeCard(); openFp(f); return; }
+      if(t){ var p=t.split(':'); API.set(p[0],+p[1]||0); return; }
+      if(a==='google'){ API.signIn(); } else if(a==='sub'){ API.set('premium'); } else if(a==='out'){ API.signOut(); }
+      else if(a==='manage'){ try{ window.open('https://play.google.com/store/account/subscriptions','_blank'); }catch(e){} }
+      else if(a==='how'){ closeCard(); if(window.ayuTourOpen) ayuTourOpen(); }
+      else if(a==='testoff'){ s(FLAG,'0'); location.reload(); }
+    });
+  }
+  function closeCard(){ if(card){ card.remove(); card=null; } var c=document.getElementById('ayu-pfc-scr'); if(c) c.remove(); }
+  pf.addEventListener('click',openCard);
+
+  // ── a footer part (Settings, Help, ...) as a full page with a Back arrow ──
+  var fpOpen=false, fpY=0, bar=null, pushed=false;
+  function openFp(id){
+    try{ if(typeof closeAllFooterSections==='function') closeAllFooterSections(); }catch(e){}
+    fpY=window.pageYOffset; fpOpen=true; document.documentElement.classList.add('ayu-fp');
+    if(!bar){ bar=document.createElement('div'); bar.id='ayu-fp-bar'; document.body.appendChild(bar); bar.addEventListener('click',function(e){ if(e.target.closest('button')) backFp(); }); }
+    var name=(FOOT.filter(function(f){ return f[0]===id; })[0]||[0,''])[1];
+    bar.innerHTML='<button type="button" aria-label="Back">‹</button><span>'+esc(name)+'</span>';
+    try{ showFooterSection(id); }catch(e){}
+    try{ history.pushState({ayuFp:1},''); pushed=true; }catch(e){ pushed=false; }
+    var ft=document.querySelector('.app-footer'); if(ft) ft.scrollTop=0;
+  }
+  function closeFp(){
+    if(!fpOpen) return; fpOpen=false; document.documentElement.classList.remove('ayu-fp');
+    try{ if(typeof closeAllFooterSections==='function') closeAllFooterSections(); }catch(e){}
+    window.scrollTo(0,fpY); render();
+  }
+  function backFp(){ if(pushed){ pushed=false; try{ history.back(); }catch(e){ closeFp(); } } else closeFp(); }
+  window.addEventListener('popstate',function(){ if(fpOpen){ pushed=false; closeFp(); } });
+
+  render(); setInterval(render,60000);
+  document.addEventListener('ayu-plan-changed',render);
+})();
+</script>

@@ -84,6 +84,10 @@
   ficon('othersites','<b>Other sites</b>: more from us.');
   fsec('othersites',null,'<b>Our Other Sites</b>: tap one to open it.');
   STEPS.push({tab:null,sel:'#tour-again',idx:0,c:FC,kind:'tab',html:'<p><b>How it works</b>: tap it any time to see this tour again.</p>'});
+  // Plan test mode: the footer icons live in the profile circle, so the tour shows that instead
+  var PLANON=false; try{ PLANON=localStorage.getItem('ayuBase6-plan-test')==='1'; }catch(e){}
+  var PROF_TXT='<b>Your profile</b>: your plan, and Backup &amp; Restore, Settings, Announcements, Help, Legal and Other sites.';
+  if(PLANON){ var keep=[]; STEPS.forEach(function(s){ if(s.tab===null && (s.foot||/^#tab-/.test(s.sel))) return; if(s.sel==='#tour-again') keep.push({tab:null,sel:'#ayu-pf',idx:0,c:FC,kind:'tab',html:'<p>'+PROF_TXT+'</p>'}); keep.push(s); }); STEPS.length=0; keep.forEach(function(s){ STEPS.push(s); }); }
   // Quick tour: one step per tab, the footer icons, and an end step that offers the full tour
   var RANK={activity:0,nutrition:1,mind:2,calculator:3,routines:4,alerts:5};
   function inOrder(l){ var a=l.filter(function(s){ return s.tab!==null; }).map(function(s,i){ return [s,i]; }).sort(function(x,y){ return (RANK[x[0].tab]-RANK[y[0].tab]) || (x[1]-y[1]); }).map(function(x){ return x[0]; }), b=l.filter(function(s){ return s.tab===null; }); l.length=0; a.concat(b).forEach(function(s){ l.push(s); }); }
@@ -96,7 +100,7 @@
   q('alerts','.tab-btn.alerts',C.rem,'<b>Clock</b>: alarms, a timer, a stopwatch, a world clock and your own reminders.');
   q('mind','.tab-btn.mind',C.mind,'<b>Mind</b>: short thoughts for a calmer day.');
   q('calculator','.tab-btn.calculator',C.vit,'<b>Health</b>: BMI, lab report insights, a tracker for your readings and your medicines.');
-  q(null,'.footer-tabs-icons',FC,'<b>At the bottom</b>: Backup &amp; Restore, Settings, Announcements, Help, Legal and Other sites.');
+  q(null,PLANON?'#ayu-pf':'.footer-tabs-icons',FC,PLANON?PROF_TXT:'<b>At the bottom</b>: Backup &amp; Restore, Settings, Announcements, Help, Legal and Other sites.');
   inOrder(QUICK);
   function mins(list){ var t=0; list.forEach(function(s){ t+=stepMs(s); }); return t; }
   function fullLabel(){ return 'about '+Math.max(1,Math.round(mins(FULL)/60000))+' min'; }
