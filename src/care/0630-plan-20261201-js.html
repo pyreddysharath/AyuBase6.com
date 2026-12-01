@@ -98,12 +98,15 @@
   function isFree(){ return false; }   // no free items: every switch is locked for guests
   // The colour of the section: the colour of the card's title icon (blue for Care, green for Clock, and so on)
   function secColor(el){
+    try{ var ac=getComputedStyle(document.body).getPropertyValue('--ayu-c').trim(); if(ac) return ac; }catch(e){}
     try{ var h=el.closest('.alert-card,.rout-card,.alert-page,.tab-panel'); var t=h && (h.querySelector('.section-title-icon')||h.querySelector('.section-title-text')||h.querySelector('h2,h3')); if(t){ return getComputedStyle(t).color; } }catch(e){}
     return '';
   }
-  var PANELS='#routines-panel,#alerts-panel,#calculator-panel';
+  var PANELS='#routines-panel,#alerts-panel,#calculator-panel,#mind-panel';
+  var ADDB='#alerts-panel #rem-alarm-add,#alerts-panel .ma-btn,#calculator-panel .ma-btn';   // buttons that add an alarm, a reminder or a treatment
   document.addEventListener('click',function(e){
     if(!on() || !locked()) return; var t=e.target; if(!t || !t.closest || !t.closest(PANELS)) return;
+    var ab=t.closest(ADDB); if(ab){ e.preventDefault(); e.stopPropagation(); deny(ab); return; }
     var bl=t.closest('.ayu-bell.ayu-lk'); if(bl){ e.preventDefault(); e.stopPropagation(); deny(bl); return; }
     var sw=t.closest('.master-switch,.alert-enabled-toggle');
     if(sw){
@@ -128,7 +131,11 @@
       if(false){ try{ var h=vis.closest('.alert-card,.rout-card,.alert-page,.tab-panel'), t=h && (h.querySelector('.section-title-text,h2,h3')); if(t){ var c=getComputedStyle(t).color; if(c) vis.style.setProperty('--lkc',c); } }catch(e){} }
     });
   }
-  setInterval(mark,600);
+  function markAdd(){
+    var L=on() && locked();
+    document.querySelectorAll(ADDB).forEach(function(b){ if(b.classList.contains('ayu-lkb')!==L) b.classList.toggle('ayu-lkb',L); });
+  }
+  setInterval(function(){ mark(); markAdd(); },600);
 
   // ── the short message when a lock is tapped: a bar at the bottom in the colour of the section ──
   var lm=null, lmt=0;
