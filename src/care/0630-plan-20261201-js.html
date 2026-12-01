@@ -1,12 +1,17 @@
 <script id="plan-20261201-js">
-/* Plan states (Guest, Trial, Premium, Expired, Gift): TEST MODE ONLY.
-   Everything below does nothing unless the test switch is on (7 quick taps on empty space in Backup & Restore > App updates, or ?plantest=1).
-   Without the switch the app behaves exactly as before. Login and Play billing are not connected yet: sign-in and Subscribe are simulated here. */
+/* Plan states (Guest, Trial, Premium, Expired, Gift).
+   In the Android app this is ON by default: the launch screen, Google sign-in, the profile circle and the trial record.
+   Nothing is LOCKED yet (no paused alerts, no greyed switches, no Subscribe) until Play billing exists: locking runs only in test mode.
+   On the website (not the app) nothing here runs. Test mode (7 quick taps on empty space in Backup & Restore > App updates, or ?plantest=1)
+   switches the locking on so the guest and expired states can be tried; ?plantest=0 switches the whole feature off. */
 (function(){
   var FLAG='ayuBase6-plan-test', KEY='ayuBase6-plan', CH='ayuBase6-plan-chosen', DAY=864e5, TRIAL=30;
   function g(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   function s(k,v){ try{ if(v===null) localStorage.removeItem(k); else localStorage.setItem(k,v); }catch(e){} }
-  function on(){ return g(FLAG)==='1'; }
+  function isApp(){ try{ var C=window.Capacitor; return !!(C && (typeof C.isNativePlatform==='function' ? C.isNativePlatform() : C.platform==='android')); }catch(e){ return false; } }
+  function test(){ return g(FLAG)==='1'; }   // test mode: the locking runs and the state chips show
+  function on(){ var f=g(FLAG); return f==='1' || (isApp() && f!=='0'); }
+  function enforce(){ return test(); }   // locking only in test mode, until Play billing exists
   function load(){ try{ return JSON.parse(g(KEY)||'null')||{}; }catch(e){ return {}; } }
   function save(o){ s(KEY,JSON.stringify(o)); changed(); }
   function st(){
@@ -17,7 +22,7 @@
     var left=TRIAL-Math.floor((Date.now()-(o.trialStart||Date.now()))/DAY);
     return left>0 ? {k:'trial',left:left} : {k:'expired'};
   }
-  function locked(){ var k=st().k; return k==='guest' || k==='expired'; }
+  function locked(){ var k=st().k; return enforce() && (k==='guest' || k==='expired'); }
   function esc(t){ return String(t).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
   var API=window.ayuPlan={ on:on, state:st, locked:locked };
 
@@ -26,7 +31,7 @@
   document.addEventListener('click',function(e){
     var a=document.getElementById('sec-app'); if(!a || !a.contains(e.target) || (e.target.closest && e.target.closest('button,a,input,label,select,textarea'))) return;
     var n=Date.now(); taps=(n-tt<2500) ? taps+1 : 1; tt=n;
-    if(taps>=7){ taps=0; s(FLAG,on()?'0':'1'); location.reload(); }
+    if(taps>=7){ taps=0; s(FLAG,test()?null:'1'); location.reload(); }
   },true);
   if(!on()) return;
 
@@ -117,7 +122,7 @@
 
   // alerts that are on but paused (expired): a small "Paused" tag
   function mark(){
-    var ex=on() && st().k==='expired';
+    var ex=on() && enforce() && st().k==='expired';
     document.querySelectorAll(PANELS.split(',').map(function(p){ return p+' .master-switch,'+p+' .alert-enabled-toggle'; }).join(',')).forEach(function(sw){
       var inp=sw.querySelector('input'), p=!!(ex && inp && inp.checked && !isFree(sw));
       if(sw.classList.contains('ayu-paused')!==p) sw.classList.toggle('ayu-paused',p);
@@ -158,14 +163,15 @@
     pf.className=k==='guest'?'g':(k==='trial'?'t':(k==='expired'?'t':'p'));
     var dot=FOOT.some(function(f){ return tabDot(f[0]); });
     pf.innerHTML=(k==='guest'?USER:'<span>'+esc(init(o))+'</span>')
-      +(k==='trial'?'<i class="bd">'+x.left+'d</i>':'')+((k==='premium'||k==='gift')?'<i class="bd">★</i>':'')+(k==='expired'?'<i class="bd bx">!</i>':'')+(dot?'<i class="rd"></i>':'');
+      +(k==='trial'&&enforce()?'<i class="bd">'+x.left+'d</i>':'')+((k==='premium'||k==='gift')?'<i class="bd">★</i>':'')+(k==='expired'&&enforce()?'<i class="bd bx">!</i>':'')+(dot?'<i class="rd"></i>':'');
     if(card) buildCard();
   }
   function changed(){ render(); mark(); try{ if(window.ayuNative && ayuNative.sync) ayuNative.sync(); }catch(e){} try{ document.dispatchEvent(new Event('ayu-plan-changed')); }catch(e){} }
   function planBlock(){
     var x=st(), o=load();
-    if(x.k==='guest') return '<div class="pfc-h"><div class="pfc-av g">'+USER+'</div><div><b>Guest</b><small>Not signed in</small></div></div><div class="pfc-pl"><b>Start your free 30 days</b><small>Sign in to turn on reminders and alarms</small></div><button type="button" class="pfc-b pfc-p" data-a="google">Sign in with Google</button>';
+    if(x.k==='guest') return '<div class="pfc-h"><div class="pfc-av g">'+USER+'</div><div><b>Guest</b><small>Not signed in</small></div></div>'+(enforce()?'<div class="pfc-pl"><b>Start your free 30 days</b><small>Sign in to turn on reminders and alarms</small></div>':'<div class="pfc-pl"><b>Save your account</b><small>Sign in with Google to keep your free trial</small></div>')+'<button type="button" class="pfc-b pfc-p" data-a="google">Sign in with Google</button>';
     var who='<div class="pfc-h"><div class="pfc-av'+((x.k==='premium'||x.k==='gift')?' p':'')+'">'+esc(init(o))+'</div><div><b>'+esc(o.name||'')+'</b><small>'+esc(o.email||'')+'</small></div></div>';
+    if(!enforce() && (x.k==='trial'||x.k==='expired')) return who+'<div class="pfc-pl"><b>Signed in</b><small>Everything is on. Premium plans are coming soon</small></div>';
     if(x.k==='trial') return who+'<div class="pfc-pl"><b>Free trial · '+x.left+' day'+(x.left===1?'':'s')+' left</b><small>Everything is on. Then Premium from the Play Store</small></div><button type="button" class="pfc-b pfc-p" data-a="sub">Subscribe</button>';
     if(x.k==='expired') return who+'<div class="pfc-pl pfc-x"><b>Free trial ended</b><small>Your data is kept. Alerts are paused</small></div><button type="button" class="pfc-b pfc-p" data-a="sub">Subscribe</button>';
     if(x.k==='gift') return who+'<div class="pfc-pl pfc-pr"><b>Premium · gifted</b><small>All reminders and alarms are on</small></div>';
@@ -177,11 +183,11 @@
       return '<button type="button" class="pfc-r" data-f="'+f[0]+'">'+(sv?sv.outerHTML:'')+'<span>'+esc(f[1])+'</span>'+(tabDot(f[0])?'<i></i>':'')+'</button>';
     }).join('');
     var x=st(), signed=!!load().signed;
-    var test='<div class="pfc-test"><b>Test mode</b><div class="pfc-tc">'
+    var tmode='<div class="pfc-test"><b>Test mode</b><div class="pfc-tc">'
       +[['guest','Guest'],['trial:29','Trial 29d'],['trial:5','Trial 5d'],['trial:1','Trial 1d'],['premium','Premium'],['gift','Gift'],['expired','Expired']].map(function(c){ return '<button type="button" data-t="'+c[0]+'">'+c[1]+'</button>'; }).join('')
       +'</div><button type="button" class="pfc-off" data-a="testoff">Turn test mode off</button></div>';
     card.innerHTML=planBlock()+'<div class="pfc-ft">'+rows+'<button type="button" class="pfc-r" data-a="how"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="7 4 20 12 7 20 7 4"/></svg><span>How it works</span></button></div>'
-      +(signed?'<button type="button" class="pfc-so" data-a="out">Sign out</button>':'')+test;
+      +(signed?'<button type="button" class="pfc-so" data-a="out">Sign out</button>':'')+(test()?tmode:'');
   }
   function openCard(){
     if(card){ closeCard(); return; }
@@ -195,7 +201,7 @@
       if(a==='google'){ API.signIn(); } else if(a==='sub'){ API.set('premium'); } else if(a==='out'){ API.signOut(); }
       else if(a==='manage'){ try{ window.open('https://play.google.com/store/account/subscriptions','_blank'); }catch(e){} }
       else if(a==='how'){ closeCard(); if(window.ayuTourOpen) ayuTourOpen(); }
-      else if(a==='testoff'){ s(FLAG,'0'); location.reload(); }
+      else if(a==='testoff'){ s(FLAG,null); location.reload(); }
     });
   }
   function closeCard(){ if(card){ card.remove(); card=null; } var c=document.getElementById('ayu-pfc-scr'); if(c) c.remove(); }

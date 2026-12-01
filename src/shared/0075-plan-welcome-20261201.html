@@ -1,5 +1,5 @@
 <style id="plan-welcome-20261201">
-/* Launch screen (test mode only: built but hidden unless the plan test switch is on) */
+/* Launch screen: shown in the Android app (and with the test switch on); the website never shows it */
 #ayu-welcome{display:none}
 html.ayu-welcome-on{overflow:hidden}
 html.ayu-welcome-on #ayu-welcome{display:block;position:fixed;inset:0;z-index:2147483641;background:#F6F8FB;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#33505a;overflow:hidden}
@@ -30,7 +30,8 @@ html.ayu-wret #ayu-welcome .aw-b,html.ayu-wret #ayu-welcome .aw-d{display:none}
   try{
     if(/[?&]plantest=1(&|$)/.test(location.search)) localStorage.setItem(T,'1');
     if(/[?&]plantest=0(&|$)/.test(location.search)) localStorage.setItem(T,'0');
-    if(localStorage.getItem(T)==='1'){ h.classList.add('ayu-plan','ayu-welcome-on'); ret=!!localStorage.getItem(C); if(ret) h.classList.add('ayu-wret'); }
+    var F=localStorage.getItem(T), C0=window.Capacitor, app=!!(C0 && (typeof C0.isNativePlatform==='function' ? C0.isNativePlatform() : C0.platform==='android'));
+    if(F==='1' || (app && F!=='0')){ h.classList.add('ayu-plan','ayu-welcome-on'); ret=!!localStorage.getItem(C); if(ret) h.classList.add('ayu-wret'); }
   }catch(e){}
   var w=document.getElementById('ayu-welcome'); if(!w) return;
   w.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('[data-w]'); if(!b) return; if(window.ayuPlan&&ayuPlan.welcome) ayuPlan.welcome(b.dataset.w); else h.classList.remove('ayu-welcome-on'); });
