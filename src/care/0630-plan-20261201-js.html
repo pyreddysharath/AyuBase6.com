@@ -19,10 +19,11 @@
     if(o.mode==='premium') return {k:'premium'};
     if(o.mode==='gift') return {k:'gift'};
     if(o.mode==='expired') return {k:'expired'};
+    if(o.mode==='free') return {k:'free'};
     var left=TRIAL-Math.floor((Date.now()-(o.trialStart||Date.now()))/DAY);
     return left>0 ? {k:'trial',left:left} : {k:'expired'};
   }
-  function locked(){ var k=st().k; return enforce() && (k==='guest' || k==='expired'); }
+  function locked(){ var k=st().k; return enforce() && (k==='guest' || k==='expired' || k==='free'); }
   function esc(t){ return String(t).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
   var API=window.ayuPlan={ on:on, state:st, locked:locked };
 
@@ -66,7 +67,11 @@
     o.signed=true; o.name=r.name||o.name||''; o.email=r.email||o.email||'';
     if(!o.sim){
       if(r.trialStart) o.trialStart=r.trialStart;
-      if(r.grant) o.mode='gift'; else if(!o.mode||o.mode==='gift'||o.mode==='trial') o.mode='trial';
+      var gp=r.grant ? String(r.grant.plan||'premium').toLowerCase() : '';
+      if(gp==='premium') o.mode='gift';                       // full access
+      else if(gp==='free') o.mode='free';                     // back to the free allowance (ends a trial early)
+      else if(gp==='trial'){ o.mode='trial'; if(r.grant.expiry) o.trialStart=r.grant.expiry-TRIAL*DAY; }   // a custom trial that ends on the expiry date
+      else if(!o.mode||o.mode==='gift'||o.mode==='free'||o.mode==='trial') o.mode='trial';
     }
     save(o); return true;
   }
@@ -122,7 +127,7 @@
 
   // alerts that are on but paused (expired): a small "Paused" tag
   function mark(){
-    var ex=on() && enforce() && st().k==='expired';
+    var ex=on() && enforce() && (st().k==='expired' || st().k==='free');
     document.querySelectorAll(PANELS.split(',').map(function(p){ return p+' .master-switch,'+p+' .alert-enabled-toggle'; }).join(',')).forEach(function(sw){
       var inp=sw.querySelector('input'), p=!!(ex && inp && inp.checked && !isFree(sw));
       if(sw.classList.contains('ayu-paused')!==p) sw.classList.toggle('ayu-paused',p);
@@ -137,7 +142,7 @@
     sh=document.createElement('div'); sh.id='ayu-pfs';
     var g=(k==='guest');
     sh.innerHTML='<div class="pfs-scr"></div><div class="pfs-card"><span class="pfs-pill">Reminders &amp; alarms</span>'
-      +'<div class="pfs-t">'+(g?'Sign in to turn this on':'Your free trial ended')+'</div>'
+      +'<div class="pfs-t">'+(g?'Sign in to turn this on':(k==='free'?'This is part of Premium':'Your free trial ended'))+'</div>'
       +'<div class="pfs-s">'+(g?'Start your free 30 days. No card needed.':'Subscribe to resume your alerts. Your settings are kept.')+'</div>'
       +(g?'<button type="button" class="pfs-b" data-a="google"><b>G</b>Continue with Google</button>':'<button type="button" class="pfs-b pfs-p" data-a="sub">Subscribe</button>')
       +'<button type="button" class="pfs-l" data-a="no">'+(g?'Not now':'Continue free')+'</button></div>';
@@ -160,10 +165,10 @@
   function init(o){ var n=(o.name||'S').trim(); return n.charAt(0).toUpperCase(); }
   function render(){
     var x=st(), o=load(), k=x.k;
-    pf.className=k==='guest'?'g':(k==='trial'?'t':(k==='expired'?'t':'p'));
+    pf.className=k==='guest'?'g':(k==='trial'?'t':((k==='expired'||k==='free')?'t':'p'));
     var dot=FOOT.some(function(f){ return tabDot(f[0]); });
     pf.innerHTML=(k==='guest'?USER:'<span>'+esc(init(o))+'</span>')
-      +(k==='trial'&&enforce()?'<i class="bd">'+x.left+'d</i>':'')+((k==='premium'||k==='gift')?'<i class="bd">★</i>':'')+(k==='expired'&&enforce()?'<i class="bd bx">!</i>':'')+(dot?'<i class="rd"></i>':'');
+      +(k==='trial'&&enforce()?'<i class="bd">'+x.left+'d</i>':'')+((k==='premium'||k==='gift')?'<i class="bd">★</i>':'')+((k==='expired'||k==='free')&&enforce()?'<i class="bd bx">!</i>':'')+(dot?'<i class="rd"></i>':'');
     if(card) buildCard();
   }
   function changed(){ render(); mark(); try{ if(window.ayuNative && ayuNative.sync) ayuNative.sync(); }catch(e){} try{ document.dispatchEvent(new Event('ayu-plan-changed')); }catch(e){} }
@@ -171,8 +176,9 @@
     var x=st(), o=load();
     if(x.k==='guest') return '<div class="pfc-h"><div class="pfc-av g">'+USER+'</div><div><b>Guest</b><small>Not signed in</small></div></div>'+(enforce()?'<div class="pfc-pl"><b>Start your free 30 days</b><small>Sign in to turn on reminders and alarms</small></div>':'<div class="pfc-pl"><b>Save your account</b><small>Sign in with Google to keep your free trial</small></div>')+'<button type="button" class="pfc-b pfc-p" data-a="google">Sign in with Google</button>';
     var who='<div class="pfc-h"><div class="pfc-av'+((x.k==='premium'||x.k==='gift')?' p':'')+'">'+esc(init(o))+'</div><div><b>'+esc(o.name||'')+'</b><small>'+esc(o.email||'')+'</small></div></div>';
-    if(!enforce() && (x.k==='trial'||x.k==='expired')) return who+'<div class="pfc-pl"><b>Signed in</b><small>Everything is on. Premium plans are coming soon</small></div>';
+    if(!enforce() && (x.k==='trial'||x.k==='expired'||x.k==='free')) return who+'<div class="pfc-pl"><b>Signed in</b><small>Everything is on. Premium plans are coming soon</small></div>';
     if(x.k==='trial') return who+'<div class="pfc-pl"><b>Free trial · '+x.left+' day'+(x.left===1?'':'s')+' left</b><small>Everything is on. Then Premium from the Play Store</small></div><button type="button" class="pfc-b pfc-p" data-a="sub">Subscribe</button>';
+    if(x.k==='free') return who+'<div class="pfc-pl pfc-x"><b>Free plan</b><small>Water and two medicine reminders are on. The rest is paused</small></div><button type="button" class="pfc-b pfc-p" data-a="sub">Subscribe</button>';
     if(x.k==='expired') return who+'<div class="pfc-pl pfc-x"><b>Free trial ended</b><small>Your data is kept. Alerts are paused</small></div><button type="button" class="pfc-b pfc-p" data-a="sub">Subscribe</button>';
     if(x.k==='gift') return who+'<div class="pfc-pl pfc-pr"><b>Premium</b><small>All reminders and alarms are on</small></div>';
     return who+'<div class="pfc-pl pfc-pr"><b>Premium</b><small>All reminders and alarms are on</small></div><button type="button" class="pfc-b" data-a="manage">Manage plan</button>';
@@ -184,7 +190,7 @@
     }).join('');
     var x=st(), signed=!!load().signed;
     var tmode='<div class="pfc-test"><b>Test mode</b><div class="pfc-tc">'
-      +[['guest','Guest'],['trial:29','Trial 29d'],['trial:5','Trial 5d'],['trial:1','Trial 1d'],['premium','Premium'],['gift','Gift'],['expired','Expired']].map(function(c){ return '<button type="button" data-t="'+c[0]+'">'+c[1]+'</button>'; }).join('')
+      +[['guest','Guest'],['trial:29','Trial 29d'],['trial:5','Trial 5d'],['trial:1','Trial 1d'],['premium','Premium'],['gift','Gift'],['expired','Expired'],['free','Free']].map(function(c){ return '<button type="button" data-t="'+c[0]+'">'+c[1]+'</button>'; }).join('')
       +'</div><button type="button" class="pfc-off" data-a="testoff">Turn test mode off</button></div>';
     card.innerHTML=planBlock()+'<div class="pfc-ft">'+rows+'<button type="button" class="pfc-r" data-a="how"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="7 4 20 12 7 20 7 4"/></svg><span>How it works</span></button></div>'
       +(signed?'<button type="button" class="pfc-so" data-a="out">Sign out</button>':'')+(test()?tmode:'');
