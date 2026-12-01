@@ -1,8 +1,8 @@
 <script id="tab-order-20261122-js">
 (function(){
-  var KEY='ayuBase6-tab-order', DEF=['activity','nutrition','mind','calculator','routines','alerts'];
+  var KEY='ayuBase6-tab-order', DEF=['activity','nutrition','routines','calculator','mind','alerts'];   // Body, Food, Care, Health, Mind, Clock
   function bar(){ return document.getElementById('tab-btns'); }
-  function btn(t){ return document.querySelector('#tab-btns .tab-btn.'+t); }
+  function btn(t){ return document.querySelector('#tab-btns .tab-btn:not(.to-ghost).'+t); }
   function load(){ try{ var a=JSON.parse(localStorage.getItem(KEY)||'null'); if(Array.isArray(a)) return fix(a); }catch(e){} return DEF.slice(); }
   function fix(a){ var o=[]; a.forEach(function(t){ if(DEF.indexOf(t)>=0 && o.indexOf(t)<0) o.push(t); }); DEF.forEach(function(t){ if(o.indexOf(t)<0) o.push(t); }); return o; }
   function save(a){ try{ if(a.join()===DEF.join()) localStorage.removeItem(KEY); else localStorage.setItem(KEY,JSON.stringify(a)); }catch(e){} }
@@ -54,7 +54,7 @@
   // ── reorder on the tab bar: hold a tab (it lifts, the others get a dashed outline in their own colour), then drop it on one — or just tap one ──
   var pk=null, gh=null, skipClick=false;
   function keyOf(b){ return DEF.filter(function(t){ return b.classList.contains(t); })[0]; }
-  function allTabs(){ return [].slice.call(document.querySelectorAll('#tab-btns .tab-btn')); }
+  function allTabs(){ return [].slice.call(document.querySelectorAll('#tab-btns .tab-btn:not(.to-ghost)')); }
   function enterPick(b){
     exitPick(); pk=b; b.classList.add('to-pick');
     allTabs().forEach(function(x){ if(x!==b){ x.style.setProperty('--to-c',colour(keyOf(x))); x.classList.add('to-tgt'); } });
@@ -75,8 +75,9 @@
   function startGhost(x,y){
     if(!pk) return; var r=pk.getBoundingClientRect();
     gh=pk.cloneNode(true); gh.removeAttribute('id'); gh.classList.remove('to-pick'); gh.classList.add('to-ghost');
-    gh.style.cssText='left:'+r.left+'px;top:'+r.top+'px;width:'+r.width+'px;height:'+r.height+'px';
-    gh.__o={x:x,y:y,l:r.left,t:r.top}; document.body.appendChild(gh);
+    // inside the tab bar (not the body), so the tab keeps its own icon and text colours
+    gh.style.cssText='position:fixed !important;left:'+r.left+'px;top:'+r.top+'px;width:'+r.width+'px;height:'+r.height+'px';
+    gh.__o={x:x,y:y,l:r.left,t:r.top}; (bar()||document.body).appendChild(gh);
   }
   function overTab(x,y){ var e=document.elementFromPoint(x,y), t=e&&e.closest&&e.closest('#tab-btns .tab-btn'); return (t && t!==pk && t.classList.contains('to-tgt')) ? t : null; }
   function dragTo(x,y){
