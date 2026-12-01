@@ -83,26 +83,43 @@
     if(!keys().length){ setTimeout(sync,1000); return Promise.resolve(); }
     var em=acct().email;
     if(S&&S.email!==em || !S){ load(); if(S.email!==em){ S={email:em,c:0,t:S.t||0}; save(); } }
-    if(cget()===null && S.c>0) cput('1');   // this phone already synced before the question existed
+    if(cget()===null && S.c>0){ cput('1'); S.pp=1; save(); }   // this phone already synced before the question existed
+    pushPref();
     if(cget()==='0') return Promise.resolve();
     if(!navigator.onLine){ if(wantOn()&&(dirty()||S.f)) fail(); return Promise.resolve(); }
     busy=true; lastSync=Date.now();
     return tmo(A().cloudLoad(),12000).then(function(r){
       if(!r||r.error||!r.ok) throw new Error('load');
       busy=false;
-      if(!wantOn()){
-        if(r.exists) cput('1');            // this account already saves to the cloud: restore and keep saving
-        else { ask(); return; }            // new to the cloud: ask once
-      }
+      if(!wantOn()) return askOrApply(r).then(function(go){ return go ? run(r) : null; });
+      return run(r);
+    }).catch(function(){ busy=false; if(wantOn() && (dirty()||S.f||!S.c)) fail(); });
+  }
+  // not answered on this phone yet: the account's saved answer decides; with none, a cloud copy means yes; otherwise ask once
+  function askOrApply(r){
+    var rd=A().cloudPrefLoad ? tmo(A().cloudPrefLoad(),12000) : Promise.resolve(null);
+    return rd.then(function(pr){
+      if(!pr||pr.error||!pr.ok) return false;   // cannot tell yet: no question until the cloud answers
+      if(pr.exists){ cput(pr.on?'1':'0'); return !!pr.on; }
+      if(r.exists){ cput('1'); load(); S.pp=1; save(); pushPref(); return true; }
+      ask(); return false;
+    }).catch(function(){ return false; });
+  }
+  function run(r){
       var o=snap(), changed=hash(o)!==(S.h||'');
       if(!r.exists) return empty(o) ? ok() : push();
       if(r.updatedAt===S.c) return changed ? push() : ok();
       var useCloud = (!S.c) ? (empty(o) || !(S.t>r.updatedAt)) : (!changed || !(S.t>r.updatedAt));
       return useCloud ? restore(r) : push();
-    }).catch(function(){ busy=false; if(wantOn() && (dirty()||S.f||!S.c)) fail(); });
   }
 
   // the one-time question, a bar across the bottom in the section's colour
+  // the answer is also kept in the account (pref), so a reinstall does not ask again; retried until it is saved
+  function pushPref(){
+    if(!active()||!navigator.onLine||!load().pp||!A().cloudPrefSave||cget()===null) return Promise.resolve();
+    var v=cget()==='1';
+    return tmo(A().cloudPrefSave(v),12000).then(function(r){ if(r&&r.ok&&(cget()==='1')===v){ S.pp=0; save(); } }).catch(function(){});
+  }
   var bar=null;
   function ask(){
     if(bar||cget()!==null||!active()) return;
@@ -113,8 +130,9 @@
     document.body.appendChild(bar);
   }
   function setOn(on){
-    if(on){ cput('1'); load(); S.f=0; save(); return sync(); }
-    cput('0'); clearTimeout(tm); load(); S.f=0; S.n=0; save(); badge(false); return Promise.resolve();
+    cput(on?'1':'0'); load(); S.pp=1; save(); pushPref();
+    if(on){ S.f=0; save(); return sync(); }
+    clearTimeout(tm); S.f=0; S.n=0; save(); badge(false); return Promise.resolve();
   }
 
   // watch for changes: the phone's data is compared every 2 s; a change is saved 2 s after the last one
@@ -125,7 +143,7 @@
     badge(active() && wantOn() && (!!S.f || (!navigator.onLine && dirty())));
   }
   setInterval(tick,2000);
-  setInterval(function(){ if(active() && wantOn() && (load().f || dirty())) sync(); },60000);
+  setInterval(function(){ if(active() && ((load().f && wantOn()) || (wantOn()&&dirty()) || load().pp || cget()===null)) sync(); },60000);
   window.addEventListener('online',function(){ sync(); });
   document.addEventListener('visibilitychange',function(){
     if(document.visibilityState==='hidden'){ if(active()&&wantOn()&&dirty()){ clearTimeout(tm); push(); } }
@@ -145,7 +163,7 @@
     /* "Delete my cloud data": both cloud copies; the phone keeps its data and saving to the cloud is switched off */
     del:function(){
       if(!active()) return Promise.resolve(false);
-      return tmo(A().cloudDelete(),12000).then(function(r){ if(!r||r.error||!r.ok) return false; load(); S.c=0; S.h=''; S.f=0; S.ok=0; save(); cput('0'); badge(false); return true; }).catch(function(){ return false; });
+      return tmo(A().cloudDelete(),12000).then(function(r){ if(!r||r.error||!r.ok) return false; load(); S.c=0; S.h=''; S.f=0; S.ok=0; S.pp=0; save(); cput('0'); badge(false); return true; }).catch(function(){ return false; });
     }
   };
 })();
