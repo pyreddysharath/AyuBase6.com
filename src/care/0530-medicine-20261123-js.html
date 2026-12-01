@@ -646,18 +646,16 @@
     var today=iso(new Date()), to=today, from=addDays(today,-6);
     var box=document.createElement('div'); box.className='med-hist-in'; box.setAttribute('role','region'); box.setAttribute('aria-label','Medicine history');
     box.innerHTML='<div class="mh-top"><div class="mh-title">Medicine history</div><button type="button" class="mh-x" aria-label="Close history" title="Close">✕</button></div>'
-      +'<div class="mh-range"><label><span>From</span><input type="date" class="mh-from" max="'+today+'"></label><label><span>To</span><input type="date" class="mh-to" max="'+today+'"></label></div>'
-      +'<div class="md-seg mh-views" role="group" aria-label="Range"><button type="button" data-n="7">7 days</button><button type="button" data-n="30">30 days</button><button type="button" data-n="90">90 days</button></div>'
+      +'<div class="mh-range"><label><span>Period</span><button type="button" class="mh-period" aria-haspopup="dialog"><span class="mh-pt"></span><span aria-hidden="true">▾</span></button></label></div>'
       +'<div class="mh-sum"></div><div class="mh-list" tabindex="0"></div>'
       +'<div class="mh-act"><button type="button" class="mh-pdf">Download PDF</button><button type="button" class="mh-clear">Clear history</button></div>';
     head.after(box); var hb2=l.querySelector('.med-hist-btn'); if(hb2) hb2.setAttribute('aria-expanded','true');
-    var fi=box.querySelector('.mh-from'), ti=box.querySelector('.mh-to'), list_=box.querySelector('.mh-list'), sum=box.querySelector('.mh-sum');
+    var pb=box.querySelector('.mh-period'), list_=box.querySelector('.mh-list'), sum=box.querySelector('.mh-sum');
     var LAB={ok:'Taken',sk:'Skipped',ms:'Missed',f:'Not due yet'};
     function daysOf(){ var o=[], d=to; for(var i=0;i<400 && d>=from;i++){ o.push(d); d=addDays(d,-1); } return o; }
     function dayLabel(ds){ var dt=new Date(ds+'T00:00:00'); return ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][dt.getDay()]+' '+dt.getDate()+' '+MON[dt.getMonth()]+(ds===today?' · Today':''); }
     function render(){
-      fi.value=from; ti.value=to;
-      box.querySelectorAll('.mh-views button').forEach(function(b){ b.setAttribute('aria-pressed',String(to===today && from===addDays(today,-(+b.dataset.n-1)))); });
+      box.querySelector('.mh-pt').textContent=fmtLong(from)+'  →  '+fmtLong(to);
       var L=logLoad(), now2=new Date(), rows=rowsOf(), n={ok:0,sk:0,ms:0}, h='';
       if(!rows.length){ list_.innerHTML='<p class="mh-none">No medicines yet. Add a treatment above.</p>'; sum.textContent=''; return; }
       daysOf().forEach(function(ds){
@@ -674,10 +672,49 @@
       list_.innerHTML=h||'<p class="mh-none">Nothing due in these dates.</p>';
     }
     function setRange(f,t){ if(!/^\d{4}-\d{2}-\d{2}$/.test(f||'')||!/^\d{4}-\d{2}-\d{2}$/.test(t||'')) return; if(t>today) t=today; if(f>t) f=t; if(addDays(f,92)<t) f=addDays(t,-92); from=f; to=t; render(); }
-    fi.addEventListener('change',function(){ var f=fi.value, t=to; if(f>t) t=f; setRange(f,t); });
-    ti.addEventListener('change',function(){ var t=ti.value, f=from; if(f>t) f=t; setRange(f,t); });
-    [fi,ti].forEach(function(i){ i.addEventListener('click',function(){ try{ if(i.showPicker) i.showPicker(); }catch(e){} }); });
-    box.querySelectorAll('.mh-views button').forEach(function(b){ b.addEventListener('click',function(){ setRange(addDays(today,-(+b.dataset.n-1)),today); }); });
+    function fmtLong(ds){ var d=new Date(ds+'T00:00:00'); return d.getDate()+' '+MON[d.getMonth()]+' '+d.getFullYear(); }
+    function fmtShort(ds){ var d=new Date(ds+'T00:00:00'); return d.getDate()+' '+MON[d.getMonth()]; }
+    var MFULL=['January','February','March','April','May','June','July','August','September','October','November','December'];
+    function openPeriod(){
+      if(document.getElementById('mh-pop')) return;
+      var acc=getComputedStyle(box.querySelector('.mh-title')).color;
+      var st=from, en=to, vy=+to.slice(0,4), vm=+to.slice(5,7)-1, prevFocus=document.activeElement;
+      var ov=document.createElement('div'); ov.id='mh-pop'; ov.style.setProperty('--pa',acc);
+      ov.innerHTML='<div class="mp" role="dialog" aria-modal="true" aria-label="Period"><h3>Period</h3><div class="mp-sub">Tap a start date, then an end date</div><div class="mp-chips"><button type="button" data-n="7">7 days</button><button type="button" data-n="30">30 days</button><button type="button" data-n="90">90 days</button><button type="button" data-n="0">Custom</button></div><div class="mp-mh"><button type="button" class="mp-prev" aria-label="Previous month">‹</button><span class="mp-ml" aria-live="polite"></span><button type="button" class="mp-next" aria-label="Next month">›</button></div><div class="mp-g"></div><div class="mp-sum"><span class="mp-f"></span><span class="mp-t"></span></div><div class="mp-btn"><button type="button" class="mp-c">Cancel</button><button type="button" class="mp-o">OK</button></div></div>';
+      document.body.append(ov);
+      var g=ov.querySelector('.mp-g');
+      function paintP(){
+        ov.querySelector('.mp-ml').textContent=MFULL[vm]+' '+vy;
+        var first=new Date(vy,vm,1).getDay(), dim=new Date(vy,vm+1,0).getDate(), h='';
+        'SMTWTFS'.split('').forEach(function(d){ h+='<i>'+d+'</i>'; });
+        for(var k=0;k<first;k++) h+='<s class="e"></s>';
+        for(var d=1;d<=dim;d++){
+          var ds=vy+'-'+String(vm+1).padStart(2,'0')+'-'+String(d).padStart(2,'0'), c='';
+          if(ds>today) c='x'; else if(st && en && ds===st && ds===en) c='one'; else if(st && ds===st) c='st'+(en&&en>st?'':' one'); else if(en && ds===en) c='en'; else if(st && en && ds>st && ds<en) c='rg';
+          if(ds===today) c+=' td';
+          h+='<s class="'+c+'"'+(ds>today?' aria-disabled="true"':' role="button" tabindex="0" data-d="'+ds+'"')+'>'+d+'</s>';
+        }
+        g.innerHTML=h;
+        ov.querySelector('.mp-f').textContent='From '+(st?fmtShort(st):'–'); ov.querySelector('.mp-t').textContent='To '+(en?fmtShort(en):'–');
+        var n=st&&en ? Math.round((new Date(en+'T00:00:00')-new Date(st+'T00:00:00'))/864e5)+1 : 0;
+        ov.querySelectorAll('.mp-chips button').forEach(function(b){ var on=+b.dataset.n===0 ? !(en===today && [7,30,90].some(function(x){ return st===addDays(today,-(x-1)); })) : (en===today && st===addDays(today,-(+b.dataset.n-1))); b.setAttribute('aria-pressed',String(on)); });
+        ov.querySelector('.mp-o').disabled=!st;
+      }
+      function pickDay(ds){ if(!st || (st && en && st!==en) || (st&&en&&st===en&&false)){ st=ds; en=null; } else if(ds<st){ en=st; st=ds; } else { en=ds; } paintP(); }
+      g.addEventListener('click',function(e){ var c=e.target.closest('[data-d]'); if(c) pickDay(c.dataset.d); });
+      g.addEventListener('keydown',function(e){ if(e.key!=='Enter'&&e.key!==' ') return; var c=e.target.closest('[data-d]'); if(c){ e.preventDefault(); pickDay(c.dataset.d); } });
+      ov.querySelectorAll('.mp-chips button').forEach(function(b){ b.addEventListener('click',function(){ var n=+b.dataset.n; if(n){ en=today; st=addDays(today,-(n-1)); vy=+en.slice(0,4); vm=+en.slice(5,7)-1; } paintP(); }); });
+      ov.querySelector('.mp-prev').addEventListener('click',function(){ vm--; if(vm<0){ vm=11; vy--; } paintP(); });
+      ov.querySelector('.mp-next').addEventListener('click',function(){ vm++; if(vm>11){ vm=0; vy++; } paintP(); });
+      function close(){ document.removeEventListener('keydown',onKey,true); ov.remove(); try{ pb.focus(); }catch(e){} }
+      function onKey(e){ if(e.key==='Escape'){ e.stopPropagation(); close(); } }
+      document.addEventListener('keydown',onKey,true);
+      ov.addEventListener('click',function(e){ if(e.target===ov) close(); });
+      ov.querySelector('.mp-c').addEventListener('click',close);
+      ov.querySelector('.mp-o').addEventListener('click',function(){ var f=st, t=en||st; close(); setRange(f,t); });
+      paintP(); ov.querySelector('.mp-o').focus();
+    }
+    pb.addEventListener('click',openPeriod);
     function cycle(c){
       var k=c.dataset.k, d=c.dataset.d, m=/^(x[a-z0-9]+)d(\d+)$/.exec(k); if(!m) return;
       var cur=(logLoad()[k]||{})[d]; var nx=cur==='t' ? 's' : (cur==='s' ? '' : 't');
