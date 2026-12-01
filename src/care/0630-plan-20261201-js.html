@@ -19,11 +19,11 @@
     if(o.mode==='premium') return {k:'premium'};
     if(o.mode==='gift') return {k:'gift'};
     if(o.mode==='expired') return {k:'expired'};
-    if(o.mode==='free') return {k:'free'};
+    if(o.mode==='guest'||o.mode==='free') return {k:'guest',signed:true};
     var left=TRIAL-Math.floor((Date.now()-(o.trialStart||Date.now()))/DAY);
     return left>0 ? {k:'trial',left:left} : {k:'expired'};
   }
-  function locked(){ var k=st().k; return enforce() && (k==='guest' || k==='expired' || k==='free'); }
+  function locked(){ var k=st().k; return on() && (k==='guest' || (enforce() && k==='expired')); }
   function esc(t){ return String(t).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
   var API=window.ayuPlan={ on:on, state:st, locked:locked };
 
@@ -69,9 +69,9 @@
       if(r.trialStart) o.trialStart=r.trialStart;
       var gp=r.grant ? String(r.grant.plan||'premium').toLowerCase() : '';
       if(gp==='premium') o.mode='gift';                       // full access
-      else if(gp==='free') o.mode='free';                     // back to the free allowance (ends a trial early)
+      else if(gp==='guest'||gp==='free') o.mode='guest';      // back to the guest allowance (ends a trial early)
       else if(gp==='trial'){ o.mode='trial'; if(r.grant.expiry) o.trialStart=r.grant.expiry-TRIAL*DAY; }   // a custom trial that ends on the expiry date
-      else if(!o.mode||o.mode==='gift'||o.mode==='free'||o.mode==='trial') o.mode='trial';
+      else if(!o.mode||o.mode==='gift'||o.mode==='free'||o.mode==='guest'||o.mode==='trial') o.mode='trial';
     }
     save(o); return true;
   }
@@ -113,27 +113,44 @@
   var PANELS='#routines-panel,#alerts-panel,#calculator-panel';
   document.addEventListener('click',function(e){
     if(!on() || !locked()) return; var t=e.target; if(!t || !t.closest || !t.closest(PANELS)) return;
+    var bl=t.closest('.ayu-bell.ayu-lk'); if(bl){ e.preventDefault(); e.stopPropagation(); deny(bl); return; }
     var sw=t.closest('.master-switch,.alert-enabled-toggle');
     if(sw){
       var inp=sw.querySelector('input'); if(!inp) return;
       var turningOn=(t===inp) ? inp.checked : !inp.checked;
-      if(turningOn && !isFree(sw)){ e.preventDefault(); e.stopPropagation(); if(t===inp) inp.checked=false; sheet(); }
+      if(turningOn && !isFree(sw)){ e.preventDefault(); e.stopPropagation(); if(t===inp) inp.checked=false; deny(sw); }
       return;
-    }
-    if(st().k==='guest'){
-      var b=t.closest('button'); if(b && /^\s*(\+|add\b|save\b|upload|new\b)/i.test(b.textContent||'')){ e.preventDefault(); e.stopPropagation(); sheet(); }
     }
   },true);
 
-  // alerts that are on but paused (expired): a small "Paused" tag
+  // locked switches get a lock; alerts that are on but paused (expired): a small "Paused" tag
   function mark(){
-    var ex=on() && enforce() && (st().k==='expired' || st().k==='free');
+    var k=st().k, L=on() && locked(), ex=on() && enforce() && k==='expired';
     document.querySelectorAll(PANELS.split(',').map(function(p){ return p+' .master-switch,'+p+' .alert-enabled-toggle'; }).join(',')).forEach(function(sw){
-      var inp=sw.querySelector('input'), p=!!(ex && inp && inp.checked && !isFree(sw));
+      var inp=sw.querySelector('input'), fr=isFree(sw), on_=!!(inp && inp.checked);
+      var p=!!(ex && on_ && !fr), lk=!!(L && !fr && !(k==='expired' && on_));
       if(sw.classList.contains('ayu-paused')!==p) sw.classList.toggle('ayu-paused',p);
+      var vis=sw; try{ if(!sw.offsetWidth){ var bl=sw.parentElement && sw.parentElement.querySelector('.ayu-bell'); if(bl) vis=bl; } }catch(e){}
+      if(vis!==sw && sw.classList.contains('ayu-lk')) sw.classList.remove('ayu-lk');
+      if(vis.classList.contains('ayu-lk')!==lk) vis.classList.toggle('ayu-lk',lk);
+      if(lk && !vis.style.getPropertyValue('--lkc')){ try{ var h=vis.closest('.alert-card,.rout-card,.alert-page,.tab-panel'), t=h && (h.querySelector('.section-title-text,h2,h3')); if(t){ var c=getComputedStyle(t).color; if(c) vis.style.setProperty('--lkc',c); } }catch(e){} }
     });
   }
-  setInterval(mark,1500);
+  setInterval(mark,600);
+
+  // ── the short message when a lock is tapped: a bar at the bottom in the colour of the section ──
+  var lm=null, lmt=0;
+  function deny(el){
+    if(st().k!=='guest'){ sheet(); return; }
+    var c='', cs=null; try{ cs=getComputedStyle(el); c=(cs.getPropertyValue('--alert-1')||cs.getPropertyValue('--rout-1')||'').trim(); }catch(e){}
+    if(!lm){ lm=document.createElement('div'); lm.id='ayu-lkm'; document.body.appendChild(lm);
+      lm.addEventListener('click',function(e){ if(e.target.closest('button')){ API.signIn(); } lm.className=''; }); }
+    var ec=''; try{ var h=el.closest('.alert-card,.rout-card,.alert-page,.tab-panel'), t=h&&h.querySelector('.section-title-text,h2,h3'); if(t) ec=getComputedStyle(t).color; }catch(e){}
+    lm.style.setProperty('--lk',ec||c||'#2a649a');
+    var si=!!load().signed;
+    lm.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg><span>'+(si?'Not in your plan':'Sign in to turn this on')+'</span>'+(si?'':'<button type="button">Sign in</button>');
+    lm.className='on'; clearTimeout(lmt); lmt=setTimeout(function(){ lm.className=''; },4500);
+  }
 
   // ── the sign-in / subscribe sheet ──
   var sh=null;
@@ -142,7 +159,7 @@
     sh=document.createElement('div'); sh.id='ayu-pfs';
     var g=(k==='guest');
     sh.innerHTML='<div class="pfs-scr"></div><div class="pfs-card"><span class="pfs-pill">Reminders &amp; alarms</span>'
-      +'<div class="pfs-t">'+(g?'Sign in to turn this on':(k==='free'?'This is part of Premium':'Your free trial ended'))+'</div>'
+      +'<div class="pfs-t">'+(g?'Sign in to turn this on':'Your free trial ended')+'</div>'
       +'<div class="pfs-s">'+(g?'Start your free 30 days. No card needed.':'Subscribe to resume your alerts. Your settings are kept.')+'</div>'
       +(g?'<button type="button" class="pfs-b" data-a="google"><b>G</b>Continue with Google</button>':'<button type="button" class="pfs-b pfs-p" data-a="sub">Subscribe</button>')
       +'<button type="button" class="pfs-l" data-a="no">'+(g?'Not now':'Continue free')+'</button></div>';
@@ -160,24 +177,25 @@
   var FOOT=[['backup','Backup & Restore'],['settings','Settings'],['announcements','Announcements'],['help','Help'],['legal','Legal'],['othersites','Other sites']];
   var pf=document.createElement('button'); pf.type='button'; pf.id='ayu-pf'; pf.setAttribute('aria-label','Profile'); document.body.appendChild(pf);
   var card=null;
+  var GSVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.6 10.9H12v3.3h5.5c-.6 2.5-2.6 3.9-5.5 3.9a6.1 6.1 0 1 1 0-12.2c1.6 0 3 .6 4 1.5l2.4-2.4A9.4 9.4 0 0 0 12 2.6a9.4 9.4 0 1 0 0 18.8c5.4 0 9.2-3.8 9.2-9.2 0-.5 0-.9-.1-1.3z"/></svg>';
   var USER='<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20c.8-4 4-6 7.5-6s6.7 2 7.5 6"/></svg>';
   function tabDot(id){ var t=document.getElementById('tab-'+id); return !!(t && (t.classList.contains('has-on')||t.classList.contains('has-prob')||t.classList.contains('has-ann')||t.classList.contains('has-due')||t.classList.contains('has-upd'))); }
   function init(o){ var n=(o.name||'S').trim(); return n.charAt(0).toUpperCase(); }
   function render(){
     var x=st(), o=load(), k=x.k;
-    pf.className=k==='guest'?'g':(k==='trial'?'t':((k==='expired'||k==='free')?'t':'p'));
+    pf.className=k==='guest'?'g':(k==='trial'?'t':(k==='expired'?'t':'p'));
     pf.innerHTML=(k==='guest'?USER:'<span>'+esc(init(o))+'</span>')
-      +(k==='trial'&&enforce()?'<i class="bd">'+x.left+'d</i>':'')+((k==='premium'||k==='gift')?'<i class="bd">★</i>':'')+((k==='expired'||k==='free')&&enforce()?'<i class="bd bx">!</i>':'');
+      +(k==='trial'&&enforce()?'<i class="bd">'+x.left+'d</i>':'')+((k==='premium'||k==='gift')?'<i class="bd">★</i>':'')+(k==='expired'&&enforce()?'<i class="bd bx">!</i>':'');
     if(card) buildCard();
   }
   function changed(){ render(); mark(); try{ if(window.ayuNative && ayuNative.sync) ayuNative.sync(); }catch(e){} try{ document.dispatchEvent(new Event('ayu-plan-changed')); }catch(e){} }
   function planBlock(){
     var x=st(), o=load();
-    if(x.k==='guest') return '<div class="pfc-h"><div class="pfc-av g">'+USER+'</div><div><b>Guest</b><small>Not signed in</small></div></div>'+(enforce()?'<div class="pfc-pl"><b>Start your free 30 days</b><small>Sign in to turn on reminders and alarms</small></div>':'')+'<button type="button" class="pfc-g" data-a="google"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.6 10.9H12v3.3h5.5c-.6 2.5-2.6 3.9-5.5 3.9a6.1 6.1 0 1 1 0-12.2c1.6 0 3 .6 4 1.5l2.4-2.4A9.4 9.4 0 0 0 12 2.6a9.4 9.4 0 1 0 0 18.8c5.4 0 9.2-3.8 9.2-9.2 0-.5 0-.9-.1-1.3z"/></svg><span>Sign in with Google</span></button>';
+    if(x.k==='guest' && !load().signed) return '<div class="pfc-h"><div class="pfc-av g">'+USER+'</div><div><b>Guest</b><small>Not signed in</small></div></div><div class="pfc-pl"><b>Start your free 30 days</b><small>Sign in to turn on reminders and alarms</small></div>'+'<button type="button" class="pfc-g" data-a="google">'+GSVG+'<span>Sign in with Google</span></button>';
     var who='<div class="pfc-h"><div class="pfc-av'+((x.k==='premium'||x.k==='gift')?' p':'')+'">'+esc(init(o))+'</div><div><b>'+esc(o.name||'')+'</b><small>'+esc(o.email||'')+'</small></div></div>';
-    if(!enforce() && (x.k==='trial'||x.k==='expired'||x.k==='free')) return who+'<div class="pfc-pl"><b>Signed in</b><small>Everything is on. Premium plans are coming soon</small></div>';
+    if(x.k==='guest') return who+'<div class="pfc-pl pfc-x"><b>Guest plan</b><small>Water and two medicine reminders are on</small></div>';
+    if(!enforce() && (x.k==='trial'||x.k==='expired')) return who+'<div class="pfc-pl"><b>Signed in</b><small>Everything is on. Premium plans are coming soon</small></div>';
     if(x.k==='trial') return who+'<div class="pfc-pl"><b>Free trial · '+x.left+' day'+(x.left===1?'':'s')+' left</b><small>Everything is on. Then Premium from the Play Store</small></div><button type="button" class="pfc-b pfc-p" data-a="sub">Subscribe</button>';
-    if(x.k==='free') return who+'<div class="pfc-pl pfc-x"><b>Free plan</b><small>Water and two medicine reminders are on. The rest is paused</small></div><button type="button" class="pfc-b pfc-p" data-a="sub">Subscribe</button>';
     if(x.k==='expired') return who+'<div class="pfc-pl pfc-x"><b>Free trial ended</b><small>Your data is kept. Alerts are paused</small></div><button type="button" class="pfc-b pfc-p" data-a="sub">Subscribe</button>';
     if(x.k==='gift') return who+'<div class="pfc-pl pfc-pr"><b>Premium</b><small>All reminders and alarms are on</small></div>';
     return who+'<div class="pfc-pl pfc-pr"><b>Premium</b><small>All reminders and alarms are on</small></div><button type="button" class="pfc-b" data-a="manage">Manage plan</button>';
@@ -189,7 +207,7 @@
     }).join('');
     var x=st(), signed=!!load().signed;
     var tmode='<div class="pfc-test"><b>Test mode</b><div class="pfc-tc">'
-      +[['guest','Guest'],['trial:29','Trial 29d'],['trial:5','Trial 5d'],['trial:1','Trial 1d'],['premium','Premium'],['gift','Gift'],['expired','Expired'],['free','Free']].map(function(c){ return '<button type="button" data-t="'+c[0]+'">'+c[1]+'</button>'; }).join('')
+      +[['guest','Guest'],['trial:29','Trial 29d'],['trial:5','Trial 5d'],['trial:1','Trial 1d'],['premium','Premium'],['gift','Gift'],['expired','Expired']].map(function(c){ return '<button type="button" data-t="'+c[0]+'">'+c[1]+'</button>'; }).join('')
       +'</div><button type="button" class="pfc-off" data-a="testoff">Turn test mode off</button></div>';
     card.innerHTML=planBlock()+'<div class="pfc-ft">'+rows+'<button type="button" class="pfc-r" data-a="how"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="7 4 20 12 7 20 7 4"/></svg><span>How it works</span></button></div>'
       +(signed?'<button type="button" class="pfc-so" data-a="out">Sign out</button>':'')+(test()?tmode:'');
