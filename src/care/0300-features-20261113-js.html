@@ -20,13 +20,14 @@
   function clk(m){ return typeof minutesToClock==='function' ? minutesToClock(m) : String(m); }
   function actualNow(){ var o=J(KA); return (followOn() && o && o.day===ymd() && !o.undone && +o.min>=0) ? o : null; }
   function shiftNote(){
+    // Only a short line, and only when the time you got up differs from the wake-up time (nothing while the alarm is only snoozed)
     var host=$('wake-zone-label'), el=$('wake-shift-note'), n=shiftNow(), a=actualNow();
     if(!host || (!n && !a)){ if(el) el.remove(); return; }
-    var t=a ? +a.min : wakeMin()+n, guess=a ? !!a.guess : true, pending=nowMin()<t;
-    var title=pending ? 'Alarm snoozed until '+clk(t) : (guess ? 'You were up around '+clk(t) : 'You woke up at '+clk(t));
-    var sub=pending ? 'Today’s checks start from the time you get up.' : 'The checks below follow this time. Tomorrow starts from your alarm.';
-    if(!el){ el=document.createElement('div'); el.id='wake-shift-note'; el.setAttribute('role','status'); host.after(el); el.addEventListener('click',noteClick); }
-    var h='<div class="wsn-tag">TODAY</div><div class="wsn-t">'+title+'</div><div class="wsn-s">'+sub+'</div><div class="wsn-b"><button type="button" data-a="chg">Change</button><button type="button" data-a="undo">Use alarm time</button></div>';
+    var al=wakeMin(), t=a ? +a.min : al+n, guess=a ? !!a.guess : true;
+    if(t===al || nowMin()<t){ if(el) el.remove(); return; }
+    var sun='<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><g stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></g></svg>';
+    var h='<div class="wsn-t">'+sun+'<span>'+(guess ? 'You were up around '+clk(t) : 'You woke up at '+clk(t))+'</span></div>';
+    if(!el){ el=document.createElement('div'); el.id='wake-shift-note'; el.setAttribute('role','status'); host.after(el); }
     if(el.dataset.h!==h){ el.dataset.h=h; el.innerHTML=h; }
   }
   function noteClick(e){
