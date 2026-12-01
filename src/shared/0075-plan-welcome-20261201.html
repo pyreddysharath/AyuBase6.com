@@ -1,6 +1,7 @@
 <style id="plan-welcome-20261201">
 /* Launch screen: shown in the Android app (and with the test switch on); the website never shows it */
 #ayu-welcome{display:none}
+html.ayu-boot #ayu-welcome{visibility:visible}
 html.ayu-welcome-on{overflow:hidden}
 html.ayu-welcome-on #ayu-welcome{display:block;position:fixed;inset:0;z-index:2147483641;background:#F6F8FB;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#33505a;overflow:hidden}
 #ayu-welcome.aw-out{opacity:0;transition:opacity .3s ease-out;pointer-events:none}
@@ -38,7 +39,7 @@ try{localStorage.removeItem("ayuBase6-sb");}catch(e){}
   w.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('[data-w]'); if(!b) return; if(window.ayuPlan&&ayuPlan.welcome) ayuPlan.welcome(b.dataset.w); else h.classList.remove('ayu-welcome-on'); });
   if(!h.classList.contains('ayu-welcome-on')) return;
   /* Launch animation: about 1.6 s. Returning users fade straight to the home screen. */
-  function done(){ w.classList.add('aw-out'); setTimeout(function(){ h.classList.remove('ayu-welcome-on','ayu-wret'); w.classList.remove('aw-out'); },320); }
+  function done(){ if(h.classList.contains('ayu-boot')){ setTimeout(done,100); return; } w.classList.add('aw-out'); setTimeout(function(){ h.classList.remove('ayu-welcome-on','ayu-wret'); w.classList.remove('aw-out'); },320); }
   var still=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
   if(still||!w.animate){ if(ret) setTimeout(done,still?200:900); return; }
   function a(el,kf,delay,dur,ez){ if(el) el.animate(kf,{delay:delay,duration:dur,easing:ez||'cubic-bezier(.22,.9,.3,1)',fill:'backwards'}); }
