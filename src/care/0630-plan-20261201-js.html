@@ -196,13 +196,13 @@
   function buildCard(){
     var rows=FOOT.map(function(f){
       var t=document.getElementById('tab-'+f[0]), sv=t?t.querySelector('svg'):null;
-      return '<button type="button" class="pfc-r" data-f="'+f[0]+'">'+(sv?sv.outerHTML:'')+'<span>'+esc(f[1])+'</span>'+(tabDot(f[0])?'<i></i>':'')+'</button>';
+      return '<button type="button" class="pfc-r'+(curSec===f[0]?' on':'')+'" data-f="'+f[0]+'" aria-label="'+esc(f[1])+'" title="'+esc(f[1])+'">'+(sv?sv.outerHTML:'')+(tabDot(f[0])?'<i></i>':'')+'</button>';
     }).join('');
     var x=st(), signed=!!load().signed;
     var tmode='<div class="pfc-test"><b>Test mode</b><div class="pfc-tc">'
       +[['guest','Guest'],['trial:29','Trial 29d'],['trial:5','Trial 5d'],['trial:1','Trial 1d'],['premium','Premium'],['gift','Gift'],['expired','Expired']].map(function(c){ return '<button type="button" data-t="'+c[0]+'">'+c[1]+'</button>'; }).join('')
       +'</div><button type="button" class="pfc-off" data-a="testoff">Turn test mode off</button></div>';
-    card.innerHTML=planBlock()+'<div class="pfc-ft">'+rows+'<button type="button" class="pfc-r" data-a="how"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="7 4 20 12 7 20 7 4"/></svg><span>How it works</span></button></div>'
+    card.innerHTML=planBlock()+'<div class="pfc-ft">'+rows+'<button type="button" class="pfc-r" data-a="how" aria-label="How it works" title="How it works"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="7 4 20 12 7 20 7 4"/></svg></button></div>'
       +(signed?'<button type="button" class="pfc-so" data-a="out">Sign out</button>':'')+(test()?tmode:'');
   }
   function openCard(){
@@ -212,7 +212,7 @@
     card.addEventListener('click',function(e){
       var b=e.target.closest&&e.target.closest('button'); if(!b) return;
       var a=b.dataset.a, f=b.dataset.f, t=b.dataset.t;
-      if(f){ closeCard(); openFp(f); return; }
+      if(f){ openSec(f); return; }
       if(t){ var p=t.split(':'); API.set(p[0],+p[1]||0); return; }
       if(a==='google'){ API.signIn(); } else if(a==='sub'){ API.set('premium'); } else if(a==='out'){ API.signOut(); }
       else if(a==='manage'){ try{ window.open('https://play.google.com/store/account/subscriptions','_blank'); }catch(e){} }
@@ -220,7 +220,18 @@
       else if(a==='testoff'){ s(FLAG,null); location.reload(); }
     });
   }
-  function closeCard(){ if(card){ card.remove(); card=null; } var c=document.getElementById('ayu-pfc-scr'); if(c) c.remove(); }
+  // a footer part opens right below the icon row, inside the same floating panel
+  var curSec='';
+  function placeSec(){ if(!card) return; var r=card.getBoundingClientRect(); document.documentElement.style.setProperty('--fp2-top',Math.round(r.bottom+8)+'px'); }
+  function openSec(id){
+    try{ if(typeof closeAllFooterSections==='function') closeAllFooterSections(); }catch(e){}
+    if(curSec===id){ curSec=''; document.documentElement.classList.remove('ayu-fp2'); buildCard(); return; }
+    curSec=id; document.documentElement.classList.add('ayu-fp2'); buildCard(); placeSec();
+    try{ showFooterSection(id); }catch(e){}
+    var ft=document.querySelector('.app-footer'); if(ft) ft.scrollTop=0;
+  }
+  function closeCard(){ if(curSec){ curSec=''; document.documentElement.classList.remove('ayu-fp2'); try{ if(typeof closeAllFooterSections==='function') closeAllFooterSections(); }catch(e){} }
+    if(card){ card.remove(); card=null; } var c=document.getElementById('ayu-pfc-scr'); if(c) c.remove(); }
   pf.addEventListener('click',openCard);
 
   // ── a footer part (Settings, Help, ...) as a full page with a Back arrow ──
