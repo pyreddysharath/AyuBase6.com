@@ -56,7 +56,7 @@
     if(!r || r.available===false || r.error) return false;
     var o=load();
     if(!r.signed){ if(!o.sim){ o.signed=false; save(o); } return true; }
-    o.signed=true; o.name=r.name||o.name||''; o.email=r.email||o.email||'';
+    o.signed=true; o.name=r.name||o.name||''; o.email=r.email||o.email||''; o.photo=r.photo||o.photo||'';
     if(!o.sim){
       if(r.trialStart) o.trialStart=r.trialStart;
       var gp=r.grant ? String(r.grant.plan||'premium').toLowerCase() : '';
@@ -200,7 +200,8 @@
   function planBlock(){
     var x=st(), o=load();
     if(x.k==='guest' && !load().signed) return '<div class="pfc-h"><div class="pfc-av g">'+USER+'</div><div><b>Guest</b><small>Not signed in</small></div></div>'+'<button type="button" class="pfc-g" data-a="google">'+GSVG+'<span>Sign in with Google</span></button><small class="pfc-fr">Free for 30 days</small>';
-    var who='<div class="pfc-h"><div class="pfc-av'+((x.k==='premium'||x.k==='gift')?' p':'')+'">'+esc(init(o))+'</div><div><b>'+esc(o.name||'')+'</b><small>'+esc(o.email||'')+'</small></div></div>';
+    var ph=(o.photo&&/^https:\/\//.test(o.photo))?'<img src="'+esc(o.photo)+'" alt="" referrerpolicy="no-referrer" onerror="this.remove()">':'';
+    var who='<div class="pfc-h"><div class="pfc-av'+((x.k==='premium'||x.k==='gift')?' p':'')+'">'+ph+'<span>'+esc(init(o))+'</span></div><div><b>'+esc(o.name||'')+'</b><small>'+esc(o.email||'')+'</small></div></div>';
     if(x.k==='guest') return who+'<div class="pfc-pl pfc-x"><b>Guest plan</b><small>Reminders and alarms are locked</small></div>';
     if(!enforce() && (x.k==='trial'||x.k==='expired')) return who+'<div class="pfc-pl"><b>Signed in</b><small>Everything is on. Premium plans are coming soon</small></div>';
     if(x.k==='trial') return who+'<div class="pfc-pl"><b>Free trial · '+x.left+' day'+(x.left===1?'':'s')+' left</b><small>Everything is on. Then Premium from the Play Store</small></div><button type="button" class="pfc-b pfc-p" data-a="sub">Subscribe</button>';
