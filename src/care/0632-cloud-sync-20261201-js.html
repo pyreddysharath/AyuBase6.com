@@ -4,10 +4,13 @@
      What is saved: the keys listed in Backup & Restore (ayuBackupGroups). Saved ~2 s after a change and when the app goes to the background.
      Phone and cloud are compared with "latest wins": the cloud copy carries the server's time; the phone remembers the version it last synced.
      Offline or failed: the data stays on the phone, an orange crossed cloud shows by the menu icon, and the save is retried. */
-  var SK='ayuBase6-cloud', MSG='Offline. Not synced to cloud.', busy=false, tm=0, lastSync=0, S=null;
+  var SK='ayuBase6-cloud', CK='ayuBase6-cloud-on', MSG='Offline. Not synced to cloud.', busy=false, tm=0, lastSync=0, S=null;
   function A(){ return window.ayuAuth; }
   function acct(){ try{ return JSON.parse(localStorage.getItem('ayuBase6-plan')||'{}')||{}; }catch(e){ return {}; } }
   function active(){ var p=acct(); return !!(A() && A().cloudSave && window.ayuNative && window.ayuNative.native && p.signed && !p.sim && p.email); }
+  function cget(){ try{ return localStorage.getItem(CK); }catch(e){ return null; } }
+  function cput(v){ try{ if(v===null) localStorage.removeItem(CK); else localStorage.setItem(CK,v); }catch(e){} try{ document.dispatchEvent(new Event('ayu-cloud-change')); }catch(e){} }
+  function wantOn(){ return cget()==='1'; }   // the person's choice: '1' on, '0' off, none = not asked yet
   function keys(){ var k=[]; (window.ayuBackupGroups||[]).forEach(function(g){ g.keys.forEach(function(x){ k.push(x); }); }); return k; }
   function load(){ if(S) return S; try{ S=JSON.parse(localStorage.getItem(SK)||'{}')||{}; }catch(e){ S={}; } S.c=S.c||0; S.t=S.t||0; return S; }
   function save(){ try{ localStorage.setItem(SK,JSON.stringify(S)); }catch(e){} }
@@ -50,7 +53,7 @@
   function fail(){ load(); S.f=1; var first=!S.n; S.n=1; save(); badge(true); if(first) toast(MSG); }
 
   function push(){
-    if(!active()||busy||load().off) return Promise.resolve(false);
+    if(!active()||!wantOn()||busy) return Promise.resolve(false);
     var o=snap(), h=hash(o);
     if(!navigator.onLine){ fail(); return Promise.resolve(false); }
     if(empty(o)&&!S.c) return Promise.resolve(true);
@@ -60,7 +63,7 @@
       return tmo(A().cloudSave(p.data,p.enc),12000);
     }).then(function(r){
       if(!r||r.error||!r.ok) throw new Error('save');
-      S.h=h; S.c=r.updatedAt||Date.now(); ok(); return true;
+      S.h=h; S.c=r.updatedAt||Date.now(); S.ok=Date.now(); ok(); return true;
     }).catch(function(){ fail(); return false; }).then(function(v){ busy=false; return v; });
   }
 
@@ -76,51 +79,73 @@
   }
 
   function sync(){
-    if(!active()||busy||load().off) return Promise.resolve();
+    if(!active()||busy) return Promise.resolve();
     if(!keys().length){ setTimeout(sync,1000); return Promise.resolve(); }
     var em=acct().email;
-    if(S.email!==em){ S={email:em,c:0,t:S.t||0}; save(); }
-    if(!navigator.onLine){ if(dirty()||S.f) fail(); return Promise.resolve(); }
+    if(S&&S.email!==em || !S){ load(); if(S.email!==em){ S={email:em,c:0,t:S.t||0}; save(); } }
+    if(cget()===null && S.c>0) cput('1');   // this phone already synced before the question existed
+    if(cget()==='0') return Promise.resolve();
+    if(!navigator.onLine){ if(wantOn()&&(dirty()||S.f)) fail(); return Promise.resolve(); }
     busy=true; lastSync=Date.now();
     return tmo(A().cloudLoad(),12000).then(function(r){
       if(!r||r.error||!r.ok) throw new Error('load');
       busy=false;
+      if(!wantOn()){
+        if(r.exists) cput('1');            // this account already saves to the cloud: restore and keep saving
+        else { ask(); return; }            // new to the cloud: ask once
+      }
       var o=snap(), changed=hash(o)!==(S.h||'');
       if(!r.exists) return empty(o) ? ok() : push();
       if(r.updatedAt===S.c) return changed ? push() : ok();
       var useCloud = (!S.c) ? (empty(o) || !(S.t>r.updatedAt)) : (!changed || !(S.t>r.updatedAt));
       return useCloud ? restore(r) : push();
-    }).catch(function(){ busy=false; if(dirty()||S.f||!S.c) fail(); });
+    }).catch(function(){ busy=false; if(wantOn() && (dirty()||S.f||!S.c)) fail(); });
+  }
+
+  // the one-time question, a bar across the bottom in the section's colour
+  var bar=null;
+  function ask(){
+    if(bar||cget()!==null||!active()) return;
+    if(document.documentElement.classList.contains('ayu-welcome-on')){ setTimeout(ask,2000); return; }
+    bar=document.createElement('div'); bar.id='ayu-cbar'; bar.setAttribute('role','dialog');
+    bar.innerHTML='<b>Save your app data to the cloud?</b><span>Reminders, health records and settings. Restores on a new phone.</span><div><button type="button" data-v="0">Not now</button><button type="button" data-v="1" class="y">Yes, save</button></div>';
+    bar.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('button'); if(!b) return; var on=b.dataset.v==='1'; bar.remove(); bar=null; setOn(on); });
+    document.body.appendChild(bar);
+  }
+  function setOn(on){
+    if(on){ cput('1'); load(); S.f=0; save(); return sync(); }
+    cput('0'); clearTimeout(tm); load(); S.f=0; S.n=0; save(); badge(false); return Promise.resolve();
   }
 
   // watch for changes: the phone's data is compared every 2 s; a change is saved 2 s after the last one
   function tick(){
     load(); var h=hash(snap());
     if(S.seen===undefined){ S.seen=h; save(); }
-    else if(h!==S.seen){ S.seen=h; S.t=Date.now(); save(); if(active()){ clearTimeout(tm); tm=setTimeout(push,2000); } }
-    badge(active() && (!!S.f || (!navigator.onLine && dirty())));
+    else if(h!==S.seen){ S.seen=h; S.t=Date.now(); save(); if(active()&&wantOn()){ clearTimeout(tm); tm=setTimeout(push,2000); } }
+    badge(active() && wantOn() && (!!S.f || (!navigator.onLine && dirty())));
   }
   setInterval(tick,2000);
-  setInterval(function(){ if(active() && (load().f || dirty())) sync(); },60000);
+  setInterval(function(){ if(active() && wantOn() && (load().f || dirty())) sync(); },60000);
   window.addEventListener('online',function(){ sync(); });
   document.addEventListener('visibilitychange',function(){
-    if(document.visibilityState==='hidden'){ if(active()&&dirty()){ clearTimeout(tm); push(); } }
+    if(document.visibilityState==='hidden'){ if(active()&&wantOn()&&dirty()){ clearTimeout(tm); push(); } }
     else if(Date.now()-lastSync>30000) sync();
   });
   try{ if(sessionStorage.getItem('ayu-cloud-restored')){ sessionStorage.removeItem('ayu-cloud-restored'); setTimeout(function(){ toast('Restored from your cloud copy.'); },600); } }catch(e){}
   setTimeout(function(){ tick(); sync(); },1500);
 
   window.ayuCloud={
-    active:active, sync:sync,
-    resume:function(){ load(); S.off=0; save(); return sync(); },
+    active:active, sync:sync, ask:ask, on:wantOn, setOn:setOn,
+    status:function(){ load(); return { on:wantOn(), f:!!S.f, last:S.ok||0 }; },
+    resume:function(){ return sync(); },
     /* before signing out: save what is waiting; true when the cloud holds everything */
-    flush:function(){ if(!active()) return Promise.resolve(true); load(); if(S.off||!dirty()) return Promise.resolve(true); clearTimeout(tm); return push().then(function(){ return !dirty(); }); },
-    /* after signing out: the guest sees an empty app */
-    clearLocal:function(){ keys().forEach(function(k){ try{ localStorage.removeItem(k); }catch(e){} }); try{ localStorage.removeItem(SK); localStorage.removeItem('ayu-backup-fingerprints'); }catch(e){} S=null; location.reload(); },
-    /* "Delete my cloud data": both cloud copies; the phone keeps its data and stops syncing until the next sign-in */
+    flush:function(){ if(!active()||!wantOn()) return Promise.resolve(true); load(); if(!dirty()) return Promise.resolve(true); clearTimeout(tm); return push().then(function(){ return !dirty(); }); },
+    /* after signing out: the guest sees an empty app (and the next account is asked afresh) */
+    clearLocal:function(){ keys().forEach(function(k){ try{ localStorage.removeItem(k); }catch(e){} }); try{ localStorage.removeItem(SK); localStorage.removeItem(CK); localStorage.removeItem('ayu-backup-fingerprints'); }catch(e){} S=null; location.reload(); },
+    /* "Delete my cloud data": both cloud copies; the phone keeps its data and saving to the cloud is switched off */
     del:function(){
       if(!active()) return Promise.resolve(false);
-      return tmo(A().cloudDelete(),12000).then(function(r){ if(!r||r.error||!r.ok) return false; load(); S.off=1; S.c=0; S.h=''; S.f=0; save(); badge(false); return true; }).catch(function(){ return false; });
+      return tmo(A().cloudDelete(),12000).then(function(r){ if(!r||r.error||!r.ok) return false; load(); S.c=0; S.h=''; S.f=0; S.ok=0; save(); cput('0'); badge(false); return true; }).catch(function(){ return false; });
     }
   };
 })();
