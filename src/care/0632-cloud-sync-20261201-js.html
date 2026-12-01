@@ -1,0 +1,127 @@
+<script id="cloud-sync-20261201-js">
+(function(){
+  /* Cloud copy of the person's app data (Android app, signed in with Google only; guests and the website never sync).
+     What is saved: the keys listed in Backup & Restore (ayuBackupGroups). Saved ~2 s after a change and when the app goes to the background.
+     Phone and cloud are compared with "latest wins": the cloud copy carries the server's time; the phone remembers the version it last synced.
+     Offline or failed: the data stays on the phone, an orange crossed cloud shows by the menu icon, and the save is retried. */
+  var SK='ayuBase6-cloud', MSG='Offline. Not synced to cloud.', busy=false, tm=0, lastSync=0, S=null;
+  function A(){ return window.ayuAuth; }
+  function acct(){ try{ return JSON.parse(localStorage.getItem('ayuBase6-plan')||'{}')||{}; }catch(e){ return {}; } }
+  function active(){ var p=acct(); return !!(A() && A().cloudSave && window.ayuNative && window.ayuNative.native && p.signed && !p.sim && p.email); }
+  function keys(){ var k=[]; (window.ayuBackupGroups||[]).forEach(function(g){ g.keys.forEach(function(x){ k.push(x); }); }); return k; }
+  function load(){ if(S) return S; try{ S=JSON.parse(localStorage.getItem(SK)||'{}')||{}; }catch(e){ S={}; } S.c=S.c||0; S.t=S.t||0; return S; }
+  function save(){ try{ localStorage.setItem(SK,JSON.stringify(S)); }catch(e){} }
+  function snap(){ var o={}; keys().forEach(function(k){ try{ var v=localStorage.getItem(k); if(v!==null) o[k]=v; }catch(e){} }); return o; }
+  function hash(o){ var s=JSON.stringify(keys().map(function(k){ return [k,o[k]||'']; })), h=5381; for(var i=0;i<s.length;i++) h=((h<<5)+h+s.charCodeAt(i))|0; return String(h); }
+  function empty(o){ return Object.keys(o).length===0; }
+  function dirty(){ return hash(snap())!==(load().h||''); }
+  function tmo(p,ms){ return Promise.race([p,new Promise(function(_,no){ setTimeout(function(){ no(new Error('timeout')); },ms); })]); }
+
+  // compact form: gzip + base64 when the phone can, plain text otherwise
+  function b64(u8){ var s='',i=0; for(;i<u8.length;i+=8192) s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192)); return btoa(s); }
+  function unb64(t){ var s=atob(t), u=new Uint8Array(s.length); for(var i=0;i<s.length;i++) u[i]=s.charCodeAt(i); return u; }
+  function pipe(u8,Ctor,kind){ var st=new Blob([u8]).stream().pipeThrough(new Ctor(kind)); return new Response(st).arrayBuffer().then(function(b){ return new Uint8Array(b); }); }
+  function pack(str){
+    if(typeof CompressionStream==='undefined') return Promise.resolve({data:str,enc:'raw'});
+    return pipe(new TextEncoder().encode(str),CompressionStream,'gzip').then(function(u){ return {data:b64(u),enc:'gz'}; },function(){ return {data:str,enc:'raw'}; });
+  }
+  function unpack(r){
+    if(r.enc!=='gz') return Promise.resolve(JSON.parse(r.data));
+    return pipe(unb64(r.data),DecompressionStream,'gzip').then(function(u){ return JSON.parse(new TextDecoder().decode(u)); });
+  }
+
+  // messages and the crossed cloud
+  var te=null, tt=0, cb=null;
+  function toast(m){
+    if(!te){ te=document.createElement('div'); te.id='ayu-ctoast'; document.body.appendChild(te); }
+    te.textContent=m; te.className='on'; clearTimeout(tt); tt=setTimeout(function(){ te.className=''; },3200);
+  }
+  function badge(on){
+    if(!cb){
+      if(!on) return;
+      cb=document.createElement('button'); cb.type='button'; cb.id='ayu-cb'; cb.setAttribute('aria-label',MSG); cb.title=MSG;
+      cb.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 9.5 4 4 0 0 1 17.5 18H7z" stroke="#f08a1c" stroke-width="2.2"/><path d="M3.5 3.5l17 17" stroke="#fff" stroke-width="5" opacity=".85"/><path d="M3.5 3.5l17 17" stroke="#f08a1c" stroke-width="2.4"/></svg>';
+      cb.addEventListener('click',function(e){ e.stopPropagation(); e.preventDefault(); toast(MSG); });
+      document.body.appendChild(cb);
+    }
+    cb.classList.toggle('on',!!on);
+  }
+  function ok(){ load(); S.f=0; S.n=0; save(); badge(false); }
+  function fail(){ load(); S.f=1; var first=!S.n; S.n=1; save(); badge(true); if(first) toast(MSG); }
+
+  function push(){
+    if(!active()||busy||load().off) return Promise.resolve(false);
+    var o=snap(), h=hash(o);
+    if(!navigator.onLine){ fail(); return Promise.resolve(false); }
+    if(empty(o)&&!S.c) return Promise.resolve(true);
+    busy=true;
+    return pack(JSON.stringify(o)).then(function(p){
+      if(p.data.length>900000){ toast('Too much data to sync to the cloud.'); throw new Error('big'); }
+      return tmo(A().cloudSave(p.data,p.enc),12000);
+    }).then(function(r){
+      if(!r||r.error||!r.ok) throw new Error('save');
+      S.h=h; S.c=r.updatedAt||Date.now(); ok(); return true;
+    }).catch(function(){ fail(); return false; }).then(function(v){ busy=false; return v; });
+  }
+
+  function restore(r){
+    return unpack(r).then(function(o){
+      var cur=snap();
+      if(!empty(cur)&&!S.c){ try{ localStorage.setItem('ayuBase6-cloud-local',JSON.stringify(cur)); }catch(e){} }   // safety copy of what this phone had
+      keys().forEach(function(k){ try{ if(o[k]!==undefined) localStorage.setItem(k,o[k]); else localStorage.removeItem(k); }catch(e){} });
+      S.h=hash(snap()); S.c=r.updatedAt; S.seen=S.h; ok();
+      try{ sessionStorage.setItem('ayu-cloud-restored','1'); }catch(e){}
+      location.reload();
+    });
+  }
+
+  function sync(){
+    if(!active()||busy||load().off) return Promise.resolve();
+    if(!keys().length){ setTimeout(sync,1000); return Promise.resolve(); }
+    var em=acct().email;
+    if(S.email!==em){ S={email:em,c:0,t:S.t||0}; save(); }
+    if(!navigator.onLine){ if(dirty()||S.f) fail(); return Promise.resolve(); }
+    busy=true; lastSync=Date.now();
+    return tmo(A().cloudLoad(),12000).then(function(r){
+      if(!r||r.error||!r.ok) throw new Error('load');
+      busy=false;
+      var o=snap(), changed=hash(o)!==(S.h||'');
+      if(!r.exists) return empty(o) ? ok() : push();
+      if(r.updatedAt===S.c) return changed ? push() : ok();
+      var useCloud = (!S.c) ? (empty(o) || !(S.t>r.updatedAt)) : (!changed || !(S.t>r.updatedAt));
+      return useCloud ? restore(r) : push();
+    }).catch(function(){ busy=false; if(dirty()||S.f||!S.c) fail(); });
+  }
+
+  // watch for changes: the phone's data is compared every 2 s; a change is saved 2 s after the last one
+  function tick(){
+    load(); var h=hash(snap());
+    if(S.seen===undefined){ S.seen=h; save(); }
+    else if(h!==S.seen){ S.seen=h; S.t=Date.now(); save(); if(active()){ clearTimeout(tm); tm=setTimeout(push,2000); } }
+    badge(active() && (!!S.f || (!navigator.onLine && dirty())));
+  }
+  setInterval(tick,2000);
+  setInterval(function(){ if(active() && (load().f || dirty())) sync(); },60000);
+  window.addEventListener('online',function(){ sync(); });
+  document.addEventListener('visibilitychange',function(){
+    if(document.visibilityState==='hidden'){ if(active()&&dirty()){ clearTimeout(tm); push(); } }
+    else if(Date.now()-lastSync>30000) sync();
+  });
+  try{ if(sessionStorage.getItem('ayu-cloud-restored')){ sessionStorage.removeItem('ayu-cloud-restored'); setTimeout(function(){ toast('Restored from your cloud copy.'); },600); } }catch(e){}
+  setTimeout(function(){ tick(); sync(); },1500);
+
+  window.ayuCloud={
+    active:active, sync:sync,
+    resume:function(){ load(); S.off=0; save(); return sync(); },
+    /* before signing out: save what is waiting; true when the cloud holds everything */
+    flush:function(){ if(!active()) return Promise.resolve(true); load(); if(S.off||!dirty()) return Promise.resolve(true); clearTimeout(tm); return push().then(function(){ return !dirty(); }); },
+    /* after signing out: the guest sees an empty app */
+    clearLocal:function(){ keys().forEach(function(k){ try{ localStorage.removeItem(k); }catch(e){} }); try{ localStorage.removeItem(SK); localStorage.removeItem('ayu-backup-fingerprints'); }catch(e){} S=null; location.reload(); },
+    /* "Delete my cloud data": both cloud copies; the phone keeps its data and stops syncing until the next sign-in */
+    del:function(){
+      if(!active()) return Promise.resolve(false);
+      return tmo(A().cloudDelete(),12000).then(function(r){ if(!r||r.error||!r.ok) return false; load(); S.off=1; S.c=0; S.h=''; S.f=0; save(); badge(false); return true; }).catch(function(){ return false; });
+    }
+  };
+})();
+</script>

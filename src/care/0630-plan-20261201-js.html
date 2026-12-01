@@ -65,7 +65,7 @@
       else if(gp==='trial'){ o.mode='trial'; if(r.grant.expiry) o.trialStart=r.grant.expiry-TRIAL*DAY; }   // a custom trial that ends on the expiry date
       else if(!o.mode||o.mode==='gift'||o.mode==='free'||o.mode==='guest'||o.mode==='trial') o.mode='trial';
     }
-    save(o); return true;
+    save(o); if(window.ayuCloud) setTimeout(window.ayuCloud.sync,0); return true;
   }
   API.signIn=function(){
     if(!realOK()) return Promise.resolve(simIn());
@@ -73,13 +73,21 @@
       if(r && r.available===false) return simIn();   // this build has no Firebase: simulated sign-in
       if(r && r.error){ if(r.error!=='cancelled') toast('Sign-in did not finish. Check your internet and try again.'); return false; }
       var o=load(); o.sim=0; o.mode=''; save(o);
-      return applyAuth(r);
+      var ok=applyAuth(r); if(window.ayuCloud) window.ayuCloud.resume(); return ok;
     }).catch(function(){ toast('Sign-in did not finish. Check your internet and try again.'); return false; });
   };
   API.signOut=function(){
-    function local(){ var o=load(); o.signed=false; o.sim=0; save(o); s(CH,null); }
-    if(realOK()) return window.ayuAuth.signOut().then(local,local);
-    local(); return Promise.resolve();
+    var C=window.ayuCloud, was=!!(C&&C.active());
+    function out(){
+      function local(){ var o=load(); o.signed=false; o.sim=0; save(o); s(CH,null); if(was) C.clearLocal(); }   // a guest then sees an empty app
+      if(realOK()) return window.ayuAuth.signOut().then(local,local);
+      local(); return Promise.resolve();
+    }
+    if(!was) return out();
+    return C.flush().then(function(synced){   // save to the cloud first; warn if that did not work
+      if(!synced && !confirm('Some changes are not saved to the cloud yet. Sign out and lose them?')) return;
+      return out();
+    });
   };
   API.refresh=function(){ if(!on()||!realOK()) return; try{ window.ayuAuth.state().then(applyAuth).catch(function(){}); }catch(e){} };
   API.set=function(kind,left){
@@ -210,7 +218,7 @@
       +[['guest','Guest'],['trial:29','Trial 29d'],['trial:5','Trial 5d'],['trial:1','Trial 1d'],['premium','Premium'],['gift','Gift'],['expired','Expired']].map(function(c){ return '<button type="button" data-t="'+c[0]+'">'+c[1]+'</button>'; }).join('')
       +'</div><button type="button" class="pfc-off" data-a="testoff">Turn test mode off</button></div>';
     card.innerHTML=planBlock()+'<div class="pfc-ft">'+rows+'<button type="button" class="pfc-r" data-a="how" aria-label="How it works" title="How it works"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="7 4 20 12 7 20 7 4"/></svg></button></div>'
-      +(signed?'<button type="button" class="pfc-so" data-a="out">Sign out</button>':'')+(test()?tmode:'');
+      +(signed?'<button type="button" class="pfc-so" data-a="out">Sign out</button>'+(window.ayuCloud&&window.ayuCloud.active()?'<button type="button" class="pfc-so" data-a="del">Delete my cloud data</button>':''):'')+(test()?tmode:'');
   }
   function openCard(){
     if(card){ closeCard(); return; }
@@ -222,6 +230,7 @@
       if(f){ openSec(f); return; }
       if(t){ var p=t.split(':'); API.set(p[0],+p[1]||0); return; }
       if(a==='google'){ API.signIn(); } else if(a==='sub'){ API.set('premium'); } else if(a==='out'){ API.signOut(); }
+      else if(a==='del'){ if(confirm('Delete your data from the cloud? The data on this phone stays.')) window.ayuCloud.del().then(function(k){ toast(k?'Cloud data deleted. Saving to the cloud is off until you sign in again.':'Could not delete. Check your internet and try again.'); }); }
       else if(a==='manage'){ try{ window.open('https://play.google.com/store/account/subscriptions','_blank'); }catch(e){} }
       else if(a==='how'){ closeCard(); if(window.ayuTourOpen) ayuTourOpen(); }
       else if(a==='testoff'){ s(FLAG,null); location.reload(); }
