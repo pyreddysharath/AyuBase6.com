@@ -45,19 +45,52 @@
     return r;
   };
 
-  // ── sign in / out (simulated until Google sign-in is connected) ──
-  API.signIn=function(){ var o=load(); o.signed=true; o.name='Test user'; o.email='test.user@gmail.com'; if(!o.trialStart) o.trialStart=Date.now(); if(!o.mode||o.mode==='') o.mode='trial'; save(o); };
-  API.signOut=function(){ var o=load(); o.signed=false; save(o); s(CH,null); };
+  // ── sign in / out: real Google sign-in and the plan record in the Android app when the build has Firebase; otherwise simulated ──
+  function realOK(){ return !!(window.ayuAuth && window.ayuNative && window.ayuNative.native); }
+  var tt=0, toastEl=null;
+  function toast(m){
+    if(!m) return; if(!toastEl){ toastEl=document.createElement('div'); toastEl.id='ayu-toast'; document.body.appendChild(toastEl); }
+    toastEl.textContent=m; toastEl.className='on'; clearTimeout(tt); tt=setTimeout(function(){ toastEl.className=''; },3200);
+  }
+  function simIn(){ var o=load(); o.signed=true; o.sim=1; o.name='Test user'; o.email='test.user@gmail.com'; if(!o.trialStart) o.trialStart=Date.now(); if(!o.mode||o.mode==='') o.mode='trial'; save(o); return true; }
+  /* The answer from the phone: who is signed in, the trial start (the server's clock) and any gift. Test-mode chips (sim) keep their own plan. */
+  function applyAuth(r){
+    if(!r || r.available===false || r.error) return false;
+    var o=load();
+    if(!r.signed){ if(!o.sim){ o.signed=false; save(o); } return true; }
+    o.signed=true; o.name=r.name||o.name||''; o.email=r.email||o.email||'';
+    if(!o.sim){
+      if(r.trialStart) o.trialStart=r.trialStart;
+      if(r.grant) o.mode='gift'; else if(!o.mode||o.mode==='gift'||o.mode==='trial') o.mode='trial';
+    }
+    save(o); return true;
+  }
+  API.signIn=function(){
+    if(!realOK()) return Promise.resolve(simIn());
+    return window.ayuAuth.signIn().then(function(r){
+      if(r && r.available===false) return simIn();   // this build has no Firebase: simulated sign-in
+      if(r && r.error){ if(r.error!=='cancelled') toast('Sign-in did not finish. Check your internet and try again.'); return false; }
+      var o=load(); o.sim=0; o.mode=''; save(o);
+      return applyAuth(r);
+    }).catch(function(){ toast('Sign-in did not finish. Check your internet and try again.'); return false; });
+  };
+  API.signOut=function(){
+    function local(){ var o=load(); o.signed=false; o.sim=0; save(o); s(CH,null); }
+    if(realOK()) return window.ayuAuth.signOut().then(local,local);
+    local(); return Promise.resolve();
+  };
+  API.refresh=function(){ if(!on()||!realOK()) return; try{ window.ayuAuth.state().then(applyAuth).catch(function(){}); }catch(e){} };
   API.set=function(kind,left){
-    var o=load(); o.signed=true; o.name='Test user'; o.email='test.user@gmail.com';
+    var o=load(); o.signed=true; o.sim=1; o.name=o.name||'Test user'; o.email=o.email||'test.user@gmail.com';
     if(kind==='guest'){ o.signed=false; }
     else if(kind==='trial'){ o.mode='trial'; o.trialStart=Date.now()-(TRIAL-left)*DAY+3600e3; }
     else o.mode=kind;
     save(o);
   };
   API.welcome=function(kind){
-    if(kind==='google') API.signIn();
-    s(CH,'1'); document.documentElement.classList.remove('ayu-welcome-on'); changed();
+    function fin(){ s(CH,'1'); document.documentElement.classList.remove('ayu-welcome-on'); changed(); API.refresh(); }
+    if(kind==='google'){ API.signIn().then(function(ok){ if(ok) fin(); }); return; }
+    fin();
   };
 
   // ── free allowance: the Water card and the first two medicines ──
@@ -188,7 +221,7 @@
   function backFp(){ if(pushed){ pushed=false; try{ history.back(); }catch(e){ closeFp(); } } else closeFp(); }
   window.addEventListener('popstate',function(){ if(fpOpen){ pushed=false; closeFp(); } });
 
-  render(); setInterval(render,60000);
+  render(); setInterval(render,60000); API.refresh(); setInterval(API.refresh,3*3600e3);
   document.addEventListener('ayu-plan-changed',render);
 })();
 </script>
