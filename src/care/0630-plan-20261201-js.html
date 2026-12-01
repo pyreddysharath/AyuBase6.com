@@ -70,7 +70,7 @@
   var PANELS='#routines-panel,#alerts-panel,#calculator-panel';
   document.addEventListener('click',function(e){
     if(!on() || !locked()) return; var t=e.target; if(!t || !t.closest || !t.closest(PANELS)) return;
-    var sw=t.closest('.master-switch');
+    var sw=t.closest('.master-switch,.alert-enabled-toggle');
     if(sw){
       var inp=sw.querySelector('input'); if(!inp) return;
       var turningOn=(t===inp) ? inp.checked : !inp.checked;
@@ -85,7 +85,7 @@
   // alerts that are on but paused (expired): a small "Paused" tag
   function mark(){
     var ex=on() && st().k==='expired';
-    document.querySelectorAll(PANELS.split(',').map(function(p){ return p+' .master-switch'; }).join(',')).forEach(function(sw){
+    document.querySelectorAll(PANELS.split(',').map(function(p){ return p+' .master-switch,'+p+' .alert-enabled-toggle'; }).join(',')).forEach(function(sw){
       var inp=sw.querySelector('input'), p=!!(ex && inp && inp.checked && !isFree(sw));
       if(sw.classList.contains('ayu-paused')!==p) sw.classList.toggle('ayu-paused',p);
     });
