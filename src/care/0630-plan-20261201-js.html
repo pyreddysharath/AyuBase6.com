@@ -217,7 +217,7 @@
     var tmode='<div class="pfc-test"><b>Test mode</b><div class="pfc-tc">'
       +[['guest','Guest'],['trial:29','Trial 29d'],['trial:5','Trial 5d'],['trial:1','Trial 1d'],['premium','Premium'],['gift','Gift'],['expired','Expired']].map(function(c){ return '<button type="button" data-t="'+c[0]+'">'+c[1]+'</button>'; }).join('')
       +'</div><button type="button" class="pfc-off" data-a="testoff">Turn test mode off</button></div>';
-    card.innerHTML=planBlock()+(signed?'<button type="button" class="pfc-so" data-a="out">Sign out</button>':'')+(test()?tmode:'')+'<div class="pfc-ft">'+rows+'</div>';
+    card.innerHTML='<div class="pfc-main">'+planBlock()+(signed?'<button type="button" class="pfc-so" data-a="out">Sign out</button>':'')+(test()?tmode:'')+'</div><div class="pfc-ft">'+rows+'</div>';
   }
   function openCard(){
     if(card){ closeCard(); return; }
@@ -236,7 +236,11 @@
   }
   // a footer part opens right below the icon row, inside the same floating panel
   var curSec='';
-  function placeSec(){ if(!card) return; var r=card.getBoundingClientRect(); document.documentElement.style.setProperty('--fp2-top',Math.round(r.bottom)+'px'); }
+  function placeSec(){
+    if(!card) return; var r=card.getBoundingClientRect(), ft=card.querySelector('.pfc-ft'), bw=ft?ft.offsetWidth:54, st=document.documentElement.style;
+    st.setProperty('--fp2-top',Math.round(r.top)+'px'); st.setProperty('--fp2-left',Math.round(r.left)+'px');
+    st.setProperty('--fp2-w',Math.round(r.width-bw)+'px'); st.setProperty('--fp2-h',Math.round(r.height)+'px');
+  }
   function openSec(id){
     try{ if(typeof closeAllFooterSections==='function') closeAllFooterSections(); }catch(e){}
     if(curSec===id){ curSec=''; document.documentElement.classList.remove('ayu-fp2'); buildCard(); return; }
