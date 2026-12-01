@@ -232,8 +232,17 @@
     var t=STEPS[i].tab; if(t===null) return [i,i];
     var a=i,b=i; while(a>0&&STEPS[a-1].tab===t) a--; while(b<STEPS.length-1&&STEPS[b+1].tab===t) b++; return [a,b];
   }
-  function prevTab(){ var g=groupBounds(cur); if(g[0]>0) enter(groupBounds(g[0]-1)[0],1); }
-  function nextTab(){ var g=groupBounds(cur); if(g[1]>=STEPS.length-1) close(); else enter(g[1]+1,1); }
+  // Footer steps (full tour): Next and Back move from icon to icon; the arrows still walk through the parts under an icon.
+  function isFoot(s){ return s.tab===null && (s.foot || /^#tab-/.test(s.sel) || s.sel==='#tour-again'); }
+  function footIcon(from,dir){ for(var j=from;j>=0&&j<STEPS.length;j+=dir) if(STEPS[j].kind==='tab'&&isFoot(STEPS[j])) return j; return -1; }
+  function prevTab(){
+    if(STEPS===FULL&&isFoot(STEPS[cur])){ var k=footIcon(cur-1,-1); if(k>=0){ enter(k,1); return; } }
+    var g=groupBounds(cur); if(g[0]>0) enter(groupBounds(g[0]-1)[0],1);
+  }
+  function nextTab(){
+    if(STEPS===FULL&&isFoot(STEPS[cur])){ var k=footIcon(cur+1,1); if(k>=0) enter(k,1); else close(); return; }
+    var g=groupBounds(cur); if(g[1]>=STEPS.length-1) close(); else enter(g[1]+1,1);
+  }
   // One unbroken progress bar per tab.
   function fill(gt){
     var b=bar.querySelector('.tour-prog .seg i'); if(b&&grp) b.style.width=(Math.max(0,Math.min(1,gt/grp.total))*100)+'%';
