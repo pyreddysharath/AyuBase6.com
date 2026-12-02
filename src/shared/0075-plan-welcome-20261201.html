@@ -57,7 +57,12 @@ try{localStorage.removeItem("ayuBase6-sb");}catch(e){}
   /* One short tip under the logo: the kept copy from the last online launch, else the list bundled in the app. Nothing when there is none. */
   (function(){
     var TK='ayu-tips', U='https://raw.githubusercontent.com/pyreddysharath/AyuBase6.com/main/config/tips.json', d=w.querySelector('.aw-d');
-    function show(list){ try{ if(!d||!list||!list.length) return; var t=String(list[Math.floor(Math.random()*list.length)]||'').trim(); if(t) d.textContent='\u201C'+t+'\u201D'; }catch(e){} }
+    /* every tip is shown once, in a shuffled order, before any tip comes round again; the next-to-show list is kept on the phone, and a changed tip list starts a fresh round */
+    function pick(list){ var n=list.length, h=n, i, q=null, K='ayu-tipq'; for(i=0;i<n;i++){ h=(h*31+list[i].length*7+list[i].charCodeAt(0))|0; } h=String(h);
+      try{ q=JSON.parse(localStorage.getItem(K)||'null'); }catch(e){}
+      if(!q||q.h!==h||!q.r||!q.r.length){ var r=[]; for(i=0;i<n;i++) r.push(i); for(i=n-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)), x=r[i]; r[i]=r[j]; r[j]=x; } if(q&&q.h===h&&n>1&&r[0]===q.l){ x=r[0]; r[0]=r[n-1]; r[n-1]=x; } q={h:h,r:r,l:-1}; }
+      var k=q.r.shift(); q.l=k; try{ localStorage.setItem(K,JSON.stringify(q)); }catch(e){} return list[k]; }
+    function show(list){ try{ if(!d||!list||!list.length) return; var t=String(pick(list)||'').trim(); if(t) d.textContent='\u201C'+t+'\u201D'; }catch(e){} }
     function clean(j){ var a=j&&j.tips; if(!a||!a.length) return null; var o=[]; for(var i=0;i<a.length&&o.length<200;i++){ var x=String(a[i]||'').trim(); if(x&&x.length<=140) o.push(x); } return o; }
     var kept=null; try{ kept=JSON.parse(localStorage.getItem(TK)||'null'); }catch(e){}
     if(kept&&kept.length) show(kept);
