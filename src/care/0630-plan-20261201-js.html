@@ -313,13 +313,13 @@
     st.setProperty('--fp2-top',Math.round(r.top)+'px'); st.setProperty('--fp2-left',Math.round(r.left)+'px');
     st.setProperty('--fp2-w',Math.round(r.width-bw)+'px'); st.setProperty('--fp2-h',Math.round(r.height)+'px');
   }
-  var infoTab='help', IT=[['help','Help'],['announcements','News'],['legal','Legal']];
+  var infoTab='help', IT=[['help','Help'],['announcements','Announcements'],['legal','Legal']];
   function rmStrip(){ var e=document.getElementById('ayu-it'); if(e) e.remove(); }
   // Help, News and Legal share one page: three tabs at the top, each opens the footer part it always had
   function infoStrip(){
     rmStrip(); var b=document.getElementById('sec-'+infoTab); if(!b) return;
-    var d=document.createElement('div'); d.id='ayu-it';
-    d.innerHTML=IT.map(function(t){ var tb=document.getElementById('tab-'+t[0]), sv=tb?tb.querySelector('svg'):null; return '<button type="button" class="it-b'+(infoTab===t[0]?' on':'')+'" data-i="'+t[0]+'">'+(sv?sv.outerHTML:'')+'<span>'+t[1]+'</span>'+(tabDot(t[0])?'<i></i>':'')+'</button>'; }).join('');
+    var d=document.createElement('div'); d.id='ayu-it'; d.className='footer-subtabs'; d.setAttribute('role','tablist');
+    d.innerHTML=IT.map(function(t){ return '<button type="button" class="footer-subtab'+(infoTab===t[0]?' active':'')+(tabDot(t[0])?' itd':'')+'" role="tab" aria-selected="'+(infoTab===t[0])+'" data-i="'+t[0]+'">'+t[1]+'</button>'; }).join('');
     d.addEventListener('click',function(e){
       var x=e.target.closest&&e.target.closest('[data-i]'); if(!x||x.dataset.i===infoTab) return;
       infoTab=x.dataset.i; try{ showFooterSection(infoTab); }catch(er){} infoStrip(); buildCard();
