@@ -180,14 +180,48 @@
   }
   function closeSheet(){ if(sh){ sh.remove(); sh=null; } }
 
+  // ── Delete my account and data: asks first, then removes the cloud copies, the trial record and the sign-in ──
+  var dsh=null, dbusy=false;
+  function closeDel(){ if(dsh){ dsh.remove(); dsh=null; } dbusy=false; }
+  var DMSG={cancelled:'Not finished. Tap Delete account again and confirm with Google.',signin:'Google sign-in did not finish. Tap Delete account to try again.',offline:'Could not reach the server. Check your internet and try again.',unavailable:'Deleting the account is not available in this build.'};
+  function delSheet(){
+    closeSheet(); closeDel();
+    dsh=document.createElement('div'); dsh.id='ayu-pfs'; dsh.className='ayu-del';
+    dsh.innerHTML='<div class="pfs-scr"></div><div class="pfs-card"><span class="pfs-pill pfs-red">Delete account</span><div class="pfs-t">Delete your account?</div>'
+      +'<div class="pfs-s">This permanently deletes your sign-in, your free-trial record and everything saved to your Google account (cloud backups). It cannot be undone.</div>'
+      +'<label class="pfs-ck"><input type="checkbox" id="ayu-del-ck"><span>Also clear the data stored on this device (reminders, records, settings)</span></label>'
+      +'<div class="pfs-err" id="ayu-del-err" role="alert"></div>'
+      +'<button type="button" class="pfs-b pfs-d" data-a="go">Delete account</button><button type="button" class="pfs-l" data-a="no">Cancel</button></div>';
+    document.body.appendChild(dsh);
+    dsh.addEventListener('click',function(e){
+      var t=e.target, a=t.closest&&t.closest('[data-a]'), v=a?a.dataset.a:(t.classList.contains('pfs-scr')?'no':'');
+      if(dbusy) return;
+      if(v==='no'){ closeDel(); return; }
+      if(v!=='go') return;
+      var clr=!!(document.getElementById('ayu-del-ck')||{}).checked, er=document.getElementById('ayu-del-err'), bt=a;
+      dbusy=true; er.textContent=''; bt.disabled=true; bt.textContent='Deleting\u2026';
+      var run=(realOK() && window.ayuAuth.deleteAccount) ? window.ayuAuth.deleteAccount().catch(function(){ return {error:'offline'}; }) : Promise.resolve({error:'unavailable'});
+      run.then(function(r){
+        dbusy=false;
+        if(r && r.error){ if(!dsh) return; er.textContent=DMSG[r.error]||DMSG.offline; bt.disabled=false; bt.textContent='Delete account'; return; }
+        var o=load(); o.signed=false; o.sim=0; o.mode=''; save(o); s(CH,null);
+        closeDel(); closeCard(); toast('Your account was deleted');
+        if(clr && window.ayuCloud) window.ayuCloud.clearLocal();
+      });
+    });
+  }
+
   // ── the profile circle and its card ──
-  var FOOT=[['backup','Backup & Restore'],['settings','Settings'],['announcements','Announcements'],['help','Help'],['legal','Legal'],['othersites','Other sites']];
+  var FOOT=[['how','How this app works'],['backup','Backup & Restore'],['settings','Settings'],['info','Help, news & legal'],['othersites','Other sites']];
+  var PLAY='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5z"/></svg>';
+  var SHIELD='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 5-3 8.5-7 10-4-1.5-7-5-7-10V6z"/><path d="M12 8.5v.1M12 11.5v4"/></svg>';
+  var POWER='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 3v8M6.3 6.6a8 8 0 1 0 11.4 0"/></svg>';
   var pf=document.createElement('button'); pf.type='button'; pf.id='ayu-pf'; pf.setAttribute('aria-label','Menu'); document.body.appendChild(pf);
   var card=null;
   var GSVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.6 10.9H12v3.3h5.5c-.6 2.5-2.6 3.9-5.5 3.9a6.1 6.1 0 1 1 0-12.2c1.6 0 3 .6 4 1.5l2.4-2.4A9.4 9.4 0 0 0 12 2.6a9.4 9.4 0 1 0 0 18.8c5.4 0 9.2-3.8 9.2-9.2 0-.5 0-.9-.1-1.3z"/></svg>';
   var MENU='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
   var USER='<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20c.8-4 4-6 7.5-6s6.7 2 7.5 6"/></svg>';
-  function tabDot(id){ var t=document.getElementById('tab-'+id); return !!(t && (t.classList.contains('has-on')||t.classList.contains('has-prob')||t.classList.contains('has-ann')||t.classList.contains('has-due')||t.classList.contains('has-upd'))); }
+  function tabDot(id){ if(id==='info') return tabDot('help')||tabDot('announcements')||tabDot('legal'); var t=document.getElementById('tab-'+id); return !!(t && (t.classList.contains('has-on')||t.classList.contains('has-prob')||t.classList.contains('has-ann')||t.classList.contains('has-due')||t.classList.contains('has-upd'))); }
   function init(o){ var n=(o.name||'S').trim(); return n.charAt(0).toUpperCase(); }
   function render(){
     var x=st(), o=load(), k=x.k;
@@ -197,33 +231,36 @@
     if(card) buildCard();
   }
   function changed(){ render(); mark(); try{ if(window.ayuNative && ayuNative.sync) ayuNative.sync(); }catch(e){} try{ document.dispatchEvent(new Event('ayu-plan-changed')); }catch(e){} }
+  function badge(x){ var k=x.k; if(k==='premium'||k==='gift') return ['p','\u2605 PREMIUM']; if(k==='trial'&&enforce()) return ['f','TRIAL \u00b7 '+x.left+'d']; if(k==='expired'&&enforce()) return ['x','EXPIRED']; return ['f','FREE']; }
   function planBlock(){
     var x=st(), o=load();
     if(x.k==='guest' && !load().signed) return '<div class="pfc-h"><div class="pfc-av g">'+USER+'</div><div><b>Guest</b><small>Not signed in</small></div></div>'+'<button type="button" class="pfc-g" data-a="google">'+GSVG+'<span>Sign in with Google</span></button><small class="pfc-fr">Free for 30 days</small>';
     var ph=(o.photo&&/^https:\/\//.test(o.photo))?'<img src="'+esc(o.photo)+'" alt="" referrerpolicy="no-referrer" onerror="this.remove()">':'';
-    var who='<div class="pfc-h"><div class="pfc-av'+((x.k==='premium'||x.k==='gift')?' p':'')+'">'+ph+'<span>'+esc(init(o))+'</span></div><div><b>'+esc(o.name||'')+'</b><small>'+esc(o.email||'')+'</small></div></div>';
+    var bd=badge(x);
+    var who='<div class="pfc-h"><div class="pfc-av'+((x.k==='premium'||x.k==='gift')?' p':'')+'">'+ph+'<span>'+esc(init(o))+'</span><i class="pfc-bd '+bd[0]+'">'+bd[1]+'</i></div><div><b>'+esc(o.name||'')+'</b><small>'+esc(o.email||'')+'</small></div></div>';
     if(x.k==='guest') return who+'<div class="pfc-pl pfc-x"><b>Guest plan</b><small>Reminders and alarms are locked</small></div>';
-    if(!enforce() && (x.k==='trial'||x.k==='expired')) return who+'<div class="pfc-pl"><b>Signed in</b><small>Everything is on. Premium plans are coming soon</small></div>';
-    if(x.k==='trial') return who+'<div class="pfc-pl"><b>Free trial · '+x.left+' day'+(x.left===1?'':'s')+' left</b><small>Everything is on. Then Premium from the Play Store</small></div><button type="button" class="pfc-b pfc-p" data-a="sub">Subscribe</button>';
+    if(!enforce() && (x.k==='trial'||x.k==='expired')) return who;
+    if(x.k==='trial') return who+'<button type="button" class="pfc-b pfc-p" data-a="sub">Subscribe</button>';
     if(x.k==='expired') return who+'<div class="pfc-pl pfc-x"><b>Free trial ended</b><small>Your data is kept. Alerts are paused</small></div><button type="button" class="pfc-b pfc-p" data-a="sub">Subscribe</button>';
-    if(x.k==='gift') return who+'<div class="pfc-pl pfc-pr"><b>Premium</b><small>All reminders and alarms are on</small></div>';
-    return who+'<div class="pfc-pl pfc-pr"><b>Premium</b><small>All reminders and alarms are on</small></div><button type="button" class="pfc-b" data-a="manage">Manage plan</button>';
+    if(x.k==='gift') return who;
+    return who+'<button type="button" class="pfc-b" data-a="manage">Manage plan</button>';
   }
   function buildCard(){
     var rows=FOOT.map(function(f){
-      var t=document.getElementById('tab-'+f[0]), sv=t?t.querySelector('svg'):null;
+      if(f[0]==='how') return '<button type="button" class="pfc-r pfc-how" data-a="how" aria-label="'+esc(f[1])+'" title="'+esc(f[1])+'">'+PLAY+'<small>How this app works</small></button>';
+      var t=document.getElementById('tab-'+f[0]), sv=f[0]==='info'?{outerHTML:SHIELD}:(t?t.querySelector('svg'):null);
       return '<button type="button" class="pfc-r'+(curSec===f[0]?' on':'')+'" data-f="'+f[0]+'" aria-label="'+esc(f[1])+'" title="'+esc(f[1])+'">'+(sv?sv.outerHTML:'')+(tabDot(f[0])?'<i></i>':'')+'</button>';
     }).join('');
     var x=st(), signed=!!load().signed;
     var tmode='<div class="pfc-test"><b>Test mode</b><div class="pfc-tc">'
       +[['guest','Guest'],['trial:29','Trial 29d'],['trial:5','Trial 5d'],['trial:1','Trial 1d'],['premium','Premium'],['gift','Gift'],['expired','Expired']].map(function(c){ return '<button type="button" data-t="'+c[0]+'">'+c[1]+'</button>'; }).join('')
       +'</div><button type="button" class="pfc-off" data-a="testoff">Turn test mode off</button></div>';
-    setWm(); card.innerHTML='<div class="pfc-main">'+planBlock()+(signed?'<button type="button" class="pfc-so" data-a="out">Sign out</button>':'')+(test()?tmode:'')+'<div class="pfc-hw"><button type="button" data-a="how">&#9654; How this app works</button><p class="pfc-cp">&copy; '+new Date().getFullYear()+' AyuBase6.com &middot; All rights reserved</p></div>'+(signed&&!load().sim?'<div class="pfc-dz"><button type="button" data-a="del">Delete my account and data</button></div>':'')+'</div><div class="pfc-ft">'+rows+'</div>';
+    setWm(); card.innerHTML='<div class="pfc-main">'+planBlock()+(signed?'<button type="button" class="pfc-so" data-a="out">'+POWER+'<span>Sign out</span></button>':'')+(test()?tmode:'')+'<div class="pfc-bt">'+(signed&&!load().sim?'<div class="pfc-dz"><button type="button" data-a="del">Delete my account and data</button></div>':'')+'<p class="pfc-cp">&copy; '+new Date().getFullYear()+' AyuBase6.com &middot; All rights reserved</p></div></div><div class="pfc-ft">'+rows+'</div>';
     fitLogo();
   }
   function openCard(){
     if(card){
-      if(curSec){ try{ if(typeof closeAllFooterSections==='function') closeAllFooterSections(); }catch(e){} curSec=''; document.documentElement.classList.remove('ayu-fp2'); buildCard(); return; }   // a section page is open: back to the menu card (sign-in / plan); the next tap closes the menu
+      if(curSec){ rmStrip(); try{ if(typeof closeAllFooterSections==='function') closeAllFooterSections(); }catch(e){} curSec=''; document.documentElement.classList.remove('ayu-fp2'); buildCard(); return; }   // a section page is open: back to the menu card (sign-in / plan); the next tap closes the menu
       closeCard(); return;
     }
     card=document.createElement('div'); card.id='ayu-pfc'; document.body.appendChild(card); buildCard();
@@ -236,7 +273,7 @@
       if(a==='google'){ API.signIn(); } else if(a==='sub'){ API.set('premium'); } else if(a==='out'){ API.signOut(); }
       else if(a==='manage'){ try{ window.open('https://play.google.com/store/account/subscriptions','_blank'); }catch(e){} }
       else if(a==='how'){ closeCard(); if(window.ayuTourOpen) ayuTourOpen(); }
-      else if(a==='del'){ try{ window.open('https://ayubase6.com/delete-account.html','_blank','noopener'); }catch(e){ location.href='https://ayubase6.com/delete-account.html'; } }
+      else if(a==='del'){ delSheet(); }
       else if(a==='testoff'){ s(FLAG,null); location.reload(); }
     });
   }
@@ -273,14 +310,30 @@
     st.setProperty('--fp2-top',Math.round(r.top)+'px'); st.setProperty('--fp2-left',Math.round(r.left)+'px');
     st.setProperty('--fp2-w',Math.round(r.width-bw)+'px'); st.setProperty('--fp2-h',Math.round(r.height)+'px');
   }
+  var infoTab='help', IT=[['help','Help'],['announcements','News'],['legal','Legal']];
+  function rmStrip(){ var e=document.getElementById('ayu-it'); if(e) e.remove(); }
+  // Help, News and Legal share one page: three tabs at the top, each opens the footer part it always had
+  function infoStrip(){
+    rmStrip(); var b=document.getElementById('sec-'+infoTab); if(!b) return;
+    var d=document.createElement('div'); d.id='ayu-it';
+    d.innerHTML=IT.map(function(t){ var tb=document.getElementById('tab-'+t[0]), sv=tb?tb.querySelector('svg'):null; return '<button type="button" class="it-b'+(infoTab===t[0]?' on':'')+'" data-i="'+t[0]+'">'+(sv?sv.outerHTML:'')+'<span>'+t[1]+'</span>'+(tabDot(t[0])?'<i></i>':'')+'</button>'; }).join('');
+    d.addEventListener('click',function(e){
+      var x=e.target.closest&&e.target.closest('[data-i]'); if(!x||x.dataset.i===infoTab) return;
+      infoTab=x.dataset.i; try{ showFooterSection(infoTab); }catch(er){} infoStrip(); buildCard();
+      var ft=document.querySelector('.app-footer'); if(ft) ft.scrollTop=0;
+    });
+    b.insertBefore(d,b.firstChild);
+  }
   function openSec(id){
+    rmStrip();
     try{ if(typeof closeAllFooterSections==='function') closeAllFooterSections(); }catch(e){}
     if(curSec===id){ curSec=''; document.documentElement.classList.remove('ayu-fp2'); buildCard(); return; }
     curSec=id; document.documentElement.classList.add('ayu-fp2'); buildCard(); placeSec();
-    try{ showFooterSection(id); }catch(e){}
+    try{ showFooterSection(id==='info'?infoTab:id); }catch(e){}
+    if(id==='info') infoStrip();
     var ft=document.querySelector('.app-footer'); if(ft) ft.scrollTop=0;
   }
-  function closeCard(){ if(curSec){ curSec=''; document.documentElement.classList.remove('ayu-fp2'); try{ if(typeof closeAllFooterSections==='function') closeAllFooterSections(); }catch(e){} }
+  function closeCard(){ rmStrip(); if(curSec){ curSec=''; document.documentElement.classList.remove('ayu-fp2'); try{ if(typeof closeAllFooterSections==='function') closeAllFooterSections(); }catch(e){} }
     if(card){ card.remove(); card=null; } var c=document.getElementById('ayu-pfc-scr'); if(c) c.remove(); }
   pf.addEventListener('click',openCard);
 

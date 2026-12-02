@@ -23,7 +23,8 @@
 #ayu-wp .ayu-wp-del{display:block;margin:10px 0 0;padding:0;background:none;border:0;color:#b3261e;font:700 13px system-ui,sans-serif;text-decoration:underline;cursor:pointer}
 #ayu-wp .ayu-wp-dz{margin-top:14px;padding-top:13px;background:linear-gradient(to right,transparent,#2a649a,transparent) top/100% 1.5px no-repeat}
 #ayu-wp .ayu-wp-acct{display:block;box-sizing:border-box;width:100%;text-align:center;background:#fff;border:1.5px solid #b3261e;color:#b3261e;border-radius:99px;padding:9px 14px;font:700 13.5px system-ui,sans-serif;text-decoration:none}
-#ayu-wp .ayu-wp-out{display:block;margin:12px 0 0;border-radius:999px;padding:7px 16px;background:none;border:1px solid #2a649a;color:#2a649a;font:700 13px system-ui,sans-serif;cursor:pointer}
+#ayu-wp .ayu-wp-out{display:flex;align-items:center;justify-content:center;gap:7px;width:max-content;margin:12px auto 0;border-radius:999px;padding:7px 18px;background:#fff;border:1.5px solid #2a649a;color:#2a649a;font:700 13px/1 system-ui,sans-serif;cursor:pointer}#ayu-wp .ayu-wp-out svg{width:16px;height:16px}
+#ayu-wp .ayu-wp-cf{position:absolute;inset:0;z-index:2;background:#fff;border-radius:14px;padding:18px 16px;text-align:center;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center}#ayu-wp .ayu-wp-cf b{display:block;font:800 17px system-ui,sans-serif;color:#16466a;margin-bottom:6px}#ayu-wp .ayu-wp-cf p{margin:0 0 12px;color:#5b7f9c;font:500 12.5px/1.4 system-ui,sans-serif}#ayu-wp .ayu-wp-cf label{display:flex;gap:9px;align-items:flex-start;text-align:left;font:600 12.5px/1.35 system-ui,sans-serif;color:#1f4766;margin:0 0 12px;cursor:pointer}#ayu-wp .ayu-wp-cf input{width:18px;height:18px;flex:none;margin:0;accent-color:#b3261e}#ayu-wp .ayu-wp-cf .cf-e{color:#b3261e;font:600 12px/1.35 system-ui,sans-serif;margin:0 0 8px}#ayu-wp .ayu-wp-cf .cf-go{border:0;border-radius:99px;background:#b3261e;color:#fff;padding:10px;font:700 14px system-ui,sans-serif;cursor:pointer}#ayu-wp .ayu-wp-cf .cf-go:disabled{opacity:.7}#ayu-wp .ayu-wp-cf .cf-no{margin:10px auto 0;background:none;border:0;color:#2a649a;text-decoration:underline;font:700 13px system-ui,sans-serif;cursor:pointer}
 #ayu-wp .ayu-wp-e{font-size:12.5px;color:#b45309;font-weight:700;margin-top:6px}
 #ayu-wp .ayu-wp-e:empty{display:none}
 @media (max-width:899px){#ayu-wb{top:10px;right:10px}#ayu-wp{top:54px;right:10px}}
@@ -122,6 +123,26 @@ html.ayu-welcome-on #ayu-wb,html.ayu-welcome-on #ayu-wp{display:none}
         });
       }).catch(function(){ return {error:'offline'}; });
     },
+    deleteAccount:function(){
+      return user().then(function(u){
+        if(!u) return {error:'signin'};
+        return sdk.then(function(f){
+          var d=function(n){ return f.F.deleteDoc(ref(f,u,n)); };
+          return Promise.all([d('main'),d('prev'),d('pref'),f.F.deleteDoc(f.F.doc(f.db,'trials',u.uid))]).then(function(){
+            return f.A.deleteUser(u).catch(function(e){
+              if(e && e.code==='auth/requires-recent-login'){
+                var p=new f.A.GoogleAuthProvider(); p.setCustomParameters({prompt:'select_account'});
+                return f.A.reauthenticateWithPopup(u,p).then(function(){ return f.A.deleteUser(u); });
+              }
+              throw e;
+            });
+          }).then(function(){ put(AK,null); tell(); return {ok:true}; });
+        });
+      }).catch(function(e){
+        var c=(e&&e.code)||'';
+        return { error: (c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request') ? 'cancelled' : (c==='auth/popup-blocked' ? 'popup' : 'offline') };
+      });
+    },
     cloudPrefLoad:function(){
       return user().then(function(u){
         if(!u) return {error:'signin'};
@@ -215,13 +236,31 @@ html.ayu-welcome-on #ayu-wb,html.ayu-welcome-on #ayu-wp{display:none}
       '<div class="ayu-wp-r"><span class="ayu-wp-t">Save your app data to the cloud</span><label class="master-switch" title="Save your app data to the cloud"><input type="checkbox" id="ayu-wp-on" aria-label="Save your app data to the cloud"></label></div>'+
       '<div class="ayu-wp-st" role="status"></div>'+
       '<div class="ayu-wp-i">Saves your reminders, health records and settings to your own Google account so you can restore them on a new phone or computer. Only you can see them.</div>'+
-      '<button type="button" class="ayu-wp-del">Delete my cloud data</button><button type="button" class="ayu-wp-out">Sign out</button><div class="ayu-wp-e" role="alert"></div><div class="ayu-wp-dz"><a class="ayu-wp-acct" href="delete-account.html" target="_blank" rel="noopener">Delete my account and data</a></div>';
+      '<button type="button" class="ayu-wp-del">Delete my cloud data</button><button type="button" class="ayu-wp-out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 3v8M6.3 6.6a8 8 0 1 0 11.4 0"/></svg><span>Sign out</span></button><div class="ayu-wp-e" role="alert"></div><div class="ayu-wp-dz"><button type="button" class="ayu-wp-acct">Delete my account and data</button></div>';
     document.body.appendChild(pop); btn.setAttribute('aria-expanded','true');
     var e=pop.querySelector('.ayu-wp-e');
     pop.querySelector('#ayu-wp-on').addEventListener('change',function(ev){ if(C()) C().setOn(ev.target.checked); setTimeout(paintPop,50); });
     pop.querySelector('.ayu-wp-del').addEventListener('click',function(){
       if(!C() || !confirm('Delete your data from the cloud? The data in this browser stays, and saving to the cloud is switched off.')) return;
       C().del().then(function(k){ paintPop(); e.textContent=k ? 'Cloud data deleted.' : 'Could not delete. Check your internet and try again.'; });
+    });
+    pop.querySelector('.ayu-wp-acct').addEventListener('click',function(){
+      var old=pop.querySelector('.ayu-wp-cf'); if(old) old.remove();
+      var cf=document.createElement('div'); cf.className='ayu-wp-cf';
+      cf.innerHTML='<b>Delete your account?</b><p>This permanently deletes your sign-in, your free-trial record and everything saved to your Google account (cloud backups). It cannot be undone.</p><label><input type="checkbox" class="cf-ck"><span>Also clear the data stored in this browser (reminders, records, settings)</span></label><div class="cf-e" role="alert"></div><button type="button" class="cf-go">Delete account</button><button type="button" class="cf-no">Cancel</button>';
+      pop.appendChild(cf);
+      var go=cf.querySelector('.cf-go'), er=cf.querySelector('.cf-e'), busy=false;
+      cf.querySelector('.cf-no').addEventListener('click',function(){ if(!busy) cf.remove(); });
+      go.addEventListener('click',function(){
+        if(busy) return; busy=true; er.textContent=''; go.disabled=true; go.textContent='Deleting\u2026';
+        var clr=cf.querySelector('.cf-ck').checked;
+        API.deleteAccount().then(function(r){
+          busy=false;
+          if(r && r.error){ er.textContent=({cancelled:'Not finished. Tap Delete account again and confirm with Google.',popup:'The Google window was blocked. Allow pop-ups for this site and try again.'})[r.error]||'Could not reach the server. Check your internet and try again.'; go.disabled=false; go.textContent='Delete account'; return; }
+          put(CH,null); closePop(); paintBtn();
+          if(clr && C()) C().clearLocal(); else location.reload();
+        });
+      });
     });
     pop.querySelector('.ayu-wp-out').addEventListener('click',function(){
       var c=C(), was=!!(c&&c.active()&&c.on());
