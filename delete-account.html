@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Delete my account · AyuBase6</title>
+<meta name="description" content="Delete your AyuBase6 account and the data saved in it.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="icons/icon-32.png">
+<style>
+  :root{ --ink:#2d2b23; --muted:#6b6853; --accent:#0d9488; --bg:#f8f7f3; --card:#ffffff; --blue:#2a649a; --red:#b3261e; }
+  *{ box-sizing:border-box; }
+  body{ margin:0; background:var(--bg); color:var(--ink); font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  main{ max-width:760px; margin:0 auto; padding:28px 16px 48px; }
+  header{ display:flex; align-items:center; gap:12px; margin-bottom:8px; }
+  header img{ width:44px; height:44px; }
+  h1{ font-size:1.6rem; margin:0; }
+  section{ background:var(--card); border-radius:14px; padding:16px 18px; margin:0 0 14px; box-shadow:0 1px 3px rgba(0,0,0,.06); }
+  h2{ font-size:1.1rem; margin:0 0 6px; color:#0f5f59; }
+  p, li{ margin:0 0 8px; }
+  ul{ margin:0 0 8px; padding-left:20px; }
+  a{ color:var(--accent); }
+  button{ font:700 15px system-ui,sans-serif; border-radius:999px; padding:11px 20px; cursor:pointer; }
+  .go{ background:#dbe9f6; border:2px solid #8db7e3; color:#1f4f86; }
+  .del{ background:var(--red); border:2px solid var(--red); color:#fff; }
+  .cancel{ background:#fff; border:2px solid #9aa; color:#445; margin-left:8px; }
+  button:disabled{ opacity:.6; cursor:default; }
+  #msg{ font-weight:700; margin-top:10px; overflow-wrap:anywhere; }
+  #msg.err{ color:var(--red); }
+  #msg.ok{ color:#0f5f59; }
+  [hidden]{ display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <header><img src="icons/icon-96.png" alt=""><h1>Delete my account</h1></header>
+
+  <section>
+    <h2>What this does</h2>
+    <p>If you signed in to AyuBase6 with Google, this page deletes your AyuBase6 account and everything saved in it:</p>
+    <ul>
+      <li>the copy of your app data in the cloud (reminders, health records and settings), including the previous copy and your cloud-saving choice;</li>
+      <li>your trial record (your name, email and the date your free trial started);</li>
+      <li>your sign-in record in AyuBase6's login service (Firebase Authentication).</li>
+    </ul>
+    <p>It does <b>not</b> delete the data that is on your phone or in your browser. To remove that, clear the app's storage or uninstall the app, or clear the site data for ayubase6.com in your browser. Make a Backup first if you want to keep it. Your Google account itself is not affected. Deleting cannot be undone.</p>
+    <p>If you never signed in (you used AyuBase6 as a guest), we hold no account or cloud data for you, and there is nothing to delete here.</p>
+  </section>
+
+  <section>
+    <h2>Delete</h2>
+    <div id="s1">
+      <p>To prove the account is yours, sign in with the same Google account first.</p>
+      <button type="button" class="go" id="signin">Sign in with Google</button>
+    </div>
+    <div id="s2" hidden>
+      <p>Signed in as <b id="who"></b>.</p>
+      <button type="button" class="del" id="delete">Delete my account and data</button>
+      <button type="button" class="cancel" id="cancel">Cancel</button>
+    </div>
+    <div id="msg" role="status"></div>
+  </section>
+
+  <section>
+    <h2>Questions</h2>
+    <p>See the <a href="privacy.html">Privacy Policy</a>, or use Help → Feedback on <a href="https://ayubase6.com">ayubase6.com</a> or in the app. If you can no longer sign in with that Google account, send us the email address through Feedback and we will delete the account for you.</p>
+  </section>
+</main>
+<script type="module">
+const CFG={ apiKey:'AIzaSyBSLn7JKdPp_LzuE5tk7XPHO_Ac7P8mQEs', authDomain:'ayubase6.firebaseapp.com', projectId:'ayubase6', appId:'1:21839334398:web:78cac7cb06cea09b168eaf' };
+const V='10.14.1', B='https://www.gstatic.com/firebasejs/'+V+'/';
+const $=id=>document.getElementById(id), msg=(t,c)=>{ $('msg').textContent=t||''; $('msg').className=c||''; };
+let fb=null;
+async function load(){
+  if(fb) return fb;
+  const [a,au,f]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]);
+  const app=a.initializeApp(CFG); fb={au,f,auth:au.getAuth(app),db:f.getFirestore(app)}; return fb;
+}
+$('signin').addEventListener('click',async()=>{
+  $('signin').disabled=true; msg('');
+  try{
+    const x=await load(), p=new x.au.GoogleAuthProvider(); p.setCustomParameters({prompt:'select_account'});
+    const r=await x.au.signInWithPopup(x.auth,p);
+    $('who').textContent=r.user.email||r.user.displayName||'your Google account'; $('s1').hidden=true; $('s2').hidden=false;
+  }catch(e){
+    const c=(e&&e.code)||'';
+    msg(c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request' ? '' : c==='auth/popup-blocked' ? 'The sign-in window was blocked. Allow pop-ups for this site and try again.' : c==='auth/unauthorized-domain' ? 'Sign-in is not set up for this address.' : 'Could not sign in. Check your internet and try again.','err');
+  }
+  $('signin').disabled=false;
+});
+$('cancel').addEventListener('click',async()=>{ try{ const x=await load(); await x.au.signOut(x.auth); }catch(e){} $('s2').hidden=true; $('s1').hidden=false; msg(''); });
+$('delete').addEventListener('click',async()=>{
+  if(!confirm('Delete your AyuBase6 account and the data saved in it? This cannot be undone.')) return;
+  $('delete').disabled=true; $('cancel').disabled=true; msg('Deleting…');
+  try{
+    const x=await load(), u=x.auth.currentUser; if(!u) throw new Error('signin');
+    const d=n=>x.f.deleteDoc(x.f.doc(x.db,'users',u.uid,'backup',n));
+    await Promise.all([d('main'),d('prev'),d('pref')]);
+    await x.f.deleteDoc(x.f.doc(x.db,'trials',u.uid));
+    await x.au.deleteUser(u);
+    $('s2').hidden=true; msg('Your account and the data saved in it have been deleted.','ok');
+  }catch(e){
+    $('delete').disabled=false; $('cancel').disabled=false;
+    msg('Could not finish deleting. Check your internet and try again. If it keeps failing, use Help → Feedback and we will delete it for you.','err');
+  }
+});
+</script>
+</body>
+</html>
