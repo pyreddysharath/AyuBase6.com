@@ -180,27 +180,6 @@
   }
   function closeSheet(){ if(sh){ sh.remove(); sh=null; } }
 
-  // ── the tab row (Body, Food, Care, Vitals, Mind, Clock) stays at the top while the page scrolls; the logo scrolls away.
-  //    Scrolling down hides the row, scrolling up a little brings it back. The menu button stays where it is. ──
-  (function(){
-    var root=document.documentElement, last=0, nav=null, tabs=null;
-    function geo(){
-      nav=document.getElementById('app-nav'); tabs=document.getElementById('tab-btns'); if(!nav||!tabs) return;
-      root.style.setProperty('--ayu-logoh',Math.max(0,tabs.offsetTop-6)+'px');
-    }
-    function onScroll(){
-      if(!isApp() || !root.classList.contains('ayu-plan')) return;
-      if(!nav) geo();
-      var y=window.pageYOffset||0, lh=parseInt(root.style.getPropertyValue('--ayu-logoh'),10)||0;
-      var stuck=y>lh; if(root.classList.contains('ayu-nav-stuck')!==stuck) root.classList.toggle('ayu-nav-stuck',stuck);
-      if(y>last+8 && y>lh+60) root.classList.add('ayu-nav-hide'); else if(y<last-8 || y<=lh) root.classList.remove('ayu-nav-hide');
-      last=y;
-    }
-    window.addEventListener('scroll',onScroll,{passive:true});
-    window.addEventListener('resize',function(){ geo(); });
-    setTimeout(geo,800); setTimeout(geo,2500);
-  })();
-
   // ── Delete my account and data: asks first, then removes the cloud copies, the trial record and the sign-in ──
   var dsh=null, dbusy=false;
   function closeDel(){ if(dsh){ dsh.remove(); dsh=null; } dbusy=false; }
