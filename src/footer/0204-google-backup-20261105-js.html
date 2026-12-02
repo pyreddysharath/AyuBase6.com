@@ -3,7 +3,6 @@
    Google account (see the cloud sync, src/care/0632). It replaces the old Android auto-backup switch: that backup is
    emptied once and no longer written. Shown only when signed in. "Delete my cloud data" sits under the switch. */
 (function(){
-  if(!window.AYU_ANDROID) return;
   var CLR='ayu-gbackup-cleared';
   function get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   function put(k,v){ try{ if(v===null) localStorage.removeItem(k); else localStorage.setItem(k,v); }catch(e){} }
@@ -18,7 +17,7 @@
   // the old Android backup: emptied once
   (function(){ var n=window.ayuNative; if(get(CLR) || !n || typeof n.backupClear!=='function') return; try{ Promise.resolve(n.backupClear()).then(function(){ put(CLR,'1'); }).catch(function(){}); }catch(e){} })();
 
-  var INFO='Saves your reminders, health records and settings to your own Google account so you can restore them on a new phone. Only you can see them. '+
+  var INFO='Saves your reminders, health records and settings to your own Google account so you can restore them on a new phone or computer. Only you can see them. '+
     'Off: nothing new is sent. Use Delete my cloud data to remove the copy.';
   function paint(){
     var box=document.getElementById('ayu-gb'); if(!box) return;
@@ -26,8 +25,8 @@
     var st=document.getElementById('ayu-gb-st'), i=document.getElementById('ayu-gb-on'), s=C().status();
     if(i && i.checked!==s.on) i.checked=s.on;
     st.classList.toggle('warn',s.on&&s.f);
-    st.textContent = !s.on ? 'Off. Your data stays on this phone.'
-      : s.f ? 'Not synced. Saved on this phone.'
+    st.textContent = !s.on ? 'Off. Your data stays on this '+(window.AYU_ANDROID?'phone':'browser')+'.'
+      : s.f ? 'Not synced. Saved on this '+(window.AYU_ANDROID?'phone':'browser')+'.'
       : s.last ? 'Last saved: '+when(s.last)
       : 'Saves a few seconds after each change.';
   }
@@ -56,9 +55,9 @@
   function privacy(){
     var sec=document.getElementById('sec-privacy'); if(!sec) return true; if(document.getElementById('ayu-gb-privacy')) return true;
     var p=document.createElement('p'); p.id='ayu-gb-privacy';
-    p.innerHTML='<strong>Saving to the cloud (Android app, signed in with Google):</strong> If you say yes, a copy of your app data (reminders, health records and settings) is saved to your own account on Google Firebase, '+
+    p.innerHTML='<strong>Saving to the cloud (signed in with Google):</strong> If you say yes, a copy of your app data (reminders, health records and settings) is saved to your own account on Google Firebase, '+
       'so you can restore it on a new phone. Only you can read it. You can turn it off, or delete the copy with <b>Delete my cloud data</b>, in Backup &amp; Restore at any time. '+
-      'Without signing in, or if you say no, your data never leaves your phone.';
+      'Without signing in, or if you say no, your data never leaves your phone or browser.';
     var ads=[].slice.call(sec.querySelectorAll('p')).filter(function(x){ return /Advertising/.test(x.textContent); })[0];
     if(ads) sec.insertBefore(p,ads); else sec.appendChild(p);
     return true;

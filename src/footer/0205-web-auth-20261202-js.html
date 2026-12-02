@@ -1,0 +1,152 @@
+<script id="web-auth-20261202-js">
+/* Website only (the Android app has its own sign-in). Google sign-in with Firebase, and the same cloud copy of the person's app data as the app
+   (users/{uid}/backup/main, prev, pref). The website has no trial, no plan and no payments: a signed-in person only gets cloud saving.
+   The Firebase code (about 300 KB, from Google's servers) is fetched only when the person taps Sign in, or after a page load when they were already
+   signed in; a guest never downloads it. It provides the same calls as the app's bridge (window.ayuAuth), so the cloud sync (src/care/0632) is shared. */
+(function(){
+  if(window.AYU_ANDROID) return;
+  var CFG={ apiKey:'AIzaSyBSLn7JKdPp_LzuE5tk7XPHO_Ac7P8mQEs', authDomain:'ayubase6.firebaseapp.com', projectId:'ayubase6', appId:'1:21839334398:web:78cac7cb06cea09b168eaf' };
+  var V='10.14.1', BASE='https://www.gstatic.com/firebasejs/'+V+'/', AK='ayuBase6-web-acct', fb=null, sdk=null;
+  function get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+  function put(k,v){ try{ if(v===null) localStorage.removeItem(k); else localStorage.setItem(k,v); }catch(e){} }
+  function acct(){ try{ var o=JSON.parse(get(AK)||'null'); return (o && o.email) ? o : null; }catch(e){ return null; } }
+  function tell(){ try{ document.dispatchEvent(new Event('ayu-web-auth')); }catch(e){} }
+  function tmo(p,ms){ return Promise.race([p,new Promise(function(_,no){ setTimeout(function(){ no(new Error('timeout')); },ms); })]); }
+
+  // the Firebase code, loaded once, only when needed
+  function load(){
+    if(sdk) return sdk;
+    sdk=Promise.all([import(BASE+'firebase-app.js'),import(BASE+'firebase-auth.js'),import(BASE+'firebase-firestore.js')]).then(function(m){
+      var app=m[0].initializeApp(CFG);
+      fb={ app:app, A:m[1], F:m[2], auth:m[1].getAuth(app), db:m[2].getFirestore(app) };
+      return fb;
+    }).catch(function(e){ sdk=null; throw e; });
+    return sdk;
+  }
+  function user(){
+    return load().then(function(f){
+      if(f.auth.currentUser) return f.auth.currentUser;
+      return new Promise(function(ok){ var off=f.A.onAuthStateChanged(f.auth,function(u){ off(); ok(u); }); });
+    });
+  }
+  function remember(u){
+    var o={ email:(u.email||'').toLowerCase(), name:u.displayName||'', photo:u.photoURL||'' };
+    put(AK,JSON.stringify(o)); return o;
+  }
+  function ms(t){ try{ return t && t.toMillis ? t.toMillis() : 0; }catch(e){ return 0; } }
+  function ref(f,u,name){ return f.F.doc(f.db,'users',u.uid,'backup',name); }
+
+  var API={
+    available:true,
+    signIn:function(){
+      return load().then(function(f){
+        var p=new f.A.GoogleAuthProvider(); p.setCustomParameters({prompt:'select_account'});
+        return f.A.signInWithPopup(f.auth,p);
+      }).then(function(r){ var o=remember(r.user); tell(); return {available:true,signed:true,name:o.name,email:o.email,photo:o.photo}; })
+        .catch(function(e){
+          var c=(e&&e.code)||'';
+          return { error: (c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request') ? 'cancelled' : (c==='auth/popup-blocked' ? 'popup' : (c==='auth/unauthorized-domain' ? 'domain' : 'signin')) };
+        });
+    },
+    signOut:function(){
+      put(AK,null); tell();
+      return load().then(function(f){ return f.A.signOut(f.auth); }).catch(function(){}).then(function(){ return {available:true,signed:false}; });
+    },
+    cloudLoad:function(){
+      return user().then(function(u){
+        if(!u) return {error:'signin'};
+        return sdk.then(function(f){ return f.F.getDocFromServer(ref(f,u,'main')).then(function(d){
+          var has=d.exists() && typeof d.data().data==='string';
+          var o={ok:true,exists:has};
+          if(has){ var x=d.data(); o.data=x.data; o.enc=x.enc||'raw'; o.updatedAt=ms(x.updatedAt)||Date.now(); }
+          return o;
+        }); });
+      }).catch(function(){ return {error:'offline'}; });
+    },
+    cloudSave:function(data,enc){
+      return user().then(function(u){
+        if(!u) return {error:'signin'};
+        return sdk.then(function(f){
+          var m=ref(f,u,'main'), p=ref(f,u,'prev');
+          return f.F.runTransaction(f.db,function(tr){
+            return tr.get(m).then(function(cur){
+              if(cur.exists()) tr.set(p,cur.data());
+              tr.set(m,{data:data,enc:enc,updatedAt:f.F.serverTimestamp()});
+            });
+          }).then(function(){ return f.F.getDocFromServer(m); }).then(function(d){
+            var x=d.data()||{}; return {ok:true,exists:true,data:x.data,enc:x.enc||'raw',updatedAt:ms(x.updatedAt)||Date.now()};
+          });
+        });
+      }).catch(function(){ return {error:'offline'}; });
+    },
+    cloudDelete:function(){
+      return user().then(function(u){
+        if(!u) return {error:'signin'};
+        return sdk.then(function(f){
+          var m=ref(f,u,'main'), p=ref(f,u,'prev'), pf=ref(f,u,'pref');
+          return f.F.runTransaction(f.db,function(tr){
+            tr.delete(m); tr.delete(p); tr.set(pf,{on:false,updatedAt:f.F.serverTimestamp()});
+            return Promise.resolve();
+          }).then(function(){ return {ok:true}; });
+        });
+      }).catch(function(){ return {error:'offline'}; });
+    },
+    cloudPrefLoad:function(){
+      return user().then(function(u){
+        if(!u) return {error:'signin'};
+        return sdk.then(function(f){ return f.F.getDocFromServer(ref(f,u,'pref')).then(function(d){
+          var has=d.exists() && typeof d.data().on==='boolean';
+          return has ? {ok:true,exists:true,on:d.data().on} : {ok:true,exists:false};
+        }); });
+      }).catch(function(){ return {error:'offline'}; });
+    },
+    cloudPrefSave:function(on){
+      return user().then(function(u){
+        if(!u) return {error:'signin'};
+        return sdk.then(function(f){ return f.F.setDoc(ref(f,u,'pref'),{on:!!on,updatedAt:f.F.serverTimestamp()}).then(function(){ return {ok:true}; }); });
+      }).catch(function(){ return {error:'offline'}; });
+    }
+  };
+  window.ayuAuth=API;
+  window.ayuWebAcct={ get:acct, signIn:API.signIn, signOut:API.signOut };
+
+  // already signed in on this browser: bring Firebase up quietly a moment after the page loads, and drop the record if the sign-in has ended
+  if(acct()) setTimeout(function(){ user().then(function(u){ if(!u){ put(AK,null); tell(); } else remember(u); }).catch(function(){}); },2500);
+
+  // ── the sign-in row, at the top of Backup & Restore (the cloud switch from src/footer/0204 sits under it once signed in) ──
+  var MSG={ cancelled:'', popup:'The sign-in window was blocked. Allow pop-ups for this site and try again.', domain:'Sign-in is not set up for this address yet.', signin:'Could not sign in. Check your internet and try again.' };
+  function paintRow(){
+    var box=document.getElementById('ayu-wa'); if(!box) return;
+    var a=acct(), st=box.querySelector('.ayu-wa-s'), b=box.querySelector('button');
+    if(a){ st.textContent='Signed in as '+a.email; b.textContent='Sign out'; b.className='ayu-wa-out'; }
+    else { st.textContent='Sign in with Google to save your app data to the cloud and restore it on another phone or computer.'; b.textContent='Sign in with Google'; b.className='ayu-wa-in'; }
+  }
+  function build(){
+    var host=document.getElementById('sec-bkp'), pick=host && host.querySelector('.backup-pick'); if(!pick) return false;
+    if(document.getElementById('ayu-wa')) return true;
+    var box=document.createElement('div'); box.className='ayu-wa'; box.id='ayu-wa';
+    box.innerHTML='<div class="ayu-wa-s" role="status"></div><button type="button"></button><div class="ayu-wa-e" role="alert"></div>';
+    pick.parentNode.insertBefore(box,pick.parentNode.querySelector('#ayu-gb')||pick);
+    var e=box.querySelector('.ayu-wa-e'), b=box.querySelector('button');
+    b.addEventListener('click',function(){
+      e.textContent='';
+      if(acct()){
+        var C=window.ayuCloud, was=!!(C&&C.active()&&C.on());
+        if(!confirm(was ? 'Sign out? Your data is saved in the cloud and will be removed from this browser.' : 'Sign out? Your data stays in this browser.')) return;
+        b.disabled=true;
+        var go=was ? C.flush() : Promise.resolve(true);
+        go.then(function(ok){
+          if(!ok && !confirm('Some changes are not saved to the cloud yet. Sign out and lose them?')){ b.disabled=false; return; }
+          return API.signOut().then(function(){ b.disabled=false; if(was && C) C.clearLocal(); paintRow(); });
+        });
+        return;
+      }
+      b.disabled=true; b.textContent='Signing in…';
+      API.signIn().then(function(r){ b.disabled=false; paintRow(); if(r&&r.error) e.textContent=MSG[r.error]||MSG.signin; else if(window.ayuCloud) setTimeout(window.ayuCloud.sync,0); });
+    });
+    paintRow(); return true;
+  }
+  document.addEventListener('ayu-web-auth',paintRow);
+  var n=0, iv=setInterval(function(){ if(build() || ++n>80) clearInterval(iv); },250);
+})();
+</script>

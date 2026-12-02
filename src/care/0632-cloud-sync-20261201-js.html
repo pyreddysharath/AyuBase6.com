@@ -1,13 +1,17 @@
 <script id="cloud-sync-20261201-js">
 (function(){
-  /* Cloud copy of the person's app data (Android app, signed in with Google only; guests and the website never sync).
+  /* Cloud copy of the person's app data (signed in with Google only; guests never sync; the app and the website each have their own sign-in, src/footer/0205 for the website).
      What is saved: the keys listed in Backup & Restore (ayuBackupGroups). Saved ~2 s after a change and when the app goes to the background.
      Phone and cloud are compared with "latest wins": the cloud copy carries the server's time; the phone remembers the version it last synced.
      Offline or failed: the data stays on the phone, an orange crossed cloud shows by the menu icon, and the save is retried. */
   var SK='ayuBase6-cloud', CK='ayuBase6-cloud-on', MSG='Offline. Not synced to cloud.', busy=false, tm=0, lastSync=0, S=null;
   function A(){ return window.ayuAuth; }
-  function acct(){ try{ return JSON.parse(localStorage.getItem('ayuBase6-plan')||'{}')||{}; }catch(e){ return {}; } }
-  function active(){ var p=acct(); return !!(A() && A().cloudSave && window.ayuNative && window.ayuNative.native && p.signed && !p.sim && p.email); }
+  function native(){ return !!(window.ayuNative && window.ayuNative.native); }
+  function acct(){
+    if(!native()){ var w=window.ayuWebAcct && window.ayuWebAcct.get(); return w ? {signed:true,email:w.email,name:w.name} : {}; }   // the website: signed in with the website's own Google sign-in
+    try{ return JSON.parse(localStorage.getItem('ayuBase6-plan')||'{}')||{}; }catch(e){ return {}; }
+  }
+  function active(){ var p=acct(); return !!(A() && A().cloudSave && (native() || window.ayuWebAcct) && p.signed && !p.sim && p.email); }
   function cget(){ try{ return localStorage.getItem(CK); }catch(e){ return null; } }
   function cput(v){ try{ if(v===null) localStorage.removeItem(CK); else localStorage.setItem(CK,v); }catch(e){} try{ document.dispatchEvent(new Event('ayu-cloud-change')); }catch(e){} }
   function wantOn(){ return cget()==='1'; }   // the person's choice: '1' on, '0' off, none = not asked yet
