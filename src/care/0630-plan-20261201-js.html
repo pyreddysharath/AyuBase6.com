@@ -180,6 +180,27 @@
   }
   function closeSheet(){ if(sh){ sh.remove(); sh=null; } }
 
+  // ── the tab row (Body, Food, Care, Vitals, Mind, Clock) stays at the top while the page scrolls; the logo scrolls away.
+  //    Scrolling down hides the row, scrolling up a little brings it back. The menu button stays where it is. ──
+  (function(){
+    var root=document.documentElement, last=0, nav=null, tabs=null;
+    function geo(){
+      nav=document.getElementById('app-nav'); tabs=document.getElementById('tab-btns'); if(!nav||!tabs) return;
+      root.style.setProperty('--ayu-logoh',Math.max(0,tabs.offsetTop-6)+'px');
+    }
+    function onScroll(){
+      if(!isApp() || !root.classList.contains('ayu-plan')) return;
+      if(!nav) geo();
+      var y=window.pageYOffset||0, lh=parseInt(root.style.getPropertyValue('--ayu-logoh'),10)||0;
+      var stuck=y>lh; if(root.classList.contains('ayu-nav-stuck')!==stuck) root.classList.toggle('ayu-nav-stuck',stuck);
+      if(y>last+8 && y>lh+60) root.classList.add('ayu-nav-hide'); else if(y<last-8 || y<=lh) root.classList.remove('ayu-nav-hide');
+      last=y;
+    }
+    window.addEventListener('scroll',onScroll,{passive:true});
+    window.addEventListener('resize',function(){ geo(); });
+    setTimeout(geo,800); setTimeout(geo,2500);
+  })();
+
   // ── Delete my account and data: asks first, then removes the cloud copies, the trial record and the sign-in ──
   var dsh=null, dbusy=false;
   function closeDel(){ if(dsh){ dsh.remove(); dsh=null; } dbusy=false; }
@@ -212,7 +233,7 @@
   }
 
   // ── the profile circle and its card ──
-  var FOOT=[['how','How this app works'],['backup','Backup & Restore'],['settings','Settings'],['info','Help, news & legal'],['othersites','Other sites']];
+  var FOOT=[['how','How app works'],['backup','Backup & Restore'],['settings','Settings'],['info','Help, news & legal'],['othersites','Other sites']];
   var PLAY='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5z"/></svg>';
   var SHIELD='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 5-3 8.5-7 10-4-1.5-7-5-7-10V6z"/><path d="M12 8.5v.1M12 11.5v4"/></svg>';
   var POWER='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 3v8M6.3 6.6a8 8 0 1 0 11.4 0"/></svg>';
@@ -250,7 +271,7 @@
   }
   function buildCard(){
     var rows=FOOT.map(function(f){
-      if(f[0]==='how') return '<button type="button" class="pfc-r pfc-how" data-a="how" aria-label="'+esc(f[1])+'" title="'+esc(f[1])+'">'+PLAY+'<small>How this app works</small></button>';
+      if(f[0]==='how') return '<button type="button" class="pfc-r pfc-how" data-a="how" aria-label="'+esc(f[1])+'" title="'+esc(f[1])+'">'+PLAY+'<small>How app works</small></button>';
       var t=document.getElementById('tab-'+f[0]), sv=f[0]==='info'?{outerHTML:SHIELD}:(t?t.querySelector('svg'):null);
       return '<button type="button" class="pfc-r'+(curSec===f[0]?' on':'')+'" data-f="'+f[0]+'" aria-label="'+esc(f[1])+'" title="'+esc(f[1])+'">'+(sv?sv.outerHTML:'')+(tabDot(f[0])?'<i></i>':'')+'</button>';
     }).join('');
