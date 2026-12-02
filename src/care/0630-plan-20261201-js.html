@@ -368,6 +368,13 @@
     function go(){ sync(); try{ var b=document.getElementById('ayu-bgc'); if(b) new MutationObserver(q).observe(b,{childList:true,subtree:true,attributes:true}); new MutationObserver(q).observe(document.body,{attributes:true,attributeFilter:['class']}); }catch(e){ setInterval(sync,1000); } setTimeout(sync,1500); setTimeout(sync,4000); }
     if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',go); else go();
   })();
+  // each tab's selected width = its name's width + 8px (4px each side), set as --ayu-tw
+  (function(){ if(!on()) return; var t=0;
+    function fit(){ t=0; try{ var bs=document.querySelectorAll('#tab-btns .tab-btn'); for(var i=0;i<bs.length;i++){ var b=bs[i], w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT), n, lab=0, rg=document.createRange(); while((n=w.nextNode())){ if(n.textContent.trim()){ rg.selectNodeContents(n); lab=rg.getBoundingClientRect().width; break; } } if(lab>0) b.style.setProperty('--ayu-tw',(Math.ceil(Math.max(lab,17))+8)+'px'); } }catch(e){} }
+    function q(){ if(!t) t=setTimeout(fit,80); }
+    function go(){ fit(); setTimeout(fit,800); setTimeout(fit,2500); window.addEventListener('resize',q); try{ if(document.fonts&&document.fonts.ready) document.fonts.ready.then(q); }catch(e){} }
+    if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',go); else go();
+  })();
   render(); setInterval(render,60000); API.refresh(); setInterval(API.refresh,3*3600e3);
   document.addEventListener('ayu-plan-changed',render);
 })();
