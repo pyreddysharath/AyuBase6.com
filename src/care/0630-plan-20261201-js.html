@@ -218,7 +218,7 @@
     var tmode='<div class="pfc-test"><b>Test mode</b><div class="pfc-tc">'
       +[['guest','Guest'],['trial:29','Trial 29d'],['trial:5','Trial 5d'],['trial:1','Trial 1d'],['premium','Premium'],['gift','Gift'],['expired','Expired']].map(function(c){ return '<button type="button" data-t="'+c[0]+'">'+c[1]+'</button>'; }).join('')
       +'</div><button type="button" class="pfc-off" data-a="testoff">Turn test mode off</button></div>';
-    card.innerHTML='<div class="pfc-main">'+logoBlock()+planBlock()+(signed?'<button type="button" class="pfc-so" data-a="out">Sign out</button>':'')+(test()?tmode:'')+'<div class="pfc-hw"><button type="button" data-a="how">&#9654; How this app works</button><p class="pfc-cp">&copy; '+new Date().getFullYear()+' AyuBase6.com &middot; All rights reserved</p></div></div><div class="pfc-ft">'+rows+'</div>';
+    setWm(); card.innerHTML='<div class="pfc-main">'+planBlock()+(signed?'<button type="button" class="pfc-so" data-a="out">Sign out</button>':'')+(test()?tmode:'')+'<div class="pfc-hw"><button type="button" data-a="how">&#9654; How this app works</button><p class="pfc-cp">&copy; '+new Date().getFullYear()+' AyuBase6.com &middot; All rights reserved</p></div></div><div class="pfc-ft">'+rows+'</div>';
     fitLogo();
   }
   function openCard(){
@@ -239,6 +239,15 @@
   // a footer part opens right below the icon row, inside the same floating panel
   var curSec='';
   // the app title moves into the panel while it is open (the panel covers the header)
+  // The lotus of the header title, very faint, as the background of the menu and its pages (one picture, made once from the header)
+  function setWm(){
+    try{
+      if(setWm.ok) return; var sv=document.querySelector('#app-logo-wrap svg'); if(!sv) return;
+      var vb=sv.getAttribute('viewBox'); if(!vb) return;
+      function mk(op){ return 'url("data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+vb+'"><g opacity="'+op+'">'+sv.innerHTML+'</g></svg>')+'")'; }
+      var st=document.documentElement.style; st.setProperty('--ayu-wm1',mk('.16')); st.setProperty('--ayu-wm2',mk('.11')); setWm.ok=true;
+    }catch(e){}
+  }
   function logoBlock(){
     var lw=document.getElementById('app-logo-wrap'), sv=lw&&lw.querySelector('svg'); if(!sv) return '';
     var r=lw.getBoundingClientRect(), m=sv.getBoundingClientRect(), tx=lw.querySelector('div'), fs=24, gap=8; var sy=window.pageYOffset||document.documentElement.scrollTop||0;   // the title shows where it sits at the top of the page, even when the page is scrolled
