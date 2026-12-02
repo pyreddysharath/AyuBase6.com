@@ -44,7 +44,9 @@ try{localStorage.removeItem("ayuBase6-sb");}catch(e){}
   /* Launch animation: about 1.6 s. Returning users fade straight to the home screen. */
   function full(on){ try{ var C=window.Capacitor; if(C&&C.nativePromise) C.nativePromise('AyuReminders','setLaunchFull',{on:on}).catch(function(){}); }catch(e){} }
   full(true); setTimeout(function(){ if(!fin&&h.classList.contains('ayu-welcome-on')) full(true); },400); setTimeout(function(){ if(!fin&&h.classList.contains('ayu-welcome-on')) full(true); },1200);
-  function done(){ if(h.classList.contains('ayu-boot')){ setTimeout(done,100); return; } if(fin) return; fin=true; full(false); setTimeout(fade,220); }
+  /* Android: the phone holds the whole screen as a picture while the page takes its top strip back, then fades it into the home page, so nothing jumps. Elsewhere: the plain fade. */
+  function snap(cb){ try{ var C=window.Capacitor; if(C&&C.nativePromise){ C.nativePromise('AyuReminders','launchFinish',{}).then(function(r){ cb(!!(r&&r.snap)); }).catch(function(){ cb(false); }); return; } }catch(e){} cb(false); }
+  function done(){ if(h.classList.contains('ayu-boot')){ setTimeout(done,100); return; } if(fin) return; fin=true; snap(function(ok){ if(ok){ h.classList.remove('ayu-welcome-on','ayu-wret'); } else { full(false); setTimeout(fade,220); } }); }
   var fin=false;
   function fade(){ w.classList.add('aw-out'); setTimeout(function(){ h.classList.remove('ayu-welcome-on','ayu-wret'); w.classList.remove('aw-out'); },320); }
   var still=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
