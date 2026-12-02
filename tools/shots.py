@@ -46,6 +46,7 @@ def capture():
         b=p.chromium.launch()
         for tag,vp in (('m',{'width':361,'height':780}),('d',{'width':1100,'height':800})):
             c=b.new_context(viewport=vp,device_scale_factor=1,timezone_id='Asia/Kolkata')
+            c.add_init_script("localStorage.setItem('ayuBase6-web-chosen','1')")   # the website's launch screen is skipped (first visit only)
             pg=c.new_page(); errs=[]; pg.on('pageerror',lambda e: errs.append(str(e)))
             pg.clock.set_fixed_time('2026-11-29T10:00:00+05:30')
             run(pg,tag)

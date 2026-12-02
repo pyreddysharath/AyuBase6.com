@@ -1,5 +1,5 @@
 <style id="plan-welcome-20261201">
-/* Launch screen: shown in the Android app (and with the test switch on); the website never shows it */
+/* Launch screen: shown in the Android app (and with the test switch on); on the website only on a first visit and after signing out */
 #ayu-welcome{display:none}
 html.ayu-boot #ayu-welcome{visibility:visible}
 html.ayu-welcome-on{overflow:hidden}
@@ -18,6 +18,8 @@ html:not(.ayu-wret) #ayu-welcome .aw-d{top:min(73%,calc(100% - 220px))}
 #ayu-welcome .aw-d:empty{display:none}
 #ayu-welcome .aw-b{position:absolute;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom));padding:0 28px;max-width:420px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
 html.ayu-wret #ayu-welcome .aw-b{display:none}
+#ayu-welcome .aw-e{margin:0;font:600 12.5px/1.4 system-ui,sans-serif;color:#b45309;text-align:center}
+#ayu-welcome .aw-e:empty{display:none}
 #ayu-welcome .aw-g,#ayu-welcome .aw-s{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;box-sizing:border-box;border-radius:99px;font:600 16px system-ui,-apple-system,"Segoe UI",sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #ayu-welcome .aw-g{height:50px;background:#dbe9f6;border:2px solid #8db7e3;color:#1f4f86;box-shadow:0 2px 8px rgba(31,79,134,.12)}
 #ayu-welcome .aw-g svg{width:22px;height:22px;flex:none}
@@ -37,9 +39,10 @@ try{localStorage.removeItem("ayuBase6-sb");}catch(e){}
     if(/[?&]plantest=0(&|$)/.test(location.search)) localStorage.setItem(T,'0');
     var F=localStorage.getItem(T), C0=window.Capacitor, app=!!(C0 && (typeof C0.isNativePlatform==='function' ? C0.isNativePlatform() : C0.platform==='android'));
     if(F==='1' || (app && F!=='0')){ h.classList.add('ayu-plan','ayu-welcome-on'); ret=!!localStorage.getItem(C); if(ret) h.classList.add('ayu-wret'); }
+    else if(!app && F!=='0' && !localStorage.getItem('ayuBase6-web-chosen') && !localStorage.getItem('ayuBase6-web-acct')){ h.classList.add('ayu-welcome-on','ayu-welcome-web'); }   /* the website: shown on a first visit and after signing out, then straight into the page */
   }catch(e){}
   var w=document.getElementById('ayu-welcome'); if(!w) return;
-  w.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('[data-w]'); if(!b) return; if(window.ayuPlan&&ayuPlan.welcome) ayuPlan.welcome(b.dataset.w); else h.classList.remove('ayu-welcome-on'); });
+  w.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('[data-w]'); if(!b) return; if(h.classList.contains('ayu-welcome-web')){ if(window.ayuWebWelcome) window.ayuWebWelcome(b.dataset.w); else h.classList.remove('ayu-welcome-on','ayu-welcome-web'); return; } if(window.ayuPlan&&ayuPlan.welcome) ayuPlan.welcome(b.dataset.w); else h.classList.remove('ayu-welcome-on'); });
   if(!h.classList.contains('ayu-welcome-on')) return;
   /* Launch animation: about 1.6 s. Returning users fade straight to the home screen. */
   function full(on){ try{ var C=window.Capacitor; if(C&&C.nativePromise) C.nativePromise('AyuReminders','setLaunchFull',{on:on}).catch(function(){}); }catch(e){} }
