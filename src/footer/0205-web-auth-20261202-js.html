@@ -1,5 +1,25 @@
+<style id="web-auth-20261202-css">
+/* Website only: the Google sign-in button at the top right of the home page, and the account box under it */
+#ayu-wb{position:absolute;top:12px;right:16px;z-index:600;display:inline-flex;align-items:center;gap:7px;height:34px;box-sizing:border-box;border-radius:999px;cursor:pointer;font:700 13.5px/1 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-tap-highlight-color:transparent}
+#ayu-wb.ayu-wb-in{padding:0 14px 0 11px;background:#fff;color:#2a649a;border:1.5px solid #2a649a;box-shadow:0 2px 8px rgba(30,70,120,.16)}
+#ayu-wb.ayu-wb-me{width:34px;justify-content:center;padding:0;background:#2a649a;color:#fff;border:2px solid #fff;box-shadow:0 2px 8px rgba(30,70,120,.25);font-size:15px;overflow:hidden}
+#ayu-wb.ayu-wb-me img{width:100%;height:100%;object-fit:cover;display:block}
+#ayu-wb.busy{opacity:.7;cursor:default}
+#ayu-wp{position:absolute;top:54px;right:16px;z-index:601;width:min(300px,calc(100vw - 32px));box-sizing:border-box;padding:14px 16px;border-radius:14px;background:#fff;color:#1f2d3a;border:1px solid rgba(42,100,154,.35);box-shadow:0 10px 28px rgba(30,70,120,.25);font:500 13px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+#ayu-wp .ayu-wp-n{font-weight:800;font-size:15px;overflow-wrap:anywhere}
+#ayu-wp .ayu-wp-m{opacity:.75;margin:1px 0 12px;overflow-wrap:anywhere}
+#ayu-wp .ayu-wp-r{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:12px;border-top:1px solid rgba(42,100,154,.2)}
+#ayu-wp .ayu-wp-t{font-weight:700}
+#ayu-wp .ayu-wp-st{font-size:12.5px;opacity:.75;margin-top:4px}
+#ayu-wp .ayu-wp-st.warn{opacity:1;color:#b45309;font-weight:700}
+#ayu-wp .ayu-wp-i{font-size:12px;opacity:.65;margin-top:8px}
+#ayu-wp .ayu-wp-del{display:block;margin:10px 0 0;padding:0;background:none;border:0;color:#b3261e;font:700 13px system-ui,sans-serif;text-decoration:underline;cursor:pointer}
+#ayu-wp .ayu-wp-out{display:block;margin:12px 0 0;border-radius:999px;padding:7px 16px;background:none;border:1px solid #2a649a;color:#2a649a;font:700 13px system-ui,sans-serif;cursor:pointer}
+#ayu-wp .ayu-wp-e{font-size:12.5px;color:#b45309;font-weight:700;margin-top:6px}
+#ayu-wp .ayu-wp-e:empty{display:none}
+</style>
 <script id="web-auth-20261202-js">
-/* Website only (the Android app has its own sign-in). Google sign-in with Firebase, and the same cloud copy of the person's app data as the app
+/* Website only (the Android app has its own sign-in). The button is at the top right of the home page. Google sign-in with Firebase, and the same cloud copy of the person's app data as the app
    (users/{uid}/backup/main, prev, pref). The website has no trial, no plan and no payments: a signed-in person only gets cloud saving.
    The Firebase code (about 300 KB, from Google's servers) is fetched only when the person taps Sign in, or after a page load when they were already
    signed in; a guest never downloads it. It provides the same calls as the app's bridge (window.ayuAuth), so the cloud sync (src/care/0632) is shared. */
@@ -113,40 +133,80 @@
   // already signed in on this browser: bring Firebase up quietly a moment after the page loads, and drop the record if the sign-in has ended
   if(acct()) setTimeout(function(){ user().then(function(u){ if(!u){ put(AK,null); tell(); } else remember(u); }).catch(function(){}); },2500);
 
-  // ── the sign-in row, at the top of Backup & Restore (the cloud switch from src/footer/0204 sits under it once signed in) ──
+  // ── the sign-in button at the top right of the home page; signed in, it becomes a round picture/initial that opens the account box ──
   var MSG={ cancelled:'', popup:'The sign-in window was blocked. Allow pop-ups for this site and try again.', domain:'Sign-in is not set up for this address yet.', signin:'Could not sign in. Check your internet and try again.' };
-  function paintRow(){
-    var box=document.getElementById('ayu-wa'); if(!box) return;
-    var a=acct(), st=box.querySelector('.ayu-wa-s'), b=box.querySelector('button');
-    if(a){ st.textContent='Signed in as '+a.email; b.textContent='Sign out'; b.className='ayu-wa-out'; }
-    else { st.textContent='Sign in with Google to save your app data to the cloud and restore it on another phone or computer.'; b.textContent='Sign in with Google'; b.className='ayu-wa-in'; }
+  var btn=null, pop=null;
+  function C(){ return window.ayuCloud; }
+  function when(t){ try{ var d=new Date(t); if(isNaN(d)) return ''; return d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})+', '+d.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}); }catch(e){ return ''; } }
+  function esc(t){ return String(t==null?'':t).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function initial(a){ var n=(a.name||a.email||'?').trim(); return (n.charAt(0)||'?').toUpperCase(); }
+  function paintBtn(){
+    if(!btn) return; var a=acct();
+    if(a){
+      btn.className='ayu-wb ayu-wb-me'; btn.setAttribute('aria-label','Your account'); btn.title=a.email;
+      btn.innerHTML=(a.photo && /^https:\/\//.test(a.photo)) ? '<img src="'+esc(a.photo)+'" alt="" referrerpolicy="no-referrer">' : esc(initial(a));
+      var im=btn.querySelector('img'); if(im) im.addEventListener('error',function(){ btn.textContent=initial(a); });
+    } else {
+      btn.className='ayu-wb ayu-wb-in'; btn.setAttribute('aria-label','Sign in with Google'); btn.title='Sign in with Google';
+      btn.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="#4285F4" d="M23 12.3c0-.8-.1-1.5-.2-2.2H12v4.2h6.2a5.3 5.3 0 0 1-2.3 3.5v2.9h3.7c2.2-2 3.4-5 3.4-8.4z"/><path fill="#34A853" d="M12 23.5c3.1 0 5.7-1 7.6-2.8l-3.7-2.9c-1 .7-2.3 1.1-3.9 1.1-3 0-5.5-2-6.4-4.7H1.8v3A11.5 11.5 0 0 0 12 23.5z"/><path fill="#FBBC05" d="M5.6 14.2a6.9 6.9 0 0 1 0-4.4v-3H1.8a11.5 11.5 0 0 0 0 10.4l3.8-3z"/><path fill="#EA4335" d="M12 5.4c1.7 0 3.2.6 4.4 1.7l3.3-3.3A11.5 11.5 0 0 0 1.8 6.8l3.8 3C6.5 7.4 9 5.4 12 5.4z"/></svg><span>Sign in</span>';
+    }
+  }
+  function paintPop(){
+    if(!pop) return; var a=acct(); if(!a){ closePop(); return; }
+    var c=C(), s=c?c.status():{on:false,f:false,last:0}, act=!!(c&&c.active());
+    var st=!s.on ? 'Off. Your data stays in this browser.' : s.f ? 'Not synced. Saved in this browser.' : s.last ? 'Last saved: '+when(s.last) : 'Saves a few seconds after each change.';
+    var i=pop.querySelector('#ayu-wp-on'); if(i && i.checked!==s.on) i.checked=s.on;
+    var t=pop.querySelector('.ayu-wp-st'); t.textContent=act ? st : 'Getting ready…'; t.classList.toggle('warn',act&&s.on&&s.f);
+  }
+  function closePop(){ if(pop){ pop.remove(); pop=null; } if(btn) btn.setAttribute('aria-expanded','false'); }
+  function openPop(){
+    var a=acct(); if(!a||pop) return;
+    pop=document.createElement('div'); pop.id='ayu-wp'; pop.setAttribute('role','dialog'); pop.setAttribute('aria-label','Your account');
+    pop.innerHTML='<div class="ayu-wp-n">'+esc(a.name||'Signed in')+'</div><div class="ayu-wp-m">'+esc(a.email)+'</div>'+
+      '<div class="ayu-wp-r"><span class="ayu-wp-t">Save your app data to the cloud</span><label class="master-switch" title="Save your app data to the cloud"><input type="checkbox" id="ayu-wp-on" aria-label="Save your app data to the cloud"></label></div>'+
+      '<div class="ayu-wp-st" role="status"></div>'+
+      '<div class="ayu-wp-i">Saves your reminders, health records and settings to your own Google account so you can restore them on a new phone or computer. Only you can see them.</div>'+
+      '<button type="button" class="ayu-wp-del">Delete my cloud data</button><button type="button" class="ayu-wp-out">Sign out</button><div class="ayu-wp-e" role="alert"></div>';
+    document.body.appendChild(pop); btn.setAttribute('aria-expanded','true');
+    var e=pop.querySelector('.ayu-wp-e');
+    pop.querySelector('#ayu-wp-on').addEventListener('change',function(ev){ if(C()) C().setOn(ev.target.checked); setTimeout(paintPop,50); });
+    pop.querySelector('.ayu-wp-del').addEventListener('click',function(){
+      if(!C() || !confirm('Delete your data from the cloud? The data in this browser stays, and saving to the cloud is switched off.')) return;
+      C().del().then(function(k){ paintPop(); e.textContent=k ? 'Cloud data deleted.' : 'Could not delete. Check your internet and try again.'; });
+    });
+    pop.querySelector('.ayu-wp-out').addEventListener('click',function(){
+      var c=C(), was=!!(c&&c.active()&&c.on());
+      if(!confirm(was ? 'Sign out? Your data is saved in the cloud and will be removed from this browser.' : 'Sign out? Your data stays in this browser.')) return;
+      var go=was ? c.flush() : Promise.resolve(true);
+      go.then(function(ok){
+        if(!ok && !confirm('Some changes are not saved to the cloud yet. Sign out and lose them?')) return;
+        return API.signOut().then(function(){ closePop(); paintBtn(); if(was && c) c.clearLocal(); });
+      });
+    });
+    paintPop();
   }
   function build(){
-    var host=document.getElementById('sec-bkp'), pick=host && host.querySelector('.backup-pick'); if(!pick) return false;
-    if(document.getElementById('ayu-wa')) return true;
-    var box=document.createElement('div'); box.className='ayu-wa'; box.id='ayu-wa';
-    box.innerHTML='<div class="ayu-wa-s" role="status"></div><button type="button"></button><div class="ayu-wa-e" role="alert"></div>';
-    pick.parentNode.insertBefore(box,pick.parentNode.querySelector('#ayu-gb')||pick);
-    var e=box.querySelector('.ayu-wa-e'), b=box.querySelector('button');
-    b.addEventListener('click',function(){
-      e.textContent='';
-      if(acct()){
-        var C=window.ayuCloud, was=!!(C&&C.active()&&C.on());
-        if(!confirm(was ? 'Sign out? Your data is saved in the cloud and will be removed from this browser.' : 'Sign out? Your data stays in this browser.')) return;
-        b.disabled=true;
-        var go=was ? C.flush() : Promise.resolve(true);
-        go.then(function(ok){
-          if(!ok && !confirm('Some changes are not saved to the cloud yet. Sign out and lose them?')){ b.disabled=false; return; }
-          return API.signOut().then(function(){ b.disabled=false; if(was && C) C.clearLocal(); paintRow(); });
-        });
-        return;
-      }
-      b.disabled=true; b.textContent='Signing in…';
-      API.signIn().then(function(r){ b.disabled=false; paintRow(); if(r&&r.error) e.textContent=MSG[r.error]||MSG.signin; else if(window.ayuCloud) setTimeout(window.ayuCloud.sync,0); });
+    if(btn) return true; if(!document.body) return false;
+    btn=document.createElement('button'); btn.type='button'; btn.id='ayu-wb';
+    document.body.appendChild(btn); paintBtn();
+    btn.addEventListener('click',function(ev){
+      ev.stopPropagation();
+      if(acct()){ pop ? closePop() : openPop(); return; }
+      if(btn.disabled) return;
+      btn.disabled=true; btn.classList.add('busy'); btn.querySelector('span') && (btn.querySelector('span').textContent='Signing in…');
+      API.signIn().then(function(r){
+        btn.disabled=false; btn.classList.remove('busy'); paintBtn();
+        if(r&&r.error){ if(MSG[r.error]) alert(MSG[r.error]); }
+        else { if(C()) setTimeout(C().sync,0); }
+      });
     });
-    paintRow(); return true;
+    document.addEventListener('click',function(ev){ if(pop && !pop.contains(ev.target) && ev.target!==btn && !btn.contains(ev.target)) closePop(); });
+    document.addEventListener('keydown',function(ev){ if(ev.key==='Escape') closePop(); });
+    document.addEventListener('ayu-web-auth',function(){ paintBtn(); paintPop(); });
+    document.addEventListener('ayu-cloud-change',paintPop);
+    setInterval(function(){ if(pop) paintPop(); },2000);
+    return true;
   }
-  document.addEventListener('ayu-web-auth',paintRow);
-  var n=0, iv=setInterval(function(){ if(build() || ++n>80) clearInterval(iv); },250);
+  var n=0, iv=setInterval(function(){ if(build() || ++n>80) clearInterval(iv); },100);
 })();
 </script>
