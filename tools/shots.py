@@ -32,7 +32,7 @@ def snap(pg,name):
 def run(pg,tag):
     pg.goto('http://127.0.0.1:%d/index.html'%port); pg.wait_for_timeout(3500); pg.add_style_tag(content=FREEZE)
     for t in ('BODY','FOOD','MIND'): tab(pg,t); snap(pg,'%s-%s'%(tag,t.lower()))
-    tab(pg,'HEALTH')
+    tab(pg,'VITALS')
     for i,n in enumerate(('bmi','lab','tracker','treatment')):
         pg.locator('.ayu-vit-tabs button').nth(i).click(); pg.wait_for_timeout(700); snap(pg,'%s-health-%s'%(tag,n))
     pg.locator('#custom-rem-info-btn').click(); pg.wait_for_timeout(300); snap(pg,'%s-health-treatment-info'%tag)
