@@ -143,7 +143,23 @@
     var L=on() && locked();
     document.querySelectorAll(ADDB).forEach(function(b){ if(b.classList.contains('ayu-lkb')!==L) b.classList.toggle('ayu-lkb',L); });
   }
-  setInterval(function(){ mark(); markAdd(); },600);
+  // guest: a sign-in bar at the top of every tab, and Body and Food input cards locked (tapping one opens the sign-in bar at the bottom)
+  var GN={'activity-panel':'Body','nutrition-panel':'Food','routines-panel':'Care','calculator-panel':'Vitals','mind-panel':'Mind','alerts-panel':'Clock'};
+  var GL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+  function markGuest(){
+    var g=on() && locked() && st().k==='guest', h=document.documentElement;
+    if(h.classList.contains('ayu-glock')!==g) h.classList.toggle('ayu-glock',g);
+    if(!g) return;
+    Object.keys(GN).forEach(function(id){ var p=document.getElementById(id); if(!p || (p.firstElementChild && p.firstElementChild.classList.contains('ayu-gbar'))) return;
+      var b=document.createElement('div'); b.className='ayu-gbar'; b.innerHTML=GL+'<span>Sign in to use '+GN[id]+'</span><button type="button">Continue with Google</button>';
+      b.querySelector('button').addEventListener('click',function(e){ e.stopPropagation(); API.signIn(); });
+      p.insertBefore(b,p.firstChild); });
+  }
+  ['click','input','change'].forEach(function(ev){ document.addEventListener(ev,function(e){
+    if(!on() || !locked() || st().k!=='guest') return; var t=e.target, c=t && t.closest && t.closest('#activity-panel :is(.card,.body-age-section,.activity-type-section),#nutrition-panel .card');
+    if(c){ e.preventDefault(); e.stopPropagation(); if(ev==='click') deny(c); }
+  },true); });
+  setInterval(function(){ mark(); markAdd(); markGuest(); },600);
 
   // ── the short message when a lock is tapped: a bar at the bottom in the colour of the section ──
   var lm=null, lmt=0;
