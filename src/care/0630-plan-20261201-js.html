@@ -34,7 +34,52 @@
     var n=Date.now(); taps=(n-tt<2500) ? taps+1 : 1; tt=n;
     if(taps>=7){ taps=0; s(FLAG,test()?null:'1'); location.reload(); }
   },true);
-  if(!on()) return;
+  // ── the website: the same guest locks as the app. Without a Google account on this browser the person is a guest: a sign-in bar on every tab, Body and Food inputs locked, switches and add buttons locked. Signed in: nothing is locked. ──
+  if(!on()){ (function(){
+    if(g('ayuBase6-plan-test')==='0') return;
+    function guest(){ try{ return !(window.ayuWebAcct && window.ayuWebAcct.get && window.ayuWebAcct.get()); }catch(e){ return true; } }
+    var PN='#routines-panel,#alerts-panel,#calculator-panel,#mind-panel', AB='#alerts-panel #rem-alarm-add,#alerts-panel .ma-btn,#calculator-panel .ma-btn';
+    var NM={'activity-panel':'Body','nutrition-panel':'Food','routines-panel':'Care','calculator-panel':'Vitals','mind-panel':'Mind','alerts-panel':'Clock'};
+    var LS='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+    var GS='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.6 10.9H12v3.3h5.5c-.6 2.5-2.7 3.9-5.5 3.9a6.1 6.1 0 1 1 0-12.2c1.5 0 2.8.5 3.8 1.4l2.4-2.4A9.4 9.4 0 0 0 12 2.6a9.4 9.4 0 1 0 0 18.8c5.4 0 9.1-3.8 9.1-9.2 0-.5 0-.9-.1-1.3z"/></svg>';
+    function col(el){ try{ var c=getComputedStyle(document.body).getPropertyValue('--ayu-c').trim(); if(c) return c; }catch(e){} return '#2a649a'; }
+    var lm=null, lt=0;
+    function signin(){ try{ if(window.ayuWebAcct) window.ayuWebAcct.signIn().then(function(r){ if(r && !r.error && window.ayuCloud) setTimeout(window.ayuCloud.sync,0); }); }catch(e){} }
+    function deny(el){
+      if(!lm){ lm=document.createElement('div'); lm.id='ayu-lkm'; document.body.appendChild(lm);
+        lm.addEventListener('click',function(e){ if(e.target.closest('button')) signin(); lm.className=''; }); }
+      lm.style.setProperty('--lk',col(el));
+      lm.innerHTML='<button type="button">'+GS+'<span>Sign in with Google</span></button><small>Free for 30 days</small>';
+      lm.className='on'; clearTimeout(lt); lt=setTimeout(function(){ lm.className=''; },4500);
+    }
+    document.addEventListener('click',function(e){
+      if(!guest()) return; var t=e.target; if(!t || !t.closest) return;
+      var c=t.closest('#activity-panel :is(.card,.body-age-section,.activity-type-section),#nutrition-panel .card'); if(c){ e.preventDefault(); e.stopPropagation(); deny(c); return; }
+      if(!t.closest(PN)) return;
+      var ab=t.closest(AB); if(ab){ e.preventDefault(); e.stopPropagation(); deny(ab); return; }
+      var bl=t.closest('.ayu-bell.ayu-lk'); if(bl){ e.preventDefault(); e.stopPropagation(); deny(bl); return; }
+      var sw=t.closest('.master-switch,.alert-enabled-toggle');
+      if(sw){ var inp=sw.querySelector('input'); if(!inp) return; var turningOn=(t===inp) ? inp.checked : !inp.checked; if(turningOn){ e.preventDefault(); e.stopPropagation(); if(t===inp) inp.checked=false; deny(sw); } }
+    },true);
+    ['input','change'].forEach(function(ev){ document.addEventListener(ev,function(e){ if(!guest()) return; var t=e.target; if(t && t.closest && t.closest('#activity-panel :is(.card,.body-age-section,.activity-type-section),#nutrition-panel .card')){ e.preventDefault(); e.stopPropagation(); } },true); });
+    function mark(){
+      var L=guest(), h=document.documentElement;
+      if(h.classList.contains('ayu-glock')!==L) h.classList.toggle('ayu-glock',L);
+      document.querySelectorAll(PN.split(',').map(function(p){ return p+' .master-switch,'+p+' .alert-enabled-toggle'; }).join(',')).forEach(function(sw){
+        var vis=sw; try{ if(!sw.offsetWidth){ var bl=sw.parentElement && sw.parentElement.querySelector('.ayu-bell'); if(bl) vis=bl; } }catch(e){}
+        if(vis!==sw && sw.classList.contains('ayu-lk')) sw.classList.remove('ayu-lk');
+        if(vis.classList.contains('ayu-lk')!==L) vis.classList.toggle('ayu-lk',L);
+        if(L && vis.offsetWidth){ var cc=col(vis); if(vis.style.getPropertyValue('--lkc')!==cc) vis.style.setProperty('--lkc',cc); }
+      });
+      document.querySelectorAll(AB).forEach(function(b){ if(b.classList.contains('ayu-lkb')!==L) b.classList.toggle('ayu-lkb',L); });
+      if(!L) return;
+      Object.keys(NM).forEach(function(id){ var p=document.getElementById(id); if(!p || (p.firstElementChild && p.firstElementChild.classList.contains('ayu-gbar'))) return;
+        var b=document.createElement('div'); b.className='ayu-gbar'; b.innerHTML=LS+'<span>Sign in to use '+NM[id]+'</span><button type="button">Continue with Google</button>';
+        b.querySelector('button').addEventListener('click',function(e){ e.stopPropagation(); signin(); });
+        p.insertBefore(b,p.firstChild); });
+    }
+    setInterval(mark,600);
+  })(); return; }
 
   // ── what the phone is told: while locked, nothing rings ──
   API.filter=window.ayuPlanFilter=function(r){
