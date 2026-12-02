@@ -229,15 +229,18 @@
     pf.innerHTML=MENU;
       +(k==='trial'&&enforce()?'<i class="bd">'+x.left+'d</i>':'')+((k==='premium'||k==='gift')?'<i class="bd">★</i>':'')+(k==='expired'&&enforce()?'<i class="bd bx">!</i>':'');
     if(card) buildCard();
+    syncNotices();
   }
   function changed(){ render(); mark(); try{ if(window.ayuNative && ayuNative.sync) ayuNative.sync(); }catch(e){} try{ document.dispatchEvent(new Event('ayu-plan-changed')); }catch(e){} }
-  function badge(x){ var k=x.k; if(k==='premium'||k==='gift') return ['p','\u2605 PREMIUM']; if(k==='trial'&&enforce()) return ['f','TRIAL \u00b7 '+x.left+'d']; if(k==='expired'&&enforce()) return ['x','EXPIRED']; return ['f','FREE']; }
+  function badge(x){ var k=x.k; if(k==='premium'||k==='gift') return ['p','\u2605 PREMIUM']; if(k==='trial') return ['t','TRIAL \u00b7 '+x.left+'d']; return ['f','FREE']; }
+  // The free-trial notices (7, 3 and 1 days before the end, and at the end) are set by the phone while a trial runs
+  function syncNotices(){ try{ if(!window.ayuTrialNotices) return; var x=st(), o=load(), on=enforce()&&x.k==='trial'&&!!o.signed; window.ayuTrialNotices(on?(o.trialStart||0)+TRIAL*DAY:0,on); }catch(e){} }
   function planBlock(){
     var x=st(), o=load();
-    if(x.k==='guest' && !load().signed) return '<div class="pfc-h"><div class="pfc-av g">'+USER+'</div><div><b>Guest</b><small>Not signed in</small></div></div>'+'<button type="button" class="pfc-g" data-a="google">'+GSVG+'<span>Sign in with Google</span></button><small class="pfc-fr">Free for 30 days</small>';
+    if(x.k==='guest' && !load().signed) return '<div class="pfc-h"><div class="pfc-av g gst">'+USER+'<i class="pfc-bd g">GUEST</i></div><div><b>Guest</b><small>Not signed in</small></div></div>'+'<button type="button" class="pfc-g" data-a="google">'+GSVG+'<span>Sign in with Google</span></button><small class="pfc-fr">Free for 30 days</small>';
     var ph=(o.photo&&/^https:\/\//.test(o.photo))?'<img src="'+esc(o.photo)+'" alt="" referrerpolicy="no-referrer" onerror="this.remove()">':'';
     var bd=badge(x);
-    var who='<div class="pfc-h"><div class="pfc-av'+((x.k==='premium'||x.k==='gift')?' p':'')+'">'+ph+'<span>'+esc(init(o))+'</span><i class="pfc-bd '+bd[0]+'">'+bd[1]+'</i></div><div><b>'+esc(o.name||'')+'</b><small>'+esc(o.email||'')+'</small></div></div>';
+    var who='<div class="pfc-h"><div class="pfc-av '+bd[0]+'">'+ph+'<span>'+esc(init(o))+'</span><i class="pfc-bd '+bd[0]+'">'+bd[1]+'</i></div><div><b>'+esc(o.name||'')+'</b><small>'+esc(o.email||'')+'</small></div></div>';
     if(x.k==='guest') return who+'<div class="pfc-pl pfc-x"><b>Guest plan</b><small>Reminders and alarms are locked</small></div>';
     if(!enforce() && (x.k==='trial'||x.k==='expired')) return who;
     if(x.k==='trial') return who+'<button type="button" class="pfc-b pfc-p" data-a="sub">Subscribe</button>';
