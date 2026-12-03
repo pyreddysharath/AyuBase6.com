@@ -14,12 +14,21 @@
   function on(){ var f=g(FLAG); return wph() || (isApp() && f!=='0'); }
   // admin tools (the menu's Admin tools block): only for an account whose grants row has admin true; the previews live in memory, so they end when the app restarts
   var pv=null, pvCode='real', pvDays=1;
-  function admin(){ var o=load(); return !!(o.signed && o.admin && !wph() && isApp()); }
+  function wadm(){ try{ return (window.ayuWebAcct && window.ayuWebAcct.adminInfo && window.ayuWebAcct.adminInfo()) || null; }catch(e){ return null; } }   // the website's admin row (phone browser)
+  function admin(){ var o=load(); return !!(o.signed && o.admin && (wph() || isApp())); }
   function enforce(){ return test() || !!(pv && admin()); }   // real locking waits for Play billing; a plan preview in the Admin page shows it
-  function load(){ if(wph()){ var a=wacct(); return a ? {signed:true,mode:'web',name:a.name||'',email:a.email||'',photo:a.photo||''} : {}; }
+  function load(){ if(wph()){ var a=wacct(); if(!a) return {}; var w=wadm(); return {signed:true,mode:'web',name:a.name||'',email:a.email||'',photo:a.photo||'',admin:!!(w&&w.admin),chk:(w&&w.t)||0}; }
     try{ return JSON.parse(g(KEY)||'null')||{}; }catch(e){ return {}; } }
   function save(o){ if(!wph()) s(KEY,JSON.stringify(o)); changed(); }
   function st(){ return (pv && admin()) ? pv : rst(); }
+  // the real plan as the Admin page shows it; in the phone browser the plan comes from the admin's Firebase row (the browser itself never locks anything)
+  function rstA(){
+    if(wph() && admin()){ var w=wadm(), gr=w&&w.grant;
+      if(!gr) return {k:'expired',pv:1};
+      if(gr.plan==='premium') return {k:'gift',pv:1,end:gr.expiry||0};
+      if(gr.plan==='trial'){ var left=Math.max(1,Math.ceil(((gr.expiry||Date.now()+DAY)-Date.now())/DAY)); return {k:'trial',left:left,pv:1}; }
+      return {k:'expired',pv:1}; }
+    return rst(); }
   function rst(){
     var o=load(); if(!o.signed) return {k:'guest'};
     if(o.mode==='web') return {k:'web'};
@@ -164,7 +173,7 @@
   function subscribe(){
     try{ if(realOK()&&window.ayuBilling){ window.ayuBilling.buy().then(function(b){ if(b&&b.available!==false) applyPlay(b); }).catch(function(){}); } }catch(e){}   // no Play subscription set up yet: nothing happens (no free premium)
   }
-  API.refresh=function(){ if(!on()||!realOK()||wph()) return Promise.resolve(); try{ return window.ayuAuth.state().then(function(r){ applyAuth(r); return playCheck(); }).catch(function(){}); }catch(e){ return Promise.resolve(); } };
+  API.refresh=function(force){ if(wph()) return (window.ayuWebAcct && window.ayuWebAcct.refreshAdmin) ? window.ayuWebAcct.refreshAdmin(!!force).then(function(){ changed(); },function(){}) : Promise.resolve(); if(!on()||!realOK()||wph()) return Promise.resolve(); try{ return window.ayuAuth.state().then(function(r){ applyAuth(r); return playCheck(); }).catch(function(){}); }catch(e){ return Promise.resolve(); } };
   API.set=function(kind,left){
     var o=load(); o.signed=true; o.sim=1; o.name=o.name||'Test user'; o.email=o.email||'test.user@gmail.com';
     if(kind==='guest'){ o.signed=false; }
@@ -369,7 +378,7 @@
   }
   var PVS=[['guest','Guest','G','#1f7fa8'],['free','Free','F','#6b8aa3'],['trial','Trial','T','#2e9d6b'],['premium','Premium','\u2605','#e8b422'],['lifetime','Lifetime','\u265b','#111']];
   // the circle that matches the real plan (selected by default; tapping it goes back to the real plan)
-  function realCode(){ var x=rst(), k=x.k; return k==='guest'?'guest':k==='expired'?'free':k==='trial'?'trial':k==='gift'?(+load().giftExp>0?'premium':'lifetime'):k==='premium'?'premium':'guest'; }
+  function realCode(){ var x=rstA(), k=x.k; return k==='guest'?'guest':k==='expired'?'free':k==='trial'?'trial':k==='gift'?((x.pv?x.end:+load().giftExp)>0?'premium':'lifetime'):k==='premium'?'premium':'guest'; }
   function selCode(){ return pvCode==='real' ? realCode() : pvCode; }
   function setPv(c){
     var d=Date.now(); pvCode=c;
@@ -380,7 +389,7 @@
   function fmtD(t){ return new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}); }
   // the black panel: the real plan (never the preview)
   function realPanel(){
-    var x=st(), bd=badge(x), life=bd[0]==='l', cls=life?'p':bd[0];
+    var x=(pv&&admin())?pv:rstA(), bd=badge(x), life=bd[0]==='l', cls=life?'p':bd[0];
     if(x.k==='guest'||x.k==='expired') bd=x.k==='guest'?['g','\u2605 GUEST \u2605']:bd, cls=bd[0];
     if(!bd[1]) return '';
     return '<div class="ayu-ad-pl"><span class="ayu-ad-bd '+cls+'">'+bd[1]+'</span>'+(life?'<span class="ayu-ad-bd l">\u2605 LIFETIME \u2605</span>':'')+'</div>';
@@ -398,7 +407,7 @@
       var b=e.target.closest&&e.target.closest('button'); if(!b) return;
       if(b.dataset.p){ setPv(b.dataset.p===realCode()?'real':b.dataset.p); return; }
       if(b.dataset.d){ pvDays=Math.max(1,Math.min(30,pvDays+(+b.dataset.d))); setPv('trial'); return; }
-      if(b.dataset.a==='rf'){ b.textContent='Refreshing\u2026'; b.disabled=true; API.refresh().then(renderAdmin,renderAdmin); }
+      if(b.dataset.a==='rf'){ b.textContent='Refreshing\u2026'; b.disabled=true; API.refresh(true).then(renderAdmin,renderAdmin); }
     });
   }
   function renderAdmin(){

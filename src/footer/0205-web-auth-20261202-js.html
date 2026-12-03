@@ -164,10 +164,47 @@ html.ayu-welcome-on #ayu-wb,html.ayu-welcome-on #ayu-wp{display:none}
     }
   };
   window.ayuAuth=API;
-  window.ayuWebAcct={ get:acct, signIn:API.signIn, signOut:API.signOut };
+  /* Admin on the website: the owner's grants/{email} row (the same row the app reads: plan, start, expiry, days, admin). Read only, kept 6 hours, and only for a signed-in account. */
+  var ADK='ayuWebAdmin', adBusy=null;
+  function adCache(){ try{ var o=JSON.parse(localStorage.getItem(ADK)||'null'), a=acct(); return (o && a && o.email===a.email) ? o : null; }catch(e){ return null; } }
+  function nk(x){ return String(x||'').toLowerCase().replace(/[^a-z0-9]/g,''); }
+  function fld(d,names){ for(var i=0;i<names.length;i++){ var k=nk(names[i]); for(var key in d){ if(d[key]!=null && nk(key)===k) return d[key]; } } return null; }
+  function tms(v){ try{ return v && v.toMillis ? v.toMillis() : 0; }catch(e){ return 0; } }
+  function pickGrant(d,trialStart){
+    var out={ admin:false, grant:null }; if(!d) return out;
+    var av=fld(d,['admin','isAdmin']); out.admin = av===true || (typeof av==='string' && av.trim().toLowerCase()==='true');
+    var exp=tms(fld(d,['expiryDate','expiry','Expiry Date'])), st=tms(fld(d,['startDate','start','Start Date'])), now=Date.now();
+    var dv=fld(d,['days','Days']), days=0; if(typeof dv==='number') days=dv; else if(typeof dv==='string') days=parseFloat(dv)||0; if(!(days>0&&days<36500)) days=0;
+    if(days>0){ var from=st||trialStart||now, de=from+Math.round(days*864e5); if(de>exp) exp=de; }
+    var pl=fld(d,['plan','Plan']); pl=(typeof pl==='string'?pl:'premium').trim().toLowerCase();
+    if((!st||st<=now) && (exp===0||exp>now) && (pl==='premium'||pl==='trial'||pl==='guest'||pl==='free')) out.grant={ plan:pl==='free'?'guest':pl, expiry:exp };
+    return out;
+  }
+  function adFetch(force){
+    var a=acct(); if(!a) return Promise.resolve(null);
+    var c=adCache(); if(c && !force && Date.now()-c.t<6*36e5) return Promise.resolve(c);
+    if(adBusy) return adBusy;
+    adBusy=user().then(function(u){
+      if(!u) return null;
+      return sdk.then(function(f){
+        var em=(u.email||'').toLowerCase(), D=function(col,id){ return f.F.getDocFromServer(f.F.doc(f.db,col,id)).then(function(d){ return d.exists()?d.data():null; },function(){ return null; }); };
+        return Promise.all([D('grants',em),D('trials',u.uid)]).then(function(r){
+          var g=r[0]; return (g?Promise.resolve(g):D('Grants',em)).then(function(g2){
+            var o=pickGrant(g2, r[1] ? tms(r[1].start) : 0); o.email=a.email; o.t=Date.now();
+            var was=adCache(); try{ localStorage.setItem(ADK,JSON.stringify(o)); }catch(e){}
+            if(!was || was.admin!==o.admin || JSON.stringify(was.grant)!==JSON.stringify(o.grant)) tell();
+            return o;
+          });
+        });
+      });
+    }).catch(function(){ return null; }).then(function(v){ adBusy=null; return v; });
+    return adBusy;
+  }
+  window.ayuWebAcct={ get:acct, signIn:API.signIn, signOut:API.signOut, adminInfo:adCache, refreshAdmin:adFetch };
+  document.addEventListener('ayu-web-auth',function(){ if(acct()) setTimeout(function(){ adFetch(false); },800); else { try{ localStorage.removeItem(ADK); }catch(e){} } });
 
   // already signed in on this browser: bring Firebase up quietly a moment after the page loads, and drop the record if the sign-in has ended
-  if(acct()) setTimeout(function(){ user().then(function(u){ if(!u){ put(AK,null); tell(); } else remember(u); }).catch(function(){}); },2500);
+  if(acct()) setTimeout(function(){ user().then(function(u){ if(!u){ put(AK,null); tell(); } else { remember(u); adFetch(false); } }).catch(function(){}); },2500);
 
   // ── the sign-in button at the top right of the home page; signed in, it becomes a round picture/initial that opens the account box ──
   var MSG={ cancelled:'', popup:'The sign-in window was blocked. Allow pop-ups for this site and try again.', domain:'Sign-in is not set up for this address yet.', signin:'Could not sign in. Check your internet and try again.' };
