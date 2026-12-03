@@ -13,9 +13,9 @@
   function wacct(){ try{ return (window.ayuWebAcct && window.ayuWebAcct.get && window.ayuWebAcct.get()) || null; }catch(e){ return null; } }
   function on(){ var f=g(FLAG); return wph() || (isApp() && f!=='0'); }
   // admin tools (the menu's Admin tools block): only for an account whose grants row has admin true; the previews live in memory, so they end when the app restarts
-  var pv=null, pvCode='real', lkpv=false;
+  var pv=null, pvCode='real', pvDays=1;
   function admin(){ var o=load(); return !!(o.signed && o.admin && !wph() && isApp()); }
-  function enforce(){ return test() || (admin() && lkpv); }   // real locking waits for Play billing; an admin can preview it
+  function enforce(){ return test() || !!(pv && admin()); }   // real locking waits for Play billing; a plan preview in the Admin page shows it
   function load(){ if(wph()){ var a=wacct(); return a ? {signed:true,mode:'web',name:a.name||'',email:a.email||'',photo:a.photo||''} : {}; }
     try{ return JSON.parse(g(KEY)||'null')||{}; }catch(e){ return {}; } }
   function save(o){ if(!wph()) s(KEY,JSON.stringify(o)); changed(); }
@@ -337,7 +337,7 @@
   function badge(x){ var k=x.k; if(k==='web') return ['w','']; if(k==='gift' && (x.pv ? !x.end : !(+load().giftExp>0))) return ['l','\u2605 LIFETIME'];   // a gift with no end date: its own black and gold badge
     if(k==='premium'||k==='gift') return ['p','\u2605 PREMIUM']; if(k==='trial') return ['t','TRIAL \u00b7 '+x.left+'d']; return ['f','FREE']; }
   // The free-trial notices (7, 3 and 1 days before the end, and at the end) are set by the phone while a trial runs
-  function syncNotices(){ try{ if(!window.ayuTrialNotices) return; var x=st(), o=load(), on=enforce()&&x.k==='trial'&&!!o.signed; window.ayuTrialNotices(on?(o.trialStart||0)+TRIAL*DAY:0,on); }catch(e){} }
+  function syncNotices(){ try{ if(!window.ayuTrialNotices) return; var x=rst(), o=load(), on=enforce()&&!pv&&x.k==='trial'&&!!o.signed; window.ayuTrialNotices(on?(o.trialStart||0)+TRIAL*DAY:0,on); }catch(e){} }
   // "Valid till 31 Dec 2026 · 28 days left" for a trial or a gifted premium (a gift with no end date says Lifetime); nothing for a plan whose end the app does not know
   function validPill(x,o){
     var end=0, t='';
@@ -352,7 +352,7 @@
   }
   function planBlock(){
     var x=st(), o=load();
-    if(x.k==='guest' && !load().signed) return '<div class="pfc-h"><div class="pfc-av g gst">'+USER+'<i class="pfc-bd g">GUEST</i></div><div><b>Guest</b><small>Not signed in</small></div></div>'+'<button type="button" class="pfc-g" data-a="google">'+GSVG+'<span>Sign in with Google</span></button><small class="pfc-fr">Free for 30 days</small>';
+    if(x.k==='guest' && (x.pv ? !x.signed : !load().signed)) return '<div class="pfc-h"><div class="pfc-av g gst">'+USER+'<i class="pfc-bd g">GUEST</i></div><div><b>Guest</b><small>Not signed in</small></div></div>'+'<button type="button" class="pfc-g" data-a="google">'+GSVG+'<span>Sign in with Google</span></button><small class="pfc-fr">Free for 30 days</small>';
     var ph=(o.photo&&/^https:\/\//.test(o.photo))?'<img src="'+esc(o.photo)+'" alt="" referrerpolicy="no-referrer" onerror="this.remove()">':'';
     var bd=badge(x);
     var who='<div class="pfc-h"><div class="pfc-av '+bd[0]+'">'+ph+'<span>'+esc(init(o))+'</span><i class="pfc-bd '+bd[0]+'">'+bd[1]+'</i></div><div><b>'+esc(o.name||'')+'</b><small>'+esc(o.email||'')+'</small></div></div>';
@@ -364,20 +364,21 @@
     if(x.k==='web') return who;
     return who+validPill(x,o)+'<button type="button" class="pfc-b" data-a="manage">Manage plan</button>';
   }
-  var PVS=[['real','Real'],['guest','Guest'],['trial:5','Trial 5d'],['trial:1','Trial 1d'],['premium','Premium'],['gift','Gift'],['expired','Expired']];
+  var PVS=[['real','Current','\u25c9','#2a649a'],['guest','Guest','G','#1f7fa8'],['free','Free','F','#6b8aa3'],['trial','Trial','T','#2e9d6b'],['premium','Premium','\u2605','#e8b422'],['lifetime','Lifetime','\u265b','#111']];
   function setPv(c){
     var d=Date.now(); pvCode=c;
-    pv = c==='real' ? null : c==='guest' ? {k:'guest',signed:true,pv:1} : c.indexOf('trial:')===0 ? {k:'trial',left:+c.split(':')[1],end:d+(+c.split(':')[1])*DAY,pv:1}
-       : c==='premium' ? {k:'premium',end:d+30*DAY,pv:1} : c==='gift' ? {k:'gift',pv:1} : {k:'expired',pv:1};
+    pv = c==='real' ? null : c==='guest' ? {k:'guest',pv:1} : c==='free' ? {k:'expired',pv:1} : c==='trial' ? {k:'trial',left:pvDays,end:d+pvDays*DAY,pv:1}
+       : c==='premium' ? {k:'premium',end:d+30*DAY,pv:1} : {k:'gift',pv:1};
     changed();
   }
   function fmtD(t){ return new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}); }
-  function diag(){
-    var o=load(), x=rst(), nm={premium:'Premium',gift:'Premium (gift)',trial:'Trial',expired:'Expired',guest:'Free'}[x.k]||x.k, end=0, t;
+  // the black panel: the real plan (never the preview)
+  function realPanel(){
+    var o=load(), x=rst(), end=0, label, life=false;
     if(x.k==='trial') end=(o.trialStart||Date.now())+TRIAL*DAY; else if(x.k==='gift') end=+o.giftExp||0; else if(x.k==='premium') end=+o.playExp||0;
-    t='Plan: '+nm+' \u00b7 source: '+(o.src||'not checked yet')+' \u00b7 '+(end?'ends '+fmtD(end):(x.k==='gift'?'lifetime':'no end date'))+' \u00b7 checked '+(o.chk?new Date(o.chk).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}):'never');
-    if(pv) t+=' \u00b7 previewing '+pvCode+' (this phone only, ends when the app restarts)';
-    return t;
+    if(x.k==='gift'&&!end){ label='\u2605 LIFETIME'; life=true; } else if(x.k==='gift'||x.k==='premium') label='\u2605 PREMIUM'; else if(x.k==='trial') label='TRIAL \u00b7 '+x.left+'d'; else label='FREE';
+    var chk=o.chk?new Date(o.chk).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}):'never';
+    return '<div class="ayu-ad-dk"><div class="ayu-ad-t1"><b>'+label+'</b><small>checked '+esc(chk)+'</small></div><div class="ayu-ad-t2">Source: '+esc(o.src||'not checked yet')+' \u00b7 Ends: '+(end?fmtD(end):(life?'never':'\u2014'))+'</div></div>';
   }
   // The Admin page: a footer part like Settings and Info (an icon in the menu's icon row, shown only to an admin)
   var WRENCH='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/><path d="M5.5 19h13"/></svg>';   // a crown
@@ -391,18 +392,18 @@
     sec.addEventListener('click',function(e){
       var b=e.target.closest&&e.target.closest('button'); if(!b) return;
       if(b.dataset.p){ setPv(b.dataset.p); return; }
+      if(b.dataset.d){ pvDays=Math.max(1,Math.min(30,pvDays+(+b.dataset.d))); setPv('trial'); return; }
       if(b.dataset.a==='rf'){ b.textContent='Refreshing\u2026'; b.disabled=true; API.refresh().then(renderAdmin,renderAdmin); }
     });
-    sec.addEventListener('change',function(e){ if(e.target.id==='ayu-ad-lk'){ lkpv=e.target.checked; changed(); } });
   }
   function renderAdmin(){
     var b=document.getElementById('ayu-ad-body'); if(!b) return;
-    b.innerHTML='<div class="ayu-ad-box">'+esc(diag())+'</div>'
-      +'<div class="ayu-ad-h">Preview a plan on this phone</div>'
-      +'<div class="ayu-ad-c">'+PVS.map(function(c){ return '<button type="button" data-p="'+c[0]+'"'+(pvCode===c[0]?' class="on"':'')+'>'+c[1]+'</button>'; }).join('')+'</div>'
-      +'<div class="ayu-ad-n">Only on this phone. It ends when the app restarts. Nothing is written to Firebase.</div>'
-      +'<div class="ayu-ad-r"><span>Locking preview</span><label class="master-switch"><input type="checkbox" id="ayu-ad-lk" aria-label="Locking preview"'+(lkpv?' checked':'')+'></label></div>'
-      +'<button type="button" class="ayu-ad-b" data-a="rf">Refresh plan now</button>';
+    b.innerHTML=realPanel()
+      +'<div class="ayu-ad-h">Preview a plan</div>'
+      +'<div class="ayu-ad-st">'+PVS.map(function(c){ var on=pvCode===c[0];
+          return '<button type="button" data-p="'+c[0]+'" class="'+(on?'on':'')+'" style="--c:'+c[3]+'"><i>'+c[2]+'</i><span>'+c[1]+'</span></button>'; }).join('')+'</div>'
+      +(pvCode==='trial'?'<div class="ayu-ad-h">Days left</div><div class="ayu-ad-dy"><button type="button" data-d="-1" aria-label="One day less">\u2212</button><span>'+pvDays+(pvDays===1?' day':' days')+'</span><button type="button" data-d="1" aria-label="One day more">+</button></div>':'')
+      +'<button type="button" class="ayu-ad-b" data-a="rf">\u21bb Refresh plan now</button>';
   }
   function buildCard(){
     if(admin()) ensureAdmin();
@@ -410,7 +411,7 @@
       var t=document.getElementById('tab-'+f[0]), sv=f[0]==='admin'?{outerHTML:WRENCH}:f[0]==='info'?{outerHTML:SHIELD}:f[0]==='legal'?{outerHTML:SCALES}:(t?t.querySelector('svg'):null);
       return '<button type="button" class="pfc-r pfc-how'+(curSec===f[0]?' on':'')+'" data-f="'+f[0]+'" aria-label="'+esc(f[1])+'" title="'+esc(f[1])+'">'+(sv?sv.outerHTML:'')+(tabDot(f[0])?'<i></i>':'')+'<small>'+(CAP[f[0]]||'')+'</small></button>';
     }).join('');
-    var x=st(), signed=!!load().signed;
+    var x=st(), signed=!!load().signed && !(x.pv && x.k==='guest' && !x.signed);
     setWm(); card.innerHTML='<div class="pfc-main">'+planBlock()+(signed?'<button type="button" class="pfc-so" data-a="out">'+POWER+'<span>Sign out</span></button>':'')+'<div class="pfc-bt">'+(signed&&!load().sim?'<div class="pfc-dz"><button type="button" data-a="del">Delete my account and data</button></div>':'')+'<div class="pfc-fx"><button type="button" class="pfc-hb" data-a="how">'+PLAY+'<span>How app works</span></button><i class="pfc-sep"></i><p class="pfc-cp">&copy; '+new Date().getFullYear()+' AyuBase6.com &middot; All rights reserved</p></div></div></div><div class="pfc-ft">'+rows+'</div>';
     fitLogo(); placeDz();
   }
