@@ -1,0 +1,45 @@
+<script id="app-data-tab-20261203-js">
+/* The phone app: Backup & Restore (cloud switch, backup file, app updates) moves into Settings as the "Data & backup" tab, and the download icon goes.
+   The panels are moved, not copied, so their own scripts keep working. The website keeps its footer icons. */
+(function(){
+  function $(i){ return document.getElementById(i); }
+  function app(){ return document.documentElement.classList.contains('ayu-plan'); }
+  var done=false, tries=0;
+  function build(){
+    if(done) return true;
+    var set=$('sec-settings'), tabs=set && set.querySelector(':scope > .footer-subtabs'), bkp=$('sec-bkp'), n=$('subtab-notifications'), ck=$('subtab-cookies'), rs=$('subtab-resetall'), sn=$('sec-notifications');
+    if(!set || !tabs || !bkp || !n || !sn || typeof FOOTER_SUBS==='undefined') return false;
+    var b=document.createElement('button'); b.type='button'; b.className='footer-subtab'; b.id='subtab-data'; b.setAttribute('role','tab'); b.setAttribute('aria-selected','false'); b.innerHTML='Data &amp; backup<i class="fs-dot"></i>';
+    b.addEventListener('click',function(){ showFooterSub('settings','data'); });
+    tabs.insertBefore(b,n.nextSibling);
+    if(ck && rs) tabs.insertBefore(ck,rs);   // order: Notifications, Data & backup, Tab Order, Cookies, Reset
+    var d=document.createElement('div'); d.className='footer-sub'; d.id='sec-data'; d.style.display='none';
+    set.insertBefore(d,sn);
+    d.appendChild(bkp);
+    if(FOOTER_SUBS.settings.indexOf('data')<0) FOOTER_SUBS.settings.splice(1,0,'data');
+    done=true; return true;
+  }
+  // anything that opens the old Backup section opens this tab instead
+  function hook(){
+    if(typeof window.showFooterSection!=='function' || window.showFooterSection.__data) return;
+    var f=window.showFooterSection;
+    window.showFooterSection=function(id){ if(app() && id==='backup' && done){ f.call(this,'settings'); showFooterSub('settings','data'); return; } return f.apply(this,arguments); };
+    window.showFooterSection.__data=true;
+    if(typeof window.showFooterSub==='function'){ var g=window.showFooterSub; if(!g.__data){ window.showFooterSub=function(p,s){ if(app() && p==='backup' && done) return g.call(this,'settings','data'); return g.apply(this,arguments); }; window.showFooterSub.__data=true; } }
+  }
+  // the amber dot on the tab follows the old Backup and App dots
+  function dot(){
+    var d=$('subtab-data'); if(!d) return; var i=d.querySelector('.fs-dot'); if(!i) return;
+    var on=!!(document.querySelector('#subtab-bkp .fs-dot.on') || document.querySelector('#subtab-app .fs-dot.on'));
+    if(i.classList.contains('on')!==on) i.classList.toggle('on',on);
+  }
+  // App updates (made by another script, sometimes after this tab): keep it in this tab, and show its heading only when it has something to show
+  function adopt(){
+    var d=$('sec-data'); if(!d) return; var ap=$('sec-app'), h=d.querySelector('.ayu-data-h');
+    if(ap && ap.parentNode!==d){ if(!h){ h=document.createElement('div'); h.className='ayu-data-h'; h.textContent='App updates'; d.appendChild(h); } d.appendChild(ap); }
+    if(h) h.style.display=(ap && ap.parentNode===d && ap.textContent.trim()) ? '' : 'none';
+  }
+  var iv=setInterval(function(){ if(!app()){ if(++tries>40) clearInterval(iv); return; } if(build()){ hook(); } if(done){ dot(); adopt(); } if(++tries>40 && done) clearInterval(iv); },400);
+  setInterval(function(){ if(done){ dot(); adopt(); } },1500);
+})();
+</script>

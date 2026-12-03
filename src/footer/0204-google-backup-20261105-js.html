@@ -1,7 +1,7 @@
 <script id="google-backup-20261105-js">
 /* Android app only. Backup & Restore: one switch, "Save your app data to the cloud", for the cloud copy in the person's
    Google account (see the cloud sync, src/care/0632). It replaces the old Android auto-backup switch: that backup is
-   emptied once and no longer written. Shown only when signed in. "Delete my cloud data" sits under the switch. */
+   emptied once and no longer written. Shown only when signed in. "Delete my data" sits under the switch. */
 (function(){
   var CLR='ayu-gbackup-cleared';
   function get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
@@ -18,7 +18,7 @@
   (function(){ var n=window.ayuNative; if(get(CLR) || !n || typeof n.backupClear!=='function') return; try{ Promise.resolve(n.backupClear()).then(function(){ put(CLR,'1'); }).catch(function(){}); }catch(e){} })();
 
   var INFO='Saves your reminders, health records and settings to your own Google account so you can restore them on a new phone or computer. Only you can see them. '+
-    'Off: nothing new is sent. Use Delete my cloud data to remove the copy.';
+    'Off: nothing new is sent. Use Delete my data to remove the copy.';
   function paint(){
     var box=document.getElementById('ayu-gb'); if(!box) return;
     var on=signed(); box.style.display=on?'':'none'; if(!on) return;
@@ -38,14 +38,12 @@
       '<button type="button" class="backup-info-btn ayu-gb-i" aria-expanded="false" aria-controls="ayu-gb-info" title="About saving to the cloud">i</button></span>'+
       '<label class="master-switch" title="Save your app data to the cloud"><input type="checkbox" id="ayu-gb-on" aria-label="Save your app data to the cloud"></label></div>'+
       '<div class="ayu-gb-st" id="ayu-gb-st" role="status"></div><div class="backup-info" id="ayu-gb-info" hidden></div>'+
-      '<button type="button" class="ayu-gb-del" id="ayu-gb-del">Delete my cloud data</button>'+
-      '<button type="button" class="ayu-gb-del ayu-gb-acct" id="ayu-gb-acct">Delete my account</button>';
+      '<button type="button" class="ayu-gb-del" id="ayu-gb-del">Delete my data</button>';
     box.querySelector('#ayu-gb-info').textContent=INFO;
     pick.parentNode.insertBefore(box,pick);
     var b=box.querySelector('.ayu-gb-i'), inf=box.querySelector('#ayu-gb-info');
     b.addEventListener('click',function(){ inf.hidden=!inf.hidden; b.setAttribute('aria-expanded',String(!inf.hidden)); });
     box.querySelector('#ayu-gb-on').addEventListener('change',function(e){ if(C()) C().setOn(e.target.checked); paint(); dots(); });
-    box.querySelector('#ayu-gb-acct').addEventListener('click',function(){ try{ window.open('https://ayubase6.com/delete-account.html','_blank','noopener'); }catch(e){ location.href='https://ayubase6.com/delete-account.html'; } });
     box.querySelector('#ayu-gb-del').addEventListener('click',function(){
       if(!C() || !confirm('Delete your data from the cloud? The data on this phone stays, and saving to the cloud is switched off.')) return;
       var st=document.getElementById('ayu-gb-st'); C().del().then(function(k){ paint(); dots(); if(!k && st){ st.textContent='Could not delete. Check your internet and try again.'; st.classList.add('warn'); } else if(st){ st.textContent='Cloud data deleted. Saving to the cloud is off.'; } });
@@ -58,7 +56,7 @@
     var sec=document.getElementById('sec-privacy'); if(!sec) return true; if(document.getElementById('ayu-gb-privacy')) return true;
     var p=document.createElement('p'); p.id='ayu-gb-privacy';
     p.innerHTML='<strong>Saving to the cloud (signed in with Google):</strong> If you say yes, a copy of your app data (reminders, health records and settings) is saved to your own account on Google Firebase, '+
-      'so you can restore it on a new phone. Only you can read it. You can turn it off, or delete the copy with <b>Delete my cloud data</b>, in Backup &amp; Restore at any time. '+
+      'so you can restore it on a new phone. Only you can read it. You can turn it off, or delete the copy with <b>Delete my data</b>, in Backup &amp; Restore at any time. '+
       'Without signing in, or if you say no, your data never leaves your phone or browser.';
     var ads=[].slice.call(sec.querySelectorAll('p')).filter(function(x){ return /Advertising/.test(x.textContent); })[0];
     if(ads) sec.insertBefore(p,ads); else sec.appendChild(p);
