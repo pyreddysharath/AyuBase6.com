@@ -14,14 +14,14 @@
   function head(code,i){
     var t={guest:['g','★ GUEST ★'],free:['f','★ FREE ★'],premium:['p','★ PREMIUM ★'],lifetime:['p','★ PREMIUM ★',1]}[code];
     if(code==='trial'){ var g=i&&i.grant, left=pvCode==='real'&&g&&g.expiry?Math.max(1,Math.ceil((g.expiry-Date.now())/DAY)):pvDays; t=['t','★ TRIAL · '+left+'d ★']; }
-    return '<div class="ayu-ad-pl"><span class="ayu-ad-bd '+t[0]+'">'+t[1]+'</span>'+(t[2]?'<span class="ayu-ad-bd l">★ LIFETIME ★</span>':'')+'</div>';
+    return '<div class="ayu-ad-pl"><span class="ayu-ad-bd '+t[0]+'">'+t[1]+'</span>'+'<span class="ayu-ad-bd l'+(t[2]?'':' ayu-ad-hold')+'">★ LIFETIME ★</span></div>';
   }
   function render(){
     var b=document.getElementById('ayu-ad-body'), i=info(); if(!b||!i) return;
     var c=sel(i), chk=i.t?new Date(i.t).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}):'never';
     b.innerHTML=head(c,i)+'<div class="ayu-ad-h">Preview a plan</div><div class="ayu-ad-st">'+PVS.map(function(p){
         return '<button type="button" data-p="'+p[0]+'" class="'+(c===p[0]?'on':'')+'" style="--c:'+p[3]+'"><i>'+p[2]+'</i><span>'+p[1]+'</span></button>'; }).join('')+'</div>'
-      +(c==='trial'?'<div class="ayu-ad-h">Days left</div><div class="ayu-ad-dy"><button type="button" data-d="-1" aria-label="One day less">−</button><span>'+pvDays+(pvDays===1?' day':' days')+'</span><button type="button" data-d="1" aria-label="One day more">+</button></div>':'')
+      +'<div class="ayu-ad-day'+(c==='trial'?'':' ayu-ad-hold')+'"><div class="ayu-ad-h">Days left</div><div class="ayu-ad-dy"><button type="button" data-d="-1" aria-label="One day less">−</button><span>'+pvDays+(pvDays===1?' day':' days')+'</span><button type="button" data-d="1" aria-label="One day more">+</button></div></div>'
       +'<button type="button" class="ayu-ad-b" data-a="rf">↻ Refresh plan</button><small class="ayu-ad-ck">Last checked '+esc(chk)+'</small>';
   }
   function build(){
