@@ -1,18 +1,17 @@
 <script id="plan-20261201-js">
 /* Plan states (Guest, Trial, Premium, Expired, Gift).
    In the Android app this is ON by default: the launch screen, Google sign-in, the profile circle and the trial record.
-   Nothing is LOCKED yet (no paused alerts, no greyed switches, no Subscribe) until Play billing exists: locking runs only in test mode.
-   On the website (not the app) nothing here runs. Test mode (7 quick taps on empty space in Backup & Restore > App updates, or ?plantest=1)
-   switches the locking on so the guest and expired states can be tried; ?plantest=0 switches the whole feature off. */
+   Nothing is LOCKED yet (no paused alerts, no greyed switches, no Subscribe) until Play billing exists. There is no test mode any more: plans come only from Firebase
+   (grants) or Google Play. On the website (not the app) nothing here runs. */
 (function(){
   var FLAG='ayuBase6-plan-test', KEY='ayuBase6-plan', CH='ayuBase6-plan-chosen', DAY=864e5, TRIAL=30;
   function g(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   function s(k,v){ try{ if(v===null) localStorage.removeItem(k); else localStorage.setItem(k,v); }catch(e){} }
   function isApp(){ try{ var C=window.Capacitor; return !!(C && (typeof C.isNativePlatform==='function' ? C.isNativePlatform() : C.platform==='android')); }catch(e){ return false; } }
-  function test(){ return g(FLAG)==='1'; }   // test mode: the locking runs and the state chips show
+  function test(){ return false; }   // the hidden test mode is gone: plans come only from Firebase or Google Play
   function wph(){ return document.documentElement.classList.contains('ayu-wphone'); }   // a phone's browser: the app's menu, with the website account (no trial, plan or payments)
   function wacct(){ try{ return (window.ayuWebAcct && window.ayuWebAcct.get && window.ayuWebAcct.get()) || null; }catch(e){ return null; } }
-  function on(){ var f=g(FLAG); return f==='1' || wph() || (isApp() && f!=='0'); }
+  function on(){ var f=g(FLAG); return wph() || (isApp() && f!=='0'); }
   function enforce(){ return test(); }   // locking only in test mode, until Play billing exists
   function load(){ if(wph()){ var a=wacct(); return a ? {signed:true,mode:'web',name:a.name||'',email:a.email||'',photo:a.photo||''} : {}; }
     try{ return JSON.parse(g(KEY)||'null')||{}; }catch(e){ return {}; } }
@@ -31,14 +30,7 @@
   function esc(t){ return String(t).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
   var API=window.ayuPlan={ on:on, state:st, locked:locked };
 
-  // ── the hidden switch: 7 quick taps on empty space in the App updates part of Backup & Restore ──
-  var taps=0, tt=0;
   document.addEventListener('ayu-web-auth',function(){ if(wph()) changed(); });
-  document.addEventListener('click',function(e){
-    var a=document.getElementById('sec-app'); if(!a || !a.contains(e.target) || (e.target.closest && e.target.closest('button,a,input,label,select,textarea'))) return;
-    var n=Date.now(); taps=(n-tt<2500) ? taps+1 : 1; tt=n;
-    if(taps>=7){ taps=0; s(FLAG,test()?null:'1'); location.reload(); }
-  },true);
   // ── guest sign-in banner (phone screens: the app and the website under 768px): one bar locked to the bottom, in the colour of the open section, changing when the tab changes.
   //    A computer screen keeps the bar at the top of each tab instead (shown by the stylesheet). Locked items do nothing when tapped: the bar is already asking. ──
   var gb=null;
@@ -163,8 +155,7 @@
   }
   function playCheck(){ try{ if(window.ayuBilling) return window.ayuBilling.state().then(applyPlay); }catch(e){} }
   function subscribe(){
-    try{ if(realOK()&&window.ayuBilling){ window.ayuBilling.buy().then(function(b){ if(b&&b.available===false) API.set('premium'); else applyPlay(b); }).catch(function(){}); return; } }catch(e){}
-    API.set('premium');
+    try{ if(realOK()&&window.ayuBilling){ window.ayuBilling.buy().then(function(b){ if(b&&b.available!==false) applyPlay(b); }).catch(function(){}); } }catch(e){}   // no Play subscription set up yet: nothing happens (no free premium)
   }
   API.refresh=function(){ if(!on()||!realOK()||wph()) return; try{ window.ayuAuth.state().then(function(r){ applyAuth(r); return playCheck(); }).catch(function(){}); }catch(e){} };
   API.set=function(kind,left){
@@ -370,10 +361,7 @@
       return '<button type="button" class="pfc-r pfc-how'+(curSec===f[0]?' on':'')+'" data-f="'+f[0]+'" aria-label="'+esc(f[1])+'" title="'+esc(f[1])+'">'+(sv?sv.outerHTML:'')+(tabDot(f[0])?'<i></i>':'')+'<small>'+(CAP[f[0]]||'')+'</small></button>';
     }).join('');
     var x=st(), signed=!!load().signed;
-    var tmode='<div class="pfc-test"><b>Test mode</b><div class="pfc-tc">'
-      +[['guest','Guest'],['trial:29','Trial 29d'],['trial:5','Trial 5d'],['trial:1','Trial 1d'],['premium','Premium'],['gift','Gift'],['expired','Expired']].map(function(c){ return '<button type="button" data-t="'+c[0]+'">'+c[1]+'</button>'; }).join('')
-      +'</div><button type="button" class="pfc-off" data-a="testoff">Turn test mode off</button></div>';
-    setWm(); card.innerHTML='<div class="pfc-main">'+planBlock()+(signed?'<button type="button" class="pfc-so" data-a="out">'+POWER+'<span>Sign out</span></button>':'')+(test()?tmode:'')+'<div class="pfc-bt">'+(signed&&!load().sim?'<div class="pfc-dz"><button type="button" data-a="del">Delete my account and data</button></div>':'')+'<div class="pfc-fx"><button type="button" class="pfc-hb" data-a="how">'+PLAY+'<span>How app works</span></button><i class="pfc-sep"></i><p class="pfc-cp">&copy; '+new Date().getFullYear()+' AyuBase6.com &middot; All rights reserved</p></div></div></div><div class="pfc-ft">'+rows+'</div>';
+    setWm(); card.innerHTML='<div class="pfc-main">'+planBlock()+(signed?'<button type="button" class="pfc-so" data-a="out">'+POWER+'<span>Sign out</span></button>':'')+'<div class="pfc-bt">'+(signed&&!load().sim?'<div class="pfc-dz"><button type="button" data-a="del">Delete my account and data</button></div>':'')+'<div class="pfc-fx"><button type="button" class="pfc-hb" data-a="how">'+PLAY+'<span>How app works</span></button><i class="pfc-sep"></i><p class="pfc-cp">&copy; '+new Date().getFullYear()+' AyuBase6.com &middot; All rights reserved</p></div></div></div><div class="pfc-ft">'+rows+'</div>';
     fitLogo(); placeDz();
   }
   // the Delete button sits just under the logo (the logo is the card's centred background, about 108px tall); the confirmation grows downward from there
@@ -394,12 +382,10 @@
       var b=e.target.closest&&e.target.closest('button'); if(!b) return;
       var a=b.dataset.a, f=b.dataset.f, t=b.dataset.t;
       if(f){ openSec(f); return; }
-      if(t){ var p=t.split(':'); API.set(p[0],+p[1]||0); return; }
       if(a==='google'){ API.signIn(); } else if(a==='sub'){ subscribe(); } else if(a==='out'){ API.signOut(); }
       else if(a==='manage'){ try{ window.open('https://play.google.com/store/account/subscriptions','_blank'); }catch(e){} }
       else if(a==='how'){ closeCard(); if(window.ayuTourOpen) ayuTourOpen(); }
       else if(a==='del'){ delSheet(); }
-      else if(a==='testoff'){ s(FLAG,null); location.reload(); }
     });
   }
   // a footer part opens right below the icon row, inside the same floating panel
