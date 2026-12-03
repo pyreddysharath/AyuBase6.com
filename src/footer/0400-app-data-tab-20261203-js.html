@@ -17,6 +17,7 @@
     var d=document.createElement('div'); d.className='footer-sub'; d.id='sec-data'; d.style.display='none';
     set.insertBefore(d,sn);
     d.appendChild(bkp);
+    if(typeof FOOTER_SECTIONS!=='undefined' && FOOTER_SECTIONS.indexOf('appupd')<0) FOOTER_SECTIONS.push('appupd');
     if(FOOTER_SUBS.settings.indexOf('data')<0) FOOTER_SUBS.settings.splice(1,0,'data');
     done=true; return true;
   }
@@ -24,26 +25,29 @@
   function hook(){
     if(typeof window.showFooterSection!=='function' || window.showFooterSection.__data) return;
     var f=window.showFooterSection;
-    window.showFooterSection=function(id){ if(app() && id==='backup' && done){ f.call(this,'settings'); showFooterSub('settings','data'); return; } return f.apply(this,arguments); };
+    window.showFooterSection=function(id){ if(id==='backup' && done){ f.call(this,'settings'); showFooterSub('settings','data'); return; } return f.apply(this,arguments); };
     window.showFooterSection.__data=true;
-    if(typeof window.showFooterSub==='function'){ var g=window.showFooterSub; if(!g.__data){ window.showFooterSub=function(p,s){ if(app() && p==='backup' && done) return g.call(this,'settings','data'); return g.apply(this,arguments); }; window.showFooterSub.__data=true; } }
+    if(typeof window.showFooterSub==='function'){ var g=window.showFooterSub; if(!g.__data){ window.showFooterSub=function(p,s){ if(p==='backup' && done){ if(s==='app'||s==='offline') return window.showFooterSection('appupd'); return g.call(this,'settings','data'); } return g.apply(this,arguments); }; window.showFooterSub.__data=true; } }
   }
   // the amber dot on the tab follows the old Backup and App dots
   function dot(){
     var d=$('subtab-data'); if(!d) return; var i=d.querySelector('.fs-dot'); if(!i) return;
-    var on=!!(document.querySelector('#subtab-bkp .fs-dot.on') || document.querySelector('#subtab-app .fs-dot.on') || document.querySelector('#sec-backup .fs-dot.on'));
+    var on=!!document.querySelector('#subtab-bkp .fs-dot.on');
     if(i.classList.contains('on')!==on) i.classList.toggle('on',on);
   }
   // App updates (made by another script, sometimes after this tab): keep it in this tab, and show its heading only when it has something to show
   function adopt(){
-    var d=$('sec-data'); if(!d) return;
-    [['sec-app',phone()?'App updates':'Download App','ayu-h-app'],['sec-offline','Save offline','ayu-h-off']].forEach(function(x){
+    var d=$('sec-appupd'); if(!d) return;
+    [['sec-app','Download App','ayu-h-app'],['sec-offline','Save offline','ayu-h-off']].forEach(function(x){
       var el=$(x[0]), h=d.querySelector('.'+x[2]);
-      if(el && el.parentNode!==d){ if(!h){ h=document.createElement('div'); h.className='ayu-data-h '+x[2]; h.textContent=x[1]; d.appendChild(h); } d.appendChild(el); }
+      if(el && el.parentNode!==d){ if(!h && !phone()){ h=document.createElement('div'); h.className='ayu-data-h '+x[2]; h.textContent=x[1]; d.appendChild(h); } d.appendChild(el); }
       if(h) h.style.display=(el && el.parentNode===d && el.textContent.trim()) ? '' : 'none';
     });
-    // the dot on the Settings icon also shows when a backup is due or an update waits (the old Backup icon is gone)
-    var bt=$('tab-backup'), ts=$('tab-settings'); if(bt && ts){ var on=bt.classList.contains('needs-backup')||bt.classList.contains('has-upd'); if(ts.classList.contains('ayu-bk')!==on) ts.classList.toggle('ayu-bk',on); }
+    // dots: Settings when a backup is due, the App updates icon when an update waits
+    var ts=$('tab-settings'), ta=$('tab-appupd');
+    var b=!!document.querySelector('#subtab-bkp .fs-dot.on'), u=!!document.querySelector('#subtab-app .fs-dot.on');
+    if(ts && ts.classList.contains('ayu-bk')!==b) ts.classList.toggle('ayu-bk',b);
+    if(ta && ta.classList.contains('ayu-upd')!==u) ta.classList.toggle('ayu-upd',u);
   }
   var iv=setInterval(function(){ if(!app()){ if(++tries>40) clearInterval(iv); return; } if(build()){ hook(); } if(done){ dot(); adopt(); } if(++tries>40 && done) clearInterval(iv); },400);
   setInterval(function(){ if(done){ dot(); adopt(); } },1500);

@@ -280,7 +280,7 @@
   }
 
   // ── the profile circle and its card ──
-  var FOOT=[['how','How app works'],['settings','Settings'],['info','Help, news & legal'],['othersites','Other sites']];
+  var FOOT=[['how','How app works'],['settings','Settings'],['info','Help, news & legal'],['appupd','App updates'],['othersites','Other sites']], CAP={settings:'Settings',info:'Help',appupd:'Updates',othersites:'Other sites'};
   var PLAY='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5z"/></svg>';
   var SHIELD='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 5-3 8.5-7 10-4-1.5-7-5-7-10V6z"/><path d="M12 8.5v.1M12 11.5v4"/></svg>';
   var POWER='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 3v8M6.3 6.6a8 8 0 1 0 11.4 0"/></svg>';
@@ -289,7 +289,7 @@
   var GSVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.6 10.9H12v3.3h5.5c-.6 2.5-2.6 3.9-5.5 3.9a6.1 6.1 0 1 1 0-12.2c1.6 0 3 .6 4 1.5l2.4-2.4A9.4 9.4 0 0 0 12 2.6a9.4 9.4 0 1 0 0 18.8c5.4 0 9.2-3.8 9.2-9.2 0-.5 0-.9-.1-1.3z"/></svg>';
   var MENU='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
   var USER='<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20c.8-4 4-6 7.5-6s6.7 2 7.5 6"/></svg>';
-  function tabDot(id){ if(id==='info') return tabDot('help')||tabDot('announcements')||tabDot('legal'); if(id==='settings'){ var bt=document.getElementById('tab-backup'); if(bt && (bt.classList.contains('needs-backup')||bt.classList.contains('has-upd'))) return true; } var t=document.getElementById('tab-'+id); return !!(t && (t.classList.contains('has-on')||t.classList.contains('has-prob')||t.classList.contains('has-ann')||t.classList.contains('has-due')||t.classList.contains('has-upd'))); }
+  function tabDot(id){ if(id==='info') return tabDot('help')||tabDot('announcements')||tabDot('legal'); if(id==='settings'){ var bt=document.getElementById('tab-settings'); if(bt && bt.classList.contains('ayu-bk')) return true; } if(id==='appupd'){ var au=document.getElementById('tab-appupd'); return !!(au && (au.classList.contains('ayu-upd')||au.classList.contains('has-upd'))); } var t=document.getElementById('tab-'+id); return !!(t && (t.classList.contains('has-on')||t.classList.contains('has-prob')||t.classList.contains('has-ann')||t.classList.contains('has-due')||t.classList.contains('has-upd'))); }
   function init(o){ var n=(o.name||'S').trim(); return n.charAt(0).toUpperCase(); }
   function render(){
     var x=st(), o=load(), k=x.k;
@@ -320,7 +320,7 @@
     var rows=FOOT.map(function(f){
       if(f[0]==='how') return '<button type="button" class="pfc-r pfc-how" data-a="how" aria-label="'+esc(f[1])+'" title="'+esc(f[1])+'">'+PLAY+'<small>How app works</small></button>';
       var t=document.getElementById('tab-'+f[0]), sv=f[0]==='info'?{outerHTML:SHIELD}:(t?t.querySelector('svg'):null);
-      return '<button type="button" class="pfc-r'+(curSec===f[0]?' on':'')+'" data-f="'+f[0]+'" aria-label="'+esc(f[1])+'" title="'+esc(f[1])+'">'+(sv?sv.outerHTML:'')+(tabDot(f[0])?'<i></i>':'')+'</button>';
+      return '<button type="button" class="pfc-r pfc-how'+(curSec===f[0]?' on':'')+'" data-f="'+f[0]+'" aria-label="'+esc(f[1])+'" title="'+esc(f[1])+'">'+(sv?sv.outerHTML:'')+(tabDot(f[0])?'<i></i>':'')+'<small>'+(CAP[f[0]]||'')+'</small></button>';
     }).join('');
     var x=st(), signed=!!load().signed;
     var tmode='<div class="pfc-test"><b>Test mode</b><div class="pfc-tc">'
@@ -382,7 +382,7 @@
     st.setProperty('--fp2-top',Math.round(r.top+rh)+'px'); st.setProperty('--fp2-left',Math.round(r.left)+'px');
     st.setProperty('--fp2-w',Math.round(row?r.width:r.width-bw)+'px'); st.setProperty('--fp2-h',Math.round(r.height-rh)+'px');
   }
-  var infoTab='help', IT=[['help','Help'],['announcements','Announcements'],['legal','Legal']];
+  var infoTab='help', IT=[['help','Help'],['announcements','Announcements'],['legal','Legal'],['feedback','Feedback']];
   function rmStrip(){ var e=document.getElementById('ayu-it'); if(e) e.remove(); }
   // Help, News and Legal share one page: three tabs at the top, each opens the footer part it always had
   function infoStrip(){
@@ -391,7 +391,7 @@
     d.innerHTML=IT.map(function(t){ return '<button type="button" class="footer-subtab'+(infoTab===t[0]?' active':'')+(tabDot(t[0])?' itd':'')+'" role="tab" aria-selected="'+(infoTab===t[0])+'" data-i="'+t[0]+'">'+t[1]+'</button>'; }).join('');
     d.addEventListener('click',function(e){
       var x=e.target.closest&&e.target.closest('[data-i]'); if(!x||x.dataset.i===infoTab) return;
-      infoTab=x.dataset.i; try{ showFooterSection(infoTab); }catch(er){} infoStrip(); buildCard();
+      infoTab=x.dataset.i; try{ showFooterSection(infoTab); if(infoTab==='help') showFooterSub('help','trouble'); }catch(er){} infoStrip(); buildCard();
       var ft=document.querySelector('.app-footer'); if(ft) ft.scrollTop=0;
     });
     b.insertBefore(d,b.firstChild);
@@ -401,7 +401,7 @@
     try{ if(typeof closeAllFooterSections==='function') closeAllFooterSections(); }catch(e){}
     if(curSec===id){ curSec=''; document.documentElement.classList.remove('ayu-fp2'); buildCard(); return; }
     curSec=id; document.documentElement.classList.add('ayu-fp2'); buildCard(); placeSec();
-    try{ showFooterSection(id==='info'?infoTab:id); }catch(e){}
+    try{ showFooterSection(id==='info'?infoTab:id); if(id==='info' && infoTab==='help') showFooterSub('help','trouble'); }catch(e){}
     if(id==='info') infoStrip();
     var ft=document.querySelector('.app-footer'); if(ft) ft.scrollTop=0;
   }
