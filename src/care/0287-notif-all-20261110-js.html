@@ -59,7 +59,10 @@
     $('na-all').addEventListener('click',function(){
       var old=$('na-ask'); if(old){ old.remove(); return; }
       var hint=wrap.querySelector('.na-hint'); if(hint) hint.remove();
-      if(!window.ayuNotifAny()){ window.ayuNotifRestore(); return; }   // everything is off: Turn all on
+      if(!window.ayuNotifAny()){   // everything is off: Turn all on
+        window.ayuNotifRestore();
+        setTimeout(function(){ var bt=$('na-all'); if(!bt||window.ayuNotifAny()||wrap.querySelector('.na-hint')) return; var p=document.createElement('p'); p.className='na-hint'; p.textContent='Sign in to turn on reminders and alarms.'; bt.after(p); },700);
+        return; }
       var box=document.createElement('div'); box.id='na-ask'; box.className='notif-off-ask';
       box.innerHTML='<p class="noa-q"><b>Turn off every reminder and alarm?</b></p><div class="noa-btns"><button type="button" class="noa-yes">Turn off</button><button type="button" class="noa-no">Cancel</button></div>';
       this.after(box); setTimeout(function(){ try{ box.scrollIntoView({block:'nearest',behavior:'smooth'}); }catch(e){} },60); setTimeout(function(){ try{ box.scrollIntoView({block:'nearest',behavior:'smooth'}); }catch(e){} },400);
