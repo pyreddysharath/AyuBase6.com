@@ -1,33 +1,14 @@
 <script id="notif-help-move-20261203-js">
-/* Test notifications and Common problems now live in Settings → Notifications (tabs Test and Problems); the Settings icon shows muted / all off */
+/* Links to the notification test and to Common problems open Settings → Notifications on the Test or Problems tab */
 (function(){
-  function $(i){ return document.getElementById(i); }
-  var done=false;
-  function move(){
-    if(done) return true;
-    var nt=$('nt-test'), np=$('nt-prob'), hn=$('hlp-notifications'), hp=$('hlp-problems'); if(!nt||!np||!hn||!hp) return false;
-    var bn=hn.querySelector('.app-part-b'), bp=hp.querySelector('.app-part-b'); if(!bn||!bp) return false;
-    [].slice.call(nt.childNodes).forEach(function(n){ n.remove(); });
-    [].slice.call(bn.childNodes).forEach(function(n){ nt.appendChild(n); });
-    [].slice.call(bp.childNodes).forEach(function(n){ np.appendChild(n); });
-    var sep=document.querySelector('#sec-trouble hr.app-sep'); if(sep) sep.remove();
-    var tr=$('sec-trouble'); if(tr) tr.remove();
-    var tb=$('subtab-trouble'); if(tb) tb.remove();
-    try{ FOOTER_SUBS.help=FOOTER_SUBS.help.filter(function(s){ return s!=='trouble'&&s!=='check'; }); if(footerSubNow.help==='trouble'||footerSubNow.help==='check') footerSubNow.help=FOOTER_SUBS.help[0]; }catch(e){}
-    done=true; return true;
-  }
-  var t=setInterval(function(){ if(move()) clearInterval(t); },300); setTimeout(function(){ clearInterval(t); },20000);
-  // links to the check / problems open Settings → Notifications on the right tab
   var orig=window.showFooterSection;
   if(typeof orig==='function'){
     window.showFooterSection=function(id){
       var tab=(id==='check')?'test':(id==='trouble'||id==='troubleshoot')?'prob':'';
       if(!tab) return orig.apply(this,arguments);
-      var r=orig.call(this,'notifications'); setTimeout(function(){ move(); if(window.ayuMute) ayuMute.mount&&ayuMute.tab(tab); },0); return r;
+      var r=orig.call(this,'notifications'); setTimeout(function(){ try{ ayuNt.move(); ayuNt.tab(tab); }catch(e){} },0); return r;
     };
   }
   try{ FOOTER_ALIAS.check=['settings','notifications']; FOOTER_ALIAS.trouble=['settings','notifications']; FOOTER_ALIAS.troubleshoot=['settings','notifications']; }catch(e){}
-  function paint(){ var s=$('tab-settings'); if(!s||!window.ayuMute) return; var c=ayuMute.bell().cls; s.classList.toggle('mu-m',c==='mu-m'); s.classList.toggle('mu-o',c==='mu-o'); }
-  setInterval(paint,700); document.addEventListener('ayu-mute-changed',paint); setTimeout(paint,600);
 })();
 </script>

@@ -47,6 +47,7 @@
       h+='<div class="na-row"><button type="button" class="na-n" data-i="'+i+'" title="Open">'+esc(x[1])+(x[2]?'<small>'+x[2]+'</small>':'')+'</button>'
         +'<label class="master-switch" title="'+esc(x[1])+' on or off"><input type="checkbox" data-i="'+i+'" aria-label="'+esc(x[1])+' on or off"></label></div>';
     });
+    h+='<button type="button" class="na-all" id="na-all">Turn all off</button>';
     wrap.innerHTML=h;
     try{ if(window.ayuPlaceCareAd) window.ayuPlaceCareAd(); }catch(e){}
     wrap.querySelectorAll('.na-n').forEach(function(b){ b.addEventListener('click',function(){ list[+b.dataset.i][4](); }); });
@@ -55,14 +56,29 @@
       var y0=inp.getBoundingClientRect().top, t0=Date.now();
       (function hold(){ var d=inp.getBoundingClientRect().top-y0; if(Math.abs(d)>1){ try{ window.scrollTo({top:window.scrollY+d,behavior:'instant'}); }catch(e){ window.scrollBy(0,d); } } if(Date.now()-t0<1100 && document.contains(inp)) requestAnimationFrame(hold); })();
       var o=list[+inp.dataset.i][3](); if(o && o.checked!==inp.checked) o.click(); setTimeout(paint,80); setTimeout(paint,600); }); });
-    try{ if(window.ayuMute) ayuMute.mount(wrap); }catch(e){}
+    $('na-all').addEventListener('click',function(){
+      var old=$('na-ask'); if(old){ old.remove(); return; }
+      var hint=wrap.querySelector('.na-hint'); if(hint) hint.remove();
+      if(!window.ayuNotifAny()){   // everything is off: bring back what Turn all off switched off
+        var kept=null; try{ kept=JSON.parse(localStorage.getItem('ayuBase6-mute-restore')||'null'); }catch(e){}
+        if(kept && kept.length){ window.ayuNotifRestore(); return; }
+        var p=document.createElement('p'); p.className='na-hint'; p.textContent='Nothing to bring back. Turn on the ones you want in the list above.'; this.after(p); return;
+      }
+      var box=document.createElement('div'); box.id='na-ask'; box.className='notif-off-ask';
+      box.innerHTML='<p class="noa-q"><b>Turn off every reminder and alarm?</b></p><div class="noa-btns"><button type="button" class="noa-yes">Turn off</button><button type="button" class="noa-no">Cancel</button></div>';
+      this.after(box); setTimeout(function(){ try{ box.scrollIntoView({block:'nearest',behavior:'smooth'}); }catch(e){} },60);
+      box.querySelector('.noa-no').addEventListener('click',function(){ box.remove(); });
+      box.querySelector('.noa-yes').addEventListener('click',function(){ box.remove(); window.ayuNotifOffAll(); });
+    });
+    try{ if(window.ayuNt) ayuNt.mount(wrap); }catch(e){}
     paint();
   }
   function esc(t){ return String(t).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
   function paint(){
     if(!wrap) return; var any=false;
     wrap.querySelectorAll('input[data-i]').forEach(function(inp){ var x=list[+inp.dataset.i], o=x && x[3](); var on=!!(o && o.checked); if(inp.checked!==on) inp.checked=on; if(on) any=true; });
-    try{ if(window.ayuMute) ayuMute.refresh(); }catch(e){}
+    var a=$('na-all'); if(a){ var off=!any; a.textContent=off?'Turn all on':'Turn all off'; a.classList.toggle('on',off); }
+    try{ if(window.ayuNt) ayuNt.refresh(); }catch(e){}
   }
   window.ayuNotifAny=function(){ try{ var l=items(); if(!l.length) return true; for(var i=0;i<l.length;i++){ var o=l[i][3](); if(o && o.checked) return true; } return false; }catch(e){ return true; } };
   // Off: every switch that is on goes off, and the list is kept so On brings back exactly those
