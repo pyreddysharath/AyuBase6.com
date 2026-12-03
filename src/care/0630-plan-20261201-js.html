@@ -431,6 +431,15 @@
   function closeCard(){ rmStrip(); if(curSec){ curSec=''; document.documentElement.classList.remove('ayu-fp2'); try{ if(typeof closeAllFooterSections==='function') closeAllFooterSections(); }catch(e){} }
     if(card){ card.remove(); card=null; } var c=document.getElementById('ayu-pfc-scr'); if(c) c.remove(); }
   pf.addEventListener('click',openCard);
+  // for the tour: open the menu card, and the page under one of its icons (Help, Announcements, Legal and Feedback are the tabs of the Help page)
+  API.menu=function(id,sub){
+    if(!card) openCard();
+    if(curSec){ rmStrip(); curSec=''; document.documentElement.classList.remove('ayu-fp2'); try{ if(typeof closeAllFooterSections==='function') closeAllFooterSections(); }catch(e){} }
+    if(!id||id==='card'){ buildCard(); return; }
+    var m=id; if(id==='help'||id==='announcements'||id==='legal'||id==='feedback'){ infoTab=id; m='info'; }
+    openSec(m); try{ if(sub) showFooterSub(id,sub); }catch(e){}
+  };
+  API.menuClose=function(){ if(card||curSec) closeCard(); };
 
   // ── a footer part (Settings, Help, ...) as a full page with a Back arrow ──
   var fpOpen=false, fpY=0, bar=null, pushed=false;

@@ -60,18 +60,27 @@
   sec('calculator','#lab-insights-card',0,C.vit,'<b>Lab Insights</b>: upload one or many reports (lab, 2D Echo, TMT or scans, as PDFs or photos), or type values in. Reports are kept under each person in <b>My Reports</b>, by year and month, with a colour dot for how the readings look, and <b>Download PDF</b> saves them all. The download button by the title (<b>Enable offline reading</b>) reads photos and scanned reports without internet.');
   sec('calculator','#tracker-card',0,C.vit,'<b>Tracker</b>: save readings over time and download them as a PDF.');
   sec('calculator','#custom-reminders-card',0,C.vit,'<b>Treatment</b>: tap <b>Add treatment</b>: a name (a person or a treatment). Tap the bell by the name for its notification sound. <b>Upload prescription</b> reads a photo or PDF on your phone and offers the medicines it finds. Or tap <b>Add medicine</b>: its times, food and days, and <b>Add medicine photo</b> so the notification shows which one it is. Taken, Snooze and Skip are on the notification, a refill note appears a week before it ends, and <b>History</b> shows what was taken.');
-  // Footer: each icon, then the parts under it, one by one
+  // Footer: each icon, then the parts under it, one by one. The computer's browser shows the footer icons at the bottom; the app and a phone's browser keep the same things in the menu at the top right.
   var FC='var(--footer-accent,#3272ab)';
-  function ficon(id,text){ STEPS.push({tab:null,sel:'#tab-'+id,idx:0,c:FC,kind:'tab',html:'<p>'+text+'</p>'}); }
-  function fsec(foot,sub,text){ STEPS.push({tab:null,sel:'#sec-'+(sub||foot),idx:0,c:FC,kind:'sec',foot:foot,sub:sub,html:'<p>'+text+'</p>'}); }
-  ficon('backup','<b>Backup &amp; Restore</b>: the first icon at the bottom. An orange dot means a backup is due; a small AyuBase6 logo means an app update is waiting.');
-  fsec('backup','bkp','<b>Backup &amp; Restore</b>: save your data to a file and restore it later or on another device.'+(window.AYU_ANDROID?' The app can also back up to your Google account by itself.':' Sign in with Google here to save your data to the cloud.'));
-  fsec('backup','offline','<b>Save Offline</b>: keep pages and videos on this device to use AyuBase6 without internet.');
-  fsec('backup','app',window.AYU_ANDROID?'<b>App Updates</b>: your app version, Check for update, <b>Download</b> when a new version is ready. The app checks for a new version when you open it and every 2 hours, and shows a dot until you download it.':'<b>Download App</b>: the Android app, which sends reminders and alarms with the app closed.');
-  ficon('settings','<b>Settings</b>: its dot means notifications or advertising cookies are on.');
+  var PLAN=document.documentElement.classList.contains('ayu-plan'), ISAPP=!!window.AYU_ANDROID;
+  var MENUSEL={settings:'#ayu-pfc .pfc-r[data-f=settings]',appupd:'#ayu-pfc .pfc-r[data-f=appupd]',othersites:'#ayu-pfc .pfc-r[data-f=othersites]',help:'#ayu-pfc .pfc-r[data-f=info]',announcements:'#ayu-it [data-i=announcements]',legal:'#ayu-it [data-i=legal]'};
+  function ficon(id,text){
+    var o={tab:null,sel:'#tab-'+id,idx:0,c:FC,kind:'tab',html:'<p>'+text+'</p>'};
+    if(PLAN){ o.sel=MENUSEL[id]; o.menu=id; }
+    STEPS.push(o);
+  }
+  function fsec(foot,sub,text){
+    var o={tab:null,sel:'#sec-'+(sub||foot),idx:0,c:FC,kind:'sec',foot:foot,sub:sub,html:'<p>'+text+'</p>'};
+    if(PLAN){ if(foot==='help'&&sub==='feedback'){ o.foot='feedback'; o.sub=null; o.sel='#sec-feedback'; } o.menu=o.foot; }
+    STEPS.push(o);
+  }
+  var PROF_TXT=PLAN ? '<b>Menu</b>: tap the three lines at the top right'+(ISAPP?' for your account and plan, and':' to sign in with Google and to find')+' Settings, Updates, Help, Other sites and this tour.' : '<b>At the bottom</b>: Settings, Announcements, Help, Legal, App updates and Other sites.';
+  if(PLAN) STEPS.push({tab:null,sel:'#ayu-pf',idx:0,c:FC,kind:'tab',html:'<p>'+PROF_TXT+'</p>'});
+  ficon('settings','<b>Settings</b>: its dot means notifications or advertising cookies are on, or a backup is due.');
   fsec('settings','notifications','<b>Notifications</b>: <b>System notifications</b> is the permission, <b>App notifications</b> has every reminder and alarm with its switch and Turn all off, and <b>Test notifications</b> is a quick check if notifications don\'t arrive.');
+  fsec('settings','data','<b>Data &amp; backup</b>: save your data to a file and restore it later or on another device.'+(ISAPP?' Switch on <b>Save a copy in the cloud</b> and the app keeps your data in your Google account by itself.':' Signed in with Google, you can also keep a copy in the cloud.')+' <b>Delete my data</b> clears it.');
   fsec('settings','cookies','<b>Cookies</b>: choose which cookies you allow.');
-  fsec('settings','taborder','<b>Tab Order</b>: choose the order of the main tabs. Press and hold a tab, then tap or drop it on the place you want. The footer menu follows the same order.');
+  fsec('settings','taborder','<b>Tab Order</b>: choose the order of the main tabs. Press and hold a tab, then tap or drop it on the place you want.');
   fsec('settings','resetall','<b>Reset</b>: <b>Reset all settings</b> puts every setting back to its default and keeps your records. <b>Erase all data</b> is a factory reset. Both let you choose which sections.');
   ficon('announcements','<b>Announcements</b>: news and tips from us. Its dot means something new.');
   fsec('announcements',null,'<b>Announcements</b>: the latest messages, newest first.');
@@ -81,13 +90,13 @@
   ficon('legal','<b>Legal</b>: the disclaimer and the privacy policy.');
   fsec('legal','disclaimer','<b>Disclaimer</b>: AyuBase6 is for general wellness, not medical advice.');
   fsec('legal','privacy','<b>Privacy Policy</b>: what is kept on your device and what is shared.');
+  ficon('appupd',ISAPP?'<b>App updates</b>: your app version and Check for update. A dot means a new version is ready.':'<b>App updates</b>: download the Android app, which sends reminders and alarms with the app closed, and keep pages and videos to use without internet.');
+  fsec('appupd',null,ISAPP?'<b>App updates</b>: your app version, <b>Check for update</b>, and <b>Download</b> when a new version is ready. The app checks when you open it and every 2 hours.':'<b>App updates</b>: <b>Download App</b> for Android, <b>Save offline</b> to use AyuBase6 without internet, and Install to add it to your home screen.');
   ficon('othersites','<b>Other sites</b>: more from us.');
   fsec('othersites',null,'<b>Our Other Sites</b>: tap one to open it.');
-  STEPS.push({tab:null,sel:'#tour-again',idx:0,c:FC,kind:'tab',html:'<p><b>How this app works</b>: tap it any time to see this tour again.</p>'});
-  // Plan test mode: the footer icons live in the profile circle, so the tour shows that instead
-  var PLANON=false; try{ var pf_=localStorage.getItem('ayuBase6-plan-test'), C_=window.Capacitor; PLANON=pf_==='1' || (!!(C_ && (typeof C_.isNativePlatform==='function' ? C_.isNativePlatform() : C_.platform==='android')) && pf_!=='0'); }catch(e){}
-  var PROF_TXT='<b>Your profile</b>: your plan, and Backup &amp; Restore, Settings, Announcements, Help, Legal and Other sites.';
-  if(PLANON){ var keep=[]; STEPS.forEach(function(s){ if(s.tab===null && (s.foot||/^#tab-/.test(s.sel))) return; if(s.sel==='#tour-again') keep.push({tab:null,sel:'#ayu-pf',idx:0,c:FC,kind:'tab',html:'<p>'+PROF_TXT+'</p>'}); keep.push(s); }); STEPS.length=0; keep.forEach(function(s){ STEPS.push(s); }); }
+  var AGAIN=PLAN ? {tab:null,sel:'#ayu-pfc .pfc-r[data-a=how]',idx:0,c:FC,kind:'tab',menu:'card',html:'<p><b>How it works</b>: tap it in the menu any time to see this tour again.</p>'}
+                 : {tab:null,sel:'#tour-again',idx:0,c:FC,kind:'tab',html:'<p><b>How this app works</b>: tap it any time to see this tour again.</p>'};
+  STEPS.push(AGAIN);
   // Quick tour: one step per tab, the footer icons, and an end step that offers the full tour
   var RANK={activity:0,nutrition:1,mind:2,calculator:3,routines:4,alerts:5};
   function inOrder(l){ var a=l.filter(function(s){ return s.tab!==null; }).map(function(s,i){ return [s,i]; }).sort(function(x,y){ return (RANK[x[0].tab]-RANK[y[0].tab]) || (x[1]-y[1]); }).map(function(x){ return x[0]; }), b=l.filter(function(s){ return s.tab===null; }); l.length=0; a.concat(b).forEach(function(s){ l.push(s); }); }
@@ -100,11 +109,11 @@
   q('alerts','.tab-btn.alerts',C.rem,'<b>Clock</b>: alarms, a timer, a stopwatch, a world clock and your own reminders.');
   q('mind','.tab-btn.mind',C.mind,'<b>Mind</b>: short thoughts for a calmer day.');
   q('calculator','.tab-btn.calculator',C.vit,'<b>Vitals</b>: BMI, lab report insights, a tracker for your readings and your medicines.');
-  q(null,PLANON?'#ayu-pf':'.footer-tabs-icons',FC,PLANON?PROF_TXT:'<b>At the bottom</b>: Backup &amp; Restore, Settings, Announcements, Help, Legal and Other sites.');
+  q(null,PLAN?'#ayu-pf':'.footer-tabs-icons',FC,PROF_TXT);
   inOrder(QUICK);
   function mins(list){ var t=0; list.forEach(function(s){ t+=stepMs(s); }); return t; }
   function fullLabel(){ return 'about '+Math.max(1,Math.round(mins(FULL)/60000))+' min'; }
-  q(null,'#tour-again',FC,'<b>That’s the quick tour.</b> Tap <b>How this app works</b> any time to see it again.',{hold:true,ms:4000});
+  q(null,PLAN?'#ayu-pf':'#tour-again',FC,'<b>That’s the quick tour.</b> Tap <b>'+(PLAN?'How it works':'How this app works')+'</b> '+(PLAN?'in the menu ':'')+'any time to see it again.',{hold:true,ms:4000});
   QUICK[QUICK.length-1].html+='<div class="tour-choose one"><button type="button" class="q" data-m="full">▶ Full tour<small>'+fullLabel()+'</small></button></div>';
 
   var root=document.getElementById('tour-root'), spot=document.getElementById('tour-spot'), txt=document.getElementById('tour-text'), bar=document.getElementById('tour-bar');
@@ -219,7 +228,8 @@
       var s0=STEPS[i];
       if(s0.tab){ try{ if(typeof currentActiveTab==='undefined'||currentActiveTab!==s0.tab){ switchTab(s0.tab); window.scrollTo(0,0); } if(s0.tab==='routines' && window.ayuCareView) window.ayuCareView(s0.care||'checks'); if(s0.tab==='alerts' && window.ayuClockTab) window.ayuClockTab('alarm'); }catch(e){} }
       try{ if(typeof closeAllFooterSections==='function') closeAllFooterSections(); }catch(e){}
-      if(s0.foot){ try{ showFooterSection(s0.foot); if(s0.sub) showFooterSub(s0.foot,s0.sub); }catch(e){} }   // a footer part: open it
+      if(PLAN && window.ayuPlan && ayuPlan.menu){ try{ if(s0.menu==='card') ayuPlan.menu(''); else if(s0.menu) ayuPlan.menu(s0.menu,s0.sub); else if(ayuPlan.menuClose) ayuPlan.menuClose(); }catch(e){} }   // the app and a phone's browser: open the menu, and the page under its icon
+      else if(s0.foot){ try{ showFooterSection(s0.foot); if(s0.sub) showFooterSub(s0.foot,s0.sub); }catch(e){} }   // a footer part: open it
       if(s0.kind==='tab'||visible(target(s0))) break;
       i+=dir;
     }
@@ -237,7 +247,7 @@
     var a=i,b=i; while(a>0&&STEPS[a-1].tab===t) a--; while(b<STEPS.length-1&&STEPS[b+1].tab===t) b++; return [a,b];
   }
   // Footer steps (full tour): Next and Back move from icon to icon; the arrows still walk through the parts under an icon.
-  function isFoot(s){ return s.tab===null && (s.foot || /^#tab-/.test(s.sel) || s.sel==='#tour-again'); }
+  function isFoot(s){ return s.tab===null && (s.menu || s.foot || /^#tab-/.test(s.sel) || s.sel==='#tour-again'); }
   function footIcon(from,dir){ for(var j=from;j>=0&&j<STEPS.length;j+=dir) if(STEPS[j].kind==='tab'&&isFoot(STEPS[j])) return j; return -1; }
   function prevTab(){
     if(STEPS===FULL&&isFoot(STEPS[cur])){ var k=footIcon(cur-1,-1); if(k>=0){ enter(k,1); return; } }
@@ -290,6 +300,7 @@
     if(!open) return; var wasChoosing=choosing; open=false; choosing=false; grp=null; STEPS=FULL; document.body.style.paddingBottom=''; root.classList.remove('on','choose'); document.body.classList.remove('ayu-tour'); spot.style.display='none'; mark();
     try{ if(typeof closeAllFooterSections==='function') closeAllFooterSections(); }catch(e){}
     if(wasChoosing){ window.scrollTo(0,openY); return; }   // closed on the start screen (Not now): the page stays where it was
+    try{ if(PLAN && window.ayuPlan && ayuPlan.menuClose) ayuPlan.menuClose(); }catch(e){}
     try{ if(origTab && typeof switchTab==='function') switchTab(origTab); }catch(e){}
     window.scrollTo(0,0);
   }
