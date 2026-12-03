@@ -154,7 +154,19 @@
       return out();
     });
   };
-  API.refresh=function(){ if(!on()||!realOK()||wph()) return; try{ window.ayuAuth.state().then(applyAuth).catch(function(){}); }catch(e){} };
+  // Google Play subscription (kept ready: the phone answers available:false until a subscription id is set in the app, and then this does nothing)
+  function applyPlay(b){
+    if(!b||b.available===false||b.error) return; var o=load(); if(o.sim) return;
+    if(b.active){ o.mode='premium'; o.playExp=+b.expiry||0; }
+    else if(o.mode==='premium'){ o.mode='trial'; o.playExp=0; }
+    save(o);
+  }
+  function playCheck(){ try{ if(window.ayuBilling) return window.ayuBilling.state().then(applyPlay); }catch(e){} }
+  function subscribe(){
+    try{ if(realOK()&&window.ayuBilling){ window.ayuBilling.buy().then(function(b){ if(b&&b.available===false) API.set('premium'); else applyPlay(b); }).catch(function(){}); return; } }catch(e){}
+    API.set('premium');
+  }
+  API.refresh=function(){ if(!on()||!realOK()||wph()) return; try{ window.ayuAuth.state().then(function(r){ applyAuth(r); return playCheck(); }).catch(function(){}); }catch(e){} };
   API.set=function(kind,left){
     var o=load(); o.signed=true; o.sim=1; o.name=o.name||'Test user'; o.email=o.email||'test.user@gmail.com';
     if(kind==='guest'){ o.signed=false; }
@@ -266,7 +278,7 @@
     sh.addEventListener('click',function(e){
       var a=e.target.closest&&e.target.closest('[data-a]'); if(!a && !e.target.classList.contains('pfs-scr')) return;
       var v=a?a.dataset.a:'no';
-      if(v==='google') API.signIn(); if(v==='sub') API.set('premium');
+      if(v==='google') API.signIn(); if(v==='sub') subscribe();
       closeSheet();
     });
   }
@@ -332,6 +344,7 @@
     var end=0, t='';
     if(x.k==='trial') end=(o.trialStart||Date.now())+TRIAL*DAY;
     else if(x.k==='gift'){ if(+o.giftExp>0) end=+o.giftExp; else return '<div class="pfc-vl">&#9733; Lifetime</div>'; }
+    else if(x.k==='premium'){ if(+o.playExp>0) end=+o.playExp; else return ''; }
     else return '';
     var left=Math.max(0,Math.ceil((end-Date.now())/DAY)), d=new Date(end);
     t='Valid till '+d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})+' \u00b7 '+left+(left===1?' day left':' days left');
@@ -349,7 +362,7 @@
     if(x.k==='expired') return who+'<div class="pfc-pl pfc-x"><b>Free trial ended</b><small>Your data is kept. Alerts are paused</small></div><button type="button" class="pfc-b pfc-p" data-a="sub">Subscribe</button>';
     if(x.k==='gift') return who+validPill(x,o);
     if(x.k==='web') return who;
-    return who+'<button type="button" class="pfc-b" data-a="manage">Manage plan</button>';
+    return who+validPill(x,o)+'<button type="button" class="pfc-b" data-a="manage">Manage plan</button>';
   }
   function buildCard(){
     var rows=FOOT.map(function(f){
@@ -382,7 +395,7 @@
       var a=b.dataset.a, f=b.dataset.f, t=b.dataset.t;
       if(f){ openSec(f); return; }
       if(t){ var p=t.split(':'); API.set(p[0],+p[1]||0); return; }
-      if(a==='google'){ API.signIn(); } else if(a==='sub'){ API.set('premium'); } else if(a==='out'){ API.signOut(); }
+      if(a==='google'){ API.signIn(); } else if(a==='sub'){ subscribe(); } else if(a==='out'){ API.signOut(); }
       else if(a==='manage'){ try{ window.open('https://play.google.com/store/account/subscriptions','_blank'); }catch(e){} }
       else if(a==='how'){ closeCard(); if(window.ayuTourOpen) ayuTourOpen(); }
       else if(a==='del'){ delSheet(); }
