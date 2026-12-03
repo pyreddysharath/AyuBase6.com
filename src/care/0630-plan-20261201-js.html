@@ -303,7 +303,7 @@
   }
 
   // ── the profile circle and its card ──
-  var FOOT=[['how','How it works'],['settings','Settings'],['info','Help, news & legal'],['appupd','App updates'],['othersites','Other sites']], CAP={settings:'Settings',info:'Help',appupd:'Updates',othersites:'Other sites'};
+  var FOOT=[['how','How it works'],['bell','Notifications'],['settings','Settings'],['info','Help, news & legal'],['appupd','App updates'],['othersites','Other sites']], CAP={settings:'Settings',info:'Help',appupd:'Updates',othersites:'Other sites'};
   var PLAY='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5z"/></svg>';
   var SHIELD='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 17v.01"/><path d="M12 13.5a1.5 1.5 0 0 1 1-1.5 2.6 2.6 0 1 0-3-4"/></svg>';
   var POWER='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 3v8M6.3 6.6a8 8 0 1 0 11.4 0"/></svg>';
@@ -342,6 +342,7 @@
   function buildCard(){
     var rows=FOOT.map(function(f){
       if(f[0]==='how') return '<button type="button" class="pfc-r pfc-how" data-a="how" aria-label="'+esc(f[1])+'" title="'+esc(f[1])+'">'+PLAY+'<small>How it works</small></button>';
+      if(f[0]==='bell'){ var bl=window.ayuMute?ayuMute.bell():{cls:'',cap:'Alerts',label:'Notifications',svg:''}; return '<button type="button" class="pfc-r pfc-how'+(curSec==='bell'?' on':'')+(bl.cls?' '+bl.cls:'')+'" data-f="bell" aria-label="'+esc(bl.label)+'" title="'+esc(bl.label)+'">'+bl.svg+'<small>'+esc(bl.cap)+'</small></button>'; }
       var t=document.getElementById('tab-'+f[0]), sv=f[0]==='info'?{outerHTML:SHIELD}:(t?t.querySelector('svg'):null);
       return '<button type="button" class="pfc-r pfc-how'+(curSec===f[0]?' on':'')+'" data-f="'+f[0]+'" aria-label="'+esc(f[1])+'" title="'+esc(f[1])+'">'+(sv?sv.outerHTML:'')+(tabDot(f[0])?'<i></i>':'')+'<small>'+(CAP[f[0]]||'')+'</small></button>';
     }).join('');
@@ -424,13 +425,14 @@
     try{ if(typeof closeAllFooterSections==='function') closeAllFooterSections(); }catch(e){}
     if(curSec===id){ curSec=''; document.documentElement.classList.remove('ayu-fp2'); buildCard(); return; }
     curSec=id; document.documentElement.classList.add('ayu-fp2'); buildCard(); placeSec();
-    try{ showFooterSection(id==='info'?infoTab:id); if(id==='info' && infoTab==='help') showFooterSub('help','trouble'); }catch(e){}
+    try{ if(id==='bell'){ showFooterSection('settings'); showFooterSub('settings','notifications'); } else { showFooterSection(id==='info'?infoTab:id); if(id==='info' && infoTab==='help') showFooterSub('help','trouble'); } }catch(e){}
     if(id==='info') infoStrip();
     var ft=document.querySelector('.app-footer'); if(ft) ft.scrollTop=0;
   }
   function closeCard(){ rmStrip(); if(curSec){ curSec=''; document.documentElement.classList.remove('ayu-fp2'); try{ if(typeof closeAllFooterSections==='function') closeAllFooterSections(); }catch(e){} }
     if(card){ card.remove(); card=null; } var c=document.getElementById('ayu-pfc-scr'); if(c) c.remove(); }
   pf.addEventListener('click',openCard);
+  document.addEventListener('ayu-mute-changed',function(){ if(card){ var y=card.querySelector('.pfc-ft'); if(y){ buildCard(); } } });
   // for the tour: open the menu card, and the page under one of its icons (Help, Announcements, Legal and Feedback are the tabs of the Help page)
   API.menu=function(id,sub){
     if(!card) openCard();

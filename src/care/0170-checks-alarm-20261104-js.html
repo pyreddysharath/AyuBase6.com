@@ -546,6 +546,7 @@
   function vibStop(){ if(vibTimer){ clearInterval(vibTimer); vibTimer=null; try{ navigator.vibrate(0); }catch(e){} } }
   function ring(id,count){
     var c=get(id); if(!c.on && !(count>0 && c.once)) return;   // a snoozed Only-once alarm still rings
+    if(window.ayuMute && ayuMute.active()) return;   // Mute all: it does not ring
     stopRing(true); ringing={id:id,count:count||0};
     startSound(c.tone,true); vibStart(id); card(id,count||0); sysNote(id,count||0);
     if(c.ring>0) ringStop=setTimeout(function(){ stopRing(true); }, c.ring*60000);   // the sound stops; the card stays until answered
