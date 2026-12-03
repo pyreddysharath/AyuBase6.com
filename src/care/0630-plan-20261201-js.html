@@ -81,6 +81,7 @@
     function mark(){
       var L=guest(), h=document.documentElement; gban(guest,signin);
       if(h.classList.contains('ayu-glock')!==L) h.classList.toggle('ayu-glock',L);
+      guestInert(L);
       document.querySelectorAll(PN.split(',').map(function(p){ return p+' .master-switch,'+p+' .alert-enabled-toggle'; }).join(',')).forEach(function(sw){
         var vis=sw; try{ if(!sw.offsetWidth){ var bl=sw.parentElement && sw.parentElement.querySelector('.ayu-bell'); if(bl) vis=bl; } }catch(e){}
         if(vis!==sw && sw.classList.contains('ayu-lk')) sw.classList.remove('ayu-lk');
@@ -210,10 +211,26 @@
   // guest: a sign-in bar at the top of every tab, and Body and Food input cards locked (tapping one opens the sign-in bar at the bottom)
   var GN={'activity-panel':'Body','nutrition-panel':'Food','routines-panel':'Care','calculator-panel':'Vitals','mind-panel':'Mind','alerts-panel':'Clock'};
   var GL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+  // a guest can look around but not change anything: in Care, Vitals, Mind and Clock every control that adds, edits, switches on or starts something is switched off (tabs, info buttons and expanders stay)
+  function guestInert(g){
+    try{
+    var GPN='#routines-panel,#calculator-panel,#mind-panel,#alerts-panel';
+    var GCTL='button,input,select,textarea,[role=button],[contenteditable=true],[tabindex]:not([tabindex="-1"])';
+    var GKEEP='[role=tab],.ayu-gbar,.ayu-gbar *,.calc-info-btn,.alert-info-btn,.rout-info-btn,.reminder-hours-info-btn,.ayu-i,.ayu-chev,.alert-card-chev,.ayu-fold-all,.ayu-cl-nc,.ayu-tipx,.ayu-speak-play,.ayu-speak-i,.ayu-desc-btn,#install-app-btn,.ayu-bell,.master-switch,.master-switch *,.alert-enabled-toggle,.alert-enabled-toggle *,.ayu-sl-lock,.ayu-age-sw';
+    var GWHOLE='#alerts-panel .clk-part:is([data-part=timer],[data-part=stopwatch],[data-part=world])';
+      if(!g){ document.querySelectorAll('[data-ayu-in]').forEach(function(e){ e.inert=false; e.removeAttribute('data-ayu-in'); }); return; }
+      document.querySelectorAll(GWHOLE).forEach(function(e){ if(!e.inert){ e.inert=true; e.setAttribute('data-ayu-in','1'); } });
+      document.querySelectorAll(GPN.split(',').map(function(p){ return p+' :is('+GCTL+')'; }).join(',')).forEach(function(e){
+        if(e.inert || e.matches(GKEEP) || e.querySelector(GKEEP) || (e.closest && e.closest('[inert]'))) return;
+        e.inert=true; e.setAttribute('data-ayu-in','1');
+      });
+    }catch(x){}
+  }
   function markGuest(){
     var g=on() && locked() && st().k==='guest', h=document.documentElement;
     gban(function(){ return g; },function(){ API.signIn(); });
     if(h.classList.contains('ayu-glock')!==g) h.classList.toggle('ayu-glock',g);
+    guestInert(g);
     if(!g) return;
     Object.keys(GN).forEach(function(id){ var p=document.getElementById(id); if(!p || (p.firstElementChild && p.firstElementChild.classList.contains('ayu-gbar'))) return;
       var b=document.createElement('div'); b.className='ayu-gbar'; b.innerHTML=GL+'<span>Sign in to use '+GN[id]+'</span><button type="button">Continue with Google</button>';
