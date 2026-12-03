@@ -104,6 +104,7 @@
     o.signed=true; o.name=r.name||o.name||''; o.email=r.email||o.email||''; o.photo=r.photo||o.photo||'';
     if(!o.sim){
       if(r.trialStart) o.trialStart=r.trialStart;
+      else if(!o.trialStart) o.trialStart=Date.now();   // no record from the server (offline, rules not published): count from the first sign-in on this phone, so the days still go down
       var gp=r.grant ? String(r.grant.plan||'premium').toLowerCase() : '';
       if(gp==='premium') o.mode='gift';                       // full access
       else if(gp==='guest'||gp==='free') o.mode='guest';      // back to the guest allowance (ends a trial early)
@@ -429,6 +430,12 @@
     function q(){ if(!t) t=setTimeout(sync,60); }
     function go(){ sync(); try{ var b=document.getElementById('ayu-bgc'); if(b) new MutationObserver(q).observe(b,{childList:true,subtree:true,attributes:true}); new MutationObserver(q).observe(document.body,{attributes:true,attributeFilter:['class']}); }catch(e){ setInterval(sync,1000); } setTimeout(sync,1500); setTimeout(sync,4000); }
     if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',go); else go();
+  })();
+  // the menu button (and the card's icon row under it) sit on the middle of the logo row, whatever the phone: --pfcy = the logo's middle
+  (function(){
+    var last='';
+    function align(){ try{ if(!on()) return; var l=document.getElementById('app-logo-wrap'); if(!l) return; var r=l.getBoundingClientRect(); if(!r.height) return; var v=Math.round(r.top+r.height/2)+'px'; if(v!==last){ last=v; document.documentElement.style.setProperty('--pfcy',v); } }catch(e){} }
+    window.addEventListener('resize',align); window.addEventListener('orientationchange',align); setInterval(align,600); setTimeout(align,300); setTimeout(align,1500);
   })();
   // each tab's selected width = its name's width + 8px (4px each side), set as --ayu-tw
   (function(){ if(!on()) return; var t=0;
