@@ -49,7 +49,20 @@
     if(ts && ts.classList.contains('ayu-bk')!==b) ts.classList.toggle('ayu-bk',b);
     if(ta && ta.classList.contains('ayu-upd')!==u) ta.classList.toggle('ayu-upd',u);
   }
-  var iv=setInterval(function(){ if(!app()){ if(++tries>40) clearInterval(iv); return; } if(build()){ hook(); } if(done){ dot(); adopt(); } if(++tries>40 && done) clearInterval(iv); },400);
-  setInterval(function(){ if(done){ dot(); adopt(); } },1500);
+  // Data & backup is two parts: Cloud (the switch, when signed in) and Backup on this device (save to a file, restore from a file)
+  function layout(){
+    var h=$('sec-bkp'); if(!h) return; var gb=$('ayu-gb'), pick=h.querySelector('.backup-pick'); if(!pick) return;
+    var dev=$('ayu-sech-dev'), cl=$('ayu-sech-cloud');
+    if(!dev){
+      dev=document.createElement('div'); dev.className='footer-sec-title ayu-sech'; dev.id='ayu-sech-dev'; dev.textContent='Backup on this device';
+      var n=document.createElement('p'); n.className='ayu-secn'; n.id='ayu-sech-note'; n.textContent='Saved on this device only. Your cloud copy, if you use one, is separate.'; pick.parentNode.insertBefore(n,pick);
+    }
+    var nt=$('ayu-sech-note'); pick.parentNode.insertBefore(dev,pick); pick.parentNode.insertBefore(nt,pick);   // always right above the backup choices, under the Cloud part
+    if(gb && !cl){ cl=document.createElement('div'); cl.className='footer-sec-title ayu-sech'; cl.id='ayu-sech-cloud'; cl.textContent='Cloud'; gb.parentNode.insertBefore(cl,gb); }
+    if(cl){ var on=!!gb && gb.style.display!=='none'; cl.style.display=on?'':'none'; }
+    var first=cl && cl.style.display!=='none' ? cl : dev; dev.classList.toggle('ayu-sech-2',first!==dev); cl&&cl.classList.add('ayu-sech-1');
+  }
+  var iv=setInterval(function(){ if(!app()){ if(++tries>40) clearInterval(iv); return; } if(build()){ hook(); } if(done){ dot(); adopt(); layout(); } if(++tries>40 && done) clearInterval(iv); },400);
+  setInterval(function(){ if(done){ dot(); adopt(); layout(); } },1500);
 })();
 </script>
