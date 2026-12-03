@@ -10,12 +10,16 @@
   function s(k,v){ try{ if(v===null) localStorage.removeItem(k); else localStorage.setItem(k,v); }catch(e){} }
   function isApp(){ try{ var C=window.Capacitor; return !!(C && (typeof C.isNativePlatform==='function' ? C.isNativePlatform() : C.platform==='android')); }catch(e){ return false; } }
   function test(){ return g(FLAG)==='1'; }   // test mode: the locking runs and the state chips show
-  function on(){ var f=g(FLAG); return f==='1' || (isApp() && f!=='0'); }
+  function wph(){ return document.documentElement.classList.contains('ayu-wphone'); }   // a phone's browser: the app's menu, with the website account (no trial, plan or payments)
+  function wacct(){ try{ return (window.ayuWebAcct && window.ayuWebAcct.get && window.ayuWebAcct.get()) || null; }catch(e){ return null; } }
+  function on(){ var f=g(FLAG); return f==='1' || wph() || (isApp() && f!=='0'); }
   function enforce(){ return test(); }   // locking only in test mode, until Play billing exists
-  function load(){ try{ return JSON.parse(g(KEY)||'null')||{}; }catch(e){ return {}; } }
-  function save(o){ s(KEY,JSON.stringify(o)); changed(); }
+  function load(){ if(wph()){ var a=wacct(); return a ? {signed:true,mode:'web',name:a.name||'',email:a.email||'',photo:a.photo||''} : {}; }
+    try{ return JSON.parse(g(KEY)||'null')||{}; }catch(e){ return {}; } }
+  function save(o){ if(!wph()) s(KEY,JSON.stringify(o)); changed(); }
   function st(){
     var o=load(); if(!o.signed) return {k:'guest'};
+    if(o.mode==='web') return {k:'web'};
     if(o.mode==='premium') return {k:'premium'};
     if(o.mode==='gift') return {k:'gift'};
     if(o.mode==='expired') return {k:'expired'};
@@ -29,6 +33,7 @@
 
   // ── the hidden switch: 7 quick taps on empty space in the App updates part of Backup & Restore ──
   var taps=0, tt=0;
+  document.addEventListener('ayu-web-auth',function(){ if(wph()) changed(); });
   document.addEventListener('click',function(e){
     var a=document.getElementById('sec-app'); if(!a || !a.contains(e.target) || (e.target.closest && e.target.closest('button,a,input,label,select,textarea'))) return;
     var n=Date.now(); taps=(n-tt<2500) ? taps+1 : 1; tt=n;
@@ -100,7 +105,7 @@
   };
 
   // ── sign in / out: real Google sign-in and the plan record in the Android app when the build has Firebase; otherwise simulated ──
-  function realOK(){ return !!(window.ayuAuth && window.ayuNative && window.ayuNative.native); }
+  function realOK(){ if(wph()) return !!window.ayuAuth; return !!(window.ayuAuth && window.ayuNative && window.ayuNative.native); }
   var tt=0, toastEl=null;
   function toast(m){
     if(!m) return; if(!toastEl){ toastEl=document.createElement('div'); toastEl.id='ayu-toast'; document.body.appendChild(toastEl); }
@@ -109,6 +114,7 @@
   function simIn(){ var o=load(); o.signed=true; o.sim=1; o.name='Test user'; o.email='test.user@gmail.com'; if(!o.trialStart) o.trialStart=Date.now(); if(!o.mode||o.mode==='') o.mode='trial'; save(o); return true; }
   /* The answer from the phone: who is signed in, the trial start (the server's clock) and any gift. Test-mode chips (sim) keep their own plan. */
   function applyAuth(r){
+    if(wph()){ changed(); return true; }
     if(!r || r.available===false || r.error) return false;
     var o=load();
     if(!r.signed){ if(!o.sim){ o.signed=false; save(o); } return true; }
@@ -146,7 +152,7 @@
       return out();
     });
   };
-  API.refresh=function(){ if(!on()||!realOK()) return; try{ window.ayuAuth.state().then(applyAuth).catch(function(){}); }catch(e){} };
+  API.refresh=function(){ if(!on()||!realOK()||wph()) return; try{ window.ayuAuth.state().then(applyAuth).catch(function(){}); }catch(e){} };
   API.set=function(kind,left){
     var o=load(); o.signed=true; o.sim=1; o.name=o.name||'Test user'; o.email=o.email||'test.user@gmail.com';
     if(kind==='guest'){ o.signed=false; }
@@ -300,7 +306,7 @@
     syncNotices();
   }
   function changed(){ render(); mark(); try{ if(window.ayuNative && ayuNative.sync) ayuNative.sync(); }catch(e){} try{ document.dispatchEvent(new Event('ayu-plan-changed')); }catch(e){} }
-  function badge(x){ var k=x.k; if(k==='premium'||k==='gift') return ['p','\u2605 PREMIUM']; if(k==='trial') return ['t','TRIAL \u00b7 '+x.left+'d']; return ['f','FREE']; }
+  function badge(x){ var k=x.k; if(k==='web') return ['w','']; if(k==='premium'||k==='gift') return ['p','\u2605 PREMIUM']; if(k==='trial') return ['t','TRIAL \u00b7 '+x.left+'d']; return ['f','FREE']; }
   // The free-trial notices (7, 3 and 1 days before the end, and at the end) are set by the phone while a trial runs
   function syncNotices(){ try{ if(!window.ayuTrialNotices) return; var x=st(), o=load(), on=enforce()&&x.k==='trial'&&!!o.signed; window.ayuTrialNotices(on?(o.trialStart||0)+TRIAL*DAY:0,on); }catch(e){} }
   function planBlock(){
@@ -313,7 +319,7 @@
     if(!enforce() && (x.k==='trial'||x.k==='expired')) return who;
     if(x.k==='trial') return who+'<button type="button" class="pfc-b pfc-p" data-a="sub">Subscribe</button>';
     if(x.k==='expired') return who+'<div class="pfc-pl pfc-x"><b>Free trial ended</b><small>Your data is kept. Alerts are paused</small></div><button type="button" class="pfc-b pfc-p" data-a="sub">Subscribe</button>';
-    if(x.k==='gift') return who;
+    if(x.k==='gift'||x.k==='web') return who;
     return who+'<button type="button" class="pfc-b" data-a="manage">Manage plan</button>';
   }
   function buildCard(){
