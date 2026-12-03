@@ -13,7 +13,7 @@
   function wacct(){ try{ return (window.ayuWebAcct && window.ayuWebAcct.get && window.ayuWebAcct.get()) || null; }catch(e){ return null; } }
   function on(){ var f=g(FLAG); return wph() || (isApp() && f!=='0'); }
   // admin tools (the menu's Admin tools block): only for an account whose grants row has admin true; the previews live in memory, so they end when the app restarts
-  var pv=null, pvCode='real', lkpv=false, adOpen=false;
+  var pv=null, pvCode='real', lkpv=false;
   function admin(){ var o=load(); return !!(o.signed && o.admin && !wph() && isApp()); }
   function enforce(){ return test() || (admin() && lkpv); }   // real locking waits for Play billing; an admin can preview it
   function load(){ if(wph()){ var a=wacct(); return a ? {signed:true,mode:'web',name:a.name||'',email:a.email||'',photo:a.photo||''} : {}; }
@@ -314,7 +314,7 @@
   }
 
   // ── the profile circle and its card ──
-  var FOOT=[['info','Info'],['settings','Settings'],['legal','Legal'],['othersites','More from us']], CAP={settings:'Settings',legal:'Legal',info:'Info',othersites:'More from us'};
+  var FOOT=[['info','Info'],['settings','Settings'],['legal','Legal'],['othersites','More from us']], CAP={settings:'Settings',legal:'Legal',info:'Info',othersites:'More from us',admin:'Admin'};
   var PLAY='<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M7 4.5v15l13-7.5z"/></svg>';
   var SHIELD='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01"/><path d="M11 12h1v4h1"/></svg>', SCALES='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20h10"/><path d="M6 6l6-1l6 1"/><path d="M12 3v17"/><path d="M9 12l-3-6l-3 6a3 3 0 0 0 6 0"/><path d="M21 12l-3-6l-3 6a3 3 0 0 0 6 0"/></svg>';
   var POWER='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 3v8M6.3 6.6a8 8 0 1 0 11.4 0"/></svg>';
@@ -333,7 +333,7 @@
     if(card) buildCard();
     syncNotices();
   }
-  function changed(){ render(); mark(); try{ if(window.ayuNative && ayuNative.sync) ayuNative.sync(); }catch(e){} try{ document.dispatchEvent(new Event('ayu-plan-changed')); }catch(e){} }
+  function changed(){ try{ renderAdmin(); }catch(e){} render(); mark(); try{ if(window.ayuNative && ayuNative.sync) ayuNative.sync(); }catch(e){} try{ document.dispatchEvent(new Event('ayu-plan-changed')); }catch(e){} }
   function badge(x){ var k=x.k; if(k==='web') return ['w','']; if(k==='premium'||k==='gift') return ['p','\u2605 PREMIUM']; if(k==='trial') return ['t','TRIAL \u00b7 '+x.left+'d']; return ['f','FREE']; }
   // The free-trial notices (7, 3 and 1 days before the end, and at the end) are set by the phone while a trial runs
   function syncNotices(){ try{ if(!window.ayuTrialNotices) return; var x=st(), o=load(), on=enforce()&&x.k==='trial'&&!!o.signed; window.ayuTrialNotices(on?(o.trialStart||0)+TRIAL*DAY:0,on); }catch(e){} }
@@ -378,29 +378,46 @@
     if(pv) t+=' \u00b7 previewing '+pvCode+' (this phone only, ends when the app restarts)';
     return t;
   }
-  function adminBlock(){
-    if(!admin()) return '';
-    return '<details class="pfc-ad"'+(adOpen?' open':'')+'><summary>Admin tools</summary><div class="pfc-adt">'+esc(diag())+'</div>'
-      +'<div class="pfc-adc">'+PVS.map(function(c){ return '<button type="button" data-p="'+c[0]+'"'+(pvCode===c[0]?' class="on"':'')+'>'+c[1]+'</button>'; }).join('')+'</div>'
-      +'<button type="button" class="pfc-adb'+(lkpv?' on':'')+'" data-a="lk">Locking preview: '+(lkpv?'on':'off')+'</button>'
-      +'<button type="button" class="pfc-adb" data-a="rf">Refresh plan now</button></details>';
+  // The Admin page: a footer part like Settings and Info (an icon in the menu's icon row, shown only to an admin)
+  var WRENCH='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.1L3.5 17.2a1.8 1.8 0 0 0 2.6 2.6l5.8-5.8a4 4 0 0 0 5.1-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg>';
+  function ensureAdmin(){
+    try{ if(typeof FOOTER_SECTIONS!=='undefined' && FOOTER_SECTIONS.indexOf('admin')<0) FOOTER_SECTIONS.push('admin'); }catch(e){}
+    if(document.getElementById('sec-admin')) return;
+    var after=document.getElementById('sec-othersites'), host=after&&after.parentNode; if(!host) return;
+    var sec=document.createElement('div'); sec.className='footer-acc-body'; sec.id='sec-admin'; sec.style.display='none';
+    sec.innerHTML='<div class="footer-sec-title">Admin</div><div id="ayu-ad-body"></div>'; host.insertBefore(sec,after);
+    var tb=document.createElement('div'); tb.id='tab-admin'; tb.className='footer-tab-btn'; tb.style.display='none'; tb.innerHTML=WRENCH; document.body.appendChild(tb);
+    sec.addEventListener('click',function(e){
+      var b=e.target.closest&&e.target.closest('button'); if(!b) return;
+      if(b.dataset.p){ setPv(b.dataset.p); return; }
+      if(b.dataset.a==='rf'){ b.textContent='Refreshing\u2026'; b.disabled=true; API.refresh().then(renderAdmin,renderAdmin); }
+    });
+    sec.addEventListener('change',function(e){ if(e.target.id==='ayu-ad-lk'){ lkpv=e.target.checked; changed(); } });
+  }
+  function renderAdmin(){
+    var b=document.getElementById('ayu-ad-body'); if(!b) return;
+    b.innerHTML='<div class="ayu-ad-box">'+esc(diag())+'</div>'
+      +'<div class="ayu-ad-h">Preview a plan on this phone</div>'
+      +'<div class="ayu-ad-c">'+PVS.map(function(c){ return '<button type="button" data-p="'+c[0]+'"'+(pvCode===c[0]?' class="on"':'')+'>'+c[1]+'</button>'; }).join('')+'</div>'
+      +'<div class="ayu-ad-n">Only on this phone. It ends when the app restarts. Nothing is written to Firebase.</div>'
+      +'<div class="ayu-ad-r"><span>Locking preview</span><label class="master-switch"><input type="checkbox" id="ayu-ad-lk" aria-label="Locking preview"'+(lkpv?' checked':'')+'></label></div>'
+      +'<button type="button" class="ayu-ad-b" data-a="rf">Refresh plan now</button>';
   }
   function buildCard(){
-    var rows=FOOT.map(function(f){
-      var t=document.getElementById('tab-'+f[0]), sv=f[0]==='info'?{outerHTML:SHIELD}:f[0]==='legal'?{outerHTML:SCALES}:(t?t.querySelector('svg'):null);
+    if(admin()) ensureAdmin();
+    var rows=(admin()?[['admin','Admin']].concat(FOOT):FOOT).map(function(f){
+      var t=document.getElementById('tab-'+f[0]), sv=f[0]==='admin'?{outerHTML:WRENCH}:f[0]==='info'?{outerHTML:SHIELD}:f[0]==='legal'?{outerHTML:SCALES}:(t?t.querySelector('svg'):null);
       return '<button type="button" class="pfc-r pfc-how'+(curSec===f[0]?' on':'')+'" data-f="'+f[0]+'" aria-label="'+esc(f[1])+'" title="'+esc(f[1])+'">'+(sv?sv.outerHTML:'')+(tabDot(f[0])?'<i></i>':'')+'<small>'+(CAP[f[0]]||'')+'</small></button>';
     }).join('');
     var x=st(), signed=!!load().signed;
-    setWm(); card.innerHTML='<div class="pfc-main">'+planBlock()+(signed?'<button type="button" class="pfc-so" data-a="out">'+POWER+'<span>Sign out</span></button>':'')+adminBlock()+'<div class="pfc-bt">'+(signed&&!load().sim?'<div class="pfc-dz"><button type="button" data-a="del">Delete my account and data</button></div>':'')+'<div class="pfc-fx"><button type="button" class="pfc-hb" data-a="how">'+PLAY+'<span>How app works</span></button><i class="pfc-sep"></i><p class="pfc-cp">&copy; '+new Date().getFullYear()+' AyuBase6.com &middot; All rights reserved</p></div></div></div><div class="pfc-ft">'+rows+'</div>';
+    setWm(); card.innerHTML='<div class="pfc-main">'+planBlock()+(signed?'<button type="button" class="pfc-so" data-a="out">'+POWER+'<span>Sign out</span></button>':'')+'<div class="pfc-bt">'+(signed&&!load().sim?'<div class="pfc-dz"><button type="button" data-a="del">Delete my account and data</button></div>':'')+'<div class="pfc-fx"><button type="button" class="pfc-hb" data-a="how">'+PLAY+'<span>How app works</span></button><i class="pfc-sep"></i><p class="pfc-cp">&copy; '+new Date().getFullYear()+' AyuBase6.com &middot; All rights reserved</p></div></div></div><div class="pfc-ft">'+rows+'</div>';
     fitLogo(); placeDz();
   }
   // the Delete button sits just under the logo (the logo is the card's centred background, about 108px tall); the confirmation grows downward from there
   function placeDz(){
     var dz=card&&card.querySelector('.pfc-dz'), mn=card&&card.querySelector('.pfc-main'); if(!dz||!mn) return;
     var cr=card.getBoundingClientRect(), mr=mn.getBoundingClientRect();
-    var tp=Math.round(cr.top+cr.height/2+54+14-mr.top+mn.scrollTop), ad=card.querySelector('.pfc-ad');
-    if(ad && ad.open) tp=Math.max(tp,Math.round(ad.getBoundingClientRect().bottom-mr.top+mn.scrollTop+12));   // the open admin tools push the Delete button down
-    dz.style.top=tp+'px';
+    dz.style.top=Math.round(cr.top+cr.height/2+54+14-mr.top+mn.scrollTop)+'px';
   }
   window.addEventListener('resize',function(){ try{ placeDz(); }catch(e){} });
   function openCard(){
@@ -410,14 +427,10 @@
     }
     card=document.createElement('div'); card.id='ayu-pfc'; document.body.appendChild(card); buildCard();
     var scr=document.createElement('div'); scr.id='ayu-pfc-scr'; document.body.appendChild(scr); scr.addEventListener('click',closeCard);
-    card.addEventListener('toggle',function(e){ var d=e.target; if(d&&d.classList&&d.classList.contains('pfc-ad')) adOpen=d.open; try{ placeDz(); }catch(x){} },true);
     card.addEventListener('click',function(e){
       var b=e.target.closest&&e.target.closest('button'); if(!b) return;
-      var a=b.dataset.a, f=b.dataset.f, p=b.dataset.p;
+      var a=b.dataset.a, f=b.dataset.f;
       if(f){ openSec(f); return; }
-      if(p){ setPv(p); return; }
-      if(a==='lk'){ lkpv=!lkpv; changed(); return; }
-      if(a==='rf'){ b.textContent='Refreshing\u2026'; b.disabled=true; API.refresh().then(function(){ changed(); },function(){ changed(); }); return; }
       if(a==='google'){ API.signIn(); } else if(a==='sub'){ subscribe(); } else if(a==='out'){ API.signOut(); }
       else if(a==='manage'){ try{ window.open('https://play.google.com/store/account/subscriptions','_blank'); }catch(e){} }
       else if(a==='how'){ closeCard(); if(window.ayuTourOpen) ayuTourOpen(); }
@@ -482,6 +495,7 @@
     try{ if(typeof closeAllFooterSections==='function') closeAllFooterSections(); }catch(e){}
     if(curSec===id){ curSec=''; document.documentElement.classList.remove('ayu-fp2'); buildCard(); return; }
     curSec=id; document.documentElement.classList.add('ayu-fp2'); buildCard(); placeSec();
+    if(id==='admin'){ ensureAdmin(); renderAdmin(); }
     try{ showFooterSection(id==='info'?infoTab:id); }catch(e){}
     if(id==='info') infoStrip();
     var ft=document.querySelector('.app-footer'); if(ft) ft.scrollTop=0;
