@@ -127,7 +127,8 @@
   }
   function bgCheck(){
     var n=window.ayuNative; if(!n || typeof n.soundCheck!=='function') return;
-    if(!wanted()){ bgPaint([]); return; }
+    var gst=false; try{ var P=window.ayuPlan; gst=!!(P && P.on() && P.locked() && P.state().k==='guest'); }catch(e){}
+    if(gst || !wanted()){ bgPaint([]); return; }   // a guest has no reminders, so no permission bars
     if(bgBusy) return; bgBusy=true;
     n.soundCheck().then(function(r){ bgPaint(problems(r||{})); }).catch(function(){}).then(function(){ bgBusy=false; });
   }

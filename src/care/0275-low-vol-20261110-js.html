@@ -2,6 +2,7 @@
 /* In the app: when an alarm or reminder with sound is on but the phone's volume for it is low, say so in that section. */
 (function(){
   function $(i){ return document.getElementById(i); }
+  function guestApp(){ try{ var P=window.ayuPlan; return !!(P && P.on() && P.locked() && P.state().k==='guest'); }catch(e){ return false; } }
   function N(){ return window.ayuNative && typeof window.ayuNative.soundCheck==='function' ? window.ayuNative : null; }
   var busy=false, again=false, tm=0, closed={}, shown=false;
   function note(id, anchor, where, html){
@@ -30,7 +31,7 @@
     var n=N(); if(!n) return;
     if(busy){ again=true; return; } busy=true;
     n.soundCheck().then(function(r){
-      r=r||{}; shown=false; var A=alarmMsg(r), M=notifMsg(r), list=[]; try{ list=window.ayuAlarmList ? window.ayuAlarmList() : []; }catch(e){}
+      r=guestApp() ? {} : (r||{}); shown=false; var A=alarmMsg(r), M=notifMsg(r), list=[]; try{ list=window.ayuAlarmList ? window.ayuAlarmList() : []; }catch(e){}
       var withSound=function(id){ return list.some(function(a){ return (id==='wake' ? a.id==='wake' : a.id!=='wake') && a.tone!=='none'; }); };
       // Checks → Wake-up Alarm
       var wb=$('wake-al-body'); note('lv-wake', wb, 'top', withSound('wake') ? A : '');
