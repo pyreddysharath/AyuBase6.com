@@ -124,10 +124,11 @@
       if(r.trialStart) o.trialStart=r.trialStart;
       else if(!o.trialStart) o.trialStart=Date.now();   // no record from the server (offline, rules not published): count from the first sign-in on this phone, so the days still go down
       var gp=r.grant ? String(r.grant.plan||'premium').toLowerCase() : '';
-      if(gp==='premium') o.mode='gift';                       // full access
+      if(gp==='premium'){ o.mode='gift'; o.giftExp=+r.grant.expiry||0; }                       // full access; giftExp = when it ends (0 = lifetime)
       else if(gp==='guest'||gp==='free') o.mode='guest';      // back to the guest allowance (ends a trial early)
       else if(gp==='trial'){ o.mode='trial'; if(r.grant.expiry) o.trialStart=r.grant.expiry-TRIAL*DAY; }   // a custom trial that ends on the expiry date
       else if(!o.mode||o.mode==='gift'||o.mode==='free'||o.mode==='guest'||o.mode==='trial') o.mode='trial';
+      if(o.mode!=='gift') o.giftExp=0;
     }
     save(o); if(window.ayuCloud) setTimeout(window.ayuCloud.sync,0); return true;
   }
@@ -326,6 +327,16 @@
   function badge(x){ var k=x.k; if(k==='web') return ['w','']; if(k==='premium'||k==='gift') return ['p','\u2605 PREMIUM']; if(k==='trial') return ['t','TRIAL \u00b7 '+x.left+'d']; return ['f','FREE']; }
   // The free-trial notices (7, 3 and 1 days before the end, and at the end) are set by the phone while a trial runs
   function syncNotices(){ try{ if(!window.ayuTrialNotices) return; var x=st(), o=load(), on=enforce()&&x.k==='trial'&&!!o.signed; window.ayuTrialNotices(on?(o.trialStart||0)+TRIAL*DAY:0,on); }catch(e){} }
+  // "Valid till 31 Dec 2026 · 28 days left" for a trial or a gifted premium (a gift with no end date says Lifetime); nothing for a plan whose end the app does not know
+  function validPill(x,o){
+    var end=0, t='';
+    if(x.k==='trial') end=(o.trialStart||Date.now())+TRIAL*DAY;
+    else if(x.k==='gift'){ if(+o.giftExp>0) end=+o.giftExp; else return '<div class="pfc-vl">&#9733; Lifetime</div>'; }
+    else return '';
+    var left=Math.max(0,Math.ceil((end-Date.now())/DAY)), d=new Date(end);
+    t='Valid till '+d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})+' \u00b7 '+left+(left===1?' day left':' days left');
+    return '<div class="pfc-vl">'+esc(t)+'</div>';
+  }
   function planBlock(){
     var x=st(), o=load();
     if(x.k==='guest' && !load().signed) return '<div class="pfc-h"><div class="pfc-av g gst">'+USER+'<i class="pfc-bd g">GUEST</i></div><div><b>Guest</b><small>Not signed in</small></div></div>'+'<button type="button" class="pfc-g" data-a="google">'+GSVG+'<span>Sign in with Google</span></button><small class="pfc-fr">Free for 30 days</small>';
@@ -333,10 +344,11 @@
     var bd=badge(x);
     var who='<div class="pfc-h"><div class="pfc-av '+bd[0]+'">'+ph+'<span>'+esc(init(o))+'</span><i class="pfc-bd '+bd[0]+'">'+bd[1]+'</i></div><div><b>'+esc(o.name||'')+'</b><small>'+esc(o.email||'')+'</small></div></div>';
     if(x.k==='guest') return who+'<div class="pfc-pl pfc-x"><b>Guest plan</b><small>Reminders and alarms are locked</small></div>';
-    if(!enforce() && (x.k==='trial'||x.k==='expired')) return who;
-    if(x.k==='trial') return who+'<button type="button" class="pfc-b pfc-p" data-a="sub">Subscribe</button>';
+    if(!enforce() && (x.k==='trial'||x.k==='expired')) return who+validPill(x,o);
+    if(x.k==='trial') return who+validPill(x,o)+'<button type="button" class="pfc-b pfc-p" data-a="sub">Subscribe</button>';
     if(x.k==='expired') return who+'<div class="pfc-pl pfc-x"><b>Free trial ended</b><small>Your data is kept. Alerts are paused</small></div><button type="button" class="pfc-b pfc-p" data-a="sub">Subscribe</button>';
-    if(x.k==='gift'||x.k==='web') return who;
+    if(x.k==='gift') return who+validPill(x,o);
+    if(x.k==='web') return who;
     return who+'<button type="button" class="pfc-b" data-a="manage">Manage plan</button>';
   }
   function buildCard(){
