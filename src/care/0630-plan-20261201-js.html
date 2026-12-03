@@ -348,7 +348,7 @@
     var tmode='<div class="pfc-test"><b>Test mode</b><div class="pfc-tc">'
       +[['guest','Guest'],['trial:29','Trial 29d'],['trial:5','Trial 5d'],['trial:1','Trial 1d'],['premium','Premium'],['gift','Gift'],['expired','Expired']].map(function(c){ return '<button type="button" data-t="'+c[0]+'">'+c[1]+'</button>'; }).join('')
       +'</div><button type="button" class="pfc-off" data-a="testoff">Turn test mode off</button></div>';
-    setWm(); card.innerHTML='<div class="pfc-main"><button type="button" class="pfc-hb" data-a="how">'+PLAY+'<span>How app works</span></button>'+planBlock()+(signed?'<button type="button" class="pfc-so" data-a="out">'+POWER+'<span>Sign out</span></button>':'')+(test()?tmode:'')+'<div class="pfc-bt">'+(signed&&!load().sim?'<div class="pfc-dz"><button type="button" data-a="del">Delete my account and data</button></div>':'')+'<p class="pfc-cp">&copy; '+new Date().getFullYear()+' AyuBase6.com &middot; All rights reserved</p></div></div><div class="pfc-ft">'+rows+'</div>';
+    setWm(); card.innerHTML='<div class="pfc-main">'+planBlock()+(signed?'<button type="button" class="pfc-so" data-a="out">'+POWER+'<span>Sign out</span></button>':'')+(test()?tmode:'')+'<div class="pfc-bt">'+(signed&&!load().sim?'<div class="pfc-dz"><button type="button" data-a="del">Delete my account and data</button></div>':'')+'<div class="pfc-fx"><button type="button" class="pfc-hb" data-a="how">'+PLAY+'<span>How app works</span></button><p class="pfc-cp">&copy; '+new Date().getFullYear()+' AyuBase6.com &middot; All rights reserved</p></div></div></div><div class="pfc-ft">'+rows+'</div>';
     fitLogo();
   }
   function openCard(){
@@ -398,7 +398,12 @@
     var cb=card.getBoundingClientRect().top, b=+lg.getAttribute('data-b')||0;
     mn.style.setProperty('padding-top',Math.max(18,Math.round(b-cb+8))+'px','important');
   }
-  function placeSec(){
+  function addHow2(){
+    var cp=document.querySelector('.app-footer .footer-copyright'); if(!cp||!curSec||cp.querySelector('.pfc-hb2')) return;
+    var b=document.createElement('button'); b.type='button'; b.className='pfc-hb2'; b.innerHTML=PLAY+'<span>How app works</span>'; cp.insertBefore(b,cp.firstChild);
+  }
+  document.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('.pfc-hb2'); if(!b) return; e.preventDefault(); e.stopPropagation(); closeCard(); if(window.ayuTourOpen) ayuTourOpen(); },true);
+  function placeSec(){ setTimeout(addHow2,0); setTimeout(addHow2,400);
     if(!card) return; var r=card.getBoundingClientRect(), ft=card.querySelector('.pfc-ft'), bw=ft?ft.offsetWidth:54, st=document.documentElement.style;
     var row=!!(ft && ft.offsetWidth>r.width*0.7), rh=row?ft.offsetHeight:0;   // the icons run across the top: the page sits under that row and fills the rest of the card
     st.setProperty('--fp2-top',Math.round(r.top+rh)+'px'); st.setProperty('--fp2-left',Math.round(r.left)+'px');
