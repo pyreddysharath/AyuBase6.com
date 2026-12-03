@@ -12,11 +12,15 @@
   function wph(){ return document.documentElement.classList.contains('ayu-wphone'); }   // a phone's browser: the app's menu, with the website account (no trial, plan or payments)
   function wacct(){ try{ return (window.ayuWebAcct && window.ayuWebAcct.get && window.ayuWebAcct.get()) || null; }catch(e){ return null; } }
   function on(){ var f=g(FLAG); return wph() || (isApp() && f!=='0'); }
-  function enforce(){ return test(); }   // locking only in test mode, until Play billing exists
+  // admin tools (the menu's Admin tools block): only for an account whose grants row has admin true; the previews live in memory, so they end when the app restarts
+  var pv=null, pvCode='real', lkpv=false, adOpen=false;
+  function admin(){ var o=load(); return !!(o.signed && o.admin && !wph() && isApp()); }
+  function enforce(){ return test() || (admin() && lkpv); }   // real locking waits for Play billing; an admin can preview it
   function load(){ if(wph()){ var a=wacct(); return a ? {signed:true,mode:'web',name:a.name||'',email:a.email||'',photo:a.photo||''} : {}; }
     try{ return JSON.parse(g(KEY)||'null')||{}; }catch(e){ return {}; } }
   function save(o){ if(!wph()) s(KEY,JSON.stringify(o)); changed(); }
-  function st(){
+  function st(){ return (pv && admin()) ? pv : rst(); }
+  function rst(){
     var o=load(); if(!o.signed) return {k:'guest'};
     if(o.mode==='web') return {k:'web'};
     if(o.mode==='premium') return {k:'premium'};
@@ -111,11 +115,13 @@
     if(!r || r.available===false || r.error) return false;
     var o=load();
     if(!r.signed){ if(!o.sim){ o.signed=false; save(o); } return true; }
-    o.signed=true; o.name=r.name||o.name||''; o.email=r.email||o.email||''; o.photo=r.photo||o.photo||'';
+    o.signed=true; o.name=r.name||o.name||''; o.email=r.email||o.email||''; o.photo=r.photo||o.photo||''; o.admin=!!r.admin;
     if(!o.sim){
+      o.chk=Date.now();
       if(r.trialStart) o.trialStart=r.trialStart;
       else if(!o.trialStart) o.trialStart=Date.now();   // no record from the server (offline, rules not published): count from the first sign-in on this phone, so the days still go down
       var gp=r.grant ? String(r.grant.plan||'premium').toLowerCase() : '';
+      o.src=gp==='premium'?'Firebase grant (premium)':gp==='trial'?'Firebase grant (trial)':(gp==='guest'||gp==='free')?'Firebase grant (guest)':'Trial record';
       if(gp==='premium'){ o.mode='gift'; o.giftExp=+r.grant.expiry||0; }                       // full access; giftExp = when it ends (0 = lifetime)
       else if(gp==='guest'||gp==='free') o.mode='guest';      // back to the guest allowance (ends a trial early)
       else if(gp==='trial'){ o.mode='trial'; if(r.grant.expiry) o.trialStart=r.grant.expiry-TRIAL*DAY; }   // a custom trial that ends on the expiry date
@@ -149,7 +155,7 @@
   // Google Play subscription (kept ready: the phone answers available:false until a subscription id is set in the app, and then this does nothing)
   function applyPlay(b){
     if(!b||b.available===false||b.error) return; var o=load(); if(o.sim) return;
-    if(b.active){ o.mode='premium'; o.playExp=+b.expiry||0; }
+    if(b.active){ o.mode='premium'; o.playExp=+b.expiry||0; o.src='Google Play'; }
     else if(o.mode==='premium'){ o.mode='trial'; o.playExp=0; }
     save(o);
   }
@@ -157,7 +163,7 @@
   function subscribe(){
     try{ if(realOK()&&window.ayuBilling){ window.ayuBilling.buy().then(function(b){ if(b&&b.available!==false) applyPlay(b); }).catch(function(){}); } }catch(e){}   // no Play subscription set up yet: nothing happens (no free premium)
   }
-  API.refresh=function(){ if(!on()||!realOK()||wph()) return; try{ window.ayuAuth.state().then(function(r){ applyAuth(r); return playCheck(); }).catch(function(){}); }catch(e){} };
+  API.refresh=function(){ if(!on()||!realOK()||wph()) return Promise.resolve(); try{ return window.ayuAuth.state().then(function(r){ applyAuth(r); return playCheck(); }).catch(function(){}); }catch(e){ return Promise.resolve(); } };
   API.set=function(kind,left){
     var o=load(); o.signed=true; o.sim=1; o.name=o.name||'Test user'; o.email=o.email||'test.user@gmail.com';
     if(kind==='guest'){ o.signed=false; }
@@ -333,7 +339,8 @@
   // "Valid till 31 Dec 2026 · 28 days left" for a trial or a gifted premium (a gift with no end date says Lifetime); nothing for a plan whose end the app does not know
   function validPill(x,o){
     var end=0, t='';
-    if(x.k==='trial') end=(o.trialStart||Date.now())+TRIAL*DAY;
+    if(x.pv){ end=x.end||0; if(!end) return x.k==='gift'?'<div class="pfc-vl">&#9733; Lifetime</div>':''; }
+    else if(x.k==='trial') end=(o.trialStart||Date.now())+TRIAL*DAY;
     else if(x.k==='gift'){ if(+o.giftExp>0) end=+o.giftExp; else return '<div class="pfc-vl">&#9733; Lifetime</div>'; }
     else if(x.k==='premium'){ if(+o.playExp>0) end=+o.playExp; else return ''; }
     else return '';
@@ -355,20 +362,44 @@
     if(x.k==='web') return who;
     return who+validPill(x,o)+'<button type="button" class="pfc-b" data-a="manage">Manage plan</button>';
   }
+  var PVS=[['real','Real'],['guest','Guest'],['trial:5','Trial 5d'],['trial:1','Trial 1d'],['premium','Premium'],['gift','Gift'],['expired','Expired']];
+  function setPv(c){
+    var d=Date.now(); pvCode=c;
+    pv = c==='real' ? null : c==='guest' ? {k:'guest',signed:true,pv:1} : c.indexOf('trial:')===0 ? {k:'trial',left:+c.split(':')[1],end:d+(+c.split(':')[1])*DAY,pv:1}
+       : c==='premium' ? {k:'premium',end:d+30*DAY,pv:1} : c==='gift' ? {k:'gift',pv:1} : {k:'expired',pv:1};
+    changed();
+  }
+  function fmtD(t){ return new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}); }
+  function diag(){
+    var o=load(), x=rst(), nm={premium:'Premium',gift:'Premium (gift)',trial:'Trial',expired:'Expired',guest:'Free'}[x.k]||x.k, end=0, t;
+    if(x.k==='trial') end=(o.trialStart||Date.now())+TRIAL*DAY; else if(x.k==='gift') end=+o.giftExp||0; else if(x.k==='premium') end=+o.playExp||0;
+    t='Plan: '+nm+' \u00b7 source: '+(o.src||'not checked yet')+' \u00b7 '+(end?'ends '+fmtD(end):(x.k==='gift'?'lifetime':'no end date'))+' \u00b7 checked '+(o.chk?new Date(o.chk).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}):'never');
+    if(pv) t+=' \u00b7 previewing '+pvCode+' (this phone only, ends when the app restarts)';
+    return t;
+  }
+  function adminBlock(){
+    if(!admin()) return '';
+    return '<details class="pfc-ad"'+(adOpen?' open':'')+'><summary>Admin tools</summary><div class="pfc-adt">'+esc(diag())+'</div>'
+      +'<div class="pfc-adc">'+PVS.map(function(c){ return '<button type="button" data-p="'+c[0]+'"'+(pvCode===c[0]?' class="on"':'')+'>'+c[1]+'</button>'; }).join('')+'</div>'
+      +'<button type="button" class="pfc-adb'+(lkpv?' on':'')+'" data-a="lk">Locking preview: '+(lkpv?'on':'off')+'</button>'
+      +'<button type="button" class="pfc-adb" data-a="rf">Refresh plan now</button></details>';
+  }
   function buildCard(){
     var rows=FOOT.map(function(f){
       var t=document.getElementById('tab-'+f[0]), sv=f[0]==='info'?{outerHTML:SHIELD}:f[0]==='legal'?{outerHTML:SCALES}:(t?t.querySelector('svg'):null);
       return '<button type="button" class="pfc-r pfc-how'+(curSec===f[0]?' on':'')+'" data-f="'+f[0]+'" aria-label="'+esc(f[1])+'" title="'+esc(f[1])+'">'+(sv?sv.outerHTML:'')+(tabDot(f[0])?'<i></i>':'')+'<small>'+(CAP[f[0]]||'')+'</small></button>';
     }).join('');
     var x=st(), signed=!!load().signed;
-    setWm(); card.innerHTML='<div class="pfc-main">'+planBlock()+(signed?'<button type="button" class="pfc-so" data-a="out">'+POWER+'<span>Sign out</span></button>':'')+'<div class="pfc-bt">'+(signed&&!load().sim?'<div class="pfc-dz"><button type="button" data-a="del">Delete my account and data</button></div>':'')+'<div class="pfc-fx"><button type="button" class="pfc-hb" data-a="how">'+PLAY+'<span>How app works</span></button><i class="pfc-sep"></i><p class="pfc-cp">&copy; '+new Date().getFullYear()+' AyuBase6.com &middot; All rights reserved</p></div></div></div><div class="pfc-ft">'+rows+'</div>';
+    setWm(); card.innerHTML='<div class="pfc-main">'+planBlock()+(signed?'<button type="button" class="pfc-so" data-a="out">'+POWER+'<span>Sign out</span></button>':'')+adminBlock()+'<div class="pfc-bt">'+(signed&&!load().sim?'<div class="pfc-dz"><button type="button" data-a="del">Delete my account and data</button></div>':'')+'<div class="pfc-fx"><button type="button" class="pfc-hb" data-a="how">'+PLAY+'<span>How app works</span></button><i class="pfc-sep"></i><p class="pfc-cp">&copy; '+new Date().getFullYear()+' AyuBase6.com &middot; All rights reserved</p></div></div></div><div class="pfc-ft">'+rows+'</div>';
     fitLogo(); placeDz();
   }
   // the Delete button sits just under the logo (the logo is the card's centred background, about 108px tall); the confirmation grows downward from there
   function placeDz(){
     var dz=card&&card.querySelector('.pfc-dz'), mn=card&&card.querySelector('.pfc-main'); if(!dz||!mn) return;
     var cr=card.getBoundingClientRect(), mr=mn.getBoundingClientRect();
-    dz.style.top=Math.round(cr.top+cr.height/2+54+14-mr.top+mn.scrollTop)+'px';
+    var tp=Math.round(cr.top+cr.height/2+54+14-mr.top+mn.scrollTop), ad=card.querySelector('.pfc-ad');
+    if(ad && ad.open) tp=Math.max(tp,Math.round(ad.getBoundingClientRect().bottom-mr.top+mn.scrollTop+12));   // the open admin tools push the Delete button down
+    dz.style.top=tp+'px';
   }
   window.addEventListener('resize',function(){ try{ placeDz(); }catch(e){} });
   function openCard(){
@@ -378,10 +409,14 @@
     }
     card=document.createElement('div'); card.id='ayu-pfc'; document.body.appendChild(card); buildCard();
     var scr=document.createElement('div'); scr.id='ayu-pfc-scr'; document.body.appendChild(scr); scr.addEventListener('click',closeCard);
+    card.addEventListener('toggle',function(e){ var d=e.target; if(d&&d.classList&&d.classList.contains('pfc-ad')) adOpen=d.open; try{ placeDz(); }catch(x){} },true);
     card.addEventListener('click',function(e){
       var b=e.target.closest&&e.target.closest('button'); if(!b) return;
-      var a=b.dataset.a, f=b.dataset.f, t=b.dataset.t;
+      var a=b.dataset.a, f=b.dataset.f, p=b.dataset.p;
       if(f){ openSec(f); return; }
+      if(p){ setPv(p); return; }
+      if(a==='lk'){ lkpv=!lkpv; changed(); return; }
+      if(a==='rf'){ b.textContent='Refreshing\u2026'; b.disabled=true; API.refresh().then(function(){ changed(); },function(){ changed(); }); return; }
       if(a==='google'){ API.signIn(); } else if(a==='sub'){ subscribe(); } else if(a==='out'){ API.signOut(); }
       else if(a==='manage'){ try{ window.open('https://play.google.com/store/account/subscriptions','_blank'); }catch(e){} }
       else if(a==='how'){ closeCard(); if(window.ayuTourOpen) ayuTourOpen(); }
