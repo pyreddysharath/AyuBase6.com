@@ -16,6 +16,18 @@
     var cb=row.querySelector('input'); cb.checked=on();
     cb.addEventListener('change',function(){ try{ if(cb.checked) localStorage.removeItem('ayuBase6-wake-follow'); else localStorage.setItem('ayuBase6-wake-follow','0'); }catch(e){} if(window.ayuWakeFollowChanged) window.ayuWakeFollowChanged(); });
     row.addEventListener('click',function(e){ e.stopPropagation(); });
+    // keep the whole label on one line: shrink the text only as much as needed (never below 10px)
+    var lbl=row.querySelector('.ayu-al-lbl'), busy=false;
+    function fit(){
+      if(busy||!row.offsetWidth) return; busy=true;
+      lbl.style.removeProperty('font-size');
+      var fs=parseFloat(getComputedStyle(lbl).fontSize)||13;
+      while(lbl.scrollWidth>lbl.clientWidth+1 && fs>10){ fs-=0.5; lbl.style.setProperty('font-size',fs+'px','important'); }
+      busy=false;
+    }
+    if(window.ResizeObserver) new ResizeObserver(fit).observe(row);
+    window.addEventListener('resize',fit); fit();
+    if(document.fonts&&document.fonts.ready) document.fonts.ready.then(fit);
   }
   // Notify Me sits under the Daily Checklist
   function moveNotify(){
