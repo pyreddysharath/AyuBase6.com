@@ -334,15 +334,16 @@
     syncNotices();
   }
   function changed(){ try{ renderAdmin(); }catch(e){} render(); mark(); try{ if(window.ayuNative && ayuNative.sync) ayuNative.sync(); }catch(e){} try{ document.dispatchEvent(new Event('ayu-plan-changed')); }catch(e){} }
-  function badge(x){ var k=x.k; if(k==='web') return ['w','']; if(k==='premium'||k==='gift') return ['p','\u2605 PREMIUM']; if(k==='trial') return ['t','TRIAL \u00b7 '+x.left+'d']; return ['f','FREE']; }
+  function badge(x){ var k=x.k; if(k==='web') return ['w','']; if(k==='gift' && (x.pv ? !x.end : !(+load().giftExp>0))) return ['l','\u2605 LIFETIME'];   // a gift with no end date: its own black and gold badge
+    if(k==='premium'||k==='gift') return ['p','\u2605 PREMIUM']; if(k==='trial') return ['t','TRIAL \u00b7 '+x.left+'d']; return ['f','FREE']; }
   // The free-trial notices (7, 3 and 1 days before the end, and at the end) are set by the phone while a trial runs
   function syncNotices(){ try{ if(!window.ayuTrialNotices) return; var x=st(), o=load(), on=enforce()&&x.k==='trial'&&!!o.signed; window.ayuTrialNotices(on?(o.trialStart||0)+TRIAL*DAY:0,on); }catch(e){} }
   // "Valid till 31 Dec 2026 · 28 days left" for a trial or a gifted premium (a gift with no end date says Lifetime); nothing for a plan whose end the app does not know
   function validPill(x,o){
     var end=0, t='';
-    if(x.pv){ end=x.end||0; if(!end) return x.k==='gift'?'<div class="pfc-vl">&#9733; Lifetime</div>':''; }
+    if(x.pv){ end=x.end||0; if(!end) return ''; }
     else if(x.k==='trial') end=(o.trialStart||Date.now())+TRIAL*DAY;
-    else if(x.k==='gift'){ if(+o.giftExp>0) end=+o.giftExp; else return '<div class="pfc-vl">&#9733; Lifetime</div>'; }
+    else if(x.k==='gift'){ if(+o.giftExp>0) end=+o.giftExp; else return ''; }   // no end date: the LIFETIME badge says it, so no line
     else if(x.k==='premium'){ if(+o.playExp>0) end=+o.playExp; else return ''; }
     else return '';
     var left=Math.max(0,Math.ceil((end-Date.now())/DAY)), d=new Date(end);
