@@ -300,6 +300,41 @@
     if(!found) l.push(o);
     remSave(l);
   }
+
+  // Same-time notice: when a Clock alarm and the Wake-Up Alarm fall on the same time and day, only the Wake-Up Alarm rings. Tell the person (never blocks), with a close button.
+  var K_CLX='ayuBase6-clash-closed', DNM=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], DORD=[1,2,3,4,5,6,0];
+  function clashClosed(){ try{ var l=JSON.parse(localStorage.getItem(K_CLX)||'[]'); return Array.isArray(l)?l:[]; }catch(e){ return []; } }
+  function clashClose(sig){ try{ var l=clashClosed(); if(l.indexOf(sig)<0) l.push(sig); localStorage.setItem(K_CLX,JSON.stringify(l.slice(-30))); }catch(e){} }
+  function dayWords(ds){ var o=DORD.filter(function(d){ return ds.indexOf(d)>=0; }), s=o.join(','); if(o.length===7) return 'every day'; if(s==='1,2,3,4,5') return 'Weekdays'; if(s==='6,0') return 'Weekends'; return o.map(function(d){ return DNM[d]; }).join(', '); }
+  function dowOf(ymdStr){ var p=String(ymdStr||'').split('-'); return p.length===3 ? new Date(+p[0],+p[1]-1,+p[2]).getDay() : new Date().getDay(); }
+  function overlapWake(at,days){
+    try{ var w=get('wake'); if(!w.on || wake()!==at) return null; var wd=A.wake.days(); if(!Array.isArray(wd)||!days) return null;
+      var o=days.filter(function(d){ return wd.indexOf(d)>=0; }); return o.length ? o : null; }catch(e){ return null; }
+  }
+  function clashNote(kind,at,days){
+    var care=kind==='care', C=care ? 'var(--rout-2,#41aad4)' : '#73961b', sig=kind+'|'+at+'|'+days.slice().sort().join('');
+    if(clashClosed().indexOf(sig)>=0) return null;
+    var d=document.createElement('div'); d.className='ayu-clash'; d.setAttribute('role','note'); d.dataset.sig=sig;
+    d.style.cssText='position:relative;margin:6px 0 8px;padding:8px 30px 8px 10px;border-radius:10px;border:1.5px solid #e8b422;background:color-mix(in srgb,'+C+' 13%,#fff);color:color-mix(in srgb,'+C+' 62%,#000);font:600 12.5px/1.5 system-ui,sans-serif;text-align:left;text-transform:none';
+    var chip=function(t){ return '<b style="display:inline-block;padding:0 7px;border-radius:99px;background:'+C+';color:#fff;font-size:11.5px;font-weight:700;white-space:nowrap">'+t+'</b>'; };
+    d.innerHTML=care
+      ? '⚠ You also have an alarm at '+clock(at)+' in '+chip('Clock › Alarm')+' ('+dayWords(days)+'). Only one will ring on those days.'
+      : '⚠ Same time as your Wake-Up Alarm in '+chip('Care › Wake-Up Alarm')+' ('+clock(at)+', '+dayWords(days)+'). Only one will ring on those days.';
+    var x=document.createElement('button'); x.type='button'; x.setAttribute('aria-label','Close this note'); x.title='Close'; x.textContent='×';
+    x.style.cssText='position:absolute;top:3px;right:5px;width:22px;height:22px;padding:0;border:0;border-radius:50%;background:transparent;color:inherit;font:700 18px/20px system-ui,sans-serif;cursor:pointer';
+    x.addEventListener('click',function(e){ e.stopPropagation(); clashClose(sig); d.remove(); });
+    d.appendChild(x); return d;
+  }
+  function careClash(){
+    var body=$('wake-al-body'); if(!body) return; var cur=body.querySelector(':scope > .ayu-clash'), found=null;
+    try{ if(get('wake').on){ remList().forEach(function(r){ if(found) return; var c=get(r.id); if(!c.on || c.expired || c.draft) return; var e=ent(r.id), at=e.time(); if(at!==wake()) return; var o=overlapWake(at,e.days()); if(o) found={at:at,days:o}; }); } }catch(e){}
+    var sig=found ? 'care|'+found.at+'|'+found.days.slice().sort().join('') : '';
+    if(!found || clashClosed().indexOf(sig)>=0){ if(cur) cur.remove(); return; }
+    if(cur && cur.dataset.sig===sig){ if(body.firstChild!==cur) body.prepend(cur); return; }
+    if(cur) cur.remove(); var n=clashNote('care',found.at,found.days); if(n) body.prepend(n);
+  }
+  document.addEventListener('ayu-alarm-changed',careClash); setInterval(careClash,1500); setTimeout(careClash,800);
+
   function changed(){ try{ document.dispatchEvent(new CustomEvent('ayu-alarm-changed')); }catch(e){} }
   function ownName(){ try{ return localStorage.getItem(K_OWN)||''; }catch(e){ return ''; } }
   // for the Android app: every alarm that is on, with its time, days and texts
@@ -757,7 +792,7 @@
     f.querySelector('.ayu-prev-btn').addEventListener('click',function(){ var d={}; for(var k in c) d[k]=c[k]; window.ayuAlarmPreview(id,d); });   // tries what is on screen, before Save
     f.querySelector('.save-reminder').addEventListener('click',save);
     f.querySelector('.cancel-reminder').addEventListener('click',function(){ var g=cancel(); stopPreview(); f.remove(); if(item){ item.classList.remove('open'); var hh=item.querySelector('.cri-hdr'); if(hh) hh.setAttribute('aria-expanded','false'); } if(g) paintList(); });
-    function check(){}
+    function check(){ try{ paintClash(); }catch(e){} }
     var nm=q('.ayu-al-name'); nm.value=c.name; nm.addEventListener('input',function(){ c.name=nm.value; check(true); }); nm.addEventListener('change',function(){ c.name=nm.value; check(); });
     var tb=q('#remf-al-time'); function paintT(){ tb.innerHTML=clock(c.at)+'<span>Change</span>'; } paintT();
     tb.addEventListener('click',function(){ pickTime(c.at,1,'#73961b',function(v){ c.at=v; paintT(); check(); }); });
@@ -775,6 +810,15 @@
     }
     host.querySelectorAll('.day-quick button').forEach(function(b){ b.addEventListener('click',function(){ if(b.dataset.q==='once'){ c.once=true; } else { c.once=false; c.days=b.dataset.q==='week'?[1,2,3,4,5]:b.dataset.q==='wkend'?[6,0]:[0,1,2,3,4,5,6]; } drawDays(); check(); }); });
     drawDays();
+    // same-time notice under the Time row
+    var clashHost=document.createElement('div'); clashHost.className='ayu-clash-host'; var timeRow=q('#remf-al-time').closest('.ayu-al-row'); timeRow.after(clashHost);
+    function paintClash(){
+      var days=c.once ? [dowOf(c.onceDay||onceDayFor(c.at))] : c.days, o=overlapWake(c.at,days);
+      var cur=clashHost.firstChild, sig=o ? 'clock|'+c.at+'|'+o.slice().sort().join('') : '';
+      if(!o){ clashHost.innerHTML=''; return; }
+      if(cur && cur.dataset.sig===sig) return; clashHost.innerHTML=''; var n=clashNote('clock',c.at,o); if(n) clashHost.appendChild(n);
+    }
+    paintClash();
     // ringtone (with preview and "Upload a sound…"), ring, snooze
     var sel=q('#remf-al-tone'); sel.value=c.tone; if(sel.value!==c.tone){ sel.value='rise'; c.tone='rise'; }
     var prev=sel.value;
