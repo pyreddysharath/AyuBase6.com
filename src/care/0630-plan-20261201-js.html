@@ -34,6 +34,23 @@
     var n=Date.now(); taps=(n-tt<2500) ? taps+1 : 1; tt=n;
     if(taps>=7){ taps=0; s(FLAG,test()?null:'1'); location.reload(); }
   },true);
+  // ── guest sign-in banner (phone screens: the app and the website under 768px): one bar locked to the bottom, in the colour of the open section, changing when the tab changes.
+  //    A computer screen keeps the bar at the top of each tab instead (shown by the stylesheet). Locked items do nothing when tapped: the bar is already asking. ──
+  var gb=null;
+  function gbName(){ var b=document.querySelector('#tab-btns .tab-btn.active'), M={activity:'Body',nutrition:'Food',routines:'Care',calculator:'Vitals',mind:'Mind',alerts:'Clock'}; if(b) for(var k in M) if(b.classList.contains(k)) return M[k]; return 'this section'; }
+  function gban(isG,signin){
+    var L=false; try{ L=!!isG(); }catch(e){}
+    if(!L){ if(gb){ gb.remove(); gb=null; document.documentElement.classList.remove('ayu-gban'); } return; }
+    if(!gb){ gb=document.createElement('div'); gb.id='ayu-gban'; gb.setAttribute('role','status');
+      gb.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span></span><button type="button">Continue with Google</button>';
+      gb.querySelector('button').addEventListener('click',function(e){ e.stopPropagation(); signin(); });
+      document.body.appendChild(gb); document.documentElement.classList.add('ayu-gban'); }
+    var sp=gb.querySelector('span'), t='Sign in to use '+gbName(); if(sp.textContent!==t) sp.textContent=t;
+    var c=''; try{ c=getComputedStyle(document.body).getPropertyValue('--ayu-c').trim(); }catch(e){}
+    if(c && gb.style.getPropertyValue('--gb')!==c) gb.style.setProperty('--gb',c);
+  }
+  document.addEventListener('click',function(e){ if(gb && e.target.closest && e.target.closest('#tab-btns .tab-btn')){ setTimeout(function(){ if(gb){ var sp=gb.querySelector('span'); sp.textContent='Sign in to use '+gbName(); var c=''; try{ c=getComputedStyle(document.body).getPropertyValue('--ayu-c').trim(); }catch(x){} if(c) gb.style.setProperty('--gb',c); } },60); } },true);
+
   // ── the website: the same guest locks as the app. Without a Google account on this browser the person is a guest: a sign-in bar on every tab, Body and Food inputs locked, switches and add buttons locked. Signed in: nothing is locked. ──
   if(!on()){ (function(){
     if(g('ayuBase6-plan-test')==='0') return;
@@ -45,13 +62,7 @@
     function col(el){ try{ var c=getComputedStyle(document.body).getPropertyValue('--ayu-c').trim(); if(c) return c; }catch(e){} return '#2a649a'; }
     var lm=null, lt=0;
     function signin(){ try{ if(window.ayuWebAcct) window.ayuWebAcct.signIn().then(function(r){ if(r && !r.error && window.ayuCloud) setTimeout(window.ayuCloud.sync,0); }); }catch(e){} }
-    function deny(el){
-      if(!lm){ lm=document.createElement('div'); lm.id='ayu-lkm'; document.body.appendChild(lm);
-        lm.addEventListener('click',function(e){ if(e.target.closest('button')) signin(); lm.className=''; }); }
-      lm.style.setProperty('--lk',col(el));
-      lm.innerHTML='<button type="button">'+GS+'<span>Sign in with Google</span></button><small>Free for 30 days</small>';
-      lm.className='on'; clearTimeout(lt); lt=setTimeout(function(){ lm.className=''; },4500);
-    }
+    function deny(el){ /* nothing: the sign-in bar is already showing */ }
     document.addEventListener('click',function(e){
       if(!guest()) return; var t=e.target; if(!t || !t.closest) return;
       var c=t.closest('#activity-panel :is(.card,.body-age-section,.activity-type-section),#nutrition-panel .card'); if(c){ e.preventDefault(); e.stopPropagation(); deny(c); return; }
@@ -63,7 +74,7 @@
     },true);
     ['input','change'].forEach(function(ev){ document.addEventListener(ev,function(e){ if(!guest()) return; var t=e.target; if(t && t.closest && t.closest('#activity-panel :is(.card,.body-age-section,.activity-type-section),#nutrition-panel .card')){ e.preventDefault(); e.stopPropagation(); } },true); });
     function mark(){
-      var L=guest(), h=document.documentElement;
+      var L=guest(), h=document.documentElement; gban(guest,signin);
       if(h.classList.contains('ayu-glock')!==L) h.classList.toggle('ayu-glock',L);
       document.querySelectorAll(PN.split(',').map(function(p){ return p+' .master-switch,'+p+' .alert-enabled-toggle'; }).join(',')).forEach(function(sw){
         var vis=sw; try{ if(!sw.offsetWidth){ var bl=sw.parentElement && sw.parentElement.querySelector('.ayu-bell'); if(bl) vis=bl; } }catch(e){}
@@ -194,6 +205,7 @@
   var GL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
   function markGuest(){
     var g=on() && locked() && st().k==='guest', h=document.documentElement;
+    gban(function(){ return g; },function(){ API.signIn(); });
     if(h.classList.contains('ayu-glock')!==g) h.classList.toggle('ayu-glock',g);
     if(!g) return;
     Object.keys(GN).forEach(function(id){ var p=document.getElementById(id); if(!p || (p.firstElementChild && p.firstElementChild.classList.contains('ayu-gbar'))) return;
@@ -211,14 +223,7 @@
   var lm=null, lmt=0;
   function deny(el){
     if(st().k!=='guest'){ sheet(); return; }
-    var c='', cs=null; try{ cs=getComputedStyle(el); c=(cs.getPropertyValue('--alert-1')||cs.getPropertyValue('--rout-1')||'').trim(); }catch(e){}
-    if(!lm){ lm=document.createElement('div'); lm.id='ayu-lkm'; document.body.appendChild(lm);
-      lm.addEventListener('click',function(e){ if(e.target.closest('button')){ API.signIn(); } lm.className=''; }); }
-    var ec=secColor(el);
-    lm.style.setProperty('--lk',ec||c||'#2a649a');
-    var si=!!load().signed;
-    lm.innerHTML=si ? '<div class="lm-t">Not in your plan</div>' : '<button type="button">'+GSVG+'<span>Sign in with Google</span></button><small>Free for 30 days</small>';
-    lm.className='on'; clearTimeout(lmt); lmt=setTimeout(function(){ lm.className=''; },4500);
+    /* a guest: nothing happens, the sign-in bar at the bottom is already showing */
   }
 
   // ── the sign-in / subscribe sheet ──
