@@ -273,7 +273,7 @@
 
   // ── Delete my account and data: asks first, then removes the cloud copies, the trial record and the sign-in ──
   var dsh=null, dbusy=false;
-  function closeDel(){ if(dsh){ dsh.remove(); dsh=null; } dbusy=false; }
+  function closeDel(){ if(dsh){ var hz=dsh.parentNode; dsh.remove(); dsh=null; if(hz&&hz.classList) hz.classList.remove('open'); } dbusy=false; }
   var DMSG={cancelled:'Not finished. Tap Delete account again and confirm with Google.',signin:'Google sign-in did not finish. Tap Delete account to try again.',offline:'Could not reach the server. Check your internet and try again.',unavailable:'Deleting the account is not available in this build.'};
   function delSheet(){
     closeSheet(); closeDel();
@@ -284,7 +284,7 @@
       +'<label class="pfs-ck"><input type="checkbox" id="ayu-del-ck"><span>Also clear the data stored on this device (reminders, records, settings)</span></label>'
       +'<div class="pfs-err" id="ayu-del-err" role="alert"></div>'
       +'<button type="button" class="pfs-b pfs-d" data-a="go">Delete account</button><button type="button" class="pfs-l" data-a="no">Cancel</button>';
-    host.appendChild(dsh); try{ dsh.scrollIntoView({block:'nearest',behavior:'smooth'}); }catch(e){}
+    host.classList.add('open'); host.appendChild(dsh); try{ dsh.scrollIntoView({block:'nearest',behavior:'smooth'}); }catch(e){}
     dsh.addEventListener('click',function(e){
       var t=e.target, a=t.closest&&t.closest('[data-a]'), v=a?a.dataset.a:''; e.stopPropagation();
       if(dbusy) return;
@@ -349,7 +349,7 @@
     var tmode='<div class="pfc-test"><b>Test mode</b><div class="pfc-tc">'
       +[['guest','Guest'],['trial:29','Trial 29d'],['trial:5','Trial 5d'],['trial:1','Trial 1d'],['premium','Premium'],['gift','Gift'],['expired','Expired']].map(function(c){ return '<button type="button" data-t="'+c[0]+'">'+c[1]+'</button>'; }).join('')
       +'</div><button type="button" class="pfc-off" data-a="testoff">Turn test mode off</button></div>';
-    setWm(); card.innerHTML='<div class="pfc-main">'+planBlock()+(signed?'<button type="button" class="pfc-so" data-a="out">'+POWER+'<span>Sign out</span></button>':'')+(signed&&!load().sim?'<div class="pfc-dz"><button type="button" data-a="del">Delete my account and data</button></div>':'')+(test()?tmode:'')+'<div class="pfc-bt"><div class="pfc-fx"><button type="button" class="pfc-hb" data-a="how">'+PLAY+'<span>How app works</span></button><i class="pfc-sep"></i><p class="pfc-cp">&copy; '+new Date().getFullYear()+' AyuBase6.com &middot; All rights reserved</p></div></div></div><div class="pfc-ft">'+rows+'</div>';
+    setWm(); card.innerHTML='<div class="pfc-main">'+planBlock()+(signed?'<button type="button" class="pfc-so" data-a="out">'+POWER+'<span>Sign out</span></button>':'')+(test()?tmode:'')+'<div class="pfc-bt">'+(signed&&!load().sim?'<div class="pfc-dz"><button type="button" data-a="del">Delete my account and data</button></div>':'')+'<div class="pfc-fx"><button type="button" class="pfc-hb" data-a="how">'+PLAY+'<span>How app works</span></button><i class="pfc-sep"></i><p class="pfc-cp">&copy; '+new Date().getFullYear()+' AyuBase6.com &middot; All rights reserved</p></div></div></div><div class="pfc-ft">'+rows+'</div>';
     fitLogo();
   }
   function openCard(){
