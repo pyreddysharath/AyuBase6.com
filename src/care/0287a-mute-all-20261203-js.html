@@ -25,38 +25,73 @@
       if(s==='off') return {cls:'mu-o',cap:'Off',label:'Notifications, all off',svg:P+'<path d="M3 3l18 18"/><path d="M17 17h-13a4 4 0 0 0 2 -3v-3a7 7 0 0 1 1.279 -3.716m2.072 -1.934c.209 -.127 .425 -.244 .649 -.35a2 2 0 1 1 3.999 0a7 7 0 0 1 4 6v3c.007 .205 .02 .408 .054 .611"/><path d="M9 17v1a3 3 0 0 0 6 0v-1"/></svg>'};
       return {cls:'',cap:'Alerts',label:'Notifications',svg:P+bell+'</svg>'};
     },
-    // Settings → Notifications: the switch and what opens under it
+    // Settings → Notifications: App | System | Test tabs; the App tab starts with the master switch and the Mute link
     mount:function(wrap){
-      var sec=document.getElementById('sec-notifications'); if(!sec) return; var old=document.getElementById('mu-bar'); if(old) old.remove();
-      var bar=document.createElement('div'); bar.id='mu-bar'; bar.className='mu-bar';
-      var hrs=''; for(var i=1;i<=24;i++) hrs+='<button type="button" data-h="'+i+'">'+i+'</button>';
-      bar.innerHTML='<div class="mu-seg" role="group" aria-label="Notifications"><button type="button" data-m="on">On</button><button type="button" data-m="mute">Mute…</button><button type="button" data-m="off">Off</button></div>'
-        +'<div class="mu-note" id="mu-note"></div>'
-        +'<div class="mu-pan" id="mu-pan" hidden><b>Mute for</b><div class="mu-ch"><button type="button" data-q="30">30 min</button><button type="button" data-q="60">1 hour</button><button type="button" data-q="120">2 hours</button><button type="button" data-q="tom">Until tomorrow</button></div><small>Or pick hours (24 at most)</small><div class="mu-hr">'+hrs+'</div><button type="button" class="mu-res" data-r="1">Resume now</button></div>'
-        +'<div id="mu-ask"></div>';
-      sec.insertBefore(bar,sec.firstChild);
-      bar.addEventListener('click',function(e){
-        var b=e.target.closest&&e.target.closest('button'); if(!b) return;
-        var pan=document.getElementById('mu-pan'), ask=document.getElementById('mu-ask');
-        if(b.dataset.m==='on'){ ask.innerHTML=''; pan.hidden=true; if(A.active()) A.resume(); else if(state()==='off'){ try{ window.ayuNotifRestore(); }catch(er){} } setTimeout(A.refresh,300); setTimeout(changed,400); }
-        else if(b.dataset.m==='mute'){ ask.innerHTML=''; pan.hidden=!pan.hidden; A.refresh(); }
-        else if(b.dataset.m==='off'){ pan.hidden=true; if(ask.firstChild){ ask.innerHTML=''; return; }
-          ask.innerHTML='<div class="notif-off-ask"><p class="noa-q"><b>Turn off every reminder and alarm?</b></p><div class="noa-btns"><button type="button" class="noa-yes">Turn off</button><button type="button" class="noa-no">Cancel</button></div></div>';
-          try{ ask.scrollIntoView({block:'nearest',behavior:'smooth'}); }catch(er){} }
-        else if(b.classList.contains('noa-no')){ ask.innerHTML=''; }
-        else if(b.classList.contains('noa-yes')){ ask.innerHTML=''; if(A.active()) A.resume(); try{ window.ayuNotifOffAll(); }catch(er){} setTimeout(A.refresh,400); setTimeout(changed,800); }
-        else if(b.dataset.h){ pan.hidden=true; A.set(+b.dataset.h*HOUR); }
-        else if(b.dataset.q){ pan.hidden=true; if(b.dataset.q==='tom'){ var t=new Date(); t.setDate(t.getDate()+1); t.setHours(7,0,0,0); A.set(t.getTime()-Date.now()); } else A.set(+b.dataset.q*60000); }
-        else if(b.dataset.r){ pan.hidden=true; A.resume(); }
-      });
-      A.refresh();
+      var sec=document.getElementById('sec-notifications'); if(!sec) return;
+      var host=document.getElementById('nt-app');
+      if(!host){
+        var el=function(t,c){ var e=document.createElement(t); if(c) e.className=c; return e; };
+        var tabs=el('div','nt-tabs'); tabs.id='nt-tabs'; tabs.setAttribute('role','tablist');
+        tabs.innerHTML='<button type="button" role="tab" data-t="app">App</button><button type="button" role="tab" data-t="system">System<i class="nt-dot"></i></button><button type="button" role="tab" data-t="test">Test</button>';
+        sec.insertBefore(tabs,sec.firstChild);
+        var sys=el('div'); sys.id='nt-sys'; var tst=el('div'); tst.id='nt-test';
+        [document.getElementById('ns-sys')].concat([].slice.call(sec.querySelectorAll('.ns-b-sys'))).forEach(function(n){ if(n) sys.appendChild(n); });
+        [document.getElementById('ns-test')].concat([].slice.call(sec.querySelectorAll('.ns-b-test'))).forEach(function(n){ if(n) tst.appendChild(n); });
+        host=el('div'); host.id='nt-app';
+        host.innerHTML='<div class="nt-m" id="nt-m"><div class="nt-top"><div class="nt-tx"><b id="nt-b">All notifications</b><small id="nt-s">Reminders and alarms</small></div>'
+          +'<button type="button" class="nt-sw" id="nt-sw" role="switch" aria-checked="true" aria-label="All notifications"></button>'
+          +'<button type="button" class="nt-res" id="nt-res" hidden>Resume</button></div>'
+          +'<div class="nt-ln" id="nt-ln"><button type="button" class="nt-mu" id="nt-mu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 5a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3h-16a4 4 0 0 0 2 -3v-3a7 7 0 0 1 4 -6"/><path d="M9 17v1a3 3 0 0 0 6 0v-1"/><path d="M15 3h4l-4 4h4" stroke-width="1.8"/></svg> Mute for a while…</button></div>'
+          +'<div id="mu-ask"></div></div>';
+        sec.insertBefore(host,tabs.nextSibling); sec.insertBefore(sys,host.nextSibling); sec.insertBefore(tst,sys.nextSibling);
+        tabs.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('[data-t]'); if(b) A.tab(b.dataset.t); });
+        host.addEventListener('click',function(e){
+          var b=e.target.closest&&e.target.closest('button'); if(!b) return; var ask=document.getElementById('mu-ask');
+          if(b.id==='nt-mu'){ ask.innerHTML=''; A.sheet(true); }
+          else if(b.id==='nt-res'){ A.resume(); }
+          else if(b.id==='nt-sw'){
+            if(A.active()){ A.resume(); return; }
+            if(state()==='off'){ try{ window.ayuNotifRestore(); }catch(er){} setTimeout(A.refresh,400); setTimeout(A.refresh,900); return; }
+            if(ask.firstChild){ ask.innerHTML=''; return; }
+            ask.innerHTML='<div class="notif-off-ask"><p class="noa-q"><b>Turn off every reminder and alarm?</b></p><div class="noa-btns"><button type="button" class="noa-yes">Turn off</button><button type="button" class="noa-no">Cancel</button></div></div>';
+            try{ ask.scrollIntoView({block:'nearest',behavior:'smooth'}); }catch(er){} }
+          else if(b.classList.contains('noa-no')){ ask.innerHTML=''; }
+          else if(b.classList.contains('noa-yes')){ ask.innerHTML=''; try{ window.ayuNotifOffAll(); }catch(er){} setTimeout(A.refresh,400); setTimeout(A.refresh,900); }
+        });
+      }
+      if(wrap && wrap.parentNode!==host) host.appendChild(wrap);
+      A.tab('app'); A.refresh();
+    },
+    tab:function(t){
+      var sec=document.getElementById('sec-notifications'); if(!sec) return; sec.setAttribute('data-nt',t);
+      [].forEach.call(sec.querySelectorAll('#nt-tabs [data-t]'),function(b){ var on=b.dataset.t===t; b.className=on?'on':''; b.setAttribute('aria-selected',on?'true':'false'); });
+    },
+    // the sheet that slides up: how long to mute
+    sheet:function(open){
+      var s=document.getElementById('mu-sheet');
+      if(!s){
+        s=document.createElement('div'); s.id='mu-sheet'; s.hidden=true;
+        var hrs=''; for(var i=1;i<=24;i++) hrs+='<button type="button" data-h="'+i+'">'+i+'</button>';
+        s.innerHTML='<div class="ms-sc" data-x="1"></div><div class="ms-p" role="dialog" aria-label="Mute notifications"><i class="ms-g"></i><b>Mute notifications for</b><div class="ms-ch"><button type="button" data-q="30">30 min</button><button type="button" data-q="60">1 hour</button><button type="button" data-q="120">2 hours</button><button type="button" data-q="tom">Until tomorrow</button></div><small>Or pick hours (24 at most)</small><div class="ms-hr">'+hrs+'</div></div>';
+        document.body.appendChild(s);
+        s.addEventListener('click',function(e){
+          var b=e.target.closest&&e.target.closest('button,[data-x]'); if(!b) return;
+          if(b.dataset.x){ s.hidden=true; return; }
+          if(b.dataset.h){ s.hidden=true; A.set(+b.dataset.h*HOUR); }
+          else if(b.dataset.q==='tom'){ s.hidden=true; var t=new Date(); t.setDate(t.getDate()+1); t.setHours(7,0,0,0); A.set(t.getTime()-Date.now()); }
+          else if(b.dataset.q){ s.hidden=true; A.set(+b.dataset.q*60000); }
+        });
+        document.addEventListener('keydown',function(e){ if(e.key==='Escape') s.hidden=true; });
+      }
+      s.hidden=!open;
     },
     refresh:function(){
-      var bar=document.getElementById('mu-bar'); if(!bar) return; var s=state(), u=until();
-      var set=function(m,on,t){ var x=bar.querySelector('[data-m="'+m+'"]'); if(!x) return; x.className=on?'on '+(m==='mute'?'mu-w':m==='off'?'mu-d':''):''; if(t) x.textContent=t; x.setAttribute('aria-pressed',on?'true':'false'); };
-      set('on',s==='on',null); set('mute',s==='muted',s==='muted'?'Muted · '+clock(u):'Mute…'); set('off',s==='off',null);
-      var n=document.getElementById('mu-note'); if(n) n.textContent=s==='muted'?'Reminders and alarms are paused until '+clock(u)+'. Your switches stay as they are.':(s==='off'?(kept()?'Every reminder and alarm is switched off. Tap On to bring them back as they were.':'Every reminder and alarm is switched off. Turn on the ones you want below.'):'');
-      var r=bar.querySelector('.mu-res'); if(r) r.style.display=s==='muted'?'':'none';
+      var m=document.getElementById('nt-m'); if(!m) return; var s=state(), u=until();
+      var b=document.getElementById('nt-b'), sm=document.getElementById('nt-s'), sw=document.getElementById('nt-sw'), rs=document.getElementById('nt-res'), ln=document.getElementById('nt-ln');
+      m.classList.toggle('nt-warn',s==='muted');
+      if(s==='muted'){ b.textContent='Muted until '+clock(u); sm.textContent='Your switches stay as they are'; sw.hidden=true; rs.hidden=false; ln.hidden=true; }
+      else { b.textContent='All notifications'; sm.textContent=s==='off'?(kept()?'Everything is off. Switch on to bring them back as they were.':'Everything is off. Turn on the ones you want below.'):'Reminders and alarms'; sw.hidden=false; rs.hidden=true; ln.hidden=(s!=='on'); sw.setAttribute('aria-checked',s==='on'?'true':'false'); sw.className='nt-sw'+(s==='on'?' on':''); }
+      var d=document.getElementById('notif-denied-help'), dot=document.querySelector('#nt-tabs [data-t=system] .nt-dot'); if(dot) dot.style.display=(d && d.style.display!=='none')?'inline-block':'none';
       changed();
     }
   };
