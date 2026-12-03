@@ -1,0 +1,37 @@
+<script id="mute-btn-20261203-js">
+(function(){
+  // Mute notifications: one button at the top of Settings > Notifications > App. Muted stays on until the person taps Unmute; every reminder switch stays as it is.
+  var KU='ayuBase6-mute-until', FOREVER=4102444800000;
+  function get(){ try{ return +localStorage.getItem(KU)||0; }catch(e){ return 0; } }
+  function put(v){ try{ if(v) localStorage.setItem(KU,String(v)); else localStorage.removeItem(KU); }catch(e){} }
+  function toNative(u){ try{ var n=window.ayuNative; if(n && typeof n.muteSet==='function') Promise.resolve(n.muteSet({until:u})).catch(function(){}); }catch(e){} }
+  var A=window.ayuMute={
+    active:function(){ return get()>Date.now(); },
+    set:function(){ put(FOREVER); toNative(FOREVER); },
+    resume:function(){ put(0); toNative(0); },
+    block:function(){
+      var P='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">', m=A.active();
+      var ic=m?P+'<path d="M8.7 3A6 6 0 0 1 18 8c0 3 .6 5.3 1.3 6.8"/><path d="M17 17H3s3-2 3-9c0-.7.1-1.4.3-2"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/><path d="M2 2l20 20"/></svg>':P+'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>';
+      return '<div class="nt-mute'+(m?' on':'')+'" id="nt-mute"><button type="button" class="nt-mu-b" aria-pressed="'+m+'">'+ic+'<span>'+(m?'Unmute notifications':'Mute notifications')+'</span></button>'+(m?'<div class="nt-mu-n">All notifications are muted</div>':'')+'</div><div class="nt-mu-sep"></div>';
+    }
+  };
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('#nt-mute .nt-mu-b'); if(!b) return;
+    if(A.active()) A.resume(); else A.set();
+    var h=document.getElementById('nt-mute'), sp=h&&h.nextElementSibling, t=document.createElement('div'); t.innerHTML=A.block();
+    if(h){ h.replaceWith(t.firstChild); }
+  });
+  // while muted nothing is shown on the website either
+  try{
+    if(window.ServiceWorkerRegistration && ServiceWorkerRegistration.prototype.showNotification){
+      var sn=ServiceWorkerRegistration.prototype.showNotification;
+      ServiceWorkerRegistration.prototype.showNotification=function(){ if(A.active()) return Promise.resolve(); return sn.apply(this,arguments); };
+    }
+    if(window.Notification && window.Proxy){
+      var NN=window.Notification;
+      window.Notification=new Proxy(NN,{ construct:function(t,a,nt){ if(A.active()) return {close:function(){},addEventListener:function(){},removeEventListener:function(){},onclick:null}; return Reflect.construct(t,a,nt); }, get:function(t,k){ return Reflect.get(t,k,t); }, set:function(t,k,v){ t[k]=v; return true; } });
+    }
+  }catch(e){}
+  setTimeout(function(){ toNative(A.active()?get():0); },2500);
+})();
+</script>
