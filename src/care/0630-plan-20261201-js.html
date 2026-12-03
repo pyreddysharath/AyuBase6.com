@@ -349,8 +349,15 @@
       +[['guest','Guest'],['trial:29','Trial 29d'],['trial:5','Trial 5d'],['trial:1','Trial 1d'],['premium','Premium'],['gift','Gift'],['expired','Expired']].map(function(c){ return '<button type="button" data-t="'+c[0]+'">'+c[1]+'</button>'; }).join('')
       +'</div><button type="button" class="pfc-off" data-a="testoff">Turn test mode off</button></div>';
     setWm(); card.innerHTML='<div class="pfc-main">'+planBlock()+(signed?'<button type="button" class="pfc-so" data-a="out">'+POWER+'<span>Sign out</span></button>':'')+(test()?tmode:'')+'<div class="pfc-bt">'+(signed&&!load().sim?'<div class="pfc-dz"><button type="button" data-a="del">Delete my account and data</button></div>':'')+'<div class="pfc-fx"><button type="button" class="pfc-hb" data-a="how">'+PLAY+'<span>How app works</span></button><i class="pfc-sep"></i><p class="pfc-cp">&copy; '+new Date().getFullYear()+' AyuBase6.com &middot; All rights reserved</p></div></div></div><div class="pfc-ft">'+rows+'</div>';
-    fitLogo();
+    fitLogo(); placeDz();
   }
+  // the Delete button sits just under the logo (the logo is the card's centred background, about 108px tall); the confirmation grows downward from there
+  function placeDz(){
+    var dz=card&&card.querySelector('.pfc-dz'), mn=card&&card.querySelector('.pfc-main'); if(!dz||!mn) return;
+    var cr=card.getBoundingClientRect(), mr=mn.getBoundingClientRect();
+    dz.style.top=Math.round(cr.top+cr.height/2+54+14-mr.top+mn.scrollTop)+'px';
+  }
+  window.addEventListener('resize',function(){ try{ placeDz(); }catch(e){} });
   function openCard(){
     if(card){
       if(curSec){ rmStrip(); try{ if(typeof closeAllFooterSections==='function') closeAllFooterSections(); }catch(e){} curSec=''; document.documentElement.classList.remove('ayu-fp2'); buildCard(); return; }   // a section page is open: back to the menu card (sign-in / plan); the next tap closes the menu
