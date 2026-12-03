@@ -303,7 +303,7 @@
   }
 
   // ── the profile circle and its card ──
-  var FOOT=[['how','How it works'],['bell','Notifications'],['settings','Settings'],['info','Help, news & legal'],['appupd','App updates'],['othersites','Other sites']], CAP={settings:'Settings',info:'Help',appupd:'Updates',othersites:'Other sites'};
+  var FOOT=[['how','How it works'],['settings','Settings'],['info','Help, news & legal'],['appupd','App updates'],['othersites','Other sites']], CAP={settings:'Settings',info:'Help',appupd:'Updates',othersites:'Other sites'};
   var PLAY='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5z"/></svg>';
   var SHIELD='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 17v.01"/><path d="M12 13.5a1.5 1.5 0 0 1 1-1.5 2.6 2.6 0 1 0-3-4"/></svg>';
   var POWER='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 3v8M6.3 6.6a8 8 0 1 0 11.4 0"/></svg>';
@@ -342,9 +342,8 @@
   function buildCard(){
     var rows=FOOT.map(function(f){
       if(f[0]==='how') return '<button type="button" class="pfc-r pfc-how" data-a="how" aria-label="'+esc(f[1])+'" title="'+esc(f[1])+'">'+PLAY+'<small>How it works</small></button>';
-      if(f[0]==='bell'){ var bl=window.ayuMute?ayuMute.bell():{cls:'',cap:'Alerts',label:'Notifications',svg:''}; return '<button type="button" class="pfc-r pfc-how'+(curSec==='bell'?' on':'')+(bl.cls?' '+bl.cls:'')+'" data-f="bell" aria-label="'+esc(bl.label)+'" title="'+esc(bl.label)+'">'+bl.svg+'<small>'+esc(bl.cap)+'</small></button>'; }
       var t=document.getElementById('tab-'+f[0]), sv=f[0]==='info'?{outerHTML:SHIELD}:(t?t.querySelector('svg'):null);
-      return '<button type="button" class="pfc-r pfc-how'+(curSec===f[0]?' on':'')+'" data-f="'+f[0]+'" aria-label="'+esc(f[1])+'" title="'+esc(f[1])+'">'+(sv?sv.outerHTML:'')+(tabDot(f[0])?'<i></i>':'')+'<small>'+(CAP[f[0]]||'')+'</small></button>';
+      var mc=(f[0]==='settings'&&window.ayuMute)?ayuMute.bell().cls:''; return '<button type="button" class="pfc-r pfc-how'+(curSec===f[0]?' on':'')+(mc?' '+mc:'')+'" data-f="'+f[0]+'" aria-label="'+esc(f[1])+'" title="'+esc(f[1])+'">'+(sv?sv.outerHTML:'')+(tabDot(f[0])?'<i></i>':'')+'<small>'+(CAP[f[0]]||'')+'</small></button>';
     }).join('');
     var x=st(), signed=!!load().signed;
     var tmode='<div class="pfc-test"><b>Test mode</b><div class="pfc-tc">'
@@ -415,7 +414,7 @@
     d.innerHTML=IT.map(function(t){ return '<button type="button" class="footer-subtab'+(infoTab===t[0]?' active':'')+(tabDot(t[0])?' itd':'')+'" role="tab" aria-selected="'+(infoTab===t[0])+'" data-i="'+t[0]+'">'+t[1]+'</button>'; }).join('');
     d.addEventListener('click',function(e){
       var x=e.target.closest&&e.target.closest('[data-i]'); if(!x||x.dataset.i===infoTab) return;
-      infoTab=x.dataset.i; try{ showFooterSection(infoTab); if(infoTab==='help') showFooterSub('help','trouble'); }catch(er){} infoStrip(); buildCard();
+      infoTab=x.dataset.i; try{ showFooterSection(infoTab); }catch(er){} infoStrip(); buildCard();
       var ft=document.querySelector('.app-footer'); if(ft) ft.scrollTop=0;
     });
     b.insertBefore(d,b.firstChild);
@@ -425,7 +424,7 @@
     try{ if(typeof closeAllFooterSections==='function') closeAllFooterSections(); }catch(e){}
     if(curSec===id){ curSec=''; document.documentElement.classList.remove('ayu-fp2'); buildCard(); return; }
     curSec=id; document.documentElement.classList.add('ayu-fp2'); buildCard(); placeSec();
-    try{ if(id==='bell'){ showFooterSection('settings'); showFooterSub('settings','notifications'); } else { showFooterSection(id==='info'?infoTab:id); if(id==='info' && infoTab==='help') showFooterSub('help','trouble'); } }catch(e){}
+    try{ showFooterSection(id==='info'?infoTab:id); }catch(e){}
     if(id==='info') infoStrip();
     var ft=document.querySelector('.app-footer'); if(ft) ft.scrollTop=0;
   }
