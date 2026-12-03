@@ -1,9 +1,10 @@
 <script id="app-data-tab-20261203-js">
-/* The phone app: Backup & Restore (cloud switch, backup file, app updates) moves into Settings as the "Data & backup" tab, and the download icon goes.
-   The panels are moved, not copied, so their own scripts keep working. The website keeps its footer icons. */
+/* The app and the website: Backup & Restore (cloud switch, backup file, app updates / Download App / Save Offline) moves into Settings as the "Data & backup" tab, and the download icon goes.
+   The panels are moved, not copied, so their own scripts keep working. */
 (function(){
   function $(i){ return document.getElementById(i); }
-  function app(){ return document.documentElement.classList.contains('ayu-plan'); }
+  function app(){ return true; }
+  function phone(){ return document.documentElement.classList.contains('ayu-plan'); }
   var done=false, tries=0;
   function build(){
     if(done) return true;
@@ -30,14 +31,19 @@
   // the amber dot on the tab follows the old Backup and App dots
   function dot(){
     var d=$('subtab-data'); if(!d) return; var i=d.querySelector('.fs-dot'); if(!i) return;
-    var on=!!(document.querySelector('#subtab-bkp .fs-dot.on') || document.querySelector('#subtab-app .fs-dot.on'));
+    var on=!!(document.querySelector('#subtab-bkp .fs-dot.on') || document.querySelector('#subtab-app .fs-dot.on') || document.querySelector('#sec-backup .fs-dot.on'));
     if(i.classList.contains('on')!==on) i.classList.toggle('on',on);
   }
   // App updates (made by another script, sometimes after this tab): keep it in this tab, and show its heading only when it has something to show
   function adopt(){
-    var d=$('sec-data'); if(!d) return; var ap=$('sec-app'), h=d.querySelector('.ayu-data-h');
-    if(ap && ap.parentNode!==d){ if(!h){ h=document.createElement('div'); h.className='ayu-data-h'; h.textContent='App updates'; d.appendChild(h); } d.appendChild(ap); }
-    if(h) h.style.display=(ap && ap.parentNode===d && ap.textContent.trim()) ? '' : 'none';
+    var d=$('sec-data'); if(!d) return;
+    [['sec-app',phone()?'App updates':'Download App','ayu-h-app'],['sec-offline','Save offline','ayu-h-off']].forEach(function(x){
+      var el=$(x[0]), h=d.querySelector('.'+x[2]);
+      if(el && el.parentNode!==d){ if(!h){ h=document.createElement('div'); h.className='ayu-data-h '+x[2]; h.textContent=x[1]; d.appendChild(h); } d.appendChild(el); }
+      if(h) h.style.display=(el && el.parentNode===d && el.textContent.trim()) ? '' : 'none';
+    });
+    // the dot on the Settings icon also shows when a backup is due or an update waits (the old Backup icon is gone)
+    var bt=$('tab-backup'), ts=$('tab-settings'); if(bt && ts){ var on=bt.classList.contains('needs-backup')||bt.classList.contains('has-upd'); if(ts.classList.contains('ayu-bk')!==on) ts.classList.toggle('ayu-bk',on); }
   }
   var iv=setInterval(function(){ if(!app()){ if(++tries>40) clearInterval(iv); return; } if(build()){ hook(); } if(done){ dot(); adopt(); } if(++tries>40 && done) clearInterval(iv); },400);
   setInterval(function(){ if(done){ dot(); adopt(); } },1500);
