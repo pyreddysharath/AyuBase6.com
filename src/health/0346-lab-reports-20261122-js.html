@@ -483,7 +483,7 @@ function render(){
   if(brEl&&brEl.parentNode===wrap) brHome.p.insertBefore(brEl,brHome.n&&brHome.n.parentNode===brHome.p?brHome.n:null);
   var has=store.people.length>0;
   wrap.classList.remove('lb-col');
-  wrap.innerHTML=(has?'<div class="lb-tools"><button type="button" class="lb-histbtn" data-act="history" aria-label="History of all results">'+HIST+'<span>History</span></button>'+allBtn()+'</div>':'')+(has&&addedNote?addedHtml():'')+(has?store.people.map(personHtml).join('<div class="lb-dash" aria-hidden="true">–</div>'):'');
+  wrap.innerHTML=(has?'<div class="lb-tools"><h3 class="lb-mytitle">My reports</h3><span class="lb-tr"><button type="button" class="lb-histbtn" data-act="history" aria-label="History of all results">'+HIST+'<span>History</span></button>'+allBtn()+'</span></div>':'')+(has&&addedNote?addedHtml():'')+(has?store.people.map(personHtml).join('<div class="lb-dash" aria-hidden="true">–</div>'):'');
   [].forEach.call(wrap.querySelectorAll('.lab-sec-chev'),function(c){ c.innerHTML=CHEV; });
   if(brEl){ if(has) wrap.appendChild(brEl); brEl.style.display=has?'':'none'; }
   if(labManualOpen){ var slot=$('lab-form-slot'), pane=$('lab-pane-manual'); if(slot&&pane){ slot.appendChild(pane); pane.style.display=''; } }
@@ -622,8 +622,9 @@ function histTable(p){
 }
 function showHistory(){
   var ps=store.people.filter(function(q){ return q.reports.length; }); if(!ps.length) return;
-  var cur=ps[0], ov=document.createElement('div'); ov.className='lb-modal lb-hist'; ov.setAttribute('role','dialog'); ov.setAttribute('aria-modal','true'); ov.setAttribute('aria-label','History');
+  var cur=ps.length>1?null:ps[0], ov=document.createElement('div'); ov.className='lb-modal lb-hist'; ov.setAttribute('role','dialog'); ov.setAttribute('aria-modal','true'); ov.setAttribute('aria-label','History');
   function paint(){
+    if(!cur){ ov.innerHTML='<div class="lb-card lb-hcard"><div class="lb-hhd"><b>History</b><button type="button" class="lb-hx" aria-label="Close">✕</button></div><div class="lb-hask">Whose history?</div><div class="lb-hpick">'+ps.map(function(q){ return '<button type="button" data-p="'+q.id+'">'+esc(q.name)+'</button>'; }).join('')+'</div></div>'; return; }
     ov.innerHTML='<div class="lb-card lb-hcard"><div class="lb-hhd"><b>History</b><button type="button" class="lb-hx" aria-label="Close">✕</button></div>'
       +(ps.length>1?'<div class="lb-hpp">'+ps.map(function(q){ return '<button type="button" data-p="'+q.id+'" class="'+(q===cur?'on':'')+'">'+esc(q.name)+'</button>'; }).join('')+'</div>':'<div class="lb-hname">'+esc(cur.name)+'</div>')
       +histTable(cur)+'</div>';

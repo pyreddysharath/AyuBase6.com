@@ -50,6 +50,7 @@
       +(d.isNew||own?'':'<button type="button" class="gr-b del" data-a="del"'+(st.busy?' disabled':'')+'>Remove</button>')
       +'<button type="button" class="gr-b" data-a="cancel">Cancel</button></div></div>';
   }
+  var CV='<svg class="gr-cv" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
   function paint(){
     if(!host||!document.body.contains(host)) return;
     var q=st.q.trim().toLowerCase(), rows=(st.rows||[]).filter(function(r){ return !q||r.email.indexOf(q)>=0; });
@@ -60,8 +61,8 @@
       h+='<input type="search" class="gr-s" data-f="q" placeholder="Search email" value="'+esc(st.q)+'" aria-label="Search email" autocapitalize="off">';
       if(!rows.length) h+='<div class="gr-n">'+(st.q?'No match.':'No one yet.')+'</div>';
       rows.forEach(function(r){
-        h+= st.edit===r.email ? '<div class="gr-r on"><b class="gr-em">'+esc(r.email)+'</b></div>'+form()
-          : '<button type="button" class="gr-r" data-a="open" data-e="'+esc(r.email)+'"><span class="gr-em">'+esc(r.email)+(r.admin?' <i class="gr-ad">admin</i>':'')+'</span>'+chip(r)+'<span class="gr-u">'+esc(until(r))+'</span></button>';
+        h+= st.edit===r.email ? '<button type="button" class="gr-r on" data-a="close" aria-expanded="true"><b class="gr-em">'+esc(r.email)+'</b>'+CV+'</button>'+form()
+          : '<button type="button" class="gr-r" data-a="open" aria-expanded="false" data-e="'+esc(r.email)+'"><span class="gr-em">'+esc(r.email)+(r.admin?' <i class="gr-ad">admin</i>':'')+'</span>'+chip(r)+'<span class="gr-u">'+esc(until(r))+'</span>'+CV+'</button>';
       });
       h+= st.edit==='__new' ? '<div class="gr-r on"><b class="gr-em">New person</b></div>'+form() : '<button type="button" class="gr-add" data-a="new">+ Add grant</button>';
     }
@@ -99,7 +100,7 @@
     if(a==='rf'){ load(true); }
     else if(a==='open'){ var r=(st.rows||[]).filter(function(x){ return x.email===b.dataset.e; })[0]; if(r){ st.edit=r.email; st.draft=fromRow(r); st.msg=''; paint(); } }
     else if(a==='new'){ st.edit='__new'; st.draft=blank(); st.msg=''; paint(); var i=host.querySelector('[data-f=email]'); if(i) try{ i.focus(); }catch(x){} }
-    else if(a==='cancel'){ st.edit=''; st.draft=null; st.msg=''; paint(); }
+    else if(a==='close'||a==='cancel'){ st.edit=''; st.draft=null; st.msg=''; paint(); }
     else if(a==='save'){ save(); }
     else if(a==='del'){ del(); }
   }
