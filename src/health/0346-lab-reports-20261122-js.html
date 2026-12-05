@@ -26,10 +26,11 @@ function loadFiles(){ idb(function(db){ var os=db.transaction('f','readonly').ob
 function openFile(id,pdfOnly){
   var u=urls[id]; if(!u) return;
   if(!pdfOnly && /^image\//.test(blobType[id]||'')){ showRepImg(id,true); return; }
+  if(window.ayuOpenBlob){ var f0=findRep(id); window.ayuOpenBlob(u,(f0&&f0.r.file)||'report'); return; }   // the app hands the file to another app on the phone
   var w=null; try{ w=window.open(u,'_blank'); }catch(e){}
   if(!w){ var f=findRep(id), a=document.createElement('a'); a.href=u; a.download=(f&&f.r.file)||'report'; document.body.appendChild(a); a.click(); a.remove(); }
 }
-var closed={}, openRep={}, openP={}, selYear={}, addedNote=null, editing=null, lastPid=null, repOpen=true;
+var delAsk=null, closed={}, openRep={}, openP={}, selYear={}, addedNote=null, editing=null, lastPid=null, repOpen=true;
 var PCOL=[['#0f766e','#f0fdfa','#99f6e4'],['#4338ca','#eef2ff','#c7d2fe'],['#be123c','#fff1f2','#fecdd3'],['#b45309','#fffbeb','#fde68a'],['#7e22ce','#faf5ff','#e9d5ff'],['#0369a1','#f0f9ff','#bae6fd']];
 
 
@@ -41,7 +42,7 @@ function cleanName(s){
   s=s.replace(/\s+\.+$/,'');
   return s.split(' ').filter(Boolean).map(function(w){ return w.length<=2 && /\./.test(w) ? w.toUpperCase() : w.charAt(0).toUpperCase()+w.slice(1).toLowerCase(); }).join(' ');
 }
-var NAME_STOP=/\b(study date|age|sex|gender|date|reported|report|uhid|patient id|patient|referr?ed|referring|ref|dob|collected|sample|mrn|op no|encounter|bill|ward|doctor|dr)\b/i;
+var NAME_STOP=/\b(tests?\s*(done|requested|ordered|name)|investigations?|package|study date|age|sex|gender|date|reported|report|uhid|patient id|patient|referr?ed|referring|ref|dob|collected|sample|mrn|op no|encounter|bill|ward|doctor|dr)\b/i;
 function cutName(s){ var m=NAME_STOP.exec(s); if(m && m.index>0) s=s.slice(0,m.index); return s.replace(/[:\-]+\s*$/,'').trim(); }
 function findName(lines){
   var L=lines.map(function(x){ return String(x).replace(/\s+/g,' ').trim(); }), i, m, n;
@@ -248,7 +249,7 @@ function labTitleFrom(file,lines){
   var L=lines.map(function(s){ return String(s).replace(/\s+/g,' ').trim(); }), hit=null;
   var re=/^(complete blood (count|picture)|cbc|lipid profile|liver function test|lft|kidney function test|renal function test|rft|thyroid (profile|function test)|tsh|hba1c|glycosylated|diabetes|vitamin|iron studies|urine (routine|analysis)|electrolytes|full body|master health|health check|comprehensive|blood (sugar|glucose))/i;
   for(var i=0;i<L.length && !hit;i++) if(re.test(L[i]) && L[i].length<70) hit=L[i];
-  if(hit) return titleCase(hit);
+  if(hit){ hit=hit.replace(/\b(ready|reports?|package|results?|panel|sample|collected|dated?)\b.*$/i,'').replace(/[\s:,\-]+$/,'').trim(); if(hit.split(' ').length>5) hit=hit.split(' ').slice(0,5).join(' '); if(hit.length>=3) return titleCase(hit); }
   var base=String(file&&file.name||'Lab report').replace(/\.[a-z0-9]+$/i,'').replace(/[_\-]+/g,' ').replace(/\s+/g,' ').trim();
   return base&&!/^(img|image|photo|scan|document|\d+)/i.test(base)?base:'Lab report';
 }
@@ -480,6 +481,12 @@ function repBody(p,r){
   });
   return h;
 }
+function confHtml(k,id){
+  var t='';
+  if(k==='r'){ var f=findRep(id); if(!f) return ''; t='Delete \u201c'+esc(f.r.title)+'\u201d?'; }
+  else { var p=person(id); if(!p) return ''; t='Delete '+esc(p.name)+(p.reports.length?' and the '+p.reports.length+' report'+(p.reports.length===1?'':'s')+' under it':'')+'?'; }
+  return '<div class="lb-conf" role="alert"><span class="lb-ct">'+t+'</span><span class="lb-cb"><button type="button" class="lb-cy" data-act="del-yes" data-id="'+id+'">Delete</button><button type="button" class="lb-cn" data-act="del-no" data-id="'+id+'">Cancel</button></span></div>';
+}
 function repHtml(p,r,alt){
   var s=labStatus(r), ed=editing&&editing.k==='r'&&editing.id===r.id, open=(openRep[r.id]===false&&!ed)?'':' open', c=counts(r), sc=dotCls(s);
   var bt=c||ST[s];
@@ -487,7 +494,7 @@ function repHtml(p,r,alt){
     +'<span class="lb-pa"><span class="lb-acts"><button type="button" class="lb-ib" data-act="edit-r" data-id="'+r.id+'" aria-label="Edit" title="Edit">'+PEN+'</button>'
     +(urls[r.id]?'<button type="button" class="lb-ib lb-file" data-id="'+r.id+'" aria-label="Open file" title="Open file">'+FILE+'</button>':'')
     +'<button type="button" class="lb-ib lb-del" data-act="del-r" data-id="'+r.id+'" aria-label="Delete report" title="Delete">'+TRASH+'</button></span>'+chev()+'</span></span>'
-    +'<span class="lb-rsub">'+esc(shortDate(r.date))+'<span class="lb-badge '+sc+'">'+esc(bt)+'</span>'+(r.img?'<button type="button" class="lb-thumb" data-act="show-img" data-id="'+r.id+'" aria-label="Show the attached image" title="Show image"><img alt="" src="'+r.img+'"></button>':'')+'</span></summary><div class="lb-rbody">'+repBody(p,r)+'</div></details>';
+    +'<span class="lb-rsub">'+esc(shortDate(r.date))+'<span class="lb-badge '+sc+'">'+esc(bt)+'</span>'+(r.img?'<button type="button" class="lb-thumb" data-act="show-img" data-id="'+r.id+'" aria-label="Show the attached image" title="Show image"><img alt="" src="'+r.img+'"></button>':'')+'</span></summary>'+(delAsk&&delAsk.k==='r'&&delAsk.id===r.id?confHtml('r',r.id):'')+'<div class="lb-rbody">'+repBody(p,r)+'</div></details>';
 }
 function personHtml(p){
   var ed=editing&&editing.k==='p'&&editing.id===p.id, byY={}, ys;
@@ -495,7 +502,7 @@ function personHtml(p){
   ys=Object.keys(byY).sort(function(a,b){ return b-a; });
   var nm=ed?'<span class="lb-edit"><input class="lb-in" value="'+esc(p.name)+'" data-in="p" data-id="'+p.id+'" aria-label="Name"><button type="button" class="lb-ok" data-act="save-edit" aria-label="Save">✓</button><button type="button" class="lb-x" data-act="cancel-edit" aria-label="Cancel">✕</button></span>'
     : '<span class="lb-pn">'+esc(p.name)+'</span><span class="lb-pa"><button type="button" class="lb-ib" data-act="edit-p" data-id="'+p.id+'" aria-label="Edit name" title="Edit name">'+PEN+'</button>';
-  var altN=0, h='<details class="lb-person '+(store.people.indexOf(p)%2?'lb-l':'lb-d')+'" data-pid="'+p.id+'"'+((openP[p.id]||ed)?' open':'')+'><summary class="lb-phdr'+(ed?'':' lb-wrap')+'">'+nm+'<button type="button" class="lb-ib lb-del" data-act="del-p" data-id="'+p.id+'" aria-label="Delete this person and their reports" title="Delete">'+TRASH+'</button>'+chev()+(ed?'':'</span>')+'</summary><div class="lb-pbody">';
+  var altN=0, h='<details class="lb-person '+(store.people.indexOf(p)%2?'lb-l':'lb-d')+'" data-pid="'+p.id+'"'+((openP[p.id]||ed)?' open':'')+'><summary class="lb-phdr'+(ed?'':' lb-wrap')+'">'+nm+'<button type="button" class="lb-ib lb-del" data-act="del-p" data-id="'+p.id+'" aria-label="Delete this person and their reports" title="Delete">'+TRASH+'</button>'+chev()+(ed?'':'</span>')+'</summary>'+(delAsk&&delAsk.k==='p'&&delAsk.id===p.id?confHtml('p',p.id):'')+'<div class="lb-pbody">';
   if(!p.reports.length) h+='<div class="lab-card-note">No reports yet.</div>';
   var sel=selYear[p.id]; if(!sel||!byY[sel]) sel=ys[0]; if(sel) selYear[p.id]=sel;
   if(ys.length) h+='<div class="lb-years" role="tablist" aria-label="Year">'+ys.map(function(y){ return '<button type="button" class="lb-ychip'+(y===sel?' on':'')+'" role="tab" aria-selected="'+(y===sel?'true':'false')+'" data-act="pick-year" data-id="'+p.id+'" data-y="'+y+'">'+y+'<i>'+byY[y].length+'</i></button>'; }).join('')+'</div>';
@@ -516,7 +523,7 @@ function render(){
   if(brEl&&brEl.parentNode===wrap) brHome.p.insertBefore(brEl,brHome.n&&brHome.n.parentNode===brHome.p?brHome.n:null);
   var has=store.people.length>0;
   wrap.classList.remove('lb-col');
-  wrap.innerHTML=(has?'<div class="lb-tools"><h3 class="lb-mytitle">My reports</h3><span class="lb-tr"><button type="button" class="lb-histbtn" data-act="history" aria-label="History of all results">'+HIST+'<span>History</span></button></span></div>':'')+(has&&addedNote?addedHtml():'')+(has?store.people.map(personHtml).join('<div class="lb-dash" aria-hidden="true">–</div>'):'');
+  wrap.innerHTML=(has?'<div class="lb-tools"><h3 class="lb-mytitle">My Reports</h3><span class="lb-tr"><button type="button" class="lb-histbtn" data-act="history" aria-label="History of all results">'+HIST+'<span>History</span></button></span></div>':'')+(has&&addedNote?addedHtml():'')+(has?store.people.map(personHtml).join('<div class="lb-dash" aria-hidden="true">–</div>'):'');
   [].forEach.call(wrap.querySelectorAll('.lab-sec-chev'),function(c){ c.innerHTML=CHEV; });
   if(brEl){ if(has) wrap.appendChild(brEl); brEl.style.display=has?'':'none'; }
   if(labManualOpen){ var slot=$('lab-form-slot'), pane=$('lab-pane-manual'); if(slot&&pane){ slot.appendChild(pane); pane.style.display=''; } }
@@ -535,12 +542,11 @@ function undoBar(msg,restore){
 }
 function pruneEmpty(){ var n=store.people.length; store.people=store.people.filter(function(q){ return q.reports.length; }); return n!==store.people.length; }
 function delReport(id){
-  var f=findRep(id); if(!f) return; if(!confirm('Delete "'+f.r.title+'"?')) return;
+  var f=findRep(id); if(!f) return;
   var at=f.p.reports.indexOf(f.r), pp=f.p, rr=f.r, pat=store.people.indexOf(pp); pp.reports.splice(at,1); var gone=pruneEmpty(); save(); render(); undoBar('Report deleted',function(){ if(gone&&store.people.indexOf(pp)<0) store.people.splice(Math.min(pat,store.people.length),0,pp); if(store.people.indexOf(pp)<0) return; pp.reports.splice(Math.min(at,pp.reports.length),0,rr); save(); render(); });
 }
 function delPerson(id){
   var p=person(id); if(!p) return;
-  if(!confirm('Delete '+p.name+(p.reports.length?' and the '+p.reports.length+' report'+(p.reports.length===1?'':'s')+' under it':'')+'?')) return;
   var pat=store.people.indexOf(p); store.people=store.people.filter(function(q){ return q!==p; }); if(lastPid===id) lastPid=null; save(); render(); undoBar('Deleted '+p.name,function(){ store.people.splice(Math.min(pat,store.people.length),0,p); save(); render(); });
 }
 function moveReport(rid,to){
@@ -577,11 +583,12 @@ if(host){
       if(act==='pick-year'){ e.preventDefault(); selYear[id]=a.getAttribute('data-y'); render(); return; }
       if(act==='dismiss-added'){ e.preventDefault(); e.stopPropagation(); addedNote=null; render(); return; }
       if(act==='show-img'){ e.preventDefault(); e.stopPropagation(); showRepImg(id); return; }
-      if(act==='edit-p'||act==='edit-r'){ e.preventDefault(); e.stopPropagation(); if(act==='edit-r') openRep[id]=true; editing={k:act==='edit-p'?'p':'r',id:id}; render(); var i=document.querySelector('#lab-results .lb-in'); if(i){ i.focus(); i.select(); } return; }
+      if(act==='edit-p'||act==='edit-r'){ e.preventDefault(); e.stopPropagation(); if(act==='edit-r') openRep[id]=true; editing={k:act==='edit-p'?'p':'r',id:id}; var y0=window.pageYOffset; render(); window.scrollTo(0,y0); var i=document.querySelector('#lab-results .lb-in'); if(i){ try{ i.focus({preventScroll:true}); }catch(x){ i.focus(); } i.select(); var rc=i.getBoundingClientRect(); if(rc.top<150||rc.bottom>window.innerHeight-70) i.scrollIntoView({block:'nearest'}); } return; }
       if(act==='save-edit'){ e.preventDefault(); saveEdit(); return; }
       if(act==='cancel-edit'){ e.preventDefault(); editing=null; render(); return; }
-      if(act==='del-r'){ e.preventDefault(); e.stopPropagation(); delReport(id); return; }
-      if(act==='del-p'){ e.preventDefault(); e.stopPropagation(); delPerson(id); return; }
+      if(act==='del-r'||act==='del-p'){ e.preventDefault(); e.stopPropagation(); delAsk={k:act==='del-r'?'r':'p',id:id}; if(act==='del-r') openRep[id]=true; else openP[id]=true; var y1=window.pageYOffset; render(); window.scrollTo(0,y1); var cf=document.querySelector('#lab-results .lb-conf'); if(cf){ var rc2=cf.getBoundingClientRect(); if(rc2.top<150||rc2.bottom>window.innerHeight-70) cf.scrollIntoView({block:'nearest'}); } return; }
+      if(act==='del-no'){ e.preventDefault(); e.stopPropagation(); delAsk=null; render(); return; }
+      if(act==='del-yes'){ e.preventDefault(); e.stopPropagation(); var da=delAsk; delAsk=null; if(da&&da.k==='r') delReport(da.id); else if(da) delPerson(da.id); return; }
     }
     var fl=t.closest('.lb-file'); if(fl){ e.preventDefault(); e.stopPropagation(); openFile(fl.getAttribute('data-id')); return; }
     var ss=t.closest('.lb-rbody .lab-sec > summary'); if(ss && !t.closest('button,input,select,a')){ e.preventDefault(); return; }
