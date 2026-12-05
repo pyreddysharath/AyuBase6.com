@@ -21,15 +21,17 @@
     if(r.days>0){ var from=r.start||0; return from?('Until '+fmtD(from+r.days*864e5)):(r.days+' days'); }
     return '—';
   }
+  var seq=0;
   function load(force){
     var a=api(); if(!a||!a.grantsList){ st.err='Not available here.'; paint(); return; }
-    if(st.busy) return; st.busy=true; st.err=''; paint();
-    a.grantsList().then(function(r){
-      st.busy=false;
+    if(st.busy && !force) return;
+    var my=++seq, done=false; st.busy=true; st.err=''; paint();
+    function fin(r){ if(done||my!==seq) return; done=true; st.busy=false;
       if(r&&r.rows){ st.rows=r.rows.sort(function(x,y){ return x.email<y.email?-1:1; }); st.err=''; }
       else st.err=errTxt(r&&r.error);
-      paint();
-    },function(){ st.busy=false; st.err=errTxt('offline'); paint(); });
+      paint(); }
+    setTimeout(function(){ fin({error:'offline'}); },12000);   // never stay on "loading" for ever
+    try{ a.grantsList().then(fin,function(){ fin({error:'offline'}); }); }catch(x){ fin({error:'offline'}); }
   }
   function errTxt(e){ return e==='denied'?'Not allowed. Publish the updated Firestore rules (firebase/SETUP.md in the app repository), then tap ↻.':e==='signin'?'Sign in first.':e==='offline'?'Could not reach the server. Check the internet and tap ↻.':'Could not load the list.'; }
   function blank(){ return {email:'',plan:'premium',start:'',expiry:'',days:'',admin:false,isNew:true}; }
