@@ -156,6 +156,42 @@ html.ayu-welcome-on #ayu-wb,html.ayu-welcome-on #ayu-wp{display:none}
         }); });
       }).catch(function(){ return {error:'offline'}; });
     },
+    // Admin only (Firebase rules decide): the grants table, read and changed from the Admin page
+    grantsList:function(){
+      return user().then(function(u){
+        if(!u) return {error:'signin'};
+        return sdk.then(function(f){ return f.F.getDocs(f.F.collection(f.db,'grants')).then(function(qs){
+          var rows=[]; qs.forEach(function(d){ var x=d.data()||{}, g=function(n){ return fld(x,n); };
+            var dv=g(['days','Days']); dv=typeof dv==='number'?dv:(parseFloat(dv)||0); var av=g(['admin','isAdmin']);
+            var pl=g(['plan','Plan']); rows.push({ email:d.id, plan:typeof pl==='string'?pl.trim().toLowerCase():'premium', start:tms(g(['startDate','start','Start Date'])), expiry:tms(g(['expiryDate','expiry','Expiry Date'])), days:dv>0?dv:0, admin:av===true||(typeof av==='string'&&av.trim().toLowerCase()==='true') }); });
+          return {ok:true,rows:rows};
+        }); });
+      }).catch(function(e){ return {error:(e&&e.code==='permission-denied')?'denied':'offline'}; });
+    },
+    grantSave:function(o){
+      return user().then(function(u){
+        if(!u) return {error:'signin'};
+        return sdk.then(function(f){
+          var email=String(o.email||'').trim().toLowerCase(), r=f.F.doc(f.db,'grants',email), T=f.F.Timestamp;
+          return f.F.getDocFromServer(r).then(function(d){ return d.exists()?d.data():{}; },function(){ return {}; }).then(function(old){
+            var out={}, drop={start:1,startdate:1,expiry:1,expirydate:1,days:1,plan:1,admin:1,isadmin:1};   // the older spellings go, so the new values are the ones the app reads
+            for(var k in old){ if(!drop[nk(k)]) out[k]=old[k]; }
+            out.plan=o.plan==='trial'||o.plan==='guest'?o.plan:'premium';
+            if(o.start>0) out.start=T.fromMillis(o.start);
+            if(o.expiry>0) out.expiry=T.fromMillis(o.expiry);
+            if(o.days>0) out.days=o.days;
+            out.admin=!!o.admin;
+            return f.F.setDoc(r,out).then(function(){ return {ok:true}; });
+          });
+        });
+      }).catch(function(e){ return {error:(e&&e.code==='permission-denied')?'denied':'offline'}; });
+    },
+    grantDelete:function(email){
+      return user().then(function(u){
+        if(!u) return {error:'signin'};
+        return sdk.then(function(f){ return f.F.deleteDoc(f.F.doc(f.db,'grants',String(email||'').trim().toLowerCase())).then(function(){ return {ok:true}; }); });
+      }).catch(function(e){ return {error:(e&&e.code==='permission-denied')?'denied':'offline'}; });
+    },
     cloudPrefSave:function(on){
       return user().then(function(u){
         if(!u) return {error:'signin'};

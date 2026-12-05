@@ -16,13 +16,22 @@
     if(code==='trial'){ var g=i&&i.grant, left=pvCode==='real'&&g&&g.expiry?Math.max(1,Math.ceil((g.expiry-Date.now())/DAY)):pvDays; t=['t','★ TRIAL · '+left+'d ★']; }
     return '<div class="ayu-ad-pl"><span class="ayu-ad-bd '+t[0]+'">'+t[1]+'</span>'+'<span class="ayu-ad-bd l'+(t[2]?'':' ayu-ad-hold')+'">LIFETIME</span></div>';
   }
+  function realName(i){
+    var c=realCode(i), g=i&&i.grant;
+    if(c==='trial'){ var d=g&&g.expiry?Math.max(1,Math.ceil((g.expiry-Date.now())/DAY)):1; return ['t','TRIAL · '+d+'d']; }
+    return c==='lifetime'?['l','LIFETIME']:c==='premium'?['p','PREMIUM']:c==='free'?['f','FREE']:['','GUEST'];
+  }
   function render(){
     var b=document.getElementById('ayu-ad-body'), i=info(); if(!b||!i) return;
-    var c=sel(i), chk=i.t?new Date(i.t).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}):'never';
-    b.innerHTML=head(c,i)+'<div class="ayu-ad-h">Preview a plan</div><div class="ayu-ad-st">'+PVS.map(function(p){
-        return '<button type="button" data-p="'+p[0]+'" class="'+(c===p[0]?'on':'')+'" style="--c:'+p[3]+'"><i>'+p[2]+'</i><span>'+p[1]+'</span></button>'; }).join('')+'</div>'
+    var c=sel(i), rc=realCode(i), rn=realName(i), pvOn=pvCode!=='real'&&c!==rc, pn=(PVS.filter(function(p){ return p[0]===c; })[0]||[])[1]||'', chk=i.t?new Date(i.t).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}):'never';
+    b.innerHTML='<div class="ayu-ad-cur">Your current plan <b class="'+rn[0]+'">'+rn[1]+'</b></div>'+head(c,i)+'<div class="ayu-ad-h">Preview a plan (testing only)</div>'
+      +(pvOn?'<div class="ayu-ad-pv">Previewing: '+esc(pn)+' — not your real plan</div>':'')
+      +'<div class="ayu-ad-st">'+PVS.map(function(p){
+        return '<button type="button" data-p="'+p[0]+'" class="'+(c===p[0]?'on':'')+'" style="--c:'+p[3]+'"><i>'+p[2]+'</i><span>'+p[1]+'</span>'+(p[0]===rc?'<em class="ayu-ad-yo">YOURS</em>':'')+'</button>'; }).join('')+'</div>'
       +'<div class="ayu-ad-day'+(c==='trial'?'':' ayu-ad-hold')+'"><div class="ayu-ad-h">Days left</div><div class="ayu-ad-dy"><button type="button" data-d="-1" aria-label="One day less">−</button><span>'+pvDays+(pvDays===1?' day':' days')+'</span><button type="button" data-d="1" aria-label="One day more">+</button></div></div>'
-      +'<button type="button" class="ayu-ad-b" data-a="rf">↻ Refresh plan</button><small class="ayu-ad-ck">Last checked '+esc(chk)+'</small>';
+      +'<button type="button" class="ayu-ad-b" data-a="rf">'+(pvOn?'↩ Back to my plan':'↻ Check my plan')+'</button><small class="ayu-ad-ck">Last checked '+esc(chk)+'</small>'
+      +'<div class="gr-wrap" id="ayu-gr"></div>';
+    try{ if(window.ayuGrantsUI){ var w=window.ayuWebAcct, a=w&&w.get&&w.get(); ayuGrantsUI.mount(document.getElementById('ayu-gr'), a&&a.email); } }catch(e){}
   }
   function build(){
     if(built) return; var oth=document.getElementById('sec-othersites'), ot=document.getElementById('tab-othersites'); if(!oth||!ot) return; built=true;
@@ -31,10 +40,10 @@
     sec.innerHTML='<div class="footer-sec-title">Admin</div><div id="ayu-ad-body"></div>'; oth.parentNode.insertBefore(sec,oth);
     var tb=document.createElement('div'); tb.id='tab-admin'; tb.className='footer-tab-btn ayu-adw'; tb.title='Admin'; tb.innerHTML=CROWN; tb.setAttribute('onclick',"showFooterSection('admin')"); ot.parentNode.insertBefore(tb,ot.nextSibling);
     sec.addEventListener('click',function(e){
-      var bt=e.target.closest&&e.target.closest('button'); if(!bt) return; var i=info(); if(!i) return;
+      var bt=e.target.closest&&e.target.closest('button'); if(!bt||bt.closest('#ayu-gr')) return; var i=info(); if(!i) return;
       if(bt.dataset.p){ pvCode=bt.dataset.p===realCode(i)?'real':bt.dataset.p; render(); return; }
       if(bt.dataset.d){ pvDays=Math.max(1,Math.min(30,pvDays+(+bt.dataset.d))); pvCode='trial'; render(); return; }
-      if(bt.dataset.a==='rf'){ bt.textContent='Refreshing…'; bt.disabled=true; var w=window.ayuWebAcct; (w&&w.refreshAdmin?w.refreshAdmin(true):Promise.resolve()).then(render,render); }
+      if(bt.dataset.a==='rf'){ pvCode='real'; bt.textContent='Refreshing…'; bt.disabled=true; var w=window.ayuWebAcct; (w&&w.refreshAdmin?w.refreshAdmin(true):Promise.resolve()).then(render,render); }
     });
   }
   function sync(){

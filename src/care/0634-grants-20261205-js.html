@@ -1,0 +1,119 @@
+<script id="grants-20261205-js">
+/* Admin: the people who have been given access (Firebase grants/{email}) — view, search, edit, add and remove, at the bottom of the Admin page.
+   Used by the app, the phone browser (plan code, 0630) and the desktop website (0633). Talks to window.ayuAuth.grantsList / grantSave / grantDelete. */
+(function(){
+  var st={rows:null,busy:false,err:'',q:'',edit:'',draft:null,msg:''}, host=null, me='';
+  function esc(t){ return String(t==null?'':t).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function fmtD(t){ return new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}); }
+  function dstr(ms){ if(!ms) return ''; var d=new Date(ms), p=function(n){ return (n<10?'0':'')+n; }; return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()); }
+  function dms(s,end){ if(!/^\d{4}-\d{2}-\d{2}$/.test(s||'')) return 0; var a=s.split('-'); return end ? new Date(+a[0],+a[1]-1,+a[2],23,59,59).getTime() : new Date(+a[0],+a[1]-1,+a[2],0,0,0).getTime(); }
+  function api(){ return window.ayuAuth; }
+  function planOf(r){ var p=String(r.plan||'premium').toLowerCase(); return p==='free'?'guest':p; }
+  function chip(r){
+    var p=planOf(r), now=Date.now(), life=p==='premium' && !r.expiry && !(r.days>0);
+    var name=life?'Lifetime':p==='trial'?'Trial':p==='guest'?'Guest':'Premium', cls=life?'l':p==='trial'?'t':p==='guest'?'g':'p';
+    return '<span class="gr-c '+cls+'">'+name+'</span>';
+  }
+  function until(r){
+    var now=Date.now(), s='';
+    if(r.start>now) return 'Starts '+fmtD(r.start);
+    if(r.expiry>0) return (r.expiry<now?'Ended ':'Until ')+fmtD(r.expiry);
+    if(r.days>0){ var from=r.start||0; return from?('Until '+fmtD(from+r.days*864e5)):(r.days+' days'); }
+    return '—';
+  }
+  function load(force){
+    var a=api(); if(!a||!a.grantsList){ st.err='Not available here.'; paint(); return; }
+    if(st.busy) return; st.busy=true; st.err=''; paint();
+    a.grantsList().then(function(r){
+      st.busy=false;
+      if(r&&r.rows){ st.rows=r.rows.sort(function(x,y){ return x.email<y.email?-1:1; }); st.err=''; }
+      else st.err=errTxt(r&&r.error);
+      paint();
+    },function(){ st.busy=false; st.err=errTxt('offline'); paint(); });
+  }
+  function errTxt(e){ return e==='denied'?'Not allowed. Publish the updated Firestore rules (firebase/SETUP.md in the app repository), then tap ↻.':e==='signin'?'Sign in first.':e==='offline'?'Could not reach the server. Check the internet and tap ↻.':'Could not load the list.'; }
+  function blank(){ return {email:'',plan:'premium',start:'',expiry:'',days:'',admin:false,isNew:true}; }
+  function fromRow(r){ return {email:r.email,plan:planOf(r),start:dstr(r.start),expiry:dstr(r.expiry),days:r.days>0?String(r.days):'',admin:!!r.admin,isNew:false}; }
+  function form(){
+    var d=st.draft, own=!d.isNew && d.email===me;
+    return '<div class="gr-ed">'
+      +'<label>Email<input type="email" data-f="email" value="'+esc(d.email)+'" placeholder="name@gmail.com" autocapitalize="off" autocomplete="off"'+(d.isNew?'':' readonly')+'></label>'
+      +'<label>Plan<select data-f="plan">'+[['premium','Premium'],['trial','Trial'],['guest','Guest']].map(function(o){ return '<option value="'+o[0]+'"'+(d.plan===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select></label>'
+      +'<div class="gr-2"><label>Starts<input type="date" data-f="start" value="'+esc(d.start)+'"></label><label>Ends<input type="date" data-f="expiry" value="'+esc(d.expiry)+'"></label></div>'
+      +'<label>Days <small>(optional, counted from the start)</small><input type="number" min="1" max="36500" inputmode="numeric" data-f="days" value="'+esc(d.days)+'"></label>'
+      +'<small class="gr-hint">Leave Ends and Days empty for Lifetime (Premium).</small>'
+      +'<label class="gr-ck"><input type="checkbox" data-f="admin"'+(d.admin?' checked':'')+(own?' disabled':'')+'> Admin tools'+(own?' <small>(your own row)</small>':'')+'</label>'
+      +(st.msg?'<div class="gr-m">'+esc(st.msg)+'</div>':'')
+      +'<div class="gr-bt"><button type="button" class="gr-b pri" data-a="save"'+(st.busy?' disabled':'')+'>'+(d.isNew?'Add':'Save')+'</button>'
+      +(d.isNew||own?'':'<button type="button" class="gr-b del" data-a="del"'+(st.busy?' disabled':'')+'>Remove</button>')
+      +'<button type="button" class="gr-b" data-a="cancel">Cancel</button></div></div>';
+  }
+  function paint(){
+    if(!host||!document.body.contains(host)) return;
+    var q=st.q.trim().toLowerCase(), rows=(st.rows||[]).filter(function(r){ return !q||r.email.indexOf(q)>=0; });
+    var h='<div class="ayu-ad-h">Grants'+(st.rows?' <small>'+st.rows.length+(st.rows.length===1?' person':' people')+'</small>':'')+'<button type="button" class="gr-rf" data-a="rf" aria-label="Reload the list" title="Reload">↻</button></div>';
+    if(st.err) h+='<div class="gr-e">'+esc(st.err)+'</div>';
+    if(st.busy&&!st.rows) h+='<div class="gr-n">Loading…</div>';
+    if(st.rows){
+      h+='<input type="search" class="gr-s" data-f="q" placeholder="Search email" value="'+esc(st.q)+'" aria-label="Search email" autocapitalize="off">';
+      if(!rows.length) h+='<div class="gr-n">'+(st.q?'No match.':'No one yet.')+'</div>';
+      rows.forEach(function(r){
+        h+= st.edit===r.email ? '<div class="gr-r on"><b class="gr-em">'+esc(r.email)+'</b></div>'+form()
+          : '<button type="button" class="gr-r" data-a="open" data-e="'+esc(r.email)+'"><span class="gr-em">'+esc(r.email)+(r.admin?' <i class="gr-ad">admin</i>':'')+'</span>'+chip(r)+'<span class="gr-u">'+esc(until(r))+'</span></button>';
+      });
+      h+= st.edit==='__new' ? '<div class="gr-r on"><b class="gr-em">New person</b></div>'+form() : '<button type="button" class="gr-add" data-a="new">+ Add grant</button>';
+    }
+    host.innerHTML=h;
+    if(st.edit&&st.edit!=='__new'){} 
+  }
+  function read(){
+    var d=st.draft; [].forEach.call(host.querySelectorAll('[data-f]'),function(el){ var f=el.dataset.f; if(f==='q') return; d[f]= el.type==='checkbox' ? el.checked : el.value; });
+  }
+  function save(){
+    read(); var d=st.draft, a=api(), email=String(d.email||'').trim().toLowerCase();
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ st.msg='Enter a valid email.'; paint(); return; }
+    var days=d.days===''?0:parseFloat(d.days); if(d.days!==''&&!(days>0&&days<36500)){ st.msg='Days must be a number above 0.'; paint(); return; }
+    var s=dms(d.start,false), e=dms(d.expiry,true);
+    if(s&&e&&e<s){ st.msg='Ends must be after Starts.'; paint(); return; }
+    if(d.isNew && st.rows && st.rows.some(function(r){ return r.email===email; })){ st.msg='That email is already in the list; tap it to edit.'; paint(); return; }
+    st.msg=''; st.busy=true; paint();
+    a.grantSave({email:email,plan:d.plan,start:s,expiry:e,days:days||0,admin:!!d.admin}).then(function(r){
+      st.busy=false;
+      if(r&&r.ok){ st.edit=''; st.draft=null; st.msg=''; load(true); }
+      else { st.msg=errTxt(r&&r.error); paint(); }
+    },function(){ st.busy=false; st.msg=errTxt('offline'); paint(); });
+  }
+  function del(){
+    var d=st.draft, a=api(); if(!d||d.isNew||d.email===me) return;
+    if(!confirm('Remove '+d.email+'? They go back to their normal plan.')) return;
+    st.busy=true; st.msg=''; paint();
+    a.grantDelete(d.email).then(function(r){
+      st.busy=false;
+      if(r&&r.ok){ st.edit=''; st.draft=null; load(true); } else { st.msg=errTxt(r&&r.error); paint(); }
+    },function(){ st.busy=false; st.msg=errTxt('offline'); paint(); });
+  }
+  function click(e){
+    var b=e.target.closest&&e.target.closest('[data-a]'); if(!b||!host.contains(b)) return; var a=b.dataset.a;
+    if(a==='rf'){ load(true); }
+    else if(a==='open'){ var r=(st.rows||[]).filter(function(x){ return x.email===b.dataset.e; })[0]; if(r){ st.edit=r.email; st.draft=fromRow(r); st.msg=''; paint(); } }
+    else if(a==='new'){ st.edit='__new'; st.draft=blank(); st.msg=''; paint(); var i=host.querySelector('[data-f=email]'); if(i) try{ i.focus(); }catch(x){} }
+    else if(a==='cancel'){ st.edit=''; st.draft=null; st.msg=''; paint(); }
+    else if(a==='save'){ save(); }
+    else if(a==='del'){ del(); }
+  }
+  function input(e){ if(e.target&&e.target.dataset&&e.target.dataset.f==='q'){ var pos=e.target.selectionStart; st.q=e.target.value; paint(); var i=host.querySelector('[data-f=q]'); if(i){ i.focus(); try{ i.setSelectionRange(pos,pos); }catch(x){} } } }
+  window.ayuGrantsUI={
+    mount:function(el,mine){
+      if(!el) return; host=el; me=String(mine||'').toLowerCase();
+      el.addEventListener('click',click); el.addEventListener('input',input);
+      el.addEventListener('keydown',function(e){ if(e.key==='Enter' && e.target.dataset && e.target.dataset.f==='email'){ e.preventDefault(); save(); } });
+      if(st.edit&&st.draft){ /* keep what was being typed */ }
+      paint();
+      // the list is fetched only when this part of the page is actually on screen
+      function maybe(){ if(st.rows===null && !st.busy && el.offsetParent!==null) load(false); }
+      try{ var io=new IntersectionObserver(function(en){ if(en.some(function(x){ return x.isIntersecting; })) maybe(); }); io.observe(el); }catch(x){ maybe(); }
+    },
+    reset:function(){ st={rows:null,busy:false,err:'',q:'',edit:'',draft:null,msg:''}; }
+  };
+})();
+</script>

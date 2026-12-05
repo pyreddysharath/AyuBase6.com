@@ -1,0 +1,29 @@
+<script id="clinic-tab-20261205-js">
+(function(){
+  var SUB=[['lab','Lab Insights','lab-insights-card'],['med','Treatment','custom-reminders-card']];
+  function page(){ return document.querySelector('#calculator-panel .calc-page'); }
+  function sync(){
+    var p=page(); if(!p) return false; var t=p.dataset.vittab||'bmi';
+    var lab=p.querySelector('.ayu-vit-tabs button[data-t="lab"]');
+    if(lab && t==='med'){ lab.setAttribute('aria-selected','true'); lab.tabIndex=0; }
+    SUB.forEach(function(s){
+      var c=document.getElementById(s[2]); if(!c) return;
+      var bar=c.querySelector(':scope > .ayu-clinic-sub');
+      if(!bar){ c.insertAdjacentHTML('afterbegin','<div class="ayu-clinic-sub" role="tablist" aria-label="Clinic">'+SUB.map(function(b){ return '<button type="button" role="tab" data-c="'+b[0]+'">'+b[1]+'</button>'; }).join('')+'</div>'); bar=c.firstChild; }
+      [].forEach.call(bar.querySelectorAll('button'),function(b){ b.setAttribute('aria-selected',String(b.dataset.c===t)); });
+    });
+    return true;
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('.ayu-clinic-sub button'); if(!b) return;
+    e.preventDefault(); if(window.ayuVitTab) window.ayuVitTab(b.dataset.c,true);
+  });
+  var n=0, iv=setInterval(function(){
+    var p=page();
+    if(p && p.querySelector('.ayu-vit-tabs') && document.getElementById('custom-reminders-card')){
+      clearInterval(iv); sync(); try{ new MutationObserver(sync).observe(p,{attributes:true,attributeFilter:['data-vittab']}); }catch(e){}
+      var lab=p.querySelector('.ayu-vit-tabs button[data-t="lab"]'); if(lab) lab.addEventListener('click',function(){ /* the Clinic tab opens the section used last */ });
+    } else if(++n>60) clearInterval(iv);
+  },250);
+})();
+</script>
