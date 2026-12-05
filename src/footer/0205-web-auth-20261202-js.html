@@ -160,12 +160,19 @@ html.ayu-welcome-on #ayu-wb,html.ayu-welcome-on #ayu-wp{display:none}
     grantsList:function(){
       return user().then(function(u){
         if(!u) return {error:'signin'};
-        return sdk.then(function(f){ return f.F.getDocs(f.F.collection(f.db,'grants')).then(function(qs){
-          var rows=[]; qs.forEach(function(d){ var x=d.data()||{}, g=function(n){ return fld(x,n); };
-            var dv=g(['days','Days']); dv=typeof dv==='number'?dv:(parseFloat(dv)||0); var av=g(['admin','isAdmin']);
-            var pl=g(['plan','Plan']); rows.push({ email:d.id, plan:typeof pl==='string'?pl.trim().toLowerCase():'premium', start:tms(g(['startDate','start','Start Date'])), expiry:tms(g(['expiryDate','expiry','Expiry Date'])), days:dv>0?dv:0, admin:av===true||(typeof av==='string'&&av.trim().toLowerCase()==='true') }); });
-          return {ok:true,rows:rows};
-        }); });
+        return sdk.then(function(f){
+          var one=function(name){ return f.F.getDocs(f.F.collection(f.db,name)).then(function(qs){ return {qs:qs}; },function(e){ return {err:e}; }); };
+          return Promise.all([one('grants'),one('Grants')]).then(function(rs){
+            if(rs[0].err&&rs[1].err) throw rs[0].err;
+            var rows=[], seen={};
+            rs.forEach(function(r){ if(!r.qs) return; r.qs.forEach(function(d){ var x=d.data()||{}, g=function(n){ return fld(x,n); };
+              var em=String(d.id||'').indexOf('@')>0?d.id:String(g(['email','Email'])||d.id);
+              em=em.trim().toLowerCase(); if(seen[em]) return; seen[em]=1;
+              var dv=g(['days','Days']); dv=typeof dv==='number'?dv:(parseFloat(dv)||0); var av=g(['admin','isAdmin']);
+              var pl=g(['plan','Plan']); rows.push({ email:em, plan:typeof pl==='string'?pl.trim().toLowerCase():'premium', start:tms(g(['startDate','start','Start Date'])), expiry:tms(g(['expiryDate','expiry','Expiry Date'])), days:dv>0?dv:0, admin:av===true||(typeof av==='string'&&av.trim().toLowerCase()==='true') }); }); });
+            return {ok:true,rows:rows};
+          });
+        });
       }).catch(function(e){ return {error:(e&&e.code==='permission-denied')?'denied':'offline'}; });
     },
     grantSave:function(o){
