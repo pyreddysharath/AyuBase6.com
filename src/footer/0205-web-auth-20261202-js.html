@@ -166,10 +166,11 @@ html.ayu-welcome-on #ayu-wb,html.ayu-welcome-on #ayu-wp{display:none}
             if(rs[0].err&&rs[1].err) throw rs[0].err;
             var rows=[], seen={};
             rs.forEach(function(r){ if(!r.qs) return; r.qs.forEach(function(d){ var x=d.data()||{}, g=function(n){ return fld(x,n); };
-              var em=String(d.id||'').indexOf('@')>0?d.id:String(g(['email','Email'])||d.id);
+              var em=(String(d.id||'').indexOf('@')>0||String(d.id||'').charAt(0)==='_')?d.id:String(g(['email','Email'])||d.id);
               em=em.trim().toLowerCase(); if(seen[em]) return; seen[em]=1;
               var dv=g(['days','Days']); dv=typeof dv==='number'?dv:(parseFloat(dv)||0); var av=g(['admin','isAdmin']);
-              var pl=g(['plan','Plan']); rows.push({ email:em, plan:typeof pl==='string'?pl.trim().toLowerCase():'premium', start:tms(g(['startDate','start','Start Date'])), expiry:tms(g(['expiryDate','expiry','Expiry Date'])), days:dv>0?dv:0, admin:av===true||(typeof av==='string'&&av.trim().toLowerCase()==='true') }); }); });
+              var pl=g(['plan','Plan']); var raw=null; if(String(d.id).charAt(0)==='_'){ raw=[]; Object.keys(x).forEach(function(k){ var v=x[k]; if(v&&typeof v.toDate==='function') v=v.toDate().toString(); else if(v&&typeof v==='object') v=JSON.stringify(v); raw.push([k,String(v)]); }); }
+              rows.push({ raw:raw, email:em, plan:typeof pl==='string'?pl.trim().toLowerCase():'premium', start:tms(g(['startDate','start','Start Date'])), expiry:tms(g(['expiryDate','expiry','Expiry Date'])), days:dv>0?dv:0, admin:av===true||(typeof av==='string'&&av.trim().toLowerCase()==='true') }); }); });
             return {ok:true,rows:rows};
           });
         });

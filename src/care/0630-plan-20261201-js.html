@@ -367,15 +367,15 @@
     if(x.k==='guest' && (x.pv ? !x.signed : !load().signed)) return '<div class="pfc-h"><div class="pfc-av g gst">'+USER+'<i class="pfc-bd g">\u2605 GUEST \u2605</i></div><div><b>Guest</b><small>Not signed in</small></div></div>'+'<button type="button" class="pfc-g" data-a="google">'+GSVG+'<span>Sign in with Google</span></button><small class="pfc-fr">Free for 30 days</small>';
     var ph=(o.photo&&/^https:\/\//.test(o.photo))?'<img src="'+esc(o.photo)+'" alt="" referrerpolicy="no-referrer" onerror="this.remove()">':'';
     var bd=badge(rstA());
-    var who0='<div class="pfc-h"><div class="pfc-av '+bd[0]+'">'+ph+'<span>'+esc(init(o))+'</span><i class="pfc-bd '+(bd[0]==='l'?'p':bd[0])+'">'+bd[1]+'</i>'+(bd[0]==='l'?'<i class="pfc-bd l pfc-lf">LIFETIME</i>':'')+'</div>'+pvBlock(false)+'<div><b>'+esc(o.name||'')+'</b><small>'+esc(o.email||'')+'</small></div></div>';
+    var who0='<div class="pfc-h"><div class="pfc-av '+bd[0]+'">'+ph+'<span>'+esc(init(o))+'</span><i class="pfc-bd '+(bd[0]==='l'?'p':bd[0])+'">'+bd[1]+'</i>'+(bd[0]==='l'?'<i class="pfc-bd l pfc-lf">LIFETIME</i>':'')+'</div>'+(pvDiff()?validPill(rstA(),o):validPill(x,o))+pvBlock(false)+'<div><b>'+esc(o.name||'')+'</b><small>'+esc(o.email||'')+'</small></div></div>';
     var who=who0;
     if(x.k==='guest') return who+'<div class="pfc-pl pfc-x"><b>Guest plan</b><small>Reminders and alarms are locked</small></div>';
-    if(!enforce() && (x.k==='trial'||x.k==='expired')) return who+validPill(x,o);
-    if(x.k==='trial') return who+validPill(x,o)+'<button type="button" class="pfc-b pfc-p" data-a="sub">Subscribe</button>';
+    if(!enforce() && (x.k==='trial'||x.k==='expired')) return who;
+    if(x.k==='trial') return who+'<button type="button" class="pfc-b pfc-p" data-a="sub">Subscribe</button>';
     if(x.k==='expired') return who+'<div class="pfc-pl pfc-x"><b>Free trial ended</b><small>Your data is kept. Alerts are paused</small></div><button type="button" class="pfc-b pfc-p" data-a="sub">Subscribe</button>';
-    if(x.k==='gift') return who+validPill(x,o);
+    if(x.k==='gift') return who;
     if(x.k==='web') return who;
-    return who+validPill(x,o)+'<button type="button" class="pfc-b" data-a="manage">Manage plan</button>';
+    return who+'<button type="button" class="pfc-b" data-a="manage">Manage plan</button>';
   }
   var PVS=[['guest','Guest','G','#6b7b8c'],['free','Free','F','#1f7fa8'],['trial','Trial','T','#2e9d6b'],['premium','Premium','\u2605','#e8b422'],['lifetime','Lifetime','\u265b','#111']];
   // the circle that matches the real plan (selected by default; tapping it goes back to the real plan)
@@ -424,7 +424,7 @@
   // the preview plan: only while it differs from the real plan (under the profile circle in the menu; with the refresh in the Preview tab)
   function pvBlock(ck){
     if(!pvDiff()) return '';
-    return '<div class="pfc-pvw"><span class="pfc-pvt">Preview</span>'+pvBadges(selCode())+'</div>';
+    return '<div class="pfc-pvw"><span class="pfc-pvt">Preview</span>'+pvBadges(selCode())+validPill(st(),load())+'</div>';
   }
   function tabStrip(on){
     return '<div class="ayu-tabs" role="tablist">'+[['acct','Account'],['pv','Preview'],['gr','Grants']].map(function(t){ return '<button type="button" role="tab" data-t="'+t[0]+'" class="'+(t[0]===on?'on':'')+'" aria-selected="'+(t[0]===on)+'">'+t[1]+'</button>'; }).join('')+'</div>';
