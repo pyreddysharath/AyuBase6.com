@@ -420,6 +420,43 @@ function repTables(r){
   }
   return {items:items,tables:tabs};
 }
+
+/* one table per uploaded report: # | Test (i) | Value | Normal range. The value is green when it is in range, red when low or high, amber when it could not be analysed. The i under each test opens a short note right below it. */
+var INFO_I='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6"/><path d="M12 7.2v.1"/></svg>';
+function labInfoHtml(it){
+  var h='';
+  if(it.kind==='na'){
+    var o=it.o, why=o.reason==='unit'?'This test is reported in '+esc(o.unit)+', but Lab Insights compares it in '+esc(o.expectedUnit)+', so it can\u2019t be analysed automatically.':'Lab Insights doesn\u2019t cover this test yet, so it can\u2019t be analysed here.';
+    h+='<div class="lb-i-note">'+why+' Compare it with the range printed on your report and check with your doctor.</div>';
+    h+='<div class="lb-i-act"><button type="button" class="lb-i-del" data-lab-del="'+esc(it.key)+'">Delete</button></div>';
+    return h;
+  }
+  var ref=it.ref, st=it.st;
+  function list(a){ return a&&a.length?'<ol class="lb-i-ol">'+a.map(function(x){ return '<li>'+x+'</li>'; }).join('')+'</ol>':''; }
+  var low=(ref.remediesLow||ref.remedies||[]), high=(ref.remediesHigh||ref.remedies||[]);
+  if(ref.system) h+='<div class="lb-i-sys">Related to: '+ref.system+'</div>';
+  h+='<div class="lb-i-blk'+(st==='ok'?' cur':'')+'"><b>In range</b><p>Nothing to change. Keep up balanced meals, regular activity, good sleep and enough water.'+(st==='ok'&&ref.note?' '+ref.note:'')+'</p></div>';
+  h+='<div class="lb-i-blk'+(st==='low'?' cur':'')+'"><b>If it is low</b>'+((ref.noteLow||(st==='low'&&ref.note))?'<p>'+(ref.noteLow||ref.note)+'</p>':'')+list(low)+'</div>';
+  h+='<div class="lb-i-blk'+(st==='high'?' cur':'')+'"><b>If it is high</b>'+((ref.noteHigh||(st==='high'&&ref.note))?'<p>'+(ref.noteHigh||ref.note)+'</p>':'')+list(high)+'</div>';
+  if(labEditing===ref.id){
+    h+='<div class="lb-i-act lab-edit-ui">Your value: <input type="number" step="any" inputmode="decimal" class="lab-edit-input" value="'+esc(it.val)+'" data-lab-input="'+esc(ref.id)+'" aria-label="Edit '+esc(ref.name)+' value"> '+esc(ref.unit)
+      +' <button type="button" class="lab-edit-act save" data-lab-save="'+esc(ref.id)+'" aria-label="Save value" title="Save">\u2713</button><button type="button" class="lab-edit-act" data-lab-cancel="1" aria-label="Cancel" title="Cancel">\u2715</button></div>';
+  } else {
+    h+='<div class="lb-i-act"><button type="button" class="lb-i-ed" data-lab-edit="'+esc(ref.id)+'">Edit value</button><button type="button" class="lb-i-del" data-lab-del="'+esc(it.key)+'">Delete</button></div>';
+  }
+  return h;
+}
+function labTable(r){
+  var items=labItems(r); if(!items.length) return '';
+  var rows=items.map(function(it,i){
+    var name, val, rng, cls, key=it.key, open=labOpen.has(key)||(it.ref&&labEditing===it.ref.id);
+    if(it.kind==='na'){ name=it.o.name; val=it.o.valueText+' '+it.o.unit; rng=it.o.refRange?it.o.refRange+' '+it.o.unit:'\u2013'; cls='na'; }
+    else { name=it.ref.name; val=it.val+' '+it.ref.unit+(it.st==='low'?' \u2193':it.st==='high'?' \u2191':''); rng=fmtLabRange(it.rg,it.ref.unit)+(it.ref.female?' ('+(labSex()==='female'?'women':'men')+')':''); cls=it.st==='ok'?'ok':'bad'; }
+    return '<tr class="lb-lr lb-v-'+cls+'"><td class="lb-n">'+(i+1)+'</td><th scope="row" class="lb-tn"><span>'+esc(name)+'</span><button type="button" class="lb-ii'+(open?' on':'')+'" data-lab-i="'+esc(key)+'" aria-expanded="'+(open?'true':'false')+'" aria-label="About '+esc(name)+'" title="About this test">'+INFO_I+'</button></th><td class="lb-vv">'+esc(val)+'</td><td class="lb-rg">'+esc(rng)+'</td></tr>'
+      +'<tr class="lb-inf" data-k="'+esc(key)+'"'+(open?'':' hidden')+'><td colspan="4">'+labInfoHtml(it)+'</td></tr>';
+  }).join('');
+  return '<div class="lb-tw"><div class="lb-scroll"><table class="lb-lt"><thead><tr><th class="lb-n">#</th><th>Test</th><th>Value</th><th>Normal range</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
+}
 function repBody(p,r){
   var h='', ed=editing&&editing.k==='r'&&editing.id===r.id;
   if(ed){
@@ -428,7 +465,7 @@ function repBody(p,r){
       +'<span class="lb-ebtn"><button type="button" class="lb-ok" data-act="save-edit" aria-label="Save">✓</button><button type="button" class="lb-x" data-act="cancel-edit" aria-label="Cancel">✕</button></span></div>';
   }
   if(r.type==='lab'){
-    h+=labItems(r).map(function(it){ return labSectionHtml(it).replace('<details class="lab-sec','<details open class="lab-sec'); }).join('');
+    h+=labTable(r);
     if(labManualOpen && manualTarget===r.id) h+='<div id="lab-form-slot" class="lab-form-slot"></div>';
     else if(r.manual) h+='<div class="lab-plus-row"><button type="button" class="lab-plus" onclick="labOpenManual(true,\''+r.id+'\')" aria-label="Add a value">+</button><span id="lab-plus-note" class="lab-plus-note"></span></div>';
     if(!r.rows.length && !r.other.length && !r.manual) h+='<div class="lab-card-note">No test values were found.</div>';
@@ -549,6 +586,8 @@ if(host){
     var fl=t.closest('.lb-file'); if(fl){ e.preventDefault(); e.stopPropagation(); openFile(fl.getAttribute('data-id')); return; }
     var ss=t.closest('.lb-rbody .lab-sec > summary'); if(ss && !t.closest('button,input,select,a')){ e.preventDefault(); return; }
     if(t.closest('.lab-edit-ui, .lab-edit-btn, .lb-edit, .lb-ib')) e.preventDefault();
+    var ib=t.closest('[data-lab-i]');
+    if(ib){ e.preventDefault(); e.stopPropagation(); var k=ib.getAttribute('data-lab-i'), tb=ib.closest('table'), tr=null; [].forEach.call(tb.querySelectorAll('tr.lb-inf'),function(x){ if(x.getAttribute('data-k')===k) tr=x; }); if(tr){ var show=tr.hidden; tr.hidden=!show; ib.classList.toggle('on',show); ib.setAttribute('aria-expanded',show?'true':'false'); if(show) labOpen.add(k); else labOpen['delete'](k); } return; }
     var eb=t.closest('[data-lab-edit]');
     if(eb){ labEditing=eb.getAttribute('data-lab-edit'); render(); var ii=document.querySelector('#lab-results .lab-edit-input'); if(ii){ ii.focus(); ii.select(); } return; }
     var sb=t.closest('[data-lab-save]'); if(sb){ saveValue(sb.getAttribute('data-lab-save')); return; }

@@ -54,6 +54,8 @@
   function paint(){
     if(!host||!document.body.contains(host)) return;
     var q=st.q.trim().toLowerCase(), rows=(st.rows||[]).filter(function(r){ return !q||r.email.indexOf(q)>=0; });
+    var isT=function(r){ return /^_/.test(r.email); };
+    rows=rows.filter(isT).concat(rows.filter(function(r){ return !isT(r); }));   // _readme and _template stay on top
     var h='<div class="ayu-ad-h">Grants'+(st.rows?' <small>'+st.rows.length+(st.rows.length===1?' person':' people')+'</small>':'')+'<button type="button" class="gr-rf" data-a="rf" aria-label="Reload the list" title="Reload">↻</button></div>';
     if(st.err) h+='<div class="gr-e">'+esc(st.err)+'</div>';
     if(st.busy&&!st.rows) h+='<div class="gr-n">Loading…</div>';
@@ -62,7 +64,7 @@
       if(!rows.length) h+='<div class="gr-n">'+(st.q?'No match.':'No one yet.')+'</div>';
       rows.forEach(function(r){
         h+= st.edit===r.email ? '<button type="button" class="gr-r on" data-a="close" aria-expanded="true"><b class="gr-em">'+esc(r.email)+'</b>'+CV+'</button>'+form()
-          : '<button type="button" class="gr-r" data-a="open" aria-expanded="false" data-e="'+esc(r.email)+'"><span class="gr-em">'+esc(r.email)+'</span>'+chip(r)+CV+'</button>';
+          : '<button type="button" class="gr-r'+(isT(r)?' gr-tp':'')+'" data-a="open" aria-expanded="false" data-e="'+esc(r.email)+'">'+(isT(r)?'<span class="gr-tag">'+esc(r.email.replace(/^_/,'').toUpperCase())+'</span>':'')+'<span class="gr-em">'+esc(r.email)+'</span>'+(r.email==='_readme'?'':chip(r))+CV+'</button>';
       });
       h+= st.edit==='__new' ? '<div class="gr-r on"><b class="gr-em">New person</b></div>'+form() : '<button type="button" class="gr-add" data-a="new">+ Add grant</button>';
     }
