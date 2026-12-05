@@ -11,9 +11,9 @@
   function esc(t){ return String(t).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
   function realCode(i){ var g=i&&i.grant; if(!g) return 'free'; if(g.plan==='premium') return g.expiry>0?'premium':'lifetime'; if(g.plan==='trial') return 'trial'; return 'free'; }
   function sel(i){ return pvCode==='real' ? realCode(i) : pvCode; }
-  function head(code,i){
+  function head(code,i,real){
     var t={guest:['g','★ GUEST ★'],free:['f','★ FREE ★'],premium:['p','★ PREMIUM ★'],lifetime:['p','★ PREMIUM ★',1]}[code];
-    if(code==='trial'){ var g=i&&i.grant, left=pvCode==='real'&&g&&g.expiry?Math.max(1,Math.ceil((g.expiry-Date.now())/DAY)):pvDays; t=['t','★ TRIAL · '+left+'d ★']; }
+    if(code==='trial'){ var g=i&&i.grant, left=(real||pvCode==='real')&&g&&g.expiry?Math.max(1,Math.ceil((g.expiry-Date.now())/DAY)):pvDays; t=['t','★ TRIAL · '+left+'d ★']; }
     return '<div class="ayu-ad-pl"><span class="ayu-ad-bd '+t[0]+'">'+t[1]+'</span>'+'<span class="ayu-ad-bd l'+(t[2]?'':' ayu-ad-hold')+'">LIFETIME</span></div>';
   }
   function realName(i){
@@ -24,7 +24,7 @@
   function render(){
     var b=document.getElementById('ayu-ad-body'), i=info(); if(!b||!i) return;
     var c=sel(i), rc=realCode(i), rn=realName(i), pvOn=pvCode!=='real'&&c!==rc, pn=(PVS.filter(function(p){ return p[0]===c; })[0]||[])[1]||'', chk=i.t?new Date(i.t).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}):'never';
-    b.innerHTML='<div class="ayu-ad-cur">Your current plan <b class="'+rn[0]+'">'+rn[1]+'</b></div>'+head(c,i)+'<div class="ayu-ad-h">Preview a plan</div>'
+    b.innerHTML=head(rc,i,1)+'<div class="ayu-ad-h">Preview a plan</div>'
       +'<div class="ayu-ad-st">'+PVS.map(function(p){
         return '<button type="button" data-p="'+p[0]+'" class="'+(c===p[0]?'on':'')+'" style="--c:'+p[3]+'"><i>'+p[2]+'</i><span>'+p[1]+'</span>'+''+'</button>'; }).join('')+'</div>'
       +'<div class="ayu-ad-day'+(c==='trial'?'':' ayu-ad-hold')+'"><div class="ayu-ad-h">Days left</div><div class="ayu-ad-dy"><button type="button" data-d="-1" aria-label="One day less">−</button><span>'+pvDays+(pvDays===1?' day':' days')+'</span><button type="button" data-d="1" aria-label="One day more">+</button></div></div>'
