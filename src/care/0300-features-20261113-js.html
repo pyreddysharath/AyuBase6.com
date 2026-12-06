@@ -52,6 +52,13 @@
   window.ayuWakeShift=function(min,day){ if(day && day!==ymd()) return; min=Math.round(+min||0); if(min<=0) return; S(KS,{day:ymd(),min:Math.min(600,shiftNow()+min)}); shiftChanged(); };
   var lastDay=ymd(); setInterval(function(){ if(ymd()!==lastDay){ lastDay=ymd(); shiftChanged(); } else shiftNote(); },60000);
   shiftNote();
+  // Changing the Wake-up time (the slider, the clock, Reset) starts afresh: today's "You woke up at" / shift are cleared, so an old time does not stay beside a new wake-up time
+  var lastW=null; function wakeSeen(){ if(lastW===null && $('wake-time-slider')) lastW=wakeMin(); } setTimeout(wakeSeen,2500);
+  document.addEventListener('change',function(e){
+    if(!e.target || e.target.id!=='wake-time-slider') return;
+    var w=wakeMin(); if(lastW===null){ lastW=w; return; } if(w===lastW) return; lastW=w;
+    if(J(KA) || J(KS)){ S(KS,null); S(KA,{day:ymd(),undone:1,ts:Date.now()}); shiftChanged(); }
+  },true);
 
   // ── 41. Health Breaks (all sections): with a Wake-up Alarm, From = 2.5 hours after it and To = 8 hours after From (7:30 AM → 10 AM to 6 PM); without one, 10 AM to 6 PM.
   //        Applied when the alarm is set, switched off or on, or its time changes. A section whose From/To was set by hand is left alone (until Reset). ──
