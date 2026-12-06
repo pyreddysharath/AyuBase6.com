@@ -25,8 +25,11 @@
   function load(force){
     var a=api(); if(!a||!a.grantsList){ st.err='Not available here.'; paint(); return; }
     if(st.busy && !force) return;
-    var my=++seq, done=false; st.busy=true; st.err=''; paint();
-    function fin(r){ if(done||my!==seq) return; done=true; st.busy=false;
+    var my=++seq, done=false, t0=Date.now(); st.rf=!!force; st.busy=true; st.err=''; paint();
+    function fin(r){ if(done||my!==seq) return; done=true;
+      var w=force?1000-(Date.now()-t0):0; if(w>0){ setTimeout(function(){ if(my!==seq) return; st.busy=false; st.rf=false; fin2(r); },w); return; }
+      st.busy=false; st.rf=false; fin2(r); }
+    function fin2(r){
       if(r&&r.rows){ st.rows=r.rows.sort(function(x,y){ return x.email<y.email?-1:1; }); st.err=''; }
       else st.err=errTxt(r&&r.error);
       paint(); }
@@ -56,7 +59,7 @@
     var q=st.q.trim().toLowerCase(), rows=(st.rows||[]).filter(function(r){ return !q||r.email.indexOf(q)>=0; });
     var isT=function(r){ return /^_/.test(r.email); };
     rows=rows.filter(isT).concat(rows.filter(function(r){ return !isT(r); }));   // _readme and _template stay on top
-    var h='<div class="ayu-ad-h">Grants'+(st.rows?' <small>'+st.rows.length+(st.rows.length===1?' person':' people')+'</small>':'')+'<button type="button" class="gr-rf" data-a="rf" aria-label="Reload the list" title="Reload">↻</button></div>';
+    var h='<div class="ayu-ad-h">Grants'+(st.rows?' <small>'+st.rows.length+(st.rows.length===1?' person':' people')+'</small>':'')+'<button type="button" class="gr-rf'+(st.rf?' spin':'')+'" data-a="gr-rf" aria-label="Reload the list" title="Reload">↻</button>'+(st.rf?'<small class="gr-ing">Refreshing…</small>':'')+'</div>';
     if(st.err) h+='<div class="gr-e">'+esc(st.err)+'</div>';
     if(st.busy&&!st.rows) h+='<div class="gr-n">Loading…</div>';
     if(st.rows){
@@ -100,7 +103,7 @@
   }
   function click(e){
     var b=e.target.closest&&e.target.closest('[data-a]'); if(!b||!host.contains(b)) return; var a=b.dataset.a;
-    if(a==='rf'){ load(true); }
+    if(a==='gr-rf'){ load(true); }
     else if(a==='open'){ var r=(st.rows||[]).filter(function(x){ return x.email===b.dataset.e; })[0]; if(r){ st.edit=r.email; st.draft=fromRow(r); st.msg=''; paint(); } }
     else if(a==='new'){ st.edit='__new'; st.draft=blank(); st.msg=''; paint(); var i=host.querySelector('[data-f=email]'); if(i) try{ i.focus(); }catch(x){} }
     else if(a==='close'||a==='cancel'){ st.edit=''; st.draft=null; st.msg=''; paint(); }
