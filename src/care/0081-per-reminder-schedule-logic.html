@@ -135,7 +135,7 @@
     if(typeof alertState!=='undefined'){['break','walk','drink','posture','stretch','breathe'].forEach(k=>{if(alertState[k]&&typeof window.scheduleAlertTimer==='function')window.scheduleAlertTimer(k)})}
     updateExerciseTimes();
   }
-  // Reminder times are rebuilt from From/To every day: the first reminder is at From, then every N minutes
+  // Reminder times are rebuilt from From/To every day: the first reminder is one interval after From (Eyes every 20 minutes from 10:00: 10:20), then every N minutes
   // up to To (inclusive). Nothing is carried over from the previous day, and a change to From/To (a section's
   // own, or the "All sections" hours) re-arms the timer straight away.
   function toMin(t){const m=/^(\d{1,2}):(\d{2})$/.exec(t||'');return m?+m[1]*60+(+m[2]):null}
@@ -152,14 +152,14 @@
   function stepMs(key){const st=typeof alertState!=='undefined'&&alertState[key];return st&&st.minutes>0?st.minutes*60000:0}
   function latestSlot(key,ts){
     const ms=stepMs(key);if(!ms)return null;let best=null;
-    windowsAround(cards[key],ts).forEach(([S,E])=>{if(ts<S)return;const t=Math.min(ts,E),slot=S+Math.floor((t-S)/ms)*ms;if(best===null||slot>best)best=slot});
+    windowsAround(cards[key],ts).forEach(([S,E])=>{if(ts<S)return;const t=Math.min(ts,E),slot=S+Math.floor((t-S)/ms)*ms;if(slot<=S)return;if(best===null||slot>best)best=slot});
     return best;
   }
   function nextSlot(key,ts){
     const ms=stepMs(key);if(!ms)return null;
     for(const [S,E] of windowsAround(cards[key],ts)){
       if(E<=ts)continue;
-      const slot=ts<S?S:S+(Math.floor((ts-S)/ms)+1)*ms;
+      const slot=ts<S+ms?S+ms:S+(Math.floor((ts-S)/ms)+1)*ms;   // the first reminder is one interval after From, not at From
       if(slot<=E)return slot;
     }
     return null;
