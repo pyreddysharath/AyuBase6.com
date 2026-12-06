@@ -165,7 +165,7 @@
   // Google Play subscription (kept ready: the phone answers available:false until a subscription id is set in the app, and then this does nothing)
   function applyPlay(b){
     if(!b||b.available===false||b.error) return; var o=load(); if(o.sim) return;
-    if(b.active){ o.mode='premium'; o.playExp=+b.expiry||0; o.src='Google Play'; }
+    if(b.active){ o.mode='premium'; o.playExp=+b.expiry||0; o.src='Google Play'; o.playSub=1; if(b.product) o.playSku=String(b.product); }   // playSub: has had a Play subscription, so Manage plan stays reachable after it ends
     else if(o.mode==='premium'){ o.mode='trial'; o.playExp=0; }
     save(o);
   }
@@ -367,12 +367,13 @@
     if(x.k==='guest' && (x.pv ? !x.signed : !load().signed)) return '<div class="pfc-h"><div class="pfc-av g gst">'+USER+'<i class="pfc-bd g">\u2605 GUEST \u2605</i></div><div><b>Guest</b><small>Not signed in</small></div></div>'+'<button type="button" class="pfc-g" data-a="google">'+GSVG+'<span>Sign in with Google</span></button><small class="pfc-fr">Free for 30 days</small>';
     var ph=(o.photo&&/^https:\/\//.test(o.photo))?'<img src="'+esc(o.photo)+'" alt="" referrerpolicy="no-referrer" onerror="this.remove()">':'';
     var bd=badge(rstA());
+  var MG=(o.playSub&&enforce())?'<button type="button" class="pfc-b" data-a="manage">Manage plan</button>':'';   // had a Play subscription: Manage plan stays (grace period, hold, resubscribe)
     var who0='<div class="pfc-h"><div class="pfc-av '+bd[0]+'">'+ph+'<span>'+esc(init(o))+'</span><i class="pfc-bd '+(bd[0]==='l'?'p':bd[0])+'">'+bd[1]+'</i>'+(bd[0]==='l'?'<i class="pfc-bd l pfc-lf">LIFETIME</i>':'')+'</div>'+(pvDiff()?validPill(rstA(),o):validPill(x,o))+'<div><b>'+esc(o.name||'')+'</b><small>'+esc(o.email||'')+'</small></div>'+pvBlock(false)+'</div>';
     var who=who0;
     if(x.k==='guest') return who+'<div class="pfc-pl pfc-x"><b>Guest plan</b><small>Reminders and alarms are locked</small></div>';
     if(!enforce() && (x.k==='trial'||x.k==='expired')) return who;
-    if(x.k==='trial') return who+'<button type="button" class="pfc-b pfc-p" data-a="sub">Subscribe</button>';
-    if(x.k==='expired') return who+'<div class="pfc-pl pfc-x"><b>Free trial ended</b><small>Your data is kept. Alerts are paused</small></div><button type="button" class="pfc-b pfc-p" data-a="sub">Subscribe</button>';
+    if(x.k==='trial') return who+'<button type="button" class="pfc-b pfc-p" data-a="sub">Subscribe</button>'+MG;
+    if(x.k==='expired') return who+'<div class="pfc-pl pfc-x"><b>Free trial ended</b><small>Your data is kept. Alerts are paused</small></div><button type="button" class="pfc-b pfc-p" data-a="sub">Subscribe</button>'+MG;
     if(x.k==='gift') return who;
     if(x.k==='web') return who;
     return who+'<button type="button" class="pfc-b" data-a="manage">Manage plan</button>';
@@ -481,7 +482,7 @@
       if(b.dataset.t){ goTab(b.dataset.t); return; }
       if(f){ openSec(f); return; }
       if(a==='google'){ API.signIn(); } else if(a==='sub'){ subscribe(); } else if(a==='out'){ API.signOut(); }
-      else if(a==='manage'){ try{ window.open('https://play.google.com/store/account/subscriptions','_blank'); }catch(e){} }
+      else if(a==='manage'){ try{ var sk=load().playSku; window.open('https://play.google.com/store/account/subscriptions'+(sk?'?sku='+encodeURIComponent(sk)+'&package=com.ayubase6.app':''),'_blank'); }catch(e){} }
       else if(a==='how'){ closeCard(); if(window.ayuTourOpen) ayuTourOpen(); }
       else if(a==='del'){ delSheet(); }
     });
