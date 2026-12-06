@@ -271,6 +271,8 @@
   function remSave(l){ try{ localStorage.setItem(K_REMS,JSON.stringify(l)); }catch(e){} changed(); }
   function ymd(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
   function onceDayFor(at){ var n=new Date(), d=new Date(n.getFullYear(),n.getMonth(),n.getDate()); if(n.getHours()*60+n.getMinutes()>=at) d.setDate(d.getDate()+1); return ymd(d); }
+  // Wake-up Alarm on "Once": its date follows the Wake-up time (moving the slider after switching it on used to leave the old date)
+  function syncOnce(){ try{ var c=get('wake'); if(c.on && c.once && c.onceAt!==wake()) put('wake',c); }catch(e){} }
   function onceDow(c){ var p=String(c.onceDay||'').split('-'); return p.length===3 ? new Date(+p[0],+p[1]-1,+p[2]).getDay() : new Date().getDay(); }
   function ent(id){
     if(id==='wake') return A.wake;
@@ -339,6 +341,7 @@
   function ownName(){ try{ return localStorage.getItem(K_OWN)||''; }catch(e){ return ''; } }
   // for the Android app: every alarm that is on, with its time, days and texts
   window.ayuAlarmList=function(){
+    syncOnce();
     return alarmIds().map(function(id){
       var c=get(id); if(!c.on) return null; var E=ent(id);
       return { id:id, at:E.time(), days:E.days()||[0,1,2,3,4,5,6], once:(c.once && c.onceDay) ? c.onceDay : undefined, title:E.title(), body:E.body(), section:E.section, vibrate:vibOn(id),
@@ -700,6 +703,7 @@
   var webSnooze={};
   function snoozedAt(id){ try{ var s=window.ayuNative && window.ayuNative.snoozed, t=s && +s['alarm-'+id]; if(t>Date.now()) return t; }catch(e){} var w=webSnooze[id]; return (w && w>Date.now()) ? w : 0; }
   function nextMs(id){
+    if(id==='wake') syncOnce();
     var sn=snoozedAt(id); if(sn) return sn;
     var c=get(id); if(!c.on) return 0;
     var at=ent(id).time(), n=new Date(), now=n.getTime();
