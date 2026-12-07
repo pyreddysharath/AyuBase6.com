@@ -4,9 +4,21 @@ html body #ayu-checklist .ayu-wk-tip{position:relative;display:flex;gap:10px;ali
 html body #ayu-checklist .ayu-wk-tip .wk-i{flex:0 0 auto;width:22px;height:22px;border-radius:50%;background:var(--rout-2,#1a7fb0);color:#fff;font:italic 800 14px/22px Georgia,serif;text-align:center}
 html body #ayu-checklist .ayu-wk-tip .wk-x{position:absolute;top:5px;right:6px;width:30px;height:30px;border:0;background:none;color:var(--rout-2,#1a7fb0);font:700 22px/1 sans-serif;cursor:pointer}
 html body #ayu-checklist:not(.ayu-cl-on) .ayu-wk-tip{display:none}
-html body .ayu-wk-clock{margin:10px 0;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.7);border:1.5px solid rgba(26,127,176,.35);color:#244a3a;font-size:13px;font-weight:600;line-height:1.5}
-html body .ayu-wk-clock .wk-n{background:rgba(43,134,168,.18);color:#145e7a;padding:0 6px;border-radius:6px;font:inherit;line-height:1.4;white-space:nowrap}
-html body .ayu-wk-clock .wk-go{display:inline;vertical-align:baseline;text-decoration:none;white-space:nowrap;border:0;border-radius:999px;padding:0 9px;background:#2b86a8;color:#fff;font:inherit;line-height:1.4;cursor:pointer}
+/* Clock alarm rows: line 1 name + time left, line 2 the days as letters (same gaps in every row) */
+html body #alerts-panel #rem-alarm-list .ayu-alarm-item .cri-sub{white-space:normal !important;overflow:visible !important;text-overflow:clip !important}
+html body #alerts-panel #rem-alarm-list .cri-sub .ayu-sl1{margin-top:4px;line-height:1.3}
+html body #alerts-panel #rem-alarm-list .cri-sub .ayu-sl2{display:flex;gap:7px;margin-top:4px;line-height:1.3;font-weight:800;font-size:12px;letter-spacing:.5px}
+html body #alerts-panel #rem-alarm-list .cri-sub .ayu-sl2 span{opacity:.3}
+html body #alerts-panel #rem-alarm-list .cri-sub .ayu-sl2 span.on{opacity:1}
+html body #alerts-panel #rem-alarm-list .cri-sub .ayu-sl2.once{font-weight:600;font-size:inherit;letter-spacing:0;opacity:1}
+/* The Wake-up alarm row (set in Care): Care's blue, read-only, with a button to Care > My Day Plan */
+html body #alerts-panel #rem-alarm-list .ayu-wk-row{--wk:var(--rout-2,#1a86b8);background:color-mix(in srgb,var(--wk) 16%,rgba(255,255,255,.55)) !important;border-color:color-mix(in srgb,var(--wk) 45%,transparent) !important}
+html body #alerts-panel #rem-alarm-list .ayu-wk-row .cri-hdr{position:relative;cursor:default}
+html body #alerts-panel #rem-alarm-list .ayu-wk-row .cri-main{padding-right:150px}
+html body #alerts-panel #rem-alarm-list .ayu-wk-row .cri-main strong{font-size:1.15rem;color:color-mix(in srgb,var(--wk) 70%,#08202c)}
+html body #alerts-panel #rem-alarm-list .ayu-wk-row .cri-sub{color:color-mix(in srgb,var(--wk) 60%,#3a5560);white-space:normal;overflow:visible}
+html body #alerts-panel #rem-alarm-list .ayu-wk-row .wk-go{position:absolute;right:12px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;text-align:center;white-space:nowrap;padding:8px 14px;border-radius:14px;background:var(--wk);color:#fff;text-decoration:none;font-weight:700;font-size:12.5px;line-height:1.4;box-shadow:0 2px 4px rgba(0,0,0,.25),inset 0 -2px 0 rgba(0,0,0,.15)}
+html body #alerts-panel #rem-alarm-list .ayu-wk-row .wk-go b{font-weight:800;font-size:13.5px}
 </style>
 <script id="wake-tips-20261207-js">
 (function(){
@@ -27,13 +39,15 @@ html body .ayu-wk-clock .wk-go{display:inline;vertical-align:baseline;text-decor
           hdr.after(tip);
         }
       } else if(!want && tip){ tip.remove(); }
-      // Clock → Alarm: a line with a button to Care – My Day Plan while the Wake-up alarm is on, placed among the alarms by time
+      // Clock → Alarm: the Wake-up alarm as a read-only row (Care's colour), placed among the alarms by time
       var list=$('rem-alarm-list'), ln=$('ayu-wk-clock'), on=!!list && wakeOn();
-      var wm=wakeMin(), clk=typeof minutesToClock==='function' ? minutesToClock(wm) : '';
       if(on){
-        var h='<span class="wk-n">Wake-Up Alarm</span> '+clk+' is set in <a href="#" class="wk-go">Care \u203a My Day Plan</a>';
+        var info=window.ayuAlarmInfo ? window.ayuAlarmInfo('wake') : null, wm=wakeMin();
+        var clk=typeof minutesToClock==='function' ? minutesToClock(wm) : '';
+        var sub=info ? ((info.left ? '<div class="ayu-sl1">'+info.left+'</div>' : '')+info.letters) : '';
+        var h='<div class="cri-hdr"><div class="cri-main"><strong>'+clk+'</strong><div class="cri-sub">'+sub+'</div></div><a href="#" class="wk-go"><span>Care \u203a My Day Plan \u203a</span><b>Wake-Up Alarm</b></a></div>';
         if(!ln){
-          ln=document.createElement('div'); ln.id='ayu-wk-clock'; ln.className='ayu-wk-clock';
+          ln=document.createElement('div'); ln.id='ayu-wk-clock'; ln.className='custom-reminder-item ayu-wk-row';
           ln.addEventListener('click',function(e){ if(!e.target.closest('.wk-go')) return; e.preventDefault();
             try{ if(typeof switchTab==='function') switchTab('routines'); }catch(x){}
             setTimeout(function(){ var a=$('chk-alarm'); if(a && a.scrollIntoView) a.scrollIntoView({block:'center',behavior:'smooth'}); },350); });
