@@ -746,7 +746,8 @@
   function paintList(){
     var list=$('rem-alarm-list'); if(!list) return;
     list.innerHTML='';
-    remList().slice().sort(function(x,y){ var ex=(x.expired&&!x.on)?0:1, ey=(y.expired&&!y.on)?0:1; if(ex!==ey) return ex-ey;   // expired ones first, then in time order
+    remList().slice().sort(function(x,y){ var dx=x.draft?1:0, dy=y.draft?1:0; if(dx!==dy) return dx-dy;   // a new alarm being set up stays at the bottom until it is saved
+        var ex=(x.expired&&!x.on)?0:1, ey=(y.expired&&!y.on)?0:1; if(ex!==ey) return ex-ey;   // expired ones first, then in time order
         var ax=(x.at>=0&&x.at<1440)?x.at:420, ay=(y.at>=0&&y.at<1440)?y.at:420; return ax-ay; })
       .forEach(function(raw){ list.appendChild(alarmItem(raw.id)); });
     if(window.ayuListColours) window.ayuListColours(list);
