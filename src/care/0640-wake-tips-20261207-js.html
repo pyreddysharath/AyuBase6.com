@@ -1,0 +1,51 @@
+<style id="wake-tips-20261207">
+/* Info note in Daily Checklist (Wake-up alarm is off) and a link line in Clock → Alarm (Wake-up alarm is on) */
+html body #ayu-checklist .ayu-wk-tip{position:relative;display:flex;gap:10px;align-items:flex-start;margin:10px 0 12px;padding:11px 40px 11px 12px;border-radius:14px;background:rgba(255,255,255,.82);border:1.5px solid #8fc3de;color:#0b4a63;font-size:.86rem;font-weight:600;line-height:1.45}
+html body #ayu-checklist .ayu-wk-tip .wk-i{flex:0 0 auto;width:22px;height:22px;border-radius:50%;background:var(--rout-2,#1a7fb0);color:#fff;font:italic 800 14px/22px Georgia,serif;text-align:center}
+html body #ayu-checklist .ayu-wk-tip .wk-x{position:absolute;top:5px;right:6px;width:30px;height:30px;border:0;background:none;color:var(--rout-2,#1a7fb0);font:700 22px/1 sans-serif;cursor:pointer}
+html body #ayu-checklist:not(.ayu-cl-on) .ayu-wk-tip{display:none}
+html body .ayu-wk-clock{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:12px 0;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.7);border:1.5px solid rgba(26,127,176,.35);color:#244a3a;font-size:.88rem;font-weight:600;line-height:1.4}
+html body .ayu-wk-clock .wk-go{display:inline-block;text-decoration:none;border:0;border-radius:999px;padding:8px 14px;background:#2b86a8;color:#fff;font:800 .85rem/1 inherit;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+</style>
+<script id="wake-tips-20261207-js">
+(function(){
+  function $(i){ return document.getElementById(i); }
+  function ymd(){ var d=new Date(); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); }
+  function wakeOn(){ try{ return !!(JSON.parse(localStorage.getItem('ayuBase6-routine-alarm')||'{}')||{}).on; }catch(e){ return false; } }
+  function wakeMin(){ var s=$('wake-time-slider'), v=s ? +s.value : +localStorage.getItem('ayuBase6WakeUpTime'); return (v>=0 && v<1440) ? v : 390; }
+  function closedToday(){ try{ return localStorage.getItem('ayuWakeTipClosed')===ymd(); }catch(e){ return false; } }
+  function sync(){
+    try{
+      // Daily Checklist: an info note under the title while the switch is on and the Wake-up alarm is off
+      var box=$('ayu-checklist'), tip=$('ayu-wk-tip'), want=!!box && !wakeOn() && !closedToday();
+      if(want && !tip){
+        var hdr=box.querySelector('.ayu-cl-hdr'); if(hdr){
+          tip=document.createElement('div'); tip.id='ayu-wk-tip'; tip.className='ayu-wk-tip'; tip.setAttribute('role','note');
+          tip.innerHTML='<span class="wk-i" aria-hidden="true">i</span><span>Set the Wake-Up Alarm above and these times will follow the time you actually wake up.</span><button type="button" class="wk-x ayu-tipx" aria-label="Close">×</button>';
+          tip.querySelector('.wk-x').addEventListener('click',function(){ try{ localStorage.setItem('ayuWakeTipClosed',ymd()); }catch(e){} var t=$('ayu-wk-tip'); if(t) t.remove(); });
+          hdr.after(tip);
+        }
+      } else if(!want && tip){ tip.remove(); }
+      // Clock → Alarm: a line with a button to Care – My Day Plan while the Wake-up alarm is on, placed among the alarms by time
+      var list=$('rem-alarm-list'), ln=$('ayu-wk-clock'), on=!!list && wakeOn();
+      var wm=wakeMin(), clk=typeof minutesToClock==='function' ? minutesToClock(wm) : '';
+      if(on){
+        var h='<span>Wake-up alarm '+clk+' \u00b7 set in</span><a href="#" class="wk-go">Care \u2013 My Day Plan \u203a</a>';
+        if(!ln){
+          ln=document.createElement('div'); ln.id='ayu-wk-clock'; ln.className='ayu-wk-clock';
+          ln.addEventListener('click',function(e){ if(!e.target.closest('.wk-go')) return; e.preventDefault();
+            try{ if(typeof switchTab==='function') switchTab('routines'); }catch(x){}
+            setTimeout(function(){ var a=$('chk-alarm'); if(a && a.scrollIntoView) a.scrollIntoView({block:'center',behavior:'smooth'}); },350); });
+        }
+        if(ln.dataset.h!==h){ ln.dataset.h=h; ln.innerHTML=h; }
+        var at={}; try{ (window.ayuAlarmList ? window.ayuAlarmList() : []).forEach(function(a){ at[a.id]=+a.at; }); }catch(e){}
+        var ref=null, kids=list.children;
+        for(var i=0;i<kids.length;i++){ var k=kids[i]; if(k===ln || !k.classList.contains('ayu-alarm-item') || k.classList.contains('ayu-expired')) continue;
+          var t=at[k.dataset.id]; if(typeof t==='number' && t>wm){ ref=k; break; } }
+        if(ln.parentNode!==list || (ref ? ln.nextElementSibling!==ref : ln.nextElementSibling!==null)){ if(ref) list.insertBefore(ln,ref); else list.appendChild(ln); }
+      } else if(ln){ ln.remove(); }
+    }catch(e){}
+  }
+  setInterval(sync,1000); setTimeout(sync,600);
+})();
+</script>
