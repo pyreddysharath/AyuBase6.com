@@ -30,6 +30,7 @@
     }
     return null;
   }
+  function dayTxt(days){ var d=(days&&days.length)?days:[0,1,2,3,4,5,6], on={}; d.forEach(function(x){ on[x]=1; }); var N=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], k=Object.keys(on).map(Number).sort().join(''); if(k==='0123456') return 'Every day'; if(k==='12345') return 'Weekdays'; if(k==='06') return 'Weekends'; return [1,2,3,4,5,6,0].filter(function(x){ return on[x]; }).map(function(x){ return N[x]; }).join(' \u00b7 '); }
   function ensure(key){
     var hdr=document.querySelector('#alert-card-'+key+' .alert-card-hdr'); if(!hdr) return null;
     var el=document.getElementById('next-'+key); if(el) return el;
@@ -37,17 +38,20 @@
     var w=document.createElement('div'); w.className='nx-wrap';
     h2.parentNode.insertBefore(w,h2); w.appendChild(h2);
     el=document.createElement('div'); el.className='nx'; el.id='next-'+key; el.hidden=true; w.appendChild(el);
+    var dl=document.createElement('div'); dl.className='nx nd'; dl.id='days-line-'+key; dl.hidden=true; w.appendChild(dl);
     return el;
   }
   function render(){
     CARDS.forEach(function(c){
       var key=c[0], el=ensure(key); if(!el) return;
       var ts=c[1]==='ex' ? nextExercise() : nextInterval(key);
-      if(!ts){ el.hidden=true; return; }
+      var dl=document.getElementById('days-line-'+key);
+      if(!ts){ el.hidden=true; if(dl) dl.hidden=true; return; }
       el.textContent='Next: '+label(ts); el.hidden=false;
+      if(dl){ var dd=null; try{ dd=window.ayuDays ? window.ayuDays.get(key==='break-ex' ? 'rem-eyeex' : 'rem-'+key) : null; }catch(e){} dl.textContent=dayTxt(dd); dl.hidden=false; }
       // start exactly under the title text (after the icon)
       var h2=el.parentNode.querySelector('h2'), tx=h2&&h2.querySelector('.section-title-text');
-      if(h2&&tx){ var hr=h2.getBoundingClientRect(), tr=tx.getBoundingClientRect(); if(hr.width>0) el.style.marginLeft=Math.round((tr.left-hr.left)*10)/10+'px'; }
+      if(h2&&tx){ var hr=h2.getBoundingClientRect(), tr=tx.getBoundingClientRect(); if(hr.width>0){ el.style.marginLeft=Math.round((tr.left-hr.left)*10)/10+'px'; if(dl) dl.style.marginLeft=el.style.marginLeft; } }
     });
   }
   document.addEventListener('ayu-reminders-changed',function(){ setTimeout(render,0); });
