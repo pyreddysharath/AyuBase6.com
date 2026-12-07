@@ -344,7 +344,13 @@
   }
   // A dot at the top right of the menu button while Settings, Info, Legal or More from us has one waiting (not once seen or skipped)
   function menuDot(){ try{ var has=['info','settings','legal','othersites'].some(tabDot), e=pf.querySelector('.rd'); if(has&&!e) pf.insertAdjacentHTML('beforeend','<i class="rd"></i>'); else if(!has&&e) e.remove(); }catch(x){} }
-  setInterval(menuDot,1500);
+  // dots inside the menu card and the Info tabs follow the real state while they are open (an update found after they were drawn)
+  function liveDots(){ try{
+    var c=document.getElementById('ayu-pfc'); if(c) c.querySelectorAll('.pfc-r[data-f]').forEach(function(b){ var on=!!tabDot(b.getAttribute('data-f')), i=b.querySelector(':scope > i'); if(on&&!i) b.insertAdjacentHTML('afterbegin','<i></i>'); else if(!on&&i) i.remove(); });
+    var st=document.getElementById('ayu-it'); if(st) st.querySelectorAll('[data-i]').forEach(function(b){ var on=!!tabDot(b.getAttribute('data-i')); if(b.classList.contains('itd')!==on) b.classList.toggle('itd',on); });
+  }catch(x){} }
+  setInterval(function(){ menuDot(); liveDots(); },1500);
+  window.addEventListener('ayu-update-info',function(){ setTimeout(function(){ try{ menuDot(); liveDots(); }catch(x){} },400); setTimeout(function(){ try{ menuDot(); liveDots(); }catch(x){} },2000); });
   function changed(){ try{ renderAdmin(); }catch(e){} render(); mark(); try{ if(window.ayuNative && ayuNative.sync) ayuNative.sync(); }catch(e){} try{ document.dispatchEvent(new Event('ayu-plan-changed')); }catch(e){} }
   function badge(x){ var k=x.k; if(k==='web') return ['w','']; if(k==='gift' && (x.pv ? !x.end : !(+load().giftExp>0))) return ['l','\u2605 PREMIUM \u2605'];   // a gift with no end date: its own black and gold badge
     if(k==='premium'||k==='gift') return ['p','\u2605 PREMIUM \u2605']; if(k==='trial') return ['t','\u2605 TRIAL \u00b7 '+x.left+'d \u2605']; return ['f','\u2605 FREE \u2605']; }
