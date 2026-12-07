@@ -71,7 +71,7 @@
         +'<div class="day-quick"><button type="button" data-q="all" aria-pressed="false">Daily</button><button type="button" data-q="week" aria-pressed="false">Weekdays</button><button type="button" data-q="wkend" aria-pressed="false">Weekends</button></div></div>'
       +(N ? '<div class="alert-fixed-frequency-row cb-every"><span class="alert-fixed-frequency">Every</span><input type="number" class="cb-ev" min="1" max="999" inputmode="numeric" aria-label="Time between reminders" style="border:1.5px solid #5fb0d3 !important;background:#fff !important;border-radius:10px !important;width:64px !important;height:30px !important;padding:0 8px !important;box-shadow:none !important"><select class="cb-eu" aria-label="Unit"><option value="1">minutes</option><option value="60">hours</option></select></div>' : '')
       +'<div class="alert-row alert-sound-line"><div class="alert-row-lbl dotted-lbl">Sound</div><div class="alert-sound-row"><select class="alert-sound-select ayu-own-list ayu-sf cb-sound" aria-label="Sound">'+tones()+'</select><span class="ayu-spill"><button type="button" class="alert-icon-btn ayu-spb cb-play" title="Preview sound" aria-label="Preview sound">'+playSvg()+'</button><button type="button" class="alert-icon-btn ayu-spb ayu-spm cb-mute" title="Mute" data-m="0" aria-label="Mute">'+muteSvg()+'</button></span></div></div>'
-      +(N ? '<div class="ayu-speak-wrap"><div class="ayu-speak-row"><span class="ayu-speak-lbl">Read aloud</span><label class="master-switch" title="Read aloud"><input type="checkbox" class="cb-speak" aria-label="Read aloud"></label></div><div class="ayu-speak-row ayu-speak-vrow cb-lang" hidden><span class="ayu-speak-lbl">Language</span><select class="cb-langsel" data-custom-option-menu="1" aria-label="Language" style="display:inline-block !important;position:static !important;opacity:1 !important;width:auto !important;height:32px !important;pointer-events:auto !important;border:1.5px solid #5fb0d3 !important;border-radius:10px !important;background:#fff !important;padding:0 8px !important;font-size:13px !important;font-weight:700 !important;color:#0b3a52 !important;max-height:32px !important;align-self:center !important;line-height:28px !important;box-sizing:border-box !important">'+LANGS.map(function(l){ return '<option value="'+l[0]+'">'+l[1]+'</option>'; }).join('')+'</select></div></div><div class="alert-row ayu-vib-line ayu-vib-only"><div class="alert-row-lbl dotted-lbl">Vibrate</div><label class="master-switch" title="Vibrate"><input type="checkbox" class="cb-vib" aria-label="Vibrate"></label></div>' : '')
+      +(N ? '<div class="alert-row ayu-vib-line ayu-vib-only"><div class="alert-row-lbl dotted-lbl">Vibrate</div><label class="master-switch" title="Vibrate"><input type="checkbox" class="cb-vib" aria-label="Vibrate"></label></div>' : '')
       +'<div class="alert-preview-row cb-prev-row"><button type="button" class="alert-preview-btn ayu-prev-btn cb-prev">Preview notification</button><span class="ayu-prev-msg" hidden></span></div>'
       +'<div class="cb-acts"><button type="button" class="cb-rename">Rename</button><button type="button" class="cb-del">Delete this break</button></div>';
   }
@@ -81,7 +81,7 @@
     var t=$('.cb-times',card), h='<span class="per-reminder-from">At</span>';
     if(t){ (c.times||[]).forEach(function(x,i){ h+='<span class="cb-t"><button type="button" class="eye-ex-time-item cb-time" data-i="'+i+'" aria-label="Change time '+(i+1)+'">'+esc(clock(x))+'</button>'+((c.times||[]).length>1?'<button type="button" class="cb-tx" data-i="'+i+'" aria-label="Remove '+esc(clock(x))+'" title="Remove">✕</button>':'')+'</span>'; });
     h+='<button type="button" class="cb-addtime" aria-label="Add another time">+ Add time</button>'; t.innerHTML=h; }
-    if(v2(c)){ $('.cb-from',card).textContent=clock(tm(c.from)); $('.cb-to',card).textContent=clock(tm(c.to)); var u=(c.every%60===0)?60:1, ei=$('.cb-ev',card), eu=$('.cb-eu',card); if(document.activeElement!==ei) ei.value=c.every/u; eu.value=String(u); $('.cb-speak',card).checked=speakOf(c); $('.cb-lang',card).hidden=!speakOf(c); $('.cb-langsel',card).value=langOf(c); $('.cb-vib',card).checked=vibOf(c); var nx=$('.cb-next',card), nt=c.draft ? '' : nextText(c); if(nx){ nx.textContent=nt; nx.hidden=!nt; } var dl=$('.cb-days',card); if(dl){ dl.textContent=nt ? dayTxt(c.days) : ''; dl.hidden=!nt; } }
+    if(v2(c)){ $('.cb-from',card).textContent=clock(tm(c.from)); $('.cb-to',card).textContent=clock(tm(c.to)); var u=(c.every%60===0)?60:1, ei=$('.cb-ev',card), eu=$('.cb-eu',card); if(document.activeElement!==ei) ei.value=c.every/u; eu.value=String(u); $('.cb-vib',card).checked=vibOf(c); var nx=$('.cb-next',card), nt=c.draft ? '' : nextText(c); if(nx){ nx.textContent=nt; nx.hidden=!nt; } var dl=$('.cb-days',card); if(dl){ dl.textContent=nt ? dayTxt(c.days) : ''; dl.hidden=!nt; } }
     card.querySelectorAll('.day-chip').forEach(function(d){ d.setAttribute('aria-pressed',String((c.days||[]).indexOf(+d.dataset.d)>=0)); });
     var q=daysQuick(c); card.querySelectorAll('.day-quick button').forEach(function(d){ var o=d.dataset.q===q; d.classList.toggle('on',o); d.setAttribute('aria-pressed',String(o)); });
     var s=$('.cb-sound',card); if(s.value!==c.sound) s.value=c.sound||'xylophone';
@@ -116,8 +116,6 @@
     function every(){ var x=get(c.id); if(!x) return; var n=Math.max(1,Math.min(999,Math.round(+$('.cb-ev',card).value)||1)), m=Math.min(1440,n*(+$('.cb-eu',card).value||1)); x.every=m; save(); paint(card,x); }
     if(v2(c)){
       $('.cb-ev',card).addEventListener('change',every); $('.cb-eu',card).addEventListener('change',every);
-      $('.cb-speak',card).addEventListener('change',function(e){ var x=get(c.id); if(x){ setSpeak(x,e.target.checked); paint(card,x); } });
-      $('.cb-langsel',card).addEventListener('change',function(e){ var x=get(c.id); if(x) setSpeak(x,speakOf(x),e.target.value); });
       $('.cb-vib',card).addEventListener('change',function(e){ var x=get(c.id); if(x) setVib(x,e.target.checked); });
     }
     $('.cb-sound',card).addEventListener('change',function(e){ var x=get(c.id); if(!x) return; x.sound=e.target.value; save(); if(typeof playAlertPreset==='function') playAlertPreset(x.sound); });
@@ -226,7 +224,7 @@
           r.reminders=r.reminders||[];
           var o={ key:key(c), title:c.name, body:'Time for your break.', every:c.every, from:c.from, to:c.to, afterFrom:true, sound:(c.muted?'none':(c.sound||'xylophone')), vibrate:vibOf(c) };
           if(c.days && c.days.length && c.days.length<7) o.days=c.days.slice();
-          if(speakOf(c)) o.speak={ on:true, voice:'', lang:langOf(c), text:c.name };
+          // no Read aloud for breaks you add: the app cannot know what name you type, so it is never spoken
           r.reminders.push(o);
         });
         on.forEach(function(c){
