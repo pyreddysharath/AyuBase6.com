@@ -2,9 +2,8 @@
 #rem-alarm-list .ayu-alarm-item:not(.ayu-wk-row) .cri-hdr{align-items:flex-start !important;gap:2px !important}
 #rem-alarm-list .ayu-alarm-item:not(.ayu-wk-row) .cri-main{margin-right:auto}
 #rem-alarm-list .ayu-alarm-item:not(.ayu-wk-row) .master-switch,#rem-alarm-list .ayu-alarm-item:not(.ayu-wk-row) .ayu-bell,#rem-alarm-list .ayu-alarm-item:not(.ayu-wk-row) .custom-reminder-delete,#rem-alarm-list .ayu-alarm-item:not(.ayu-wk-row) .cri-chev{margin:0 !important;align-self:flex-start !important}
-#rem-alarm-list .ayu-alarm-item:not(.ayu-wk-row) .master-switch,#rem-alarm-list .ayu-alarm-item:not(.ayu-wk-row) .ayu-bell{margin-top:2px !important}
-#rem-alarm-list .ayu-alarm-item:not(.ayu-wk-row) .cri-chev{margin-top:6px !important;width:22px !important;min-width:0 !important}
-html body #rem-alarm-list .ayu-alarm-item:not(.ayu-wk-row) .custom-reminder-delete:not(#z1):not(#z2){flex:0 0 auto !important;width:26px !important;min-width:0 !important;height:30px !important;border-radius:0 !important;background:none !important;color:#c0392b !important;display:flex !important;align-items:center;justify-content:center;padding:0 !important;font-size:0 !important;box-shadow:none !important}
+#rem-alarm-list .ayu-alarm-item:not(.ayu-wk-row) .cri-chev{margin-top:0 !important;width:22px !important;min-width:0 !important;height:30px !important}
+html body #rem-alarm-list .ayu-alarm-item:not(.ayu-wk-row) .custom-reminder-delete:not(#z1):not(#z2){flex:0 0 auto !important;width:26px !important;min-width:0 !important;height:30px !important;border-radius:0 !important;background:none !important;color:var(--tl-0f766e,#6f9523) !important;display:flex !important;align-items:center;justify-content:center;padding:0 !important;font-size:0 !important;box-shadow:none !important}
 
 /* Info note in Daily Checklist (Wake-up alarm is off) and a link line in Clock → Alarm (Wake-up alarm is on) */
 html body #ayu-checklist .ayu-wk-tip{position:relative;display:flex;gap:8px;align-items:center;margin:6px 0 8px;padding:7px 34px 7px 10px;border-radius:14px;background:rgba(255,255,255,.82);border:1.5px solid #8fc3de;color:#0b4a63;font-size:13px;font-weight:600;line-height:1.35}
@@ -39,7 +38,9 @@ html body #alerts-panel #rem-alarm-list .ayu-wk-row .wk-go b{font-weight:800;fon
   function wakeOn(){ try{ return !!(JSON.parse(localStorage.getItem('ayuBase6-routine-alarm')||'{}')||{}).on; }catch(e){ return false; } }
   function wakeMin(){ var s=$('wake-time-slider'), v=s ? +s.value : +localStorage.getItem('ayuBase6WakeUpTime'); return (v>=0 && v<1440) ? v : 390; }
   function closedToday(){ try{ return localStorage.getItem('ayuWakeTipClosed')===ymd(); }catch(e){ return false; } }
-  function sync(){
+  // the switch, the bin and the arrow sit on one line at the top right: the switch is centred on the same 30px line as the other two
+  function alignCtl(){ try{ document.querySelectorAll('#rem-alarm-list .ayu-alarm-item:not(.ayu-wk-row) .cri-hdr').forEach(function(h){ h.querySelectorAll('.master-switch,.ayu-bell').forEach(function(e){ var eh=e.offsetHeight; if(!eh) return; var m=Math.max(0,Math.round((30-eh)/2))+'px'; if(e.style.getPropertyValue('margin-top')!==m) e.style.setProperty('margin-top',m,'important'); }); }); }catch(e){} }
+  function sync(){ alignCtl();
     try{
       // Daily Checklist: an info note under the title while the switch is on and the Wake-up alarm is off
       var box=$('ayu-checklist'), tip=$('ayu-wk-tip'), want=!!box && !wakeOn() && !closedToday();
