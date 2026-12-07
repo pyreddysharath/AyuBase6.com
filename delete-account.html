@@ -40,7 +40,7 @@
     <p>If you signed in to AyuBase6 with Google, this page deletes your AyuBase6 account and everything saved in it:</p>
     <ul>
       <li>the copy of your app data in the cloud (reminders, health records and settings), including the previous copy and your cloud-saving choice;</li>
-      <li>your trial record (your name, email and the date your free trial started);</li>
+      <li>your trial record (your name, email and the date your free trial started). Only your email address and the date your free trial started are kept, so that one email address gets one free trial;</li>
       <li>your sign-in record in AyuBase6's login service (Firebase Authentication).</li>
     </ul>
     <p>It does <b>not</b> delete the data that is on your phone or in your browser. To remove that, clear the app's storage or uninstall the app, or clear the site data for ayubase6.com in your browser. Make a Backup first if you want to keep it. Your Google account itself is not affected. Deleting cannot be undone.</p>
@@ -96,6 +96,9 @@ $('delete').addEventListener('click',async()=>{
     const x=await load(), u=x.auth.currentUser; if(!u) throw new Error('signin');
     const d=n=>x.f.deleteDoc(x.f.doc(x.db,'users',u.uid,'backup',n));
     await Promise.all([d('main'),d('prev'),d('pref')]);
+    // keep only the email and the date the free trial started, so deleting the account does not give a new free trial
+    try{ const tr=await x.f.getDoc(x.f.doc(x.db,'trials',u.uid)), em=(u.email||'').toLowerCase();
+      if(tr.exists() && tr.data().start && em) await x.f.setDoc(x.f.doc(x.db,'trialsKept',em),{start:tr.data().start}); }catch(e){}
     await x.f.deleteDoc(x.f.doc(x.db,'trials',u.uid));
     await x.au.deleteUser(u);
     $('s2').hidden=true; msg('Your account and the data saved in it have been deleted.','ok');

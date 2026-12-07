@@ -29,6 +29,9 @@
       if(gr.plan==='trial'){ var left=Math.max(1,Math.ceil(((gr.expiry||Date.now()+DAY)-Date.now())/DAY)); return {k:'trial',left:left,pv:1}; }
       return {k:'expired',pv:1}; }
     return rst(); }
+  // The days of a trial are counted with a clock that never goes back: the latest date this phone has shown is kept, and an earlier date (the clock set back) is ignored.
+  // A jump forward of more than 90 days is not remembered, so a clock set far ahead by mistake does not end the trial.
+  function nowT(){ var t=Date.now(), m=+g('ayuBase6-plan-seen')||0; if(m && t<m-300000) return m; if(!m || t-m<90*DAY) s('ayuBase6-plan-seen',String(t)); return t; }
   function rst(){
     var o=load(); if(!o.signed) return {k:'guest'};
     if(o.mode==='web') return {k:'web'};
@@ -36,7 +39,7 @@
     if(o.mode==='gift') return {k:'gift'};
     if(o.mode==='expired') return {k:'expired'};
     if(o.mode==='guest'||o.mode==='free') return {k:'guest',signed:true};
-    var left=TRIAL-Math.floor((Date.now()-(o.trialStart||Date.now()))/DAY);
+    var left=TRIAL-Math.floor((nowT()-(o.trialStart||nowT()))/DAY);
     return left>0 ? {k:'trial',left:left} : {k:'expired'};
   }
   function locked(){ var k=st().k; return on() && (k==='guest' || (enforce() && k==='expired')); }
@@ -364,7 +367,7 @@
     else if(x.k==='gift'){ if(+o.giftExp>0) end=+o.giftExp; else return ''; }   // no end date: the LIFETIME badge says it, so no line
     else if(x.k==='premium'){ if(+o.playExp>0) end=+o.playExp; else return ''; }
     else return '';
-    var left=Math.max(0,Math.ceil((end-Date.now())/DAY)), d=new Date(end);
+    var left=Math.max(0,Math.ceil((end-nowT())/DAY)), d=new Date(end);
     t='Till '+d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})+' \u00b7 '+left+'d left';
     return '<div class="pfc-vl">'+esc(t)+'</div>';
   }
