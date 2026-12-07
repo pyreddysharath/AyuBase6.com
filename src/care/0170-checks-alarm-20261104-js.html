@@ -735,7 +735,7 @@
   function cancelSnooze(id){ try{ clearTimeout(snoozeTimer[id]); }catch(e){} delete webSnooze[id]; try{ var n=window.ayuNative; if(n && n.snoozeCancel) n.snoozeCancel('alarm-'+id); if(n && n.snoozed) delete n.snoozed['alarm-'+id]; }catch(e){} }
   function paintLeft(){
     document.querySelectorAll('#rem-alarm-list .ayu-alarm-item').forEach(function(it){ var c=get(it.dataset.id), s=it.querySelector('.cri-sub'); if(!s || !c) return; var hh=subHtml(c); if(s.dataset.h!==hh){ s.dataset.h=hh; s.innerHTML=hh; } });
-    var h=document.querySelector('#chk-alarm .ayu-sub-hdr h3'); if(h){ var sm=h.querySelector('.ayu-al-left'); if(!sm){ sm=document.createElement('small'); sm.className='ayu-al-left'; h.appendChild(sm); } var w=leftText('wake'); if(w){ try{ var wd=ent('wake').days(); w+='\n'+dayText(wd&&wd.length?wd:[0,1,2,3,4,5,6]); }catch(e){} } if(sm.textContent!==w) sm.textContent=w; }
+    var h=document.querySelector('#chk-alarm .ayu-sub-hdr h3'); if(h){ var sm=h.querySelector('.ayu-al-left'); if(!sm){ sm=document.createElement('small'); sm.className='ayu-al-left'; h.appendChild(sm); } var w=leftText('wake'), dd=''; if(w){ try{ var wd=ent('wake').days(); dd=dayText(wd&&wd.length?wd:[0,1,2,3,4,5,6]); }catch(e){} } var hh2=esc2(w)+(dd?'<span class="ayu-al-dd">'+esc2(dd)+'</span>':''); if(sm.dataset.h!==hh2){ sm.dataset.h=hh2; sm.innerHTML=hh2; } }
   }
   setInterval(paintLeft,20000); setTimeout(paintLeft,1500);
   document.addEventListener('ayu-alarm-changed',function(){ setTimeout(paintLeft,150); });
