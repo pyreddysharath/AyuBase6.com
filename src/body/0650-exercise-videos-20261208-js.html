@@ -84,6 +84,23 @@
     paintSound();
   };
   function paintSound(){ var b=document.getElementById('workout-sound-btn'); if(b) b.textContent=soundOn()?'🔊 Sound':'🔇 Muted'; }
+  // Full screen: a viewer over the page (same clip, whole picture, tap to pause, X to close)
+  window.ayuExMax=function(btn){
+    var row=btn&&btn.closest('.ex-top-row'), v=row&&row.querySelector('video.ex-fig-video'); if(!v) return;
+    var src=v.currentSrc||v.src; if(!src) return; var t=v.currentTime||0; v.pause();
+    var o=document.createElement('div'); o.className='ex-viewer'; o.setAttribute('role','dialog'); o.setAttribute('aria-label','Exercise video');
+    var m=document.createElement('video'); m.src=src; m.loop=true; m.playsInline=true; m.setAttribute('playsinline',''); m.muted=!soundOn(); if(v.poster) m.poster=v.poster;
+    var x=document.createElement('button'); x.type='button'; x.className='ex-viewer-x'; x.setAttribute('aria-label','Close'); x.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+    o.appendChild(m); o.appendChild(x); document.body.appendChild(o); document.documentElement.classList.add('ex-viewer-open');
+    function close(){ document.removeEventListener('keydown',key); try{ m.pause(); }catch(e){} o.remove(); document.documentElement.classList.remove('ex-viewer-open'); }
+    function key(e){ if(e.key==='Escape') close(); }
+    document.addEventListener('keydown',key);
+    x.addEventListener('click',function(e){ e.stopPropagation(); close(); });
+    m.addEventListener('click',function(){ if(m.paused) m.play().catch(function(){}); else m.pause(); });
+    o.addEventListener('click',function(e){ if(e.target===o) close(); });
+    m.addEventListener('loadedmetadata',function(){ try{ m.currentTime=t%(m.duration||1); }catch(e){} });
+    var pr=m.play(); if(pr&&pr.catch) pr.catch(function(){ m.muted=true; m.play().catch(function(){}); });
+  };
   // One exercise video at a time: tap plays it with sound (and stops the others), tap again pauses. No native controls.
   var solo=null;
   function exVids(){ return [].slice.call(document.querySelectorAll('video.ex-fig-video')); }
