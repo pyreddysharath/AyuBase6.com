@@ -9684,10 +9684,7 @@ function buildWeekPlan(ag) {
         </div>
         <div class="ex-info">
           <div class="ex-name2">${ex.name}</div>
-          <div class="ex-stats2">
-            <span class="ex-stat2">🔄 ${adjustedSets(ex.sets, ag.id)}</span>
-            <span class="ex-stat2">⏱ ${adjustedDur(ex.dur, ag.id)}</span>
-          </div>
+          <div class="ex-stats2">${ayuExStats(ex, ag.id)}</div>
         </div>
       </div>`;
     }).join('');
@@ -10326,7 +10323,7 @@ function buildTodaysPlaylist(){
   if(exerciseChecked){
     exerciseIdsFor(currentDayIndex, selectedBodyAge.id).forEach(id=>{
       const ex = EX_LIB[id];
-      if(ex) list.push({ type:'exercise', icon:'🏋️', name:ex.name, meta:`${adjustedSets(ex.sets, selectedBodyAge.id)} · ${adjustedDur(ex.dur, selectedBodyAge.id)}`, seconds:parseDurationSeconds(adjustedDur(ex.dur, selectedBodyAge.id)), pri:ex.pri, sec:ex.sec, video:EXERCISE_VIDEOS[ex.name] || null });
+      if(ex){ const pl = (typeof ayuExPlay==='function') ? ayuExPlay(ex, selectedBodyAge.id) : null; list.push({ type:'exercise', icon:'🏋️', name:ex.name, meta: pl ? pl.meta : `${adjustedSets(ex.sets, selectedBodyAge.id)} · ${adjustedDur(ex.dur, selectedBodyAge.id)}`, seconds: pl ? pl.seconds : parseDurationSeconds(adjustedDur(ex.dur, selectedBodyAge.id)), loops: pl ? pl.loops : 0, pri:ex.pri, sec:ex.sec, video:EXERCISE_VIDEOS[ex.name] || null }); }
     });
   }
   if(yogaChecked){
@@ -10338,6 +10335,11 @@ function buildTodaysPlaylist(){
 }
 
 const WORKOUT_REST_SECONDS = 10;
+// After an exercise clip: a 3-second pause. After yoga and other items: the usual rest after every 3rd one.
+function workoutRestSeconds(item, doneCount){
+  if(item && item.type==='exercise' && item.video && item.loops) return 3;
+  return (doneCount % WORKOUT_REST_EVERY === 0) ? WORKOUT_REST_SECONDS : 0;
+}
 function formatMinSec(totalSeconds){
   const m = Math.floor(totalSeconds/60), s = totalSeconds%60;
   return m + ':' + String(s).padStart(2,'0');
@@ -10357,9 +10359,8 @@ function startWorkoutFullscreen(){
   const activeSeconds = playlist.reduce((sum,item)=>sum+item.seconds, 0);
   // a rest gap is only inserted after every WORKOUT_REST_EVERY-th item, and
   // never after the very last item (the session just ends there instead)
-  let breakCount = 0;
-  for(let i=1; i<playlist.length; i++){ if(i % WORKOUT_REST_EVERY === 0) breakCount++; }
-  const breakSeconds = breakCount * WORKOUT_REST_SECONDS;
+  let breakCount = 0, breakSeconds = 0;
+  for(let i=0; i<playlist.length-1; i++){ const r = workoutRestSeconds(playlist[i], i+1); if(r){ breakCount++; breakSeconds += r; } }
   document.getElementById('wsum-count').textContent = playlist.length;
   document.getElementById('wsum-active').textContent = formatMinSec(activeSeconds);
   document.getElementById('wsum-breaks').textContent = `${breakCount} (${formatMinSec(breakSeconds)})`;
@@ -10386,7 +10387,8 @@ function stopWorkoutFullscreen(){
   clearInterval(workoutState.timerId);
   workoutState.timerId = null;
   const video = document.getElementById('workout-video');
-  video.pause(); video.removeAttribute('src'); video.style.display = 'none';
+  video.pause(); video.removeAttribute('src'); video.style.display = 'none'; video.classList.remove('ex-vert');
+  document.getElementById('workout-overlay').classList.remove('ex-vertical');
   document.getElementById('workout-overlay').style.display = 'none';
 }
 
@@ -10395,7 +10397,8 @@ function advanceWorkoutItem(){
   const figureEl = document.getElementById('workout-figure');
   const videoEl = document.getElementById('workout-video');
   if(workoutState.index >= workoutState.playlist.length){
-    videoEl.pause(); videoEl.style.display = 'none';
+    videoEl.pause(); videoEl.style.display = 'none'; videoEl.classList.remove('ex-vert');
+    document.getElementById('workout-overlay').classList.remove('ex-vertical');
     figureEl.style.display = 'flex';
     figureEl.innerHTML = '✅';
     figureEl.style.fontSize = '5rem';
@@ -10409,7 +10412,12 @@ function advanceWorkoutItem(){
   const item = workoutState.playlist[workoutState.index];
   workoutState.phase = 'active';
   workoutState.timeLeft = item.seconds;
+  const wOv = document.getElementById('workout-overlay');
+  wOv.classList.remove('ex-vertical'); videoEl.classList.remove('ex-vert'); videoEl.muted = true;
   if((item.type === 'yoga' || item.type === 'exercise') && item.video){
+    const vert = !!(item.type === 'exercise' && item.loops);
+    videoEl.classList.toggle('ex-vert', vert); wOv.classList.toggle('ex-vertical', vert);
+    videoEl.muted = vert ? !(typeof ayuExSound==='function' && ayuExSound()) : true;
     figureEl.style.display = 'none';
     videoEl.src = item.video;
     videoEl.style.display = 'block';
@@ -10441,14 +10449,16 @@ function runWorkoutTimer(){
       if(workoutState.phase === 'active'){
         workoutState.itemsSinceRest++;
         const isLastItem = (workoutState.index + 1) >= workoutState.playlist.length;
-        const dueForRest = (workoutState.itemsSinceRest % WORKOUT_REST_EVERY === 0);
-        if(!isLastItem && dueForRest){
+        const restS = workoutRestSeconds(workoutState.playlist[workoutState.index], workoutState.itemsSinceRest);
+        if(!isLastItem && restS){
           // move into a short rest gap before the next item — only after
           // every WORKOUT_REST_EVERY-th exercise/pose, not every single one
           workoutState.phase = 'rest';
-          workoutState.timeLeft = WORKOUT_REST_SECONDS;
+          workoutState.timeLeft = restS;
+          document.getElementById('workout-overlay').classList.remove('ex-vertical');
           document.getElementById('workout-name').textContent = 'Rest';
-          document.getElementById('workout-meta').textContent = 'Get ready for the next one';
+          const nxt = workoutState.playlist[workoutState.index + 1];
+          document.getElementById('workout-meta').textContent = nxt ? ('Next: ' + nxt.name) : 'Get ready for the next one';
           const videoEl = document.getElementById('workout-video');
           videoEl.pause(); videoEl.style.display = 'none';
           const figureEl = document.getElementById('workout-figure');
@@ -10468,6 +10478,11 @@ function runWorkoutTimer(){
 
 function updateWorkoutTimerDisplay(){
   document.getElementById('workout-timer').textContent = Math.max(0, workoutState.timeLeft) + 's';
+  const cur = workoutState.playlist[workoutState.index];
+  if(workoutState.phase === 'active' && cur && cur.loops && cur.video){
+    const done = Math.max(0, cur.seconds - workoutState.timeLeft);
+    document.getElementById('workout-meta').textContent = 'Rep ' + Math.min(cur.loops, Math.floor(done / 5) + 1) + ' of ' + cur.loops;
+  }
   const total = workoutState.playlist.length;
   const pct = total ? Math.round(((workoutState.index) / total) * 100) : 0;
   document.getElementById('workout-progress-fill').style.width = pct + '%';
@@ -10477,6 +10492,8 @@ function toggleWorkoutPause(){
   workoutState.paused = !workoutState.paused;
   document.getElementById('workout-pause-btn').textContent = workoutState.paused ? '▶ Resume' : '⏸ Pause';
   document.getElementById('workout-status').textContent = workoutState.paused ? 'Paused' : '';
+  const pv = document.getElementById('workout-video');
+  if(pv && pv.style.display !== 'none' && pv.classList.contains('ex-vert')){ if(workoutState.paused) pv.pause(); else pv.play().catch(()=>{}); }
 }
 
 function skipWorkoutItem(){
@@ -10539,6 +10556,7 @@ if(document.fonts && document.fonts.ready){ document.fonts.ready.then(resyncTabU
   <div class="workout-controls" id="workout-controls" style="display:none">
     <button type="button" class="workout-ctrl-btn" id="workout-pause-btn" onclick="toggleWorkoutPause()">⏸ Pause</button>
     <button type="button" class="workout-ctrl-btn" onclick="skipWorkoutItem()">⏭ Skip</button>
+    <button type="button" class="workout-ctrl-btn" id="workout-sound-btn" onclick="ayuExToggleSound()">🔊 Sound</button>
   </div>
 </div>
 

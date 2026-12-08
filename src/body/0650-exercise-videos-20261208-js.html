@@ -1,0 +1,101 @@
+<script id="exercise-videos-20261208-js">
+/* Exercise videos: 5-second, one-rep clips. Reps come from age and intensity; the clip loops once per rep and
+   the next exercise starts after a 3-second pause. The list runs head to toe. */
+(function(){
+  var KEY='ayuBase6-body-intensity', SKEY='ayuBase6-ex-sound';
+  var INT={light:.7,moderate:1,intense:1.4};
+  var AGE_F={child:.7,teen:1,adult:1,middleage:.9,senior:.7};
+  function intensity(){ try{ var v=localStorage.getItem(KEY); return INT[v]?v:'moderate'; }catch(e){ return 'moderate'; } }
+  function soundOn(){ try{ return localStorage.getItem(SKEY)!=='0'; }catch(e){ return true; } }
+  // id, name, base reps (or hold seconds), sets, impact, primary, secondary, how
+  var LIST=[
+   ['neck_tilt_h','Neck Side Tilt',{base:5},'Neck (Side Flexion)',['head','neck'],['shoulder'],'Hands on hips. Tilt your ear toward one shoulder, come back to the middle, then tilt to the other side. One rep is both sides.'],
+   ['neck_tilt_v','Neck Forward & Back Tilt',{base:5},'Neck (Flexion & Extension)',['head','neck'],['shoulder'],'Hands on hips. Slowly bring your chin down toward your chest, return, then look gently up. One rep is down and up.'],
+   ['neck_turn','Neck Turn',{base:5},'Neck Rotation (Look Left & Right)',['head','neck'],['shoulder'],'Hands on hips. Turn your head to look over one shoulder, return to the front, then look over the other shoulder.'],
+   ['neck_rotation','Neck Rotation Clockwise',{base:4},'Neck Mobility',['head','neck'],['shoulder'],'Hands on hips. Make one slow, smooth circle with your head, clockwise. Keep your shoulders relaxed.'],
+   ['neck_rot_acw','Neck Rotation Anticlockwise',{base:4},'Neck Mobility',['head','neck'],['shoulder'],'Hands on hips. Make one slow, smooth circle with your head, anticlockwise. Keep your shoulders relaxed.'],
+   ['neck_half','Neck Half Circle',{base:4},'Neck & Upper Trapezius',['head','neck'],['shoulder'],'Hands on hips. Look over one shoulder, sweep your chin down across your chest to the other shoulder, then come back to the middle.'],
+   ['shoulder_roll','Shoulder Rolls',{base:6},'Shoulder Mobility',['shoulder'],['neck','upperback'],'Lift your shoulders up toward your ears, roll them back and down. Keep your arms relaxed.'],
+   ['arm_circles','Arm Circles',{base:6},'Shoulder Mobility',['shoulder','larm','rarm'],['chest'],'Arms out to the sides. Draw smooth circles forward, then the same number backward. One rep is forward and back.'],
+   ['shoulder_x','Shoulder Stretch',{base:4},'Shoulders & Upper Back',['shoulder','larm'],['upperback'],'Bring one arm across your chest and hold it with the other hand. Switch arms. One rep is both arms.'],
+   ['tricep_stretch','Tricep Stretch',{base:4},'Triceps & Shoulder',['larm','rarm'],['shoulder'],'Bend one arm with the hand on your upper back, and gently pull the elbow with the other hand. Switch arms. One rep is both arms.'],
+   ['wrist_circles','Wrist Circles',{base:5},'Wrists & Forearms',['larm','rarm'],[],'Hold your fists in front of your chest and circle your wrists, one way, then the other. One rep is both ways.'],
+   ['chest_open','Chest Expansion',{base:8},'Chest & Pectorals',['chest'],['shoulder','larm','rarm'],'Bring your hands together in front of your chest, then open your arms wide and lift your chest. Return slowly.'],
+   ['mid_back_turn','Mid Back Turn',{base:6},'Mid-Back Rotation',['core','lowerback'],['shoulder'],'Cross your arms on your chest. Turn your upper body to one side, return, then turn to the other side. Keep your hips facing forward.'],
+   ['side_bend','Side Bend',{base:6},'Obliques & Side Body',['core','lowerback'],['shoulder'],'Hands on hips, feet wide. Bend sideways to one side, return, then bend to the other side.'],
+   ['overhead_side','Overhead Side Bend',{base:5},'Side Body & Shoulders',['core','shoulder'],['lowerback'],'Raise both arms overhead with your hands together. Bend to one side, return, then bend to the other side.'],
+   ['overhead_fb','Overhead Forward & Back Bend',{base:5},'Spine & Core',['core','lowerback'],['shoulder'],'Raise both arms overhead. Lean forward from the hips, return, then lean back gently. Keep your knees soft.'],
+   ['torso_rotation','Torso Rotation',{base:8},'Core & Rotational Mobility',['core','lowerback'],['hip'],'Arms out to the sides. Rotate your upper body to one side, return through the middle, then rotate to the other side.'],
+   ['standing_spiral','Standing Spiral Twist',{base:6},'Full Spine Rotation',['core','lowerback'],['hip','shoulder'],'Twist your body while one arm sweeps up and the other swings down, like a spiral. Return and repeat on the other side.'],
+   ['hip_circles','Hip Circles',{base:6},'Hip Joint Mobility',['hip'],['core','lglute','rglute'],'Hands on hips. Draw a slow, large circle with your hips, like a hula-hoop.'],
+   ['knee_raise','Knee Raise',{base:8},'Hip Flexors & Balance',['lthigh','rthigh'],['core'],'Stand tall and lift one knee up to hip height, lower it with control, then lift the other knee. One rep is both legs.'],
+   ['knee_circles','Knee Circles',{base:6},'Knee Joint Mobility',['lthigh','rthigh'],['lshin','rshin'],'Feet together, hands on your knees. Rotate both knees together in a circle, then reverse.'],
+   ['quad_st','Standing Quad Stretch',{base:4},'Quadriceps & Knee',['lthigh','rthigh'],['hip'],'Stand on one leg, bend the other knee and hold your foot behind you. Keep your knees together. One rep is both legs.'],
+   ['toe_touch','Toe Touch',{base:6},'Hamstrings & Lower Back',['lhams','rhams'],['lowerback'],'Hinge forward at the hips and reach toward your toes with a soft bend in the knees. Rise slowly.'],
+   ['calf_st','Calf Stretch',{base:4},'Calves & Achilles',['lshin','rshin'],['lfoot','rfoot'],'Step one leg back, press the heel down and lean into a wall. One rep is both legs.'],
+   ['ankle_circles','Ankle Circles',{base:4},'Ankle Mobility',['lfoot','rfoot'],['lshin','rshin'],'Lift one foot and circle the ankle slowly, then the other foot. One rep is both feet.'],
+   ['squat','Squats',{base:10,sets:2},'Quads, Glutes & Core',['lthigh','rthigh'],['lglute','rglute','core'],'Feet shoulder-width apart. Sit back as if into a chair until your thighs are near parallel, then stand tall.'],
+   ['pushup','Push-ups',{base:8,sets:2},'Chest, Triceps & Core',['chest','larm','rarm'],['core','shoulder'],'Keep your body in one straight line. Lower your chest toward the floor, then press back up.'],
+   ['plank','Plank',{hold:30},'Core, Abs & Back',['core'],['shoulder','lthigh','rthigh'],'Rest on your forearms with your body straight from head to heels. Squeeze your abs and glutes and breathe steadily.']
+  ];
+  var ORDER={}; LIST.forEach(function(x,i){ ORDER[x[0]]=i; });
+  LIST.forEach(function(x){
+    var v=x[2], e=EX_LIB[x[0]]||(EX_LIB[x[0]]={});
+    e.name=x[1]; e.impact=x[3]; e.pri=x[4]; e.sec=x[5]; e.desc=x[6]; e.vid=v;
+    e.sets=(v.sets||1)+(v.sets>1?' sets':' set');
+    e.dur=v.hold?(v.hold+' sec hold'):(v.base+' reps');
+  });
+  // every video exercise is in the rotating pool, head to toe
+  var pool=LIST.map(function(x){return x[0];}).filter(function(id){ return id!=='pushup' && id!=='plank'; });
+  WARMUP_POOL.length=0; pool.forEach(function(id){ WARMUP_POOL.push(id); });
+
+  function dose(ex,ageId){
+    var v=ex&&ex.vid; if(!v) return null;
+    var f=(AGE_F[ageId]||1)*INT[intensity()], loops=v.hold?Math.max(2,Math.round(v.hold*f/5)):Math.max(3,Math.round(v.base*f)), sets=v.sets||1;
+    return {loops:loops,sets:sets,total:loops*sets,seconds:loops*sets*5,hold:!!v.hold};
+  }
+  function fmt(s){ var m=Math.floor(s/60), r=s%60; return m?(m+' min'+(r?(' '+r+' sec'):'')):(r+' sec'); }
+  window.ayuExDose=dose;
+  window.ayuExStats=function(ex,ageId){
+    var d=dose(ex,ageId);
+    if(!d) return '<span class="ex-stat2">🔄 '+adjustedSets(ex.sets,ageId)+'</span><span class="ex-stat2">⏱ '+adjustedDur(ex.dur,ageId)+'</span>';
+    var a=d.hold?(d.loops*5+' sec hold'):(d.loops+' reps'+(d.sets>1?' × '+d.sets+' sets':''));
+    return '<span class="ex-stat2">🔁 '+a+'</span><span class="ex-stat2">⏱ '+fmt(d.seconds)+'</span>';
+  };
+  window.ayuExPlay=function(ex,ageId){
+    var d=dose(ex,ageId); if(!d) return null;
+    return {seconds:d.seconds,loops:d.total,meta:(d.hold?(d.loops*5+' sec hold'):(d.total+' reps'))+' · '+fmt(d.seconds)};
+  };
+  // head to toe
+  var orig=window.exerciseIdsFor;
+  window.exerciseIdsFor=function(d,a){
+    var ids=orig(d,a), rank=function(id){ return id in ORDER?ORDER[id]:500; };
+    return ids.map(function(id,i){return [id,i];}).sort(function(p,q){ return (rank(p[0])-rank(q[0]))||(p[1]-q[1]); }).map(function(p){return p[0];});
+  };
+  // sound toggle for the workout player
+  window.ayuExSound=function(){ return soundOn(); };
+  window.ayuExToggleSound=function(){
+    try{ localStorage.setItem(SKEY,soundOn()?'0':'1'); }catch(e){}
+    var v=document.getElementById('workout-video'); if(v&&v.classList.contains('ex-vert')) v.muted=!soundOn();
+    paintSound();
+  };
+  function paintSound(){ var b=document.getElementById('workout-sound-btn'); if(b) b.textContent=soundOn()?'🔊 Sound':'🔇 Muted'; }
+  // intensity selector under the activity choice
+  function build(){
+    var sec=document.querySelector('.activity-type-section'); if(!sec||document.getElementById('ayu-intensity')) return !!document.getElementById('ayu-intensity');
+    var d=document.createElement('div'); d.id='ayu-intensity'; d.className='ayu-intensity'; d.setAttribute('role','radiogroup'); d.setAttribute('aria-label','Intensity');
+    d.innerHTML='<span class="ai-t">Intensity</span>'+['light','moderate','intense'].map(function(k){ return '<button type="button" role="radio" data-i="'+k+'">'+k.charAt(0).toUpperCase()+k.slice(1)+'</button>'; }).join('')+'<span class="ai-n">Sets how many reps you do</span>';
+    if(sec.parentNode) sec.parentNode.insertBefore(d,sec.nextSibling); else sec.appendChild(d);
+    d.addEventListener('click',function(e){ var b=e.target.closest('button[data-i]'); if(!b) return; try{ localStorage.setItem(KEY,b.dataset.i); }catch(x){} paint(); try{ if(typeof selectedBodyAge!=='undefined'&&selectedBodyAge) buildWeekPlan(selectedBodyAge); }catch(x){} });
+    paint(); return true;
+  }
+  function paint(){ var cur=intensity(); document.querySelectorAll('#ayu-intensity button').forEach(function(b){ var on=b.dataset.i===cur; b.setAttribute('aria-checked',String(on)); b.classList.toggle('on',on); }); }
+  function show(){ var d=document.getElementById('ayu-intensity'); if(!d) return; var ex=document.getElementById('chk-exercise'); d.style.display=(ex&&ex.checked)?'flex':'none'; }
+  var n=0,iv=setInterval(function(){ if(build()||++n>40){ clearInterval(iv); show(); } },250);
+  document.addEventListener('change',function(e){ if(e.target&&e.target.name==='activity-type') setTimeout(show,0); });
+  document.addEventListener('click',function(e){ if(e.target.closest&&e.target.closest('.activity-check')) setTimeout(show,0); });
+  var oc=window.onActivityTypeChange;
+  if(typeof oc==='function') window.onActivityTypeChange=function(){ var r=oc.apply(this,arguments); try{ show(); }catch(e){} return r; };
+  setTimeout(paintSound,800);
+})();
+</script>
