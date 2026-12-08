@@ -84,17 +84,28 @@
     paintSound();
   };
   function paintSound(){ var b=document.getElementById('workout-sound-btn'); if(b) b.textContent=soundOn()?'🔊 Sound':'🔇 Muted'; }
+  // hide the phone's status and navigation bars while the viewer is open (app), or use the browser's full screen (web)
+  function bars(on,o){
+    try{
+      var C=window.Capacitor, nat=C&&C.isNativePlatform&&C.isNativePlatform();
+      if(nat){ var f=on?'hide':'show', P=C.Plugins&&C.Plugins.SystemBars; var r=(P&&P[f])?P[f]({}):(C.nativePromise?C.nativePromise('SystemBars',f,{}):null); if(r&&r.catch) r.catch(function(){}); return; }
+      if(on){ var q=o.requestFullscreen||o.webkitRequestFullscreen; if(q) { var r2=q.call(o); if(r2&&r2.catch) r2.catch(function(){}); } }
+      else if(document.fullscreenElement||document.webkitFullscreenElement){ var e=document.exitFullscreen||document.webkitExitFullscreen; if(e){ var r3=e.call(document); if(r3&&r3.catch) r3.catch(function(){}); } }
+    }catch(x){}
+  }
   // Full screen: a viewer over the page (same clip, whole picture, tap to pause, X to close)
   window.ayuExMax=function(btn){
     var row=btn&&btn.closest('.ex-top-row'), v=row&&row.querySelector('video.ex-fig-video'); if(!v) return;
     var src=v.currentSrc||v.src; if(!src) return; var t=v.currentTime||0; v.pause();
     var o=document.createElement('div'); o.className='ex-viewer'; o.setAttribute('role','dialog'); o.setAttribute('aria-label','Exercise video');
     var m=document.createElement('video'); m.src=src; m.loop=true; m.playsInline=true; m.setAttribute('playsinline',''); m.muted=!soundOn(); if(v.poster) m.poster=v.poster;
-    var x=document.createElement('button'); x.type='button'; x.className='ex-viewer-x'; x.setAttribute('aria-label','Close'); x.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-    o.appendChild(m); o.appendChild(x); document.body.appendChild(o); document.documentElement.classList.add('ex-viewer-open');
-    function close(){ document.removeEventListener('keydown',key); try{ m.pause(); }catch(e){} o.remove(); document.documentElement.classList.remove('ex-viewer-open'); }
+    var x=document.createElement('button'); x.type='button'; x.className='ex-viewer-x'; x.setAttribute('aria-label','Close'); x.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+    o.appendChild(m); o.appendChild(x); document.body.appendChild(o); document.documentElement.classList.add('ex-viewer-open'); bars(true,o);
+    function close(){ document.removeEventListener('keydown',key); document.removeEventListener('fullscreenchange',fsx); try{ m.pause(); }catch(e){} o.remove(); document.documentElement.classList.remove('ex-viewer-open'); bars(false,o); }
     function key(e){ if(e.key==='Escape') close(); }
     document.addEventListener('keydown',key);
+    function fsx(){ if(!document.fullscreenElement&&!document.webkitFullscreenElement&&o.isConnected&&o.__fs){ close(); } if(document.fullscreenElement||document.webkitFullscreenElement) o.__fs=true; }
+    document.addEventListener('fullscreenchange',fsx);
     x.addEventListener('click',function(e){ e.stopPropagation(); close(); });
     m.addEventListener('click',function(){ if(m.paused) m.play().catch(function(){}); else m.pause(); });
     o.addEventListener('click',function(e){ if(e.target===o) close(); });
