@@ -10323,7 +10323,7 @@ function buildTodaysPlaylist(){
   if(exerciseChecked){
     exerciseIdsFor(currentDayIndex, selectedBodyAge.id).forEach(id=>{
       const ex = EX_LIB[id];
-      if(ex){ const pl = (typeof ayuExPlay==='function') ? ayuExPlay(ex, selectedBodyAge.id) : null; list.push({ type:'exercise', icon:'🏋️', name:ex.name, meta: pl ? pl.meta : `${adjustedSets(ex.sets, selectedBodyAge.id)} · ${adjustedDur(ex.dur, selectedBodyAge.id)}`, seconds: pl ? pl.seconds : parseDurationSeconds(adjustedDur(ex.dur, selectedBodyAge.id)), loops: pl ? pl.loops : 0, pri:ex.pri, sec:ex.sec, video:EXERCISE_VIDEOS[ex.name] || null }); }
+      if(ex){ const pl = (typeof ayuExPlay==='function') ? ayuExPlay(ex, selectedBodyAge.id) : null; list.push({ type:'exercise', icon:'🏋️', name:ex.name, meta: pl ? pl.meta : `${adjustedSets(ex.sets, selectedBodyAge.id)} · ${adjustedDur(ex.dur, selectedBodyAge.id)}`, seconds: pl ? pl.seconds : parseDurationSeconds(adjustedDur(ex.dur, selectedBodyAge.id)), loops: pl ? pl.loops : 0, clip: pl ? pl.clip : 5, pri:ex.pri, sec:ex.sec, video:EXERCISE_VIDEOS[ex.name] || null }); }
     });
   }
   if(yogaChecked){
@@ -10481,7 +10481,7 @@ function updateWorkoutTimerDisplay(){
   const cur = workoutState.playlist[workoutState.index];
   if(workoutState.phase === 'active' && cur && cur.loops && cur.video){
     const done = Math.max(0, cur.seconds - workoutState.timeLeft);
-    document.getElementById('workout-meta').textContent = 'Rep ' + Math.min(cur.loops, Math.floor(done / 5) + 1) + ' of ' + cur.loops;
+    document.getElementById('workout-meta').textContent = 'Rep ' + Math.min(cur.loops, Math.floor(done / (cur.clip || 5)) + 1) + ' of ' + cur.loops;
   }
   const total = workoutState.playlist.length;
   const pct = total ? Math.round(((workoutState.index) / total) * 100) : 0;
