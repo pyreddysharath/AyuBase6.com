@@ -65,10 +65,14 @@
     return {seconds:d.seconds,loops:d.total,clip:d.clip,meta:(d.hold?(d.loops*5+' sec hold'):(d.total+' reps'))+' · '+fmt(d.seconds)};
   };
   // head to toe
-  var orig=window.exerciseIdsFor;
   window.exerciseIdsFor=function(d,a){
-    var ids=orig(d,a), rank=function(id){ return id in ORDER?ORDER[id]:500; };
-    return ids.map(function(id,i){return [id,i];}).sort(function(p,q){ return (rank(p[0])-rank(q[0]))||(p[1]-q[1]); }).map(function(p){return p[0];});
+    // the day's picks are spread over the whole body, head to toe; the starting point shifts from day to day
+    var gentle=(a==='child'||a==='middleage'||a==='senior');
+    var pool=LIST.map(function(x){return x[0];}).filter(function(id){ return !(gentle&&(id==='pushup'||id==='plank')); });
+    var n=Math.min(pool.length,(typeof activityCount==='function'?activityCount('exercise'):10)||10), M=pool.length, step=M/n, shift=Math.round((d||0)*step/7);
+    var out=[],seen={};
+    for(var i=0;i<n;i++){ var k=(Math.floor(i*step)+shift)%M; while(seen[pool[k]]) k=(k+1)%M; seen[pool[k]]=1; out.push(pool[k]); }
+    return out.sort(function(p,q){ return ORDER[p]-ORDER[q]; });
   };
   // sound toggle for the workout player
   window.ayuExSound=function(){ return soundOn(); };
