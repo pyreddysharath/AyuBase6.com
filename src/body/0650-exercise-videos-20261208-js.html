@@ -84,17 +84,7 @@
     paintSound();
   };
   function paintSound(){ var b=document.getElementById('workout-sound-btn'); if(b) b.textContent=soundOn()?'🔊 Sound':'🔇 Muted'; }
-  // The picture's full-screen button is the phone's own (as in Yoga). In the app, the status and navigation bars are hidden while it is open.
-  function bars(on){
-    try{
-      var C=window.Capacitor; if(!(C&&C.isNativePlatform&&C.isNativePlatform())) return;
-      var f=on?'hide':'show', P=C.Plugins&&C.Plugins.SystemBars; var r=(P&&P[f])?P[f]({}):(C.nativePromise?C.nativePromise('SystemBars',f,{}):null); if(r&&r.catch) r.catch(function(){});
-    }catch(x){}
-  }
-  ['fullscreenchange','webkitfullscreenchange'].forEach(function(ev){
-    document.addEventListener(ev,function(){ var f=document.fullscreenElement||document.webkitFullscreenElement; bars(!!(f&&f.classList&&f.classList.contains('ex-fig-video'))); });
-  });
-  document.addEventListener('webkitendfullscreen',function(e){ if(e.target&&e.target.classList&&e.target.classList.contains('ex-fig-video')) bars(false); },true);
+  // The picture's full-screen button is the phone's own (as in Yoga). In the app, the app itself hides the status and navigation bars while it is open.
   // One exercise video at a time: when a video is played by the person, the others stop. The play bar, mute and progress are the phone's own controls, as in Yoga.
   var solo=null, gest=null, gt=0;
   function exVids(){ return [].slice.call(document.querySelectorAll('video.ex-fig-video')); }
