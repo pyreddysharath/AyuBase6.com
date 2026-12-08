@@ -20,7 +20,11 @@ html[data-ayu-sb] #app-nav{padding-top:calc(var(--ayu-pt,12px) + var(--ayu-sb,0p
       } else { R.style.removeProperty('--ayu-sb'); R.style.removeProperty('--ayu-pt'); }
     }
     window.ayuSetStatusTop=set;   // the app also calls this itself when the bar's size changes
-    function pull(){ try{ C.nativePromise('AyuReminders','statusTop',{}).then(function(r){ set(r&&r.px); }).catch(function(){}); }catch(e){} }
+    function plug(){ try{ return (C.Plugins&&C.Plugins.AyuReminders)||(typeof C.registerPlugin==='function'?C.registerPlugin('AyuReminders'):null); }catch(e){ return null; } }
+    function pull(){
+      try{ var P=plug(); if(P&&P.statusTop){ P.statusTop().then(function(r){ set(r&&r.px); }).catch(function(){}); return; } }catch(e){}
+      try{ if(C.nativePromise) C.nativePromise('AyuReminders','statusTop',{}).then(function(r){ set(r&&r.px); }).catch(function(){}); }catch(e){}
+    }
     pull(); setTimeout(pull,600); setTimeout(pull,2500);
     window.addEventListener('resize',pull); window.addEventListener('orientationchange',pull);
     document.addEventListener('visibilitychange',function(){ if(!document.hidden) pull(); });
