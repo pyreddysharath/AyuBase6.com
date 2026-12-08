@@ -1,6 +1,7 @@
 <script id="lab-reports-20261122-js">
 (function(){
 'use strict';
+  try{ var st=document.createElement('style'); st.id='lab-nodate-css'; st.textContent='.lb-nodate{display:inline-block;margin-left:8px;padding:2px 9px;border:1px solid #f1c27a;border-radius:999px;background:#fff4de;color:#9a5b00;font:inherit;font-size:.72rem;font-weight:700;cursor:pointer;vertical-align:middle}'; document.head.appendChild(st); }catch(e){}
 /* Lab Insights v2: saved reports grouped by person → year → month → report.
    Reads PDFs and photos (labs, 2D Echo, TMT, scans). Kept in this browser (and in Backup & Restore → Vitals). */
 var KEY='ayu_lab_reports_v1';
@@ -84,6 +85,11 @@ function findDate(text){
 function findDate0(text){
   var L=String(text).split('\n'), pri=[/(study|collect|sample|test|exam|procedure|scan)\w*\s*date/i,/date\s*of\s*(study|collection|test|exam)/i,/reported\s*date/i,/report\s*date/i,/\bdate\b/i], k, i, d;
   for(k=0;k<pri.length;k++) for(i=0;i<L.length;i++) if(pri[k].test(L[i])){ d=parseDateStr(L[i].replace(pri[k],' ')); if(d) return d; d=parseDateStr((L[i]+' '+(L[i+1]||''))); if(d) return d; }
+  return '';
+}
+function findDatePartial(text){
+  var L=String(text).split('\n'), pri=[/(study|collect|sample|test|exam|procedure|scan)\w*\s*date/i,/date\s*of\s*(study|collection|test|exam)/i,/reported\s*date/i,/report\s*date/i,/\bdate\b/i], k, i, m, mi;
+  for(k=0;k<pri.length;k++) for(i=0;i<L.length;i++) if(pri[k].test(L[i])){ m=/\b([A-Za-z]{3,9})\.?,?\s+(\d{4})\b/.exec(L[i].replace(pri[k],' ')); if(m){ mi=monthIdx(m[1]); if(mi>=0){ var d=ymd(+m[2],mi+1,1); if(d) return d; } } }
   return '';
 }
 function todayStr(){ var d=new Date(); return ymd(d.getFullYear(),d.getMonth()+1,d.getDate()); }
@@ -277,7 +283,7 @@ function finish(rep,T,file){
   var lines=T.split('\n');
   if(rep.type==='echo') rep.title='2D Echo Cardiogram';
   if(rep.type==='tmt') rep.title='Treadmill Stress Test (TMT)';
-  rep.id=uid('r'); rep.file=file?file.name:''; rep.date=findDate(T)||todayStr(); rep.name=findName(lines); rep.added=Date.now();
+  rep.id=uid('r'); rep.file=file?file.name:''; rep.date=findDate(T); if(!rep.date){ rep.date=findDatePartial(T); if(rep.date) rep.dateGuess='month'; else { rep.date=todayStr(); rep.dateGuess='none'; } } rep.name=findName(lines); rep.added=Date.now();
   if(rep.type==='lab'){ rep.rows=rep.rows||[]; rep.other=rep.other||[]; }
   return rep;
 }
@@ -379,7 +385,7 @@ async function ingest(files){
   setStatus(msg); setTimeout(function(){ var el=document.getElementById('lab-upload-status'); if(el&&el.textContent===msg) labSay(''); },3000);
   if(lastAdd){
     var ld=lastAdd.r.date, mn=MONTHS[+ld.slice(5,7)-1];
-    addedNote={text:(added.length>1?added.length+' reports added \u00b7 latest under ':'Added under ')+'<b>'+esc(lastAdd.p.name)+'</b> \u203a '+ld.slice(0,4)+' \u203a '+mn};
+    addedNote={text:(added.length>1?added.length+' reports added \u00b7 latest under ':'Added under ')+'<b>'+esc(lastAdd.p.name)+'</b> \u203a '+ld.slice(0,4)+' \u203a '+mn+(lastAdd.r.dateGuess==='none'?' \u00b7 date not found, today used':lastAdd.r.dateGuess==='month'?' \u00b7 only the month was found':'')};
     openRep[lastAdd.r.id]=true; openP[lastAdd.p.id]=true; render();
     try{ var nb=document.querySelector('#lab-results .lb-added'); if(nb) nb.scrollIntoView({block:'nearest',behavior:'smooth'}); }catch(e){}
     setTimeout(function(){ var el=document.querySelector('#lab-results [data-rid="'+lastAdd.r.id+'"]'); if(el){ el.classList.add('lb-flash'); try{ el.scrollIntoView({block:'center',behavior:'smooth'}); }catch(e){} setTimeout(function(){ el.classList.remove('lb-flash'); },4500); } },180);
@@ -494,7 +500,7 @@ function repHtml(p,r,alt){
     +'<span class="lb-pa"><span class="lb-acts"><button type="button" class="lb-ib" data-act="edit-r" data-id="'+r.id+'" aria-label="Edit" title="Edit">'+PEN+'</button>'
     +(urls[r.id]?'<button type="button" class="lb-ib lb-file" data-id="'+r.id+'" aria-label="Open file" title="Open file">'+FILE+'</button>':'')
     +'<button type="button" class="lb-ib lb-del" data-act="del-r" data-id="'+r.id+'" aria-label="Delete report" title="Delete">'+TRASH+'</button></span>'+chev()+'</span></span>'
-    +'<span class="lb-rsub">'+esc(shortDate(r.date))+'<span class="lb-badge '+sc+'">'+esc(bt)+'</span>'+(r.img?'<button type="button" class="lb-thumb" data-act="show-img" data-id="'+r.id+'" aria-label="Show the attached image" title="Show image"><img alt="" src="'+r.img+'"></button>':'')+'</span></summary>'+(delAsk&&delAsk.k==='r'&&delAsk.id===r.id?confHtml('r',r.id):'')+'<div class="lb-rbody">'+repBody(p,r)+'</div></details>';
+    +'<span class="lb-rsub">'+esc(shortDate(r.date))+(r.dateGuess?'<button type="button" class="lb-nodate" data-act="edit-r" data-id="'+r.id+'" title="Set the date">'+(r.dateGuess==='month'?'Only month found':'Date not found')+' \u00b7 set date</button>':'')+'<span class="lb-badge '+sc+'">'+esc(bt)+'</span>'+(r.img?'<button type="button" class="lb-thumb" data-act="show-img" data-id="'+r.id+'" aria-label="Show the attached image" title="Show image"><img alt="" src="'+r.img+'"></button>':'')+'</span></summary>'+(delAsk&&delAsk.k==='r'&&delAsk.id===r.id?confHtml('r',r.id):'')+'<div class="lb-rbody">'+repBody(p,r)+'</div></details>';
 }
 function personHtml(p){
   var ed=editing&&editing.k==='p'&&editing.id===p.id, byY={}, ys;
@@ -565,7 +571,7 @@ function saveEdit(){
   var f=findRep(editing.id), mv='';
   if(f){
     f.r.title=v.slice(0,80);
-    var d=document.querySelector('#lab-results .lb-ed-date'); if(d&&/^\d{4}-\d{2}-\d{2}$/.test(d.value)){ f.r.date=d.value; var y=d.value.slice(0,4), m=d.value.slice(5,7); closed[f.p.id+'|'+y]=false; closed[f.p.id+'|'+y+'|'+m]=false; }
+    var d=document.querySelector('#lab-results .lb-ed-date'); if(d&&/^\d{4}-\d{2}-\d{2}$/.test(d.value)){ f.r.date=d.value; delete f.r.dateGuess; var y=d.value.slice(0,4), m=d.value.slice(5,7); closed[f.p.id+'|'+y]=false; closed[f.p.id+'|'+y+'|'+m]=false; }
     var sl=document.querySelector('#lab-results .lb-ed-move'); if(sl&&sl.value!==f.p.id) mv=sl.value;
     openRep[f.r.id]=true;
   }
@@ -609,7 +615,7 @@ if(host){
   });
   host.addEventListener('keyup',function(e){ if(e.target.closest&&e.target.closest('.lb-in')&&e.key===' ') e.stopPropagation(); });
   host.addEventListener('change',function(e){
-    var d=e.target.closest('.lb-date'); if(d){ var f=findRep(d.getAttribute('data-rid')); if(f&&/^\d{4}-\d{2}-\d{2}$/.test(d.value)){ f.r.date=d.value; var y=d.value.slice(0,4), m=d.value.slice(5,7); closed[f.p.id+'|'+y]=false; closed[f.p.id+'|'+y+'|'+m]=false; openRep[f.r.id]=true; save(); render(); } return; }
+    var d=e.target.closest('.lb-date'); if(d){ var f=findRep(d.getAttribute('data-rid')); if(f&&/^\d{4}-\d{2}-\d{2}$/.test(d.value)){ f.r.date=d.value; delete f.r.dateGuess; var y=d.value.slice(0,4), m=d.value.slice(5,7); closed[f.p.id+'|'+y]=false; closed[f.p.id+'|'+y+'|'+m]=false; openRep[f.r.id]=true; save(); render(); } return; }
     var mv=e.target.closest('.lb-move'); if(mv && mv.value) moveReport(mv.getAttribute('data-rid'),mv.value);
   });
   host.addEventListener('toggle',function(e){
