@@ -138,16 +138,16 @@
       var ends=card.querySelector('.wake-range-ends');
       if(ends){ ends.innerHTML='<span>12:00 AM</span><span>11:45 PM</span>'; if(tb) ends.insertBefore(tb, ends.lastChild); }
       sl.addEventListener('input',applyMode); sl.addEventListener('change',applyMode);
-      // Locked until the person taps the lock, so a scroll or a stray touch cannot change the time; it locks again after 10 seconds
+      // Locked until the person taps the lock, so a scroll or a stray touch cannot change the time; it locks again after 5 seconds
       if(!$('wake-lock')){
         var LK='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>', LKO='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 017.5-2"/></svg>';
         var lk=document.createElement('button'); lk.type='button'; lk.id='wake-lock'; lk.className='wake-lock';
         var lt=0, wc=card.querySelector('.wake-control');
         var setLock=function(on){ clearTimeout(lt); sl.disabled=on; lk.classList.toggle('open',!on); wc.classList.toggle('ayu-wake-locked',on);
           lk.setAttribute('aria-pressed',String(!on)); lk.setAttribute('aria-label',on?'Wake-up time is locked. Tap to change it':'Wake-up time can be changed. Tap to lock it');
-          lk.innerHTML=on?LK:LKO; if(!on) lt=setTimeout(function(){ setLock(true); },10000); };
+          lk.innerHTML=on?LK:LKO; if(!on) lt=setTimeout(function(){ setLock(true); },5000); };
         lk.addEventListener('click',function(){ setLock(!sl.disabled); });
-        var bump=function(){ if(!sl.disabled){ clearTimeout(lt); lt=setTimeout(function(){ setLock(true); },10000); } };
+        var bump=function(){ if(!sl.disabled){ clearTimeout(lt); lt=setTimeout(function(){ setLock(true); },5000); } };
         sl.addEventListener('input',bump); sl.addEventListener('change',bump);
         var sr=document.createElement('div'); sr.className='wake-sl-row'; sl.before(sr); sr.appendChild(sl); sr.appendChild(lk); setLock(true);
       }

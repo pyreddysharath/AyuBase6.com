@@ -1,0 +1,29 @@
+<style id="status-strip-20261208">
+/* Android app: the header runs up behind the status bar (clock and icons), so the sky and sun show there too.
+   The app tells the page the bar's height (--ayu-sb); the header gets that much more room at its top (its picture is part of the header, so it grows with it).
+   --ayu-pt is the header's own top padding, read from the page, so every layout keeps its own spacing. */
+html[data-ayu-sb] #app-nav{padding-top:calc(var(--ayu-pt,12px) + var(--ayu-sb,0px))!important}
+</style>
+<script id="status-strip-20261208-js">
+(function(){
+  'use strict';
+  try{
+    var C=window.Capacitor; if(!(C&&C.isNativePlatform&&C.isNativePlatform())) return;
+    var R=document.documentElement, last=-1;
+    function set(px){
+      px=Math.max(0,Math.round((+px||0)*10)/10); last=px;
+      var nav=document.getElementById('app-nav');
+      R.removeAttribute('data-ayu-sb');
+      if(px>0){
+        var pt=nav?parseFloat(getComputedStyle(nav).paddingTop):NaN;
+        R.style.setProperty('--ayu-pt',(isNaN(pt)?12:pt)+'px'); R.style.setProperty('--ayu-sb',px+'px'); R.setAttribute('data-ayu-sb','1');
+      } else { R.style.removeProperty('--ayu-sb'); R.style.removeProperty('--ayu-pt'); }
+    }
+    window.ayuSetStatusTop=set;   // the app also calls this itself when the bar's size changes
+    function pull(){ try{ C.nativePromise('AyuReminders','statusTop',{}).then(function(r){ set(r&&r.px); }).catch(function(){}); }catch(e){} }
+    pull(); setTimeout(pull,600); setTimeout(pull,2500);
+    window.addEventListener('resize',pull); window.addEventListener('orientationchange',pull);
+    document.addEventListener('visibilitychange',function(){ if(!document.hidden) pull(); });
+  }catch(e){}
+})();
+</script>
