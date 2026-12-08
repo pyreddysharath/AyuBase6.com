@@ -68,7 +68,7 @@
         d.remove(); var dn=document.createElement('div'); dn.className='ayu-pr-done'; dn.setAttribute('role','status'); dn.textContent='✓ Reset done ('+picked.length+' section'+(picked.length===1?'':'s')+')';
         btn.closest('.ayu-page-reset-row').after(dn); setTimeout(function(){ dn.remove(); },6000); return;
       }
-      try{ sessionStorage.setItem('ayuAfterReset', JSON.stringify({tab:panel.id.replace(/-panel$/,''), n:picked.length})); }catch(e){}
+      try{ sessionStorage.setItem('ayuAfterReset', JSON.stringify({tab:(typeof currentActiveTab!=='undefined'&&currentActiveTab)?currentActiveTab:panel.id.replace(/-panel$/,''), panel:panel.id, n:picked.length})); }catch(e){}
       location.reload();   // the page starts again from the cleared settings
     });
     btn.closest('.ayu-page-reset-row').after(d);
@@ -98,7 +98,7 @@
     var a=null; try{ a=JSON.parse(sessionStorage.getItem('ayuAfterReset')||'null'); sessionStorage.removeItem('ayuAfterReset'); }catch(e){}
     if(a && a.tab){ setTimeout(function(){
       try{ switchTab(a.tab); }catch(e){}
-      var p=$(a.tab+'-panel'), row=p&&p.querySelector('.ayu-page-reset-row'); if(!row) return;
+      var p=$(a.panel||(a.tab+'-panel')), row=p&&p.querySelector('.ayu-page-reset-row'); if(!row) return;
       var n=document.createElement('div'); n.className='ayu-pr-done'; n.setAttribute('role','status'); n.textContent='✓ Reset done ('+a.n+' section'+(a.n===1?'':'s')+')';
       row.after(n); try{ row.scrollIntoView({block:'center'}); }catch(e){} setTimeout(function(){ n.remove(); },6000);
     },600); }
