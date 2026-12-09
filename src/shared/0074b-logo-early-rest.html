@@ -9646,7 +9646,6 @@ const GYM_LIB = [
   { n:'Bench Press',        c:'Chest',     k:'Free weight', w:'in',   pri:['chest'], sec:['shoulder','larm','rarm'], s:'3 sets', d:'10 reps', lite:false },
   { n:'Chest Press',        c:'Chest',     k:'Machine',     w:'both', pri:['chest'], sec:['shoulder','larm','rarm'], s:'3 sets', d:'12 reps', lite:true  },
   { n:'Dumbbell Fly',       c:'Chest',     k:'Free weight', w:'in',   pri:['chest'], sec:['shoulder'], s:'3 sets', d:'12 reps', lite:true  },
-  { n:'Push-Ups',           c:'Chest',     k:'Bodyweight',  w:'both', pri:['chest'], sec:['shoulder','larm','rarm','core'], s:'3 sets', d:'12 reps', lite:true  },
   { n:'Parallel Bar Dips',  c:'Chest',     k:'Bodyweight',  w:'both', pri:['chest','larm','rarm'], sec:['shoulder'], s:'3 sets', d:'8 reps', lite:false },
   { n:'Lat Pulldown',       c:'Back',      k:'Machine',     w:'in',   pri:['upperback'], sec:['larm','rarm','shoulder'], s:'3 sets', d:'12 reps', lite:true  },
   { n:'Seated Row',         c:'Back',      k:'Machine',     w:'in',   pri:['upperback'], sec:['larm','rarm'], s:'3 sets', d:'12 reps', lite:true  },
@@ -9660,13 +9659,9 @@ const GYM_LIB = [
   { n:'Triceps Pushdown',   c:'Arms',      k:'Machine',     w:'in',   pri:['larm','rarm'], sec:['shoulder'], s:'3 sets', d:'12 reps', lite:true  },
   { n:'Chin-Ups',           c:'Arms',      k:'Bodyweight',  w:'both', pri:['larm','rarm'], sec:['upperback','lforearm','rforearm'], s:'3 sets', d:'6 reps', lite:false },
   { n:'Close-Grip Push-Up', c:'Arms',      k:'Bodyweight',  w:'both', pri:['larm','rarm'], sec:['chest','shoulder'], s:'3 sets', d:'10 reps', lite:true  },
-  { n:'Squats',             c:'Legs',      k:'Bodyweight',  w:'both', pri:['lthigh','rthigh','lglute','rglute'], sec:['lshin','rshin','core'], s:'3 sets', d:'12 reps', lite:true  },
   { n:'Leg Press',          c:'Legs',      k:'Machine',     w:'both', pri:['lthigh','rthigh'], sec:['lglute','rglute','lshin','rshin'], s:'3 sets', d:'12 reps', lite:true  },
   { n:'Lunges',             c:'Legs',      k:'Bodyweight',  w:'both', pri:['lthigh','rthigh','lglute','rglute'], sec:['lhams','rhams'], s:'3 sets', d:'10 reps', lite:true  },
   { n:'Leg Curl',           c:'Legs',      k:'Machine',     w:'in',   pri:['lhams','rhams'], sec:['lshin','rshin'], s:'3 sets', d:'12 reps', lite:true  },
-  { n:'Calf Raise',         c:'Legs',      k:'Bodyweight',  w:'both', pri:['lshin','rshin'], sec:['lfoot','rfoot'], s:'3 sets', d:'15 reps', lite:true  },
-  { n:'Plank',              c:'Abs',       k:'Bodyweight',  w:'both', pri:['core'], sec:['shoulder','lowerback'], s:'3 sets', d:'30 sec hold', lite:true  },
-  { n:'Crunches',           c:'Abs',       k:'Bodyweight',  w:'both', pri:['core'], sec:[], s:'3 sets', d:'15 reps', lite:true  },
   { n:'Leg Raises',         c:'Abs',       k:'Bodyweight',  w:'both', pri:['core'], sec:['hip'], s:'3 sets', d:'10 reps', lite:true  },
   { n:'Russian Twist',      c:'Abs',       k:'Bodyweight',  w:'both', pri:['core'], sec:['lowerback'], s:'3 sets', d:'20 reps', lite:true  },
   { n:'Treadmill',          c:'Cardio',    k:'Machine',     w:'in',   pri:['lthigh','rthigh','lshin','rshin'], sec:['core'], s:'', d:'15–20 min', lite:true  },
@@ -9678,9 +9673,22 @@ function gymFor(ageId){ return GYM_LIB.filter(g => ageId !== 'senior' || g.lite)
 function gymShown(ageId){ return ageId !== 'child'; }                                  // lifting isn't for children
 function ayuGymGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
 function ayuGymSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+// How many Gym items show follows the Exercise session length (Short / Standard / Long):
+// "All" = a mix across muscle groups (5 / 10 / 15), one chip = 2 / 3 / 4 of that group.
+function ayuGymPick(tab, cat, ageId, day){
+  const lvl = (typeof activityLength === 'function') ? activityLength('exercise') : 'standard';
+  const N = { short:5, standard:10, long:15 }[lvl] || 10, K = { short:2, standard:3, long:4 }[lvl] || 3;
+  const pool = gymFor(ageId).filter(g => tab === 'in' || g.w === 'both');
+  if (cat !== 'All') return pool.filter(g => g.c === cat).slice(0, K);
+  const start = Math.max(0, GYM_CATS.indexOf(GYM_DAY_CAT[day] || 'Chest')), out = [];
+  const lists = GYM_CATS.map((_, i) => pool.filter(g => g.c === GYM_CATS[(start + i) % GYM_CATS.length]));
+  for (let r = 0; out.length < N && r < 6; r++) lists.forEach(l => { if (out.length < N && l[r]) out.push(l[r]); });
+  return out;
+}
 function ayuGymApply(body){
   const tab = body.dataset.tab, cat = body.dataset.cat, play = ayuGymGet('ayu_gym_play');
-  body.querySelectorAll('.gym-card').forEach(el => { el.hidden = !((cat === 'All' || el.dataset.cat === cat) && (tab === 'in' || el.dataset.w === 'both')); });
+  const show = new Set(ayuGymPick(tab, cat, (selectedBodyAge && selectedBodyAge.id) || 'adult', +body.dataset.day || 0).map(g => g.n));
+  body.querySelectorAll('.gym-card').forEach(el => { el.hidden = !show.has(el.querySelector('.ex-name2').textContent.trim()); });
   body.querySelectorAll('[data-c]').forEach(b => b.classList.toggle('on', b.dataset.c === cat));
   body.querySelectorAll('[data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
   const cb = body.querySelector('.gym-play-cb'); if (cb) cb.checked = (play === tab);   // ticked only on the tab that feeds the video
@@ -9778,14 +9786,14 @@ function buildWeekPlan(ag) {
     if (exerciseChecked) {
       exerciseSec = `
       <div class="warmup-subsection">
-        <div class="warmup-subsection-label warmup-collapse-hdr" onclick="toggleWarmupCollapse(this)">🏋️ Exercise <span class="warmup-collapse-arrow" aria-hidden="true"><svg viewBox="0 0 12 8" width="14" height="10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 1.5l5 5 5-5"/></svg></span></div>
+        <div class="warmup-subsection-label warmup-collapse-hdr" onclick="toggleWarmupCollapse(this)"><span class="sec-t">🏋️ Exercise<small>${exerciseIds.length} a day</small></span> <span class="warmup-collapse-arrow" aria-hidden="true"><svg viewBox="0 0 12 8" width="14" height="10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 1.5l5 5 5-5"/></svg></span></div>
         <div class="ex-grid2 warmup-collapse-body"><div class="media-offline" data-set="exercise" hidden><span class="media-offline-text"></span><button type="button" class="media-offline-btn" onclick="ayuAskOffline('exercise',this)">Save for offline</button><span class="media-offline-warn" hidden></span></div>${exerciseCards}</div>
       </div>`;
     }
     if (yogaChecked) {
       yogaSec = `
       <div class="warmup-subsection">
-        <div class="yoga-section-label warmup-collapse-hdr" onclick="toggleWarmupCollapse(this)">🧘 Yoga <span class="warmup-collapse-arrow" aria-hidden="true"><svg viewBox="0 0 12 8" width="14" height="10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 1.5l5 5 5-5"/></svg></span></div>
+        <div class="yoga-section-label warmup-collapse-hdr" onclick="toggleWarmupCollapse(this)"><span class="sec-t">🧘 Yoga<small>${yogaList.length} poses</small></span> <span class="warmup-collapse-arrow" aria-hidden="true"><svg viewBox="0 0 12 8" width="14" height="10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 1.5l5 5 5-5"/></svg></span></div>
         <div class="yoga-grid warmup-collapse-body"><div class="media-offline" data-set="yoga" hidden><span class="media-offline-text"></span><button type="button" class="media-offline-btn" onclick="ayuAskOffline('yoga',this)">Save for offline</button><span class="media-offline-warn" hidden></span></div>${yogaCards}</div>
       </div>`;
     }
@@ -9841,8 +9849,8 @@ function buildWeekPlan(ag) {
       </div>`).join('');
       gymSec = `
       <div class="warmup-subsection gym-sec">
-        <div class="warmup-subsection-label warmup-collapse-hdr collapsed" onclick="toggleWarmupCollapse(this)"><span class="gym-ttl">💪 Gym <span class="gym-opt">(Optional)</span></span> ${ARROW_SVG}</div>
-        <div class="gym-body warmup-collapse-body" data-tab="open" data-cat="All" style="display:none">
+        <div class="warmup-subsection-label warmup-collapse-hdr collapsed" onclick="toggleWarmupCollapse(this)"><span class="sec-t">💪 Gym <span class="gym-opt">(Optional)</span><small>Open gym or indoor gym</small></span> ${ARROW_SVG}</div>
+        <div class="gym-body warmup-collapse-body" data-tab="open" data-cat="All" data-day="${di}" style="display:none">
           <div class="gym-tabs"><button type="button" data-t="open" onclick="ayuGymTab(this)">🌳 Open gym</button><button type="button" data-t="in" onclick="ayuGymTab(this)">🏋️ Indoor gym</button></div>
           <label class="gym-incl"><input type="checkbox" class="gym-play-cb" onchange="ayuGymPlay(this)"><span>Include in Let's Start video</span></label>
           <div class="gym-chips"><button type="button" data-c="All" onclick="ayuGym(this)">All</button>${GYM_CATS.map(c => `<button type="button" data-c="${c}" onclick="ayuGym(this)">${c}</button>`).join('')}</div>
@@ -9853,8 +9861,8 @@ function buildWeekPlan(ag) {
 
     const warmSec = `
       <div class="warmup-subsection">
-        <div class="warmup-subsection-label warmup-collapse-hdr" onclick="toggleWarmupCollapse(this)">🔥 Warm-up ${ARROW_SVG}</div>
-        <div class="warmup-collapse-body">${cardioCard}</div>
+        <div class="warmup-subsection-label warmup-collapse-hdr collapsed" onclick="toggleWarmupCollapse(this)"><span class="sec-t">🔥 Warm-up<small>${cardioEx.name} · ${cardioEx.dur}</small></span> ${ARROW_SVG}</div>
+        <div class="warmup-collapse-body" style="display:none">${cardioCard}</div>
       </div>`;
 
     // Order: Warm-up → Exercise → Gym (Optional)   |   Warm-up → Yoga
@@ -9999,7 +10007,7 @@ function downloadBodyPDF(){
       if(gymShown(selectedBodyAge.id)){
         const gcat=GYM_DAY_CAT[di];
         para(`💪 Gym (Optional) — ${gcat}`,11,[20,20,20]);
-        gymFor(selectedBodyAge.id).filter(g=>g.c===gcat).forEach(g=>{
+        ayuGymPick('in', gcat, selectedBodyAge.id, di).forEach(g=>{
           para(`•  ${g.n} — ${g.s?adjustedSets(g.s, selectedBodyAge.id)+', ':''}${adjustedDur(g.d, selectedBodyAge.id)}  (${g.k}${g.w==='both'?' · also open gym':''})`,9.5);
         });
         y+=3;
@@ -10427,9 +10435,7 @@ function buildTodaysPlaylist(){
   // A muscle chip plays that group; "All" plays a mix (2 per muscle group).
   const gymBody = document.querySelector('.day-panel.active .gym-body'), gp = ayuGymGet('ayu_gym_play');
   if(exerciseChecked && gymBody && (gp === 'open' || gp === 'in')){
-    const cat = gymBody.dataset.cat;
-    let gl = gymFor(selectedBodyAge.id).filter(g => gp === 'in' || g.w === 'both');
-    gl = cat === 'All' ? GYM_CATS.reduce((a, c) => a.concat(gl.filter(g => g.c === c).slice(0, 2)), []) : gl.filter(g => g.c === cat);
+    const gl = ayuGymPick(gp, gymBody.dataset.cat, selectedBodyAge.id, currentDayIndex);
     gl.forEach(g=>{
       const sec = (g.d.match(/(\d+)\s*sec/i)||[])[1];
       list.push({ type:'gym', icon:'💪', name:g.n, meta:`${g.s ? adjustedSets(g.s, selectedBodyAge.id)+' · ' : ''}${adjustedDur(g.d, selectedBodyAge.id)}`, seconds: sec ? +sec : (/min/i.test(g.d) ? 60 : 45), pri:g.pri, sec:g.sec });
