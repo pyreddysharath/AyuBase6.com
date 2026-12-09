@@ -9607,6 +9607,7 @@ function updateStartButtonVisibility(){
 
 // Exercise/Yoga subsections inside the Warm-Up are expanded by default;
 // clicking the header collapses/expands its card grid.
+const ARROW_SVG = '<span class="warmup-collapse-arrow" aria-hidden="true"><svg viewBox="0 0 12 8" width="14" height="10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 1.5l5 5 5-5"/></svg></span>';
 function toggleWarmupCollapse(hdr){
   const body = hdr.nextElementSibling;
   if (!body) return;
@@ -9632,6 +9633,61 @@ const PLANS = {
   middleage:  buildPlanForAge('middleage'),
   senior:     buildPlanForAge('senior'),
 };
+
+
+// ════════════════════════════════════════
+//  GYM (Optional) — a short list of common, beginner-friendly moves, split
+//  by muscle group. w:'both' = also doable in an open (park) gym with no
+//  weights; w:'in' = indoor gym only. lite:false = left out for seniors.
+// ════════════════════════════════════════
+const GYM_CATS = ['Chest','Back','Shoulders','Arms','Legs','Abs','Cardio'];
+const GYM_DAY_CAT = ['Chest','Back','Legs','Shoulders','Arms','Abs','Cardio'];   // the chip open by default on Mon…Sun
+const GYM_LIB = [
+  { n:'Bench Press',        c:'Chest',     k:'Free weight', w:'in',   pri:['chest'], sec:['shoulder','larm','rarm'], s:'3 sets', d:'10 reps', lite:false },
+  { n:'Chest Press',        c:'Chest',     k:'Machine',     w:'both', pri:['chest'], sec:['shoulder','larm','rarm'], s:'3 sets', d:'12 reps', lite:true  },
+  { n:'Dumbbell Fly',       c:'Chest',     k:'Free weight', w:'in',   pri:['chest'], sec:['shoulder'], s:'3 sets', d:'12 reps', lite:true  },
+  { n:'Push-Ups',           c:'Chest',     k:'Bodyweight',  w:'both', pri:['chest'], sec:['shoulder','larm','rarm','core'], s:'3 sets', d:'12 reps', lite:true  },
+  { n:'Parallel Bar Dips',  c:'Chest',     k:'Bodyweight',  w:'both', pri:['chest','larm','rarm'], sec:['shoulder'], s:'3 sets', d:'8 reps', lite:false },
+  { n:'Lat Pulldown',       c:'Back',      k:'Machine',     w:'in',   pri:['upperback'], sec:['larm','rarm','shoulder'], s:'3 sets', d:'12 reps', lite:true  },
+  { n:'Seated Row',         c:'Back',      k:'Machine',     w:'in',   pri:['upperback'], sec:['larm','rarm'], s:'3 sets', d:'12 reps', lite:true  },
+  { n:'Pull-Ups',           c:'Back',      k:'Bodyweight',  w:'both', pri:['upperback','larm','rarm'], sec:['shoulder','core'], s:'3 sets', d:'6 reps', lite:false },
+  { n:'Inverted Row',       c:'Back',      k:'Bodyweight',  w:'both', pri:['upperback'], sec:['larm','rarm','core'], s:'3 sets', d:'10 reps', lite:true  },
+  { n:'Back Extension',     c:'Back',      k:'Bodyweight',  w:'both', pri:['lowerback'], sec:['lglute','rglute','lhams','rhams'], s:'3 sets', d:'12 reps', lite:true  },
+  { n:'Shoulder Press',     c:'Shoulders', k:'Machine',     w:'both', pri:['shoulder'], sec:['larm','rarm','upperback'], s:'3 sets', d:'10 reps', lite:true  },
+  { n:'Lateral Raise',      c:'Shoulders', k:'Free weight', w:'in',   pri:['shoulder'], sec:['larm','rarm'], s:'3 sets', d:'12 reps', lite:true  },
+  { n:'Pike Push-Up',       c:'Shoulders', k:'Bodyweight',  w:'both', pri:['shoulder'], sec:['chest','larm','rarm'], s:'3 sets', d:'8 reps', lite:false },
+  { n:'Biceps Curl',        c:'Arms',      k:'Free weight', w:'in',   pri:['larm','rarm'], sec:['lforearm','rforearm'], s:'3 sets', d:'12 reps', lite:true  },
+  { n:'Triceps Pushdown',   c:'Arms',      k:'Machine',     w:'in',   pri:['larm','rarm'], sec:['shoulder'], s:'3 sets', d:'12 reps', lite:true  },
+  { n:'Chin-Ups',           c:'Arms',      k:'Bodyweight',  w:'both', pri:['larm','rarm'], sec:['upperback','lforearm','rforearm'], s:'3 sets', d:'6 reps', lite:false },
+  { n:'Close-Grip Push-Up', c:'Arms',      k:'Bodyweight',  w:'both', pri:['larm','rarm'], sec:['chest','shoulder'], s:'3 sets', d:'10 reps', lite:true  },
+  { n:'Squats',             c:'Legs',      k:'Bodyweight',  w:'both', pri:['lthigh','rthigh','lglute','rglute'], sec:['lshin','rshin','core'], s:'3 sets', d:'12 reps', lite:true  },
+  { n:'Leg Press',          c:'Legs',      k:'Machine',     w:'both', pri:['lthigh','rthigh'], sec:['lglute','rglute','lshin','rshin'], s:'3 sets', d:'12 reps', lite:true  },
+  { n:'Lunges',             c:'Legs',      k:'Bodyweight',  w:'both', pri:['lthigh','rthigh','lglute','rglute'], sec:['lhams','rhams'], s:'3 sets', d:'10 reps', lite:true  },
+  { n:'Leg Curl',           c:'Legs',      k:'Machine',     w:'in',   pri:['lhams','rhams'], sec:['lshin','rshin'], s:'3 sets', d:'12 reps', lite:true  },
+  { n:'Calf Raise',         c:'Legs',      k:'Bodyweight',  w:'both', pri:['lshin','rshin'], sec:['lfoot','rfoot'], s:'3 sets', d:'15 reps', lite:true  },
+  { n:'Plank',              c:'Abs',       k:'Bodyweight',  w:'both', pri:['core'], sec:['shoulder','lowerback'], s:'3 sets', d:'30 sec hold', lite:true  },
+  { n:'Crunches',           c:'Abs',       k:'Bodyweight',  w:'both', pri:['core'], sec:[], s:'3 sets', d:'15 reps', lite:true  },
+  { n:'Leg Raises',         c:'Abs',       k:'Bodyweight',  w:'both', pri:['core'], sec:['hip'], s:'3 sets', d:'10 reps', lite:true  },
+  { n:'Russian Twist',      c:'Abs',       k:'Bodyweight',  w:'both', pri:['core'], sec:['lowerback'], s:'3 sets', d:'20 reps', lite:true  },
+  { n:'Treadmill',          c:'Cardio',    k:'Machine',     w:'in',   pri:['lthigh','rthigh','lshin','rshin'], sec:['core'], s:'', d:'15–20 min', lite:true  },
+  { n:'Stationary Cycle',   c:'Cardio',    k:'Machine',     w:'in',   pri:['lthigh','rthigh'], sec:['lshin','rshin'], s:'', d:'15–20 min', lite:true  },
+  { n:'Cross Trainer',      c:'Cardio',    k:'Machine',     w:'both', pri:['lthigh','rthigh','larm','rarm'], sec:['core'], s:'', d:'15–20 min', lite:true  },
+  { n:'Skipping Rope',      c:'Cardio',    k:'Bodyweight',  w:'both', pri:['lshin','rshin'], sec:['larm','rarm','core'], s:'', d:'5–10 min', lite:false },
+];
+function gymFor(ageId){ return GYM_LIB.filter(g => ageId !== 'senior' || g.lite); }   // seniors: no heavy or high-impact moves
+function gymShown(ageId){ return ageId !== 'child'; }                                  // lifting isn't for children
+function ayuGymApply(body){
+  const m = body.dataset.mode, c = body.dataset.cat;
+  body.querySelectorAll('.gym-card').forEach(el => { el.hidden = !(el.dataset.cat === c && (m === 'in' || el.dataset.w === 'both')); });
+  body.querySelectorAll('[data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+  body.querySelectorAll('[data-c]').forEach(b => b.classList.toggle('on', b.dataset.c === c));
+}
+function ayuGym(btn){
+  const body = btn.closest('.gym-body'); if (!body) return;
+  if (btn.dataset.m) body.dataset.mode = btn.dataset.m;
+  if (btn.dataset.c) body.dataset.cat = btn.dataset.c;
+  ayuGymApply(body);
+}
 
 const DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
 const DAY_SHORT = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
@@ -9761,29 +9817,40 @@ function buildWeekPlan(ag) {
       </div>
       ${altCard}`;
 
-    // Gym add-on card (indoor gym or open gym) — no image
-    const gymCard = `
-      <div class="cardio-card">
+    // Gym (Optional) — only with Exercise, never with Yoga, hidden for children.
+    // Collapsed by default; Indoor gym / Open gym switch and a chip per muscle group.
+    let gymSec = '';
+    if (exerciseChecked && gymShown(ag.id)) {
+      const gcards = gymFor(ag.id).map(g => `
+      <div class="ex-card2 gym-card" data-cat="${g.c}" data-w="${g.w}" hidden>
+        <div class="ex-top-row"><div class="ex-body-fig">${makeSVG(g.pri, g.sec)}</div></div>
         <div class="ex-info">
-          <div class="ex-name2">Indoor Gym or Open Gym</div>
-          <div class="ex-stats2">
-            <span class="ex-stat2">⏱ 20–30 min</span>
-            <span class="ex-stat2 cardio-tag">💪 Strength Add-On</span>
-          </div>
+          <div class="ex-name2">${g.n}</div>
+          <div class="ex-stats2">${g.s ? `<span class="ex-stat2">${typeof window.ayuIco==='function'?ayuIco('r'):'🔄'} ${adjustedSets(g.s, ag.id)}</span>` : ''}<span class="ex-stat2">${typeof window.ayuIco==='function'?ayuIco('t'):'⏱'} ${adjustedDur(g.d, ag.id)}</span><span class="ex-stat2 cardio-tag">${g.k}</span></div>
+        </div>
+      </div>`).join('');
+      gymSec = `
+      <div class="warmup-subsection gym-sec">
+        <div class="warmup-subsection-label warmup-collapse-hdr collapsed" onclick="toggleWarmupCollapse(this)">💪 Gym <span class="gym-opt">(Optional)</span> ${ARROW_SVG}</div>
+        <div class="gym-body warmup-collapse-body" data-mode="in" data-cat="${GYM_DAY_CAT[di]}" style="display:none">
+          <div class="gym-sw"><button type="button" data-m="in" onclick="ayuGym(this)">Indoor gym</button><button type="button" data-m="open" onclick="ayuGym(this)">Open gym</button></div>
+          <div class="gym-chips">${GYM_CATS.map(c => `<button type="button" data-c="${c}" onclick="ayuGym(this)">${c}</button>`).join('')}</div>
+          <div class="ex-grid2">${gcards}</div>
         </div>
       </div>`;
+    }
 
-    // Order: Walk or Run (easy warm-up) → Exercise → Gym → Yoga (cool-down).
-    // Exercise only: Walk/Run, Exercise, Gym. Yoga only: Walk/Run, Gym, Yoga.
-    panel.innerHTML = `
-      <div class="cardio-section-label">🚶 Walk or Run</div>
-      <div class="cardio-wrap">${cardioCard}</div>
-      ${exerciseSec ? `<div class="warmup-wrap">${exerciseSec}</div>` : ''}
-      <div class="cardio-section-label">💪 Gym (Add-On)</div>
-      <div class="cardio-wrap">${gymCard}</div>
-      ${yogaSec ? `<div class="warmup-wrap">${yogaSec}</div>` : ''}`;
+    const warmSec = `
+      <div class="warmup-subsection">
+        <div class="warmup-subsection-label warmup-collapse-hdr" onclick="toggleWarmupCollapse(this)">🔥 Warm-up ${ARROW_SVG}</div>
+        <div class="warmup-collapse-body">${cardioCard}</div>
+      </div>`;
+
+    // Order: Warm-up → Exercise → Gym (Optional)   |   Warm-up → Yoga
+    panel.innerHTML = `<div class="warmup-wrap">${warmSec}${exerciseSec}${gymSec}${yogaSec}</div>`;
 
     dayPanels.appendChild(panel);
+    panel.querySelectorAll('.gym-body').forEach(ayuGymApply);
   });
 
   // Show week nav
@@ -9903,7 +9970,7 @@ function downloadBodyPDF(){
     const routineIds=dayPlan.routine.filter(id=>EX_LIB[id]);
     const exerciseIds=exerciseIdsFor(di, selectedBodyAge.id);
 
-    para('🚶 Walk or Run',11,[20,20,20]);
+    para('🔥 Warm-up',11,[20,20,20]);
     para(`•  ${cardioEx.name} — ${cardioEx.dur}  (${cardioEx.impact})`,9.5);
     if(dayPlan.cardioId==='run'||dayPlan.cardioId==='jog'){
       const walkEx=EX_LIB['brisk_walk'], swimEx=EX_LIB['swim'];
@@ -9918,10 +9985,15 @@ function downloadBodyPDF(){
         para(`•  ${ex.name} — ${adjustedSets(ex.sets, selectedBodyAge.id)}, ${adjustedDur(ex.dur, selectedBodyAge.id)}  (${ex.impact})`,9.5);
       });
       y+=3;
+      if(gymShown(selectedBodyAge.id)){
+        const gcat=GYM_DAY_CAT[di];
+        para(`💪 Gym (Optional) — ${gcat}`,11,[20,20,20]);
+        gymFor(selectedBodyAge.id).filter(g=>g.c===gcat).forEach(g=>{
+          para(`•  ${g.n} — ${g.s?adjustedSets(g.s, selectedBodyAge.id)+', ':''}${adjustedDur(g.d, selectedBodyAge.id)}  (${g.k}${g.w==='both'?' · also open gym':''})`,9.5);
+        });
+        y+=3;
+      }
     }
-    para('💪 Gym (Add-On)',11,[20,20,20]);
-    para('•  Indoor Gym or Open Gym — 20–30 min',9.5);
-    y+=3;
     if(yogaOn){
       const yogaList=yogaListFor(di, selectedBodyAge.id);
       para('🧘 Yoga',11,[20,20,20]);
@@ -10340,6 +10412,14 @@ function buildTodaysPlaylist(){
       if(ex){ const pl = (typeof ayuExPlay==='function') ? ayuExPlay(ex, selectedBodyAge.id) : null; list.push({ type:'exercise', icon:'🏋️', name:ex.name, meta: pl ? pl.meta : `${adjustedSets(ex.sets, selectedBodyAge.id)} · ${adjustedDur(ex.dur, selectedBodyAge.id)}`, seconds: pl ? pl.seconds : parseDurationSeconds(adjustedDur(ex.dur, selectedBodyAge.id)), loops: pl ? pl.loops : 0, clip: pl ? pl.clip : 5, pri:ex.pri, sec:ex.sec, video:EXERCISE_VIDEOS[ex.name] || null }); }
     });
   }
+  // Gym (Optional): only when the Gym section is open — plays what its Indoor/Open switch and chip are showing
+  const gymBody = document.querySelector('.day-panel.active .gym-body');
+  if(exerciseChecked && gymBody && gymBody.style.display !== 'none'){
+    gymBody.querySelectorAll('.gym-card:not([hidden])').forEach(el=>{
+      const g = GYM_LIB.find(x=>x.n===el.querySelector('.ex-name2').textContent.trim());
+      if(g){ const sec = (g.d.match(/(\d+)\s*sec/i)||[])[1]; list.push({ type:'gym', icon:'💪', name:g.n, meta:`${g.s ? adjustedSets(g.s, selectedBodyAge.id)+' · ' : ''}${adjustedDur(g.d, selectedBodyAge.id)}`, seconds: sec ? +sec : (/min/i.test(g.d) ? 60 : 45), pri:g.pri, sec:g.sec }); }
+    });
+  }
   if(yogaChecked){
     yogaListFor(currentDayIndex, selectedBodyAge.id).forEach(y=>{
       list.push({ type:'yoga', icon:'🧘', name:y.name, meta:`${y.sets} · ${y.dur}`, seconds:parseDurationSeconds(y.dur), video:POSE_VIDEOS[y.name] || null });
@@ -10436,7 +10516,7 @@ function advanceWorkoutItem(){
     videoEl.src = item.video;
     videoEl.style.display = 'block';
     videoEl.play().catch(()=>{});
-  } else if(item.type === 'exercise' && typeof makeSVG === 'function'){
+  } else if((item.type === 'exercise' || item.type === 'gym') && typeof makeSVG === 'function'){
     videoEl.pause(); videoEl.style.display = 'none';
     figureEl.style.display = 'flex';
     figureEl.style.fontSize = '';
