@@ -9679,24 +9679,24 @@ function gymShown(ageId){ return ageId !== 'child'; }                           
 function ayuGymGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
 function ayuGymSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
 function ayuGymApply(body){
-  const m = body.dataset.mode, c = body.dataset.cat;
-  body.querySelectorAll('.gym-card').forEach(el => { el.hidden = !(el.dataset.cat === c && (m === 'in' || el.dataset.w === 'both')); });
-  body.querySelectorAll('[data-c]').forEach(b => b.classList.toggle('on', b.dataset.c === c));
-  body.classList.toggle('gym-asking', !!body.dataset.ask);
-  const cur = body.querySelector('.gym-cur-name'); if (cur) cur.textContent = m === 'open' ? 'Open gym' : 'Indoor gym';
+  const tab = body.dataset.tab, cat = body.dataset.cat, play = ayuGymGet('ayu_gym_play');
+  body.querySelectorAll('.gym-card').forEach(el => { el.hidden = !((cat === 'All' || el.dataset.cat === cat) && (tab === 'in' || el.dataset.w === 'both')); });
+  body.querySelectorAll('[data-c]').forEach(b => b.classList.toggle('on', b.dataset.c === cat));
+  body.querySelectorAll('[data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
+  const cb = body.querySelector('.gym-play-cb'); if (cb) cb.checked = (play === tab);   // ticked only on the tab that feeds the video
 }
-function ayuGym(btn){                       // muscle-group chip
+function ayuGym(btn){                       // muscle-group chip (All = a mix of everything)
   const body = btn.closest('.gym-body'); if (!body) return;
   body.dataset.cat = btn.dataset.c; ayuGymApply(body);
 }
-function ayuGymMode(m){                     // asked once, then remembered on this device
-  ayuGymSet('ayu_gym_mode', m);
-  document.querySelectorAll('.gym-body').forEach(b => { b.dataset.mode = m; delete b.dataset.ask; ayuGymApply(b); });
+function ayuGymTab(btn){                    // Open gym | Indoor gym
+  const body = btn.closest('.gym-body'); if (!body) return;
+  body.dataset.tab = btn.dataset.t; ayuGymApply(body);
 }
-function ayuGymChange(btn){ const b = btn.closest('.gym-body'); if (b){ b.dataset.ask = '1'; ayuGymApply(b); } }
-function ayuGymPlay(cb){                    // "Play in video" tick, remembered
-  ayuGymSet('ayu_gym_play', cb.checked ? '1' : '0');
-  document.querySelectorAll('.gym-play-cb').forEach(x => { x.checked = cb.checked; });
+function ayuGymPlay(cb){                    // "Include in Let's Start video": one tab at a time, remembered
+  const body = cb.closest('.gym-body');
+  ayuGymSet('ayu_gym_play', cb.checked && body ? body.dataset.tab : '');
+  document.querySelectorAll('.gym-body').forEach(ayuGymApply);
 }
 
 const DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
@@ -9839,14 +9839,13 @@ function buildWeekPlan(ag) {
           <div class="ex-stats2">${g.s ? `<span class="ex-stat2">${typeof window.ayuIco==='function'?ayuIco('r'):'🔄'} ${adjustedSets(g.s, ag.id)}</span>` : ''}<span class="ex-stat2">${typeof window.ayuIco==='function'?ayuIco('t'):'⏱'} ${adjustedDur(g.d, ag.id)}</span><span class="ex-stat2 cardio-tag">${g.k}</span></div>
         </div>
       </div>`).join('');
-      const gMode = ayuGymGet('ayu_gym_mode'), gPlay = ayuGymGet('ayu_gym_play') === '1';
       gymSec = `
       <div class="warmup-subsection gym-sec">
-        <div class="warmup-subsection-label warmup-collapse-hdr collapsed" onclick="toggleWarmupCollapse(this)">💪 Gym <span class="gym-opt">(Optional)</span> <label class="gym-play" onclick="event.stopPropagation()"><input type="checkbox" class="gym-play-cb"${gPlay ? ' checked' : ''} onchange="ayuGymPlay(this)"><span>Play in video</span></label> ${ARROW_SVG}</div>
-        <div class="gym-body warmup-collapse-body" data-mode="${gMode === 'open' ? 'open' : 'in'}" data-cat="${GYM_DAY_CAT[di]}"${gMode ? '' : ' data-ask="1"'} style="display:none">
-          <div class="gym-ask"><div class="gym-ask-q">Where do you work out?</div><div class="gym-ask-row"><button type="button" onclick="ayuGymMode('in')">🏋️ Indoor gym<small>machines &amp; weights</small></button><button type="button" onclick="ayuGymMode('open')">🌳 Open gym<small>park / bodyweight</small></button></div></div>
-          <div class="gym-cur"><span class="gym-cur-name">Indoor gym</span> · <button type="button" class="gym-chg" onclick="ayuGymChange(this)">Change</button></div>
-          <div class="gym-chips">${GYM_CATS.map(c => `<button type="button" data-c="${c}" onclick="ayuGym(this)">${c}</button>`).join('')}</div>
+        <div class="warmup-subsection-label warmup-collapse-hdr collapsed" onclick="toggleWarmupCollapse(this)"><span class="gym-ttl">💪 Gym <span class="gym-opt">(Optional)</span></span> ${ARROW_SVG}</div>
+        <div class="gym-body warmup-collapse-body" data-tab="open" data-cat="All" style="display:none">
+          <div class="gym-tabs"><button type="button" data-t="open" onclick="ayuGymTab(this)">🌳 Open gym</button><button type="button" data-t="in" onclick="ayuGymTab(this)">🏋️ Indoor gym</button></div>
+          <label class="gym-incl"><input type="checkbox" class="gym-play-cb" onchange="ayuGymPlay(this)"><span>Include in Let's Start video</span></label>
+          <div class="gym-chips"><button type="button" data-c="All" onclick="ayuGym(this)">All</button>${GYM_CATS.map(c => `<button type="button" data-c="${c}" onclick="ayuGym(this)">${c}</button>`).join('')}</div>
           <div class="ex-grid2">${gcards}</div>
         </div>
       </div>`;
@@ -10424,12 +10423,16 @@ function buildTodaysPlaylist(){
       if(ex){ const pl = (typeof ayuExPlay==='function') ? ayuExPlay(ex, selectedBodyAge.id) : null; list.push({ type:'exercise', icon:'🏋️', name:ex.name, meta: pl ? pl.meta : `${adjustedSets(ex.sets, selectedBodyAge.id)} · ${adjustedDur(ex.dur, selectedBodyAge.id)}`, seconds: pl ? pl.seconds : parseDurationSeconds(adjustedDur(ex.dur, selectedBodyAge.id)), loops: pl ? pl.loops : 0, clip: pl ? pl.clip : 5, pri:ex.pri, sec:ex.sec, video:EXERCISE_VIDEOS[ex.name] || null }); }
     });
   }
-  // Gym (Optional): only when its "Play in video" box is ticked — plays the saved Indoor/Open choice and the chip shown
-  const gymBody = document.querySelector('.day-panel.active .gym-body');
-  if(exerciseChecked && gymBody && ayuGymGet('ayu_gym_play') === '1'){
-    gymBody.querySelectorAll('.gym-card:not([hidden])').forEach(el=>{
-      const g = GYM_LIB.find(x=>x.n===el.querySelector('.ex-name2').textContent.trim());
-      if(g){ const sec = (g.d.match(/(\d+)\s*sec/i)||[])[1]; list.push({ type:'gym', icon:'💪', name:g.n, meta:`${g.s ? adjustedSets(g.s, selectedBodyAge.id)+' · ' : ''}${adjustedDur(g.d, selectedBodyAge.id)}`, seconds: sec ? +sec : (/min/i.test(g.d) ? 60 : 45), pri:g.pri, sec:g.sec }); }
+  // Gym (Optional): only when "Include in Let's Start video" is ticked on the Open gym or Indoor gym tab.
+  // A muscle chip plays that group; "All" plays a mix (2 per muscle group).
+  const gymBody = document.querySelector('.day-panel.active .gym-body'), gp = ayuGymGet('ayu_gym_play');
+  if(exerciseChecked && gymBody && (gp === 'open' || gp === 'in')){
+    const cat = gymBody.dataset.cat;
+    let gl = gymFor(selectedBodyAge.id).filter(g => gp === 'in' || g.w === 'both');
+    gl = cat === 'All' ? GYM_CATS.reduce((a, c) => a.concat(gl.filter(g => g.c === c).slice(0, 2)), []) : gl.filter(g => g.c === cat);
+    gl.forEach(g=>{
+      const sec = (g.d.match(/(\d+)\s*sec/i)||[])[1];
+      list.push({ type:'gym', icon:'💪', name:g.n, meta:`${g.s ? adjustedSets(g.s, selectedBodyAge.id)+' · ' : ''}${adjustedDur(g.d, selectedBodyAge.id)}`, seconds: sec ? +sec : (/min/i.test(g.d) ? 60 : 45), pri:g.pri, sec:g.sec });
     });
   }
   if(yogaChecked){
