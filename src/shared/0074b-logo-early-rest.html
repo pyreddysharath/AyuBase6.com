@@ -9708,16 +9708,16 @@ function buildWeekPlan(ag) {
 
     // Assemble Warm-Up section content based on which checkboxes are checked.
     // Exercise and Yoga are each a collapsible subsection, expanded by default.
-    let warmupContent = '';
+    let exerciseSec = '', yogaSec = '';
     if (exerciseChecked) {
-      warmupContent += `
+      exerciseSec = `
       <div class="warmup-subsection">
         <div class="warmup-subsection-label warmup-collapse-hdr" onclick="toggleWarmupCollapse(this)">🏋️ Exercise <span class="warmup-collapse-arrow" aria-hidden="true"><svg viewBox="0 0 12 8" width="14" height="10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 1.5l5 5 5-5"/></svg></span></div>
         <div class="ex-grid2 warmup-collapse-body"><div class="media-offline" data-set="exercise" hidden><span class="media-offline-text"></span><button type="button" class="media-offline-btn" onclick="ayuAskOffline('exercise',this)">Save for offline</button><span class="media-offline-warn" hidden></span></div>${exerciseCards}</div>
       </div>`;
     }
     if (yogaChecked) {
-      warmupContent += `
+      yogaSec = `
       <div class="warmup-subsection">
         <div class="yoga-section-label warmup-collapse-hdr" onclick="toggleWarmupCollapse(this)">🧘 Yoga <span class="warmup-collapse-arrow" aria-hidden="true"><svg viewBox="0 0 12 8" width="14" height="10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 1.5l5 5 5-5"/></svg></span></div>
         <div class="yoga-grid warmup-collapse-body"><div class="media-offline" data-set="yoga" hidden><span class="media-offline-text"></span><button type="button" class="media-offline-btn" onclick="ayuAskOffline('yoga',this)">Save for offline</button><span class="media-offline-warn" hidden></span></div>${yogaCards}</div>
@@ -9730,9 +9730,6 @@ function buildWeekPlan(ag) {
       return `
       <div class="cardio-alt-card">
         <div class="cardio-alt-hdr">${altId==='swim' ? '🏊' : '🚶'} Low-Impact Alternative</div>
-        <div class="ex-top-row">
-          <div class="ex-body-fig">${makeSVG(altEx.pri, altEx.sec)}</div>
-        </div>
         <div class="ex-info">
           <div class="ex-name2">${altEx.name} <span class="alt-tag">Alternative</span></div>
           <div class="ex-stats2">
@@ -9754,9 +9751,6 @@ function buildWeekPlan(ag) {
     // Cardio card
     const cardioCard = `
       <div class="cardio-card">
-        <div class="ex-top-row">
-          <div class="ex-body-fig">${makeSVG(cardioEx.pri, cardioEx.sec)}</div>
-        </div>
         <div class="ex-info">
           <div class="ex-name2">${cardioEx.name}</div>
           <div class="ex-stats2">
@@ -9767,11 +9761,27 @@ function buildWeekPlan(ag) {
       </div>
       ${altCard}`;
 
-    panel.innerHTML = `
-      <div class="warmup-wrap">${warmupContent}</div>
+    // Gym add-on card (indoor gym or open gym) — no image
+    const gymCard = `
+      <div class="cardio-card">
+        <div class="ex-info">
+          <div class="ex-name2">Indoor Gym or Open Gym</div>
+          <div class="ex-stats2">
+            <span class="ex-stat2">⏱ 20–30 min</span>
+            <span class="ex-stat2 cardio-tag">💪 Strength Add-On</span>
+          </div>
+        </div>
+      </div>`;
 
-      <div class="cardio-section-label">⚡ Cardio Add-On</div>
-      <div class="cardio-wrap">${cardioCard}</div>`;
+    // Order: Walk or Run (easy warm-up) → Exercise → Gym → Yoga (cool-down).
+    // Exercise only: Walk/Run, Exercise, Gym. Yoga only: Walk/Run, Gym, Yoga.
+    panel.innerHTML = `
+      <div class="cardio-section-label">🚶 Walk or Run</div>
+      <div class="cardio-wrap">${cardioCard}</div>
+      ${exerciseSec ? `<div class="warmup-wrap">${exerciseSec}</div>` : ''}
+      <div class="cardio-section-label">💪 Gym (Add-On)</div>
+      <div class="cardio-wrap">${gymCard}</div>
+      ${yogaSec ? `<div class="warmup-wrap">${yogaSec}</div>` : ''}`;
 
     dayPanels.appendChild(panel);
   });
@@ -9893,6 +9903,14 @@ function downloadBodyPDF(){
     const routineIds=dayPlan.routine.filter(id=>EX_LIB[id]);
     const exerciseIds=exerciseIdsFor(di, selectedBodyAge.id);
 
+    para('🚶 Walk or Run',11,[20,20,20]);
+    para(`•  ${cardioEx.name} — ${cardioEx.dur}  (${cardioEx.impact})`,9.5);
+    if(dayPlan.cardioId==='run'||dayPlan.cardioId==='jog'){
+      const walkEx=EX_LIB['brisk_walk'], swimEx=EX_LIB['swim'];
+      para(`•  Low-impact alternative: ${walkEx.name} — ${walkEx.dur}`,9.5);
+      para(`•  Low-impact alternative: ${swimEx.name} — ${swimEx.dur}`,9.5);
+    }
+    y+=3;
     if(exOn){
       para('🏋️ Exercise',11,[20,20,20]);
       exerciseIds.forEach(id=>{
@@ -9901,6 +9919,9 @@ function downloadBodyPDF(){
       });
       y+=3;
     }
+    para('💪 Gym (Add-On)',11,[20,20,20]);
+    para('•  Indoor Gym or Open Gym — 20–30 min',9.5);
+    y+=3;
     if(yogaOn){
       const yogaList=yogaListFor(di, selectedBodyAge.id);
       para('🧘 Yoga',11,[20,20,20]);
@@ -9908,13 +9929,6 @@ function downloadBodyPDF(){
         para(`•  ${yg.name} (${yg.sanskrit}) — ${yg.sets}, ${yg.dur}`,9.5);
       });
       y+=3;
-    }
-    para('⚡ Cardio Add-On',11,[20,20,20]);
-    para(`•  ${cardioEx.name} — ${cardioEx.dur}  (${cardioEx.impact})`,9.5);
-    if(dayPlan.cardioId==='run'||dayPlan.cardioId==='jog'){
-      const walkEx=EX_LIB['brisk_walk'], swimEx=EX_LIB['swim'];
-      para(`•  Low-impact alternative: ${walkEx.name} — ${walkEx.dur}`,9.5);
-      para(`•  Low-impact alternative: ${swimEx.name} — ${swimEx.dur}`,9.5);
     }
     y+=8; rule();
   });
