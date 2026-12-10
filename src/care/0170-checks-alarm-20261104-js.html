@@ -142,6 +142,11 @@
         var cb=document.createElement('button'); cb.type='button'; cb.id='wake-clk-btn'; cb.className='wake-clk-btn'; tm.appendChild(cb);
       }
       sl.addEventListener('input',applyMode); sl.addEventListener('change',applyMode);
+      // The bar still moves in 15-minute steps when dragged; the clock face can set any minute
+      var dragging=false;
+      sl.addEventListener('pointerdown',function(){ dragging=true; }); window.addEventListener('pointerup',function(){ dragging=false; }); window.addEventListener('pointercancel',function(){ dragging=false; });
+      sl.addEventListener('input',function(){ if(!dragging) return; var v=+sl.value, s=Math.min(1425,Math.round(v/15)*15); if(s!==v) sl.value=String(s); },true);
+      sl.addEventListener('keydown',function(e){ var d=(e.key==='ArrowRight'||e.key==='ArrowUp')?15:(e.key==='ArrowLeft'||e.key==='ArrowDown')?-15:0; if(!d||sl.disabled) return; e.preventDefault(); setWake(Math.max(0,Math.min(1425,Math.round(wake()/15)*15+d))); });
       // Locked until the person taps the lock, so a scroll or a stray touch cannot change the time; it locks again after 5 seconds
       if(!$('wake-lock')){
         var LK='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>', LKO='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 017.5-2"/></svg>';
@@ -166,7 +171,7 @@
           if(endsEl) endsEl.classList.toggle('ayu-clk-on',on);
           cbtn.innerHTML=on?BARI:CKI; cbtn.setAttribute('aria-pressed',String(on));
           cbtn.setAttribute('aria-label',on?'Back to the bar':'Set the wake-up time on the clock');
-          if(on) pickTime(wake(),15,'#c94862',function(v){ setWake(v); },hostEl);
+          if(on) pickTime(wake(),1,'var(--rout-2,#1a86b5)',function(v){ setWake(v); },hostEl);
         };
         cbtn.addEventListener('click',function(){ setClk(hostEl.style.display==='none'); });
         setClk(false);
