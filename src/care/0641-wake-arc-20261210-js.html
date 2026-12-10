@@ -7,7 +7,7 @@ html body #start-my-day-card .wake-arc svg{overflow:visible;display:block;width:
 html body #start-my-day-card .wake-arc svg:focus:not(:focus-visible){outline:none}
 html body #start-my-day-card .wake-arc.unlocked svg{touch-action:none;cursor:pointer}
 html body #start-my-day-card .wake-arc .wa-time{font-weight:800;font-size:46px;text-anchor:middle;cursor:pointer}
-html body #start-my-day-card .wake-arc .wa-ap{font-weight:700;font-size:16px;text-anchor:middle;opacity:.85;pointer-events:none}
+html body #start-my-day-card .wake-arc .wa-ap{font-weight:700;font-size:20px;opacity:.9}
 html body #start-my-day-card .wake-arc .wa-end{font-size:13px;font-weight:800;fill:var(--wa-t,#fff);pointer-events:none}
 html body #start-my-day-card .wake-arc .wa-knob{transition:none}
 html body #start-my-day-card .wake-arc:not(.unlocked) .wa-knob{opacity:.75}
@@ -49,13 +49,13 @@ html body #start-my-day-card .wake-arc.drag .wake-arc-bub{display:block}
       +'<path d="M'+X0+' '+CY+' A'+RX+' '+RY+' 0 0 1 '+X1+' '+CY+'" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" opacity=".4"/>'
       +'<path class="wa-prog" d="" fill="none" stroke-width="12" stroke-linecap="round"/>'
       +'<circle class="wa-glow" r="22" fill="#ffd36a" opacity=".3" pointer-events="none"/><g class="wa-knob"><circle r="14" fill="#fff" stroke-width="4" class="wa-kr"/><circle r="5" class="wa-kd"/></g>'
-      +'<text class="wa-time" x="175" y="'+(CY-48)+'"></text><text class="wa-ap" x="175" y="'+(CY-26)+'"></text>'
+      +'<text class="wa-time" x="175" y="'+(CY-36)+'" text-anchor="middle"><tspan class="wa-t0"></tspan><tspan class="wa-ap" dx="7"></tspan></text>'
       +'<text class="wa-zone" x="175" y="'+(CY-4)+'" text-anchor="middle"></text><text class="wa-end" x="'+(X0-4)+'" y="'+(CY+27)+'">12 AM</text><text class="wa-end" x="'+(X1+4)+'" y="'+(CY+27)+'" text-anchor="end">11:45 PM</text>'
       +'</svg><div class="wake-arc-bub"></div></div>'
       +'<div class="wake-arc-btns"><button type="button" data-d="-1" aria-label="One minute earlier">−1</button><button type="button" data-d="1" aria-label="One minute later">+1</button></div>';
     row.before(d); var bt=d.querySelector('.wake-arc-btns'); bt.insertBefore(lk,bt.lastElementChild);
     var svg=d.querySelector('svg'), prog=d.querySelector('.wa-prog'), knob=d.querySelector('.wa-knob'), kr=d.querySelector('.wa-kr'), kd=d.querySelector('.wa-kd'),
-        tt=d.querySelector('.wa-time'), ap=d.querySelector('.wa-ap'), bub=d.querySelector('.wake-arc-bub');
+        tx=d.querySelector('.wa-time'), tt=d.querySelector('.wa-t0'), ap=d.querySelector('.wa-ap'), bub=d.querySelector('.wake-arc-bub');
     var card=document.getElementById('start-my-day-card'), layer=document.createElement('div'); layer.id='wake-sky';
     layer.innerHTML='<svg viewBox="0 0 350 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'+STARS+'</svg>'; card.insertBefore(layer,card.firstChild);
     function skyPaint(sk){ layer.style.background='linear-gradient('+sk.top+','+sk.bot+')'; layer.firstChild.style.opacity=sk.stars.toFixed(2); sizeSky(); }
@@ -84,7 +84,7 @@ html body #start-my-day-card .wake-arc.drag .wake-arc-bub{display:block}
     }
     var dragging=false;
     svg.addEventListener('pointerdown',function(e){
-      if(sl.disabled || e.target===tt) return;
+      if(sl.disabled || tx.contains(e.target)) return;
       dragging=true; d.classList.add('drag'); try{ svg.setPointerCapture(e.pointerId); }catch(_){}
       setWake(fromEvt(e)); e.preventDefault();
     });
@@ -92,7 +92,7 @@ html body #start-my-day-card .wake-arc.drag .wake-arc-bub{display:block}
     var end=function(){ dragging=false; d.classList.remove('drag'); };
     svg.addEventListener('pointerup',end); svg.addEventListener('pointercancel',end);
     svg.addEventListener('keydown',function(e){ if(sl.disabled) return; var s=(e.key==='ArrowRight'||e.key==='ArrowUp')?15:(e.key==='ArrowLeft'||e.key==='ArrowDown')?-15:0; if(!s) return; e.preventDefault(); setWake(Math.max(0,Math.min(1425,Math.round(wake()/15)*15+s))); });
-    tt.addEventListener('click',function(){ if(typeof window.ayuPickTime==='function') window.ayuPickTime(wake(),1,col(),function(v){ setWake(v); }); });   // tap the time: clock face / typing for any minute
+    tx.addEventListener('click',function(){ if(typeof window.ayuPickTime==='function') window.ayuPickTime(wake(),1,col(),function(v){ setWake(v); }); });   // tap the time: clock face / typing for any minute
     d.querySelectorAll('.wake-arc-btns button[data-d]').forEach(function(b){ b.addEventListener('click',function(){ setWake(wake()+Number(b.dataset.d)); }); });
     sl.addEventListener('input',paint); sl.addEventListener('change',paint);
     if(window.MutationObserver){
