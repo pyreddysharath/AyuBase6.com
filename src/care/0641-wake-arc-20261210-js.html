@@ -11,17 +11,21 @@ html body #start-my-day-card .wake-arc .wa-ap{font-weight:700;font-size:16px;tex
 html body #start-my-day-card .wake-arc .wa-end{font-size:11px;font-weight:800;fill:var(--wa-t,#fff);pointer-events:none}
 html body #start-my-day-card .wake-arc .wa-knob{transition:none}
 html body #start-my-day-card .wake-arc:not(.unlocked) .wa-knob{opacity:.75}
-html body #start-my-day-card .wake-arc .wake-lock:not(#a1):not(#a2){position:static !important;margin:0;flex:0 0 34px !important;width:34px !important;min-width:34px !important;height:34px !important;border-radius:50% !important;padding:0 !important;display:inline-flex !important;align-items:center;justify-content:center}
-html body #start-my-day-card .wake-arc .wake-lock svg:not(#a1):not(#a2){width:18px !important;height:18px !important;flex:none}
-html body #start-my-day-card .wake-arc-btns{display:flex;justify-content:center;gap:16px;align-items:center;margin-top:6px}
-html body #start-my-day-card .wake-arc-btns button{min-width:46px;height:30px;border-radius:99px;border:2px solid var(--wk-c);background:#fff;color:var(--wk-c);font:inherit;font-weight:800;font-size:1rem;cursor:pointer;padding:0 6px;line-height:1}
+html body #start-my-day-card .wake-arc .wake-lock:not(#a1):not(#a2){position:static !important;margin:0;flex:0 0 26px !important;width:26px !important;min-width:26px !important;height:26px !important;border-radius:50% !important;padding:0 !important;display:inline-flex !important;align-items:center;justify-content:center}
+html body #start-my-day-card .wake-arc .wake-lock svg:not(#a1):not(#a2){width:14px !important;height:14px !important;flex:none}
+html body #start-my-day-card .wake-arc-btns{display:flex;justify-content:center;gap:12px;align-items:center;margin-top:4px}
+#start-my-day-card > #wake-sky{position:absolute;left:0;right:0;top:0;height:330px;z-index:-1;pointer-events:none;border-radius:inherit;border-bottom-left-radius:0;border-bottom-right-radius:0;-webkit-mask-image:linear-gradient(#000 86%,transparent);mask-image:linear-gradient(#000 86%,transparent)}
+#wake-sky svg{position:absolute;inset:0;width:100%;height:100%}
+html body #start-my-day-card .wake-bar-lbl:not(#a1):not(#a2),html body #start-my-day-card .wake-control .ayu-sec-i:not(#a1):not(#a2){color:var(--wa-t,#1a86b5) !important;border-color:var(--wa-t,#1a86b5) !important}
+html body #start-my-day-card.wa-dark #wake-zone-label:not(#a1):not(#a2){background:rgba(255,255,255,.9);padding:2px 14px;border-radius:99px;display:inline-block}
+html body #start-my-day-card .wake-arc-btns button{min-width:40px;height:24px;border-radius:99px;border:2px solid var(--wk-c);background:#fff;color:var(--wk-c);font:inherit;font-weight:800;font-size:.8rem;cursor:pointer;padding:0 6px;line-height:1}
 html body #start-my-day-card .wake-arc-btns button:active{background:var(--wk-c);color:#fff}
 html body #start-my-day-card .wake-arc-bub{position:absolute;transform:translate(-50%,-135%);background:#114155;color:#fff;font-weight:800;font-size:20px;padding:5px 12px;border-radius:12px;pointer-events:none;display:none;white-space:nowrap;z-index:3}
 html body #start-my-day-card .wake-arc.drag .wake-arc-bub{display:block}
 </style>
 <script id="ayu-wake-arc-js">
 (function(){
-  var NS='http://www.w3.org/2000/svg', CX=175, CY=180, R=143;
+  var NS='http://www.w3.org/2000/svg', CX=175, CY=165, R=122, VH=190, X0=CX-R, X1=CX+R;
   var STARS=(function(){ var o='',i; for(i=0;i<30;i++) o+='<circle cx="'+((i*53)%330+10)+'" cy="'+((i*37)%120+10)+'" r="'+(i%4?1:1.6)+'" fill="#fff" opacity="'+(0.5+(i%3)*0.2)+'"/>'; return o; })();
   // sky by time of day: [minute, top, bottom, stars]
   var SKY=[[0,[8,13,36],[26,35,80],1],[270,[14,22,58],[40,52,100],1],[345,[45,58,107],[242,166,90],0.4],[420,[111,177,222],[251,227,176],0],[720,[74,163,224],[207,232,247],0],[1020,[111,168,216],[247,217,160],0],[1095,[59,58,122],[240,138,93],0.5],[1200,[16,26,64],[42,53,102],1],[1425,[8,13,36],[26,35,80],1]];
@@ -40,33 +44,37 @@ html body #start-my-day-card .wake-arc.drag .wake-arc-bub{display:block}
     var wc=document.querySelector('#start-my-day-card .wake-control'), sl=$('wake-time-slider'), lk=$('wake-lock'), row=wc&&wc.querySelector('.wake-sl-row');
     if(!wc||!sl||!lk||!row) return false;
     var d=document.createElement('div'); d.id='wake-arc'; d.className='wake-arc';
-    d.innerHTML='<div class="wake-arc-wrap"><svg viewBox="0 0 350 200" role="slider" tabindex="0" aria-label="Wake-up time" aria-valuemin="0" aria-valuemax="1439">'
-      +'<defs><linearGradient id="wake-sky" x1="0" y1="0" x2="0" y2="1"><stop class="ws0" offset="0" stop-color="#6fb1de"/><stop class="ws1" offset=".8" stop-color="#fbe3b0"/></linearGradient><linearGradient id="wake-arc-g"><stop offset="0" stop-color="#b7bfdc"/><stop offset=".14" stop-color="#c9a0a0"/><stop offset=".26" stop-color="#a0d0b8"/><stop offset=".5" stop-color="#f3d98a"/><stop offset=".75" stop-color="#d9c9a0"/><stop offset=".88" stop-color="#c9a0a0"/><stop offset="1" stop-color="#b7bfdc"/></linearGradient></defs>'
-      +'<rect class="wa-sky" x="0" y="0" width="350" height="205" rx="22" fill="url(#wake-sky)" pointer-events="none"/><g class="wa-stars" pointer-events="none">'+STARS+'</g>'
-      +'<path d="M32 180 A143 143 0 0 1 318 180" fill="none" stroke="#fff" stroke-width="18" stroke-linecap="round" opacity=".38"/>'
-      +'<path class="wa-prog" d="" fill="none" stroke-width="18" stroke-linecap="round"/>'
-      +'<circle class="wa-glow" r="30" fill="#ffd36a" opacity=".3" pointer-events="none"/><g class="wa-knob"><circle r="19" fill="#fff" stroke-width="5" class="wa-kr"/><circle r="7" class="wa-kd"/></g>'
-      +'<text class="wa-time" x="175" y="128"></text><text class="wa-ap" x="175" y="154"></text>'
-      +'<text class="wa-end" x="32" y="198">12 AM</text><text class="wa-end" x="165" y="40">12 PM</text><text class="wa-end" x="282" y="198">11:45 PM</text>'
+    d.innerHTML='<div class="wake-arc-wrap"><svg viewBox="0 0 350 '+VH+'" role="slider" tabindex="0" aria-label="Wake-up time" aria-valuemin="0" aria-valuemax="1439">'
+      +'<path d="M'+X0+' '+CY+' A'+R+' '+R+' 0 0 1 '+X1+' '+CY+'" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" opacity=".4"/>'
+      +'<path class="wa-prog" d="" fill="none" stroke-width="10" stroke-linecap="round"/>'
+      +'<circle class="wa-glow" r="22" fill="#ffd36a" opacity=".3" pointer-events="none"/><g class="wa-knob"><circle r="14" fill="#fff" stroke-width="4" class="wa-kr"/><circle r="5" class="wa-kd"/></g>'
+      +'<text class="wa-time" x="175" y="'+(CY-44)+'"></text><text class="wa-ap" x="175" y="'+(CY-22)+'"></text>'
+      +'<text class="wa-end" x="'+(X0-8)+'" y="'+(CY+20)+'">12 AM</text><text class="wa-end" x="165" y="'+(CY-R+3)+'">12 PM</text><text class="wa-end" x="'+(X1+8)+'" y="'+(CY+20)+'" text-anchor="end">11:45 PM</text>'
       +'</svg><div class="wake-arc-bub"></div></div>'
       +'<div class="wake-arc-btns"><button type="button" data-d="-1" aria-label="One minute earlier">−1</button><button type="button" data-d="1" aria-label="One minute later">+1</button></div>';
     row.before(d); var bt=d.querySelector('.wake-arc-btns'); bt.insertBefore(lk,bt.lastElementChild);
     var svg=d.querySelector('svg'), prog=d.querySelector('.wa-prog'), knob=d.querySelector('.wa-knob'), kr=d.querySelector('.wa-kr'), kd=d.querySelector('.wa-kd'),
         tt=d.querySelector('.wa-time'), ap=d.querySelector('.wa-ap'), bub=d.querySelector('.wake-arc-bub');
+    var card=document.getElementById('start-my-day-card'), layer=document.createElement('div'); layer.id='wake-sky';
+    layer.innerHTML='<svg viewBox="0 0 350 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'+STARS+'</svg>'; card.insertBefore(layer,card.firstChild);
+    function skyPaint(sk){ layer.style.background='linear-gradient('+sk.top+','+sk.bot+')'; layer.firstChild.style.opacity=sk.stars.toFixed(2); sizeSky(); }
+    function sizeSky(){ var z=$('wake-zone-label'); if(!z||!card) return; var h=z.getBoundingClientRect().bottom-card.getBoundingClientRect().top+16; if(h>60) layer.style.height=Math.round(h)+'px'; }
+    if(window.ResizeObserver){ try{ new ResizeObserver(sizeSky).observe(card); }catch(_){} }
+    window.addEventListener('resize',sizeSky); setTimeout(sizeSky,300); setTimeout(sizeSky,1200);
     function col(){ var z=$('wake-zone-label'); var c=z&&z.style.color; return c||'#5a9326'; }
     function paint(){
       var w=wake(), f=w/1440, p=pt(f), c=col(), t=clk(w);
-      prog.setAttribute('d', w<=0?'':'M32 180 A143 143 0 0 1 '+p[0].toFixed(1)+' '+p[1].toFixed(1));
+      prog.setAttribute('d', w<=0?'':'M'+X0+' '+CY+' A'+R+' '+R+' 0 0 1 '+p[0].toFixed(1)+' '+p[1].toFixed(1));
       prog.setAttribute('stroke',c); knob.setAttribute('transform','translate('+p[0].toFixed(1)+' '+p[1].toFixed(1)+')'); kr.setAttribute('stroke',c); kd.setAttribute('fill',c);
       tt.textContent=t[0]; ap.textContent=t[1]; 
       var sk=sky(w), day=(w>=330&&w<1110);
-      svg.querySelector('.ws0').setAttribute('stop-color',sk.top); svg.querySelector('.ws1').setAttribute('stop-color',sk.bot); svg.querySelector('.wa-stars').setAttribute('opacity',sk.stars.toFixed(2));
+      skyPaint(sk);
       kd.setAttribute('fill',day?'#ffc23d':'#e9e6c8'); var gl=svg.querySelector('.wa-glow'); gl.setAttribute('transform','translate('+p[0].toFixed(1)+' '+p[1].toFixed(1)+')'); gl.setAttribute('fill',day?'#ffd36a':'#cfd8ff');
-      var tc=sk.light?'#0f3d57':'#fff'; tt.setAttribute('fill',tc); ap.setAttribute('fill',tc); svg.style.setProperty('--wa-t',tc);
+      var tc=sk.light?'#0f3d57':'#fff'; tt.setAttribute('fill',tc); ap.setAttribute('fill',tc); svg.style.setProperty('--wa-t',tc); if(card){ card.style.setProperty('--wa-t',tc); card.classList.toggle('wa-dark',!sk.light); }
       var n12=svg.querySelectorAll('.wa-end')[1]; if(n12) n12.style.visibility=(Math.abs(w-720)<75)?'hidden':'';
       d.style.setProperty('--wk-c',c); d.classList.toggle('unlocked',!sl.disabled);
       svg.setAttribute('aria-valuenow',String(w)); svg.setAttribute('aria-valuetext',t[0]+' '+t[1]);
-      bub.textContent=t[0]+' '+t[1]; bub.style.left=Math.max(16,Math.min(84,p[0]/350*100))+'%'; bub.style.top=(p[1]/200*100)+'%';
+      bub.textContent=t[0]+' '+t[1]; bub.style.left=Math.max(16,Math.min(84,p[0]/350*100))+'%'; bub.style.top=(p[1]/VH*100)+'%';
     }
     function fromEvt(e){
       var r=svg.getBoundingClientRect(), k=350/r.width, x=(e.clientX-r.left)*k, y=(e.clientY-r.top)*k, dx=x-CX, dy=CY-y, a=Math.atan2(dy,dx);
