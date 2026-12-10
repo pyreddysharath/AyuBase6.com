@@ -8,7 +8,7 @@ html body #start-my-day-card .wake-arc svg:focus:not(:focus-visible){outline:non
 html body #start-my-day-card .wake-arc.unlocked svg{touch-action:none;cursor:pointer}
 html body #start-my-day-card .wake-arc .wa-time{font-weight:800;font-size:46px;text-anchor:middle;cursor:pointer}
 html body #start-my-day-card .wake-arc .wa-ap{font-weight:700;font-size:16px;text-anchor:middle;opacity:.85;pointer-events:none}
-html body #start-my-day-card .wake-arc .wa-end{font-size:11px;font-weight:800;fill:#3f6a80;pointer-events:none}
+html body #start-my-day-card .wake-arc .wa-end{font-size:11px;font-weight:800;fill:var(--wa-t,#fff);pointer-events:none}
 html body #start-my-day-card .wake-arc .wa-knob{transition:none}
 html body #start-my-day-card .wake-arc:not(.unlocked) .wa-knob{opacity:.75}
 html body #start-my-day-card .wake-arc .wake-lock:not(#a1):not(#a2){position:static !important;margin:0;flex:0 0 34px !important;width:34px !important;min-width:34px !important;height:34px !important;border-radius:50% !important;padding:0 !important;display:inline-flex !important;align-items:center;justify-content:center}
@@ -22,6 +22,14 @@ html body #start-my-day-card .wake-arc.drag .wake-arc-bub{display:block}
 <script id="ayu-wake-arc-js">
 (function(){
   var NS='http://www.w3.org/2000/svg', CX=175, CY=180, R=143;
+  var STARS=(function(){ var o='',i; for(i=0;i<30;i++) o+='<circle cx="'+((i*53)%330+10)+'" cy="'+((i*37)%120+10)+'" r="'+(i%4?1:1.6)+'" fill="#fff" opacity="'+(0.5+(i%3)*0.2)+'"/>'; return o; })();
+  // sky by time of day: [minute, top, bottom, stars]
+  var SKY=[[0,[8,13,36],[26,35,80],1],[270,[14,22,58],[40,52,100],1],[345,[45,58,107],[242,166,90],0.4],[420,[111,177,222],[251,227,176],0],[720,[74,163,224],[207,232,247],0],[1020,[111,168,216],[247,217,160],0],[1095,[59,58,122],[240,138,93],0.5],[1200,[16,26,64],[42,53,102],1],[1425,[8,13,36],[26,35,80],1]];
+  function sky(m){ var i=1; while(i<SKY.length-1&&m>SKY[i][0]) i++; var a=SKY[i-1], b=SKY[i], t=(m-a[0])/(b[0]-a[0]); t=Math.max(0,Math.min(1,t));
+    function mix(x,y){ return 'rgb('+[0,1,2].map(function(k){ return Math.round(x[k]+(y[k]-x[k])*t); }).join(',')+')'; }
+    function L(x,y){ return [0,1,2].map(function(k){ return x[k]+(y[k]-x[k])*t; }); } var lt=L(a[1],b[1]), lb=L(a[2],b[2]);
+    function lum(c){ return 0.299*c[0]+0.587*c[1]+0.114*c[2]; }
+    return {top:mix(a[1],b[1]), bot:mix(a[2],b[2]), stars:a[3]+(b[3]-a[3])*t, light:(lum(lt)+lum(lb))/2>150}; }
   function $(i){ return document.getElementById(i); }
   function clk(m){ m=((m%1440)+1440)%1440; var h=Math.floor(m/60), mm=m%60; return [(h%12||12)+':'+(mm<10?'0':'')+mm, h>=12?'PM':'AM']; }
   function pt(f){ var a=Math.PI*(1-f); return [CX+R*Math.cos(a), CY-R*Math.sin(a)]; }
@@ -33,10 +41,11 @@ html body #start-my-day-card .wake-arc.drag .wake-arc-bub{display:block}
     if(!wc||!sl||!lk||!row) return false;
     var d=document.createElement('div'); d.id='wake-arc'; d.className='wake-arc';
     d.innerHTML='<div class="wake-arc-wrap"><svg viewBox="0 0 350 200" role="slider" tabindex="0" aria-label="Wake-up time" aria-valuemin="0" aria-valuemax="1439">'
-      +'<defs><linearGradient id="wake-arc-g"><stop offset="0" stop-color="#b7bfdc"/><stop offset=".14" stop-color="#c9a0a0"/><stop offset=".26" stop-color="#a0d0b8"/><stop offset=".5" stop-color="#f3d98a"/><stop offset=".75" stop-color="#d9c9a0"/><stop offset=".88" stop-color="#c9a0a0"/><stop offset="1" stop-color="#b7bfdc"/></linearGradient></defs>'
-      +'<path d="M32 180 A143 143 0 0 1 318 180" fill="none" stroke="url(#wake-arc-g)" stroke-width="18" stroke-linecap="round" opacity=".55"/>'
+      +'<defs><linearGradient id="wake-sky" x1="0" y1="0" x2="0" y2="1"><stop class="ws0" offset="0" stop-color="#6fb1de"/><stop class="ws1" offset=".8" stop-color="#fbe3b0"/></linearGradient><linearGradient id="wake-arc-g"><stop offset="0" stop-color="#b7bfdc"/><stop offset=".14" stop-color="#c9a0a0"/><stop offset=".26" stop-color="#a0d0b8"/><stop offset=".5" stop-color="#f3d98a"/><stop offset=".75" stop-color="#d9c9a0"/><stop offset=".88" stop-color="#c9a0a0"/><stop offset="1" stop-color="#b7bfdc"/></linearGradient></defs>'
+      +'<rect class="wa-sky" x="0" y="0" width="350" height="205" rx="22" fill="url(#wake-sky)" pointer-events="none"/><g class="wa-stars" pointer-events="none">'+STARS+'</g>'
+      +'<path d="M32 180 A143 143 0 0 1 318 180" fill="none" stroke="#fff" stroke-width="18" stroke-linecap="round" opacity=".38"/>'
       +'<path class="wa-prog" d="" fill="none" stroke-width="18" stroke-linecap="round"/>'
-      +'<g class="wa-knob"><circle r="19" fill="#fff" stroke-width="5" class="wa-kr"/><circle r="7" class="wa-kd"/></g>'
+      +'<circle class="wa-glow" r="30" fill="#ffd36a" opacity=".3" pointer-events="none"/><g class="wa-knob"><circle r="19" fill="#fff" stroke-width="5" class="wa-kr"/><circle r="7" class="wa-kd"/></g>'
       +'<text class="wa-time" x="175" y="128"></text><text class="wa-ap" x="175" y="154"></text>'
       +'<text class="wa-end" x="32" y="198">12 AM</text><text class="wa-end" x="165" y="40">12 PM</text><text class="wa-end" x="282" y="198">11:45 PM</text>'
       +'</svg><div class="wake-arc-bub"></div></div>'
@@ -49,7 +58,12 @@ html body #start-my-day-card .wake-arc.drag .wake-arc-bub{display:block}
       var w=wake(), f=w/1440, p=pt(f), c=col(), t=clk(w);
       prog.setAttribute('d', w<=0?'':'M32 180 A143 143 0 0 1 '+p[0].toFixed(1)+' '+p[1].toFixed(1));
       prog.setAttribute('stroke',c); knob.setAttribute('transform','translate('+p[0].toFixed(1)+' '+p[1].toFixed(1)+')'); kr.setAttribute('stroke',c); kd.setAttribute('fill',c);
-      tt.textContent=t[0]; ap.textContent=t[1]; tt.setAttribute('fill',c); ap.setAttribute('fill',c);
+      tt.textContent=t[0]; ap.textContent=t[1]; 
+      var sk=sky(w), day=(w>=330&&w<1110);
+      svg.querySelector('.ws0').setAttribute('stop-color',sk.top); svg.querySelector('.ws1').setAttribute('stop-color',sk.bot); svg.querySelector('.wa-stars').setAttribute('opacity',sk.stars.toFixed(2));
+      kd.setAttribute('fill',day?'#ffc23d':'#e9e6c8'); var gl=svg.querySelector('.wa-glow'); gl.setAttribute('transform','translate('+p[0].toFixed(1)+' '+p[1].toFixed(1)+')'); gl.setAttribute('fill',day?'#ffd36a':'#cfd8ff');
+      var tc=sk.light?'#0f3d57':'#fff'; tt.setAttribute('fill',tc); ap.setAttribute('fill',tc); svg.style.setProperty('--wa-t',tc);
+      var n12=svg.querySelectorAll('.wa-end')[1]; if(n12) n12.style.visibility=(Math.abs(w-720)<75)?'hidden':'';
       d.style.setProperty('--wk-c',c); d.classList.toggle('unlocked',!sl.disabled);
       svg.setAttribute('aria-valuenow',String(w)); svg.setAttribute('aria-valuetext',t[0]+' '+t[1]);
       bub.textContent=t[0]+' '+t[1]; bub.style.left=Math.max(16,Math.min(84,p[0]/350*100))+'%'; bub.style.top=(p[1]/200*100)+'%';
