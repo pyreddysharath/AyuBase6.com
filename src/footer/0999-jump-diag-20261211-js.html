@@ -1,0 +1,25 @@
+<script id="jump-diag-20261211-js">
+/* TEMPORARY (remove after the launch jump is found): in the Android app only, records what moves on the page for a few seconds after the launch screen ends,
+   then shows the notes in a box with a Copy button. */
+(function(){
+  try{
+    var C=window.Capacitor; if(!(C&&C.isNativePlatform&&C.isNativePlatform())) return;
+    var t0=performance.now(), tf=null, log=[], last={}, H=document.documentElement;
+    function T(){ return Math.round(performance.now()-(tf||t0)); }
+    function add(k,v){ log.push((tf?'+':'-')+T()+'ms '+k+' '+v); }
+    var np=C.nativePromise; if(np){ C.nativePromise=function(a,m){ if(m==='launchFinish'){ tf=performance.now(); add('LAUNCH-FINISH',''); } else if(m==='setLaunchFull'||m==='statusTop') add('native',m); return np.apply(C,arguments); }; }
+    function r(e){ return e?Math.round(e.getBoundingClientRect().top*10)/10:'-'; }
+    function snap(){ var n=document.getElementById('app-nav'), c=document.querySelector('.panel.active, [id$="-panel"][style*="block"]'), v=window.visualViewport||{};
+      var o={navTop:r(n),navH:n?Math.round(n.getBoundingClientRect().height*10)/10:'-',panelTop:r(c),sy:Math.round(window.scrollY),inH:innerHeight,vvH:Math.round(v.height||0),vvTop:Math.round(v.offsetTop||0),sb:H.style.getPropertyValue('--ayu-sb'),attr:H.getAttribute('data-ayu-sb')||'',cls:H.className.replace(/\s+/g,' ').slice(0,70)};
+      Object.keys(o).forEach(function(k){ if(last[k]!==o[k]){ add(k,(last[k]===undefined?'':last[k]+' -> ')+o[k]); last[k]=o[k]; } }); }
+    (function loop(){ snap(); if(!tf||T()<9000) requestAnimationFrame(loop); else show(); })();
+    function show(){ try{
+      var d=document.createElement('div'); d.style.cssText='position:fixed;left:8px;right:8px;top:8px;bottom:8px;z-index:2147483647;background:#fff;color:#000;border:2px solid #176a9c;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;font:12px monospace';
+      var ta=document.createElement('textarea'); ta.style.cssText='flex:1;width:100%;font:11px monospace'; ta.value=log.join('\n');
+      var b=document.createElement('button'); b.textContent='Copy'; b.style.cssText='padding:10px;font:600 15px sans-serif'; b.onclick=function(){ ta.select(); try{ navigator.clipboard.writeText(ta.value); }catch(e){ document.execCommand('copy'); } };
+      var x=document.createElement('button'); x.textContent='Close'; x.style.cssText='padding:10px;font:600 15px sans-serif'; x.onclick=function(){ d.remove(); };
+      d.appendChild(ta); d.appendChild(b); d.appendChild(x); document.body.appendChild(d);
+    }catch(e){} }
+  }catch(e){}
+})();
+</script>
