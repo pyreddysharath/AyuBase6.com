@@ -1,0 +1,15 @@
+<script id="ayu-defer-runner-20261210-js">
+/* Start-up scripts that nothing needs for the first screen (the tour, the reminder dropdowns, "next reminder" lines, the sound pill) are marked type="text/ayu-defer" in their own pieces.
+   They run after the first screen is shown, one at a time; a first tap or key press runs any that are left straight away. */
+(function(){
+  var started=false;
+  function one(o){ if(!o||!o.parentNode) return; try{ var n=document.createElement('script'); n.text=o.text; o.parentNode.replaceChild(n,o); }catch(e){} }
+  function left(){ return [].slice.call(document.querySelectorAll('script[type="text/ayu-defer"]')); }
+  function now(){ left().forEach(one); }
+  function slow(){ if(started) return; started=true; var list=left(); (function next(){ var o=list.shift(); if(!o) return; one(o); setTimeout(next,30); })(); }
+  ['pointerdown','keydown','touchstart'].forEach(function(t){ window.addEventListener(t,now,{once:true,capture:true,passive:true}); });
+  function go(){ if(started) return; if(document.documentElement.classList.contains('ayu-boot')){ setTimeout(go,100); return; } setTimeout(slow,400); }
+  window.addEventListener('load',function(){ setTimeout(go,0); });
+  setTimeout(go,3500);
+})();
+</script>
