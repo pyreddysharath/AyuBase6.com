@@ -11,7 +11,11 @@ html[data-ayu-sb] #app-nav{padding-top:calc(var(--ayu-pt,12px) + var(--ayu-sb,0p
     var C=window.Capacitor; if(!(C&&C.isNativePlatform&&C.isNativePlatform())) return;
     var R=document.documentElement, last=-1;
     function set(px){
-      px=Math.max(0,Math.round((+px||0)*10)/10); last=px;
+      px=Math.max(0,Math.round((+px||0)*10)/10);
+      /* Same value again, or a stray 0 after a real height: leave the header alone (taking the room away and giving it back made the page dip for a moment) */
+      if(px===last&&R.hasAttribute('data-ayu-sb')) return;
+      if(px<=0&&last>0) return;
+      last=px;
       var nav=document.getElementById('app-nav');
       R.removeAttribute('data-ayu-sb');
       if(px>0){
