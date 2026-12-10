@@ -1910,8 +1910,16 @@ h2{font-size:1.18rem;color:var(--g1);margin-bottom:14px;
 
 </style>
 
-<script src="lib/jspdf/jspdf.umd.min.js"></script>
-<script src="lib/pdfjs/pdf.min.js"></script>
+<script id="ayu-lazy-libs">
+/* The PDF tools (creating and reading PDFs) are about 0.7 MB of code that the start screen does not need: they load a moment after the page is up
+   (or at the first tap, whichever comes first), instead of before the first paint. */
+(function(){ var L=['lib/jspdf/jspdf.umd.min.js','lib/pdfjs/pdf.min.js'], on=false;
+  function go(){ if(on) return; on=true; L.forEach(function(u){ var s=document.createElement('script'); s.src=u; s.async=false; document.head.appendChild(s); }); }
+  window.ayuLoadLibs=go;
+  window.addEventListener('load',function(){ setTimeout(go,1200); });
+  ['pointerdown','keydown'].forEach(function(t){ window.addEventListener(t,function(){ if(document.readyState==='complete') go(); },{once:true,passive:true}); });
+})();
+</script>
 <!-- AdSense is intentionally NOT loaded here. It only sets ad/tracking
      cookies once the user has actually consented to "Advertising" —
      see applyCookieConsent()/loadAdSenseScript() further down. -->
