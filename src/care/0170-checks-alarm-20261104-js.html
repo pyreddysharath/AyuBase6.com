@@ -165,6 +165,7 @@
       if(cbtn && srow && !$('wake-clock-inline')){
         var CKI='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>', BARI='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18"/><circle cx="9" cy="12" r="3" fill="#fff"/></svg>';
         var hostEl=document.createElement('div'); hostEl.id='wake-clock-inline'; hostEl.style.display='none'; srow.after(hostEl);
+        hostEl.addEventListener('ayu-ck-close',function(){ setClk(false); });   // OK / Cancel on the inline clock: back to the bar
         var endsEl=card.querySelector('.wake-range-ends');
         var setClk=function(on){
           srow.style.display=on?'none':''; hostEl.style.display=on?'block':'none'; hostEl.innerHTML='';
@@ -260,10 +261,10 @@
       d.addEventListener('keydown',function(e){ if(stage!=='m') return; var k=e.key==='ArrowUp'||e.key==='ArrowRight'?1:e.key==='ArrowDown'||e.key==='ArrowLeft'?-1:0; if(k){ e.preventDefault(); mm=(mm+k+60)%60; draw(); } });
     }
     d.querySelectorAll('.ck-ap button').forEach(function(b){ b.addEventListener('click',function(){ var pm=b.dataset.ap==='pm'; if(pm && h24<12) h24+=12; if(!pm && h24>=12) h24-=12; draw(); }); });
-    var close=function(){ d.remove(); };
-    d.querySelector('.ck-cancel').addEventListener('click',close);
+    var close=function(){ d.remove(); }, startV=minutes;
+    d.querySelector('.ck-cancel').addEventListener('click',function(){ if(host){ if(h24*60+mm!==startV) done(startV); host.dispatchEvent(new CustomEvent('ayu-ck-close')); } else close(); });   // inline: Cancel puts the time back
     d.addEventListener('click',function(e){ if(!host && e.target===d) close(); });
-    d.querySelector('.ck-ok').addEventListener('click',function(){ close(); done(h24*60+mm); });
+    d.querySelector('.ck-ok').addEventListener('click',function(){ if(host){ host.dispatchEvent(new CustomEvent('ayu-ck-close')); } else { close(); done(h24*60+mm); } });
     d._ayuKb={ kind:'clock', get:function(){ return [h24,mm]; }, set:function(H,M){ h24=H; mm=M; draw(); } };   // typing the time (keyboard icon)
     draw();
   }
