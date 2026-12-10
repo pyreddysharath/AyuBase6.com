@@ -51,7 +51,7 @@ try{localStorage.removeItem("ayuBase6-sb");}catch(e){}
   /* Android: the phone holds the whole screen as a picture while the page takes its top strip back, then fades it into the home page, so nothing jumps. Elsewhere: the plain fade. */
   function tlog(){ try{ var n=performance.getEntriesByType('navigation')[0]||{}, f=performance.getEntriesByName('first-contentful-paint')[0], r=function(x){ return x>0?(x/1000).toFixed(1):'?'; }; return 'first paint '+r(f&&f.startTime)+', structure '+r(n.domContentLoadedEventEnd)+', loaded '+r(n.loadEventEnd)+', page shown '+r(window.__ayuBootAt)+', launch done '+r(performance.now()); }catch(e){ return ''; } }
   function snap(cb){ try{ var C=window.Capacitor; if(C&&C.nativePromise){ C.nativePromise('AyuReminders','launchFinish',{log:tlog()}).then(function(r){ cb(!!(r&&r.snap)); }).catch(function(){ cb(false); }); return; } }catch(e){} cb(false); }
-  function done(){ if(h.classList.contains('ayu-boot')){ setTimeout(done,100); return; } if(fin) return; fin=true; snap(function(ok){ if(ok){ h.classList.remove('ayu-welcome-on','ayu-wret'); } else { full(false); setTimeout(fade,220); } }); }
+  function done(){ if(h.classList.contains('ayu-boot')||window.__ayuDeferDone===false){ setTimeout(done,50); return; } if(fin) return; fin=true; snap(function(ok){ if(ok){ h.classList.remove('ayu-welcome-on','ayu-wret'); } else { full(false); setTimeout(fade,220); } }); }
   var fin=false;
   function fade(){ w.classList.add('aw-out'); setTimeout(function(){ h.classList.remove('ayu-welcome-on','ayu-wret'); w.classList.remove('aw-out'); },320); }
   var still=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;

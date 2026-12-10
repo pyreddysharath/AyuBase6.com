@@ -1,15 +1,19 @@
 <script id="ayu-defer-runner-20261210-js">
 /* Start-up scripts that nothing needs for the first screen (the tour, the reminder dropdowns, "next reminder" lines, the sound pill) are marked type="text/ayu-defer" in their own pieces.
-   They run after the first screen is shown, one at a time; a first tap or key press runs any that are left straight away. */
+   They run once the first screen is ready: behind the launch screen when there is one (the launch waits for them), otherwise a little after the page is shown, one at a time; a first tap or key press runs any that are left straight away. */
 (function(){
-  var started=false;
+  var started=false, H=document.documentElement;
+  /* The launch screen waits for this to be true (see the welcome piece), so the page changes these scripts make happen behind it and never show as a jump */
+  window.__ayuDeferDone=false;   /* this piece comes before the deferred ones in the page, so they cannot be counted yet; run() sets it true when there are none left */
+  function fin(){ window.__ayuDeferDone=true; }
   function one(o){ if(!o||!o.parentNode) return; try{ var n=document.createElement('script'); n.text=o.text; o.parentNode.replaceChild(n,o); }catch(e){} }
   function left(){ return [].slice.call(document.querySelectorAll('script[type="text/ayu-defer"]')); }
-  function now(){ left().forEach(one); }
-  function slow(){ if(started) return; started=true; var list=left(); (function next(){ var o=list.shift(); if(!o) return; one(o); setTimeout(next,30); })(); }
+  function now(){ left().forEach(one); fin(); }
+  function run(gap){ if(started) return; started=true; var list=left(); (function next(){ var o=list.shift(); if(!o){ fin(); return; } one(o); setTimeout(next,gap); })(); }
   ['pointerdown','keydown','touchstart'].forEach(function(t){ window.addEventListener(t,now,{once:true,capture:true,passive:true}); });
-  function go(){ if(started) return; if(document.documentElement.classList.contains('ayu-boot')){ setTimeout(go,100); return; } setTimeout(slow,400); }
+  function go(){ if(started) return; if(H.classList.contains('ayu-boot')){ setTimeout(go,50); return; } if(H.classList.contains('ayu-welcome-on')) run(0); else setTimeout(function(){ run(30); },400); }
   window.addEventListener('load',function(){ setTimeout(go,0); });
   setTimeout(go,3500);
+  setTimeout(fin,6000);   /* never hold the launch screen longer than this */
 })();
 </script>
