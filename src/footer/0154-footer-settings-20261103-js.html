@@ -48,7 +48,7 @@
       {k:'perm',label:'Notifications allowed',fn:async function(){
         if(typeof Notification==='undefined') return bad('Not supported','This browser cannot show notifications. On Android use Chrome; on iPhone add the app to the Home Screen first.');
         var p=Notification.permission; if(p==='default'){ try{ p=await Notification.requestPermission(); }catch(e){} }
-        return p==='granted' ? ok() : bad('Notifications are blocked','Allow them in your browser or phone: <b>Chrome menu → Settings → Site settings → Notifications</b>, or <b>long-press the app icon → App info → Notifications</b>. Allow AyuBase6, then tap Test again.'); }},
+        return p==='granted' ? ok() : bad('Notifications are blocked','Allow them in your browser or phone: <b>Chrome menu → Settings → Site settings → Notifications</b>, or <b>long-press the app icon → App info → Notifications</b>. Allow Ayu Base6, then tap Test again.'); }},
       {k:'on',label:'Reminders turned on',fn:async function(){
         return remindersOn() ? ok() : bad('Reminders are off','Turn on the <b>Health Breaks</b> switch in Reminders, or <b>Notify Me</b> in Checks. Nothing is sent while both are off.'); }},
       {k:'inst',label:'Opened as the installed app',fn:async function(){
@@ -81,11 +81,11 @@
         if(r.ringer==='silent') p.push(['The phone is on <b>silent</b>','Turn the ringer on (volume button, or the sound icon in quick settings).']);
         else if(r.ringer==='vibrate') p.push(['The phone is on <b>vibrate</b>','Reminders vibrate but make no sound. Turn the ringer on.']);
         else if(r.notifMax && !r.notifVol) p.push(['<b>Notification volume</b> is at 0','Phone <b>Settings → Sound</b>: turn up Notification volume.']);
-        if(r.dnd && r.dnd!=='off') p.push(['<b>Do Not Disturb</b> is on','Reminders stay quiet while it is on. Turn it off in quick settings, or allow AyuBase6 in its exceptions.']);
+        if(r.dnd && r.dnd!=='off') p.push(['<b>Do Not Disturb</b> is on','Reminders stay quiet while it is on. Turn it off in quick settings, or allow Ayu Base6 in its exceptions.']);
         (r.channels||[]).forEach(function(c){
           if(c.id==='alarms' || /none/.test(c.id)) return;   // the alarm plays its own sound; "No sound" is chosen on purpose
-          if(c.importance===0) p.push(['<b>'+c.name+'</b> notifications are turned off','<b>Settings → Apps → AyuBase6 → Notifications → '+c.name+'</b>: turn it on.']);
-          else if(c.importance<3 || !c.sound) p.push(['<b>'+c.name+'</b> notifications are silent','<b>Settings → Apps → AyuBase6 → Notifications → '+c.name+'</b>: choose <b>Alert / Make sound</b>.']);
+          if(c.importance===0) p.push(['<b>'+c.name+'</b> notifications are turned off','<b>Settings → Apps → Ayu Base6 → Notifications → '+c.name+'</b>: turn it on.']);
+          else if(c.importance<3 || !c.sound) p.push(['<b>'+c.name+'</b> notifications are silent','<b>Settings → Apps → Ayu Base6 → Notifications → '+c.name+'</b>: choose <b>Alert / Make sound</b>.']);
         });
         if(!p.length) return ok('Ringer on, volume up, Do Not Disturb off');
         return bad(p.length===1 ? p[0][0].replace(/<[^>]+>/g,'') : p.length+' things keep reminders quiet','<ul style="margin:0;padding-left:18px">'+p.map(function(x){ return '<li>'+x[0]+'. '+x[1]+'</li>'; }).join('')+'</ul>'); }},
@@ -93,9 +93,9 @@
         var r=await soundCheck(); if(!r) return skip('Could not read the phone\'s settings');
         var p=[], tip='', forceNote='';
         if(r.alarmMax && !r.alarmVol) p.push(['<b>Alarm volume</b> is at 0','Phone <b>Settings → Sound</b>: turn up Alarm volume. Alarms and the timer use it.']);
-        if(r.exact===false) p.push(['<b>Alarms &amp; reminders</b> is not allowed','<b>Settings → Apps → AyuBase6 → Alarms &amp; reminders</b>: allow it, so alarms ring on time.']);
-        if(r.bgRestricted) p.push(['<b>Background use</b> is restricted','<b>Settings → Apps → AyuBase6 → Battery</b>: choose <b>Unrestricted</b>.']);
-        if(r.forceStoppedAt && Date.now()-r.forceStoppedAt<86400000) forceNote='The phone closed AyuBase6 completely ('+new Date(r.forceStoppedAt).toLocaleString([], {day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})+'). That cancels alarms until the app is opened again, so do not swipe it away from the recent apps.';
+        if(r.exact===false) p.push(['<b>Alarms &amp; reminders</b> is not allowed','<b>Settings → Apps → Ayu Base6 → Alarms &amp; reminders</b>: allow it, so alarms ring on time.']);
+        if(r.bgRestricted) p.push(['<b>Background use</b> is restricted','<b>Settings → Apps → Ayu Base6 → Battery</b>: choose <b>Unrestricted</b>.']);
+        if(r.forceStoppedAt && Date.now()-r.forceStoppedAt<86400000) forceNote='The phone closed Ayu Base6 completely ('+new Date(r.forceStoppedAt).toLocaleString([], {day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})+'). That cancels alarms until the app is opened again, so do not swipe it away from the recent apps.';
         if(r.dnd==='none') p.push(['<b>Do Not Disturb</b> silences alarms too','Turn it off, or allow alarms in its settings.']);
         // What happened to the last alarm (the phone keeps a short record)
         var log=(r.alarmLog||[]).slice(), lastSet=null, after=[];
@@ -105,19 +105,19 @@
         if(lastSet){
           var at=+lastSet.m.split(':')[1], gone=Date.now()>at+3*60000, ev=after.map(function(x){ return x.m.split(':')[0]; });
           if(gone && ev.indexOf('ringing')<0){
-            var why=ev.indexOf('blocked')>=0||ev.indexOf('startfail')>=0||ev.indexOf('refused')>=0 ? 'Android did not let AyuBase6 start ringing.' : ev.indexOf('late')>=0 ? 'The phone woke AyuBase6 too late, so it showed a notification instead of ringing.' : 'The phone never woke AyuBase6 at that time. This usually means the app was stopped or put to sleep by battery saving.';
-            p.unshift(['The last alarm (<b>'+fmt(at)+'</b>) did not ring', why+'<ol style="margin:6px 0 0;padding-left:18px"><li>Phone <b>Settings → Apps → AyuBase6 → Battery</b>: choose <b>Unrestricted</b>.</li><li>If your phone has <b>Auto-launch</b> or <b>Autostart</b> for apps, allow it for AyuBase6.</li><li>In the recent apps, <b>lock</b> AyuBase6 (long-press its card → Lock), and close the app with Back instead of swiping it away.</li><li><b>Settings → Apps → AyuBase6 → Alarms &amp; reminders</b>: allowed.</li><li>Set an alarm a few minutes ahead, close the app, and run this test again after it should ring.</li></ol>']);
+            var why=ev.indexOf('blocked')>=0||ev.indexOf('startfail')>=0||ev.indexOf('refused')>=0 ? 'Android did not let Ayu Base6 start ringing.' : ev.indexOf('late')>=0 ? 'The phone woke Ayu Base6 too late, so it showed a notification instead of ringing.' : 'The phone never woke Ayu Base6 at that time. This usually means the app was stopped or put to sleep by battery saving.';
+            p.unshift(['The last alarm (<b>'+fmt(at)+'</b>) did not ring', why+'<ol style="margin:6px 0 0;padding-left:18px"><li>Phone <b>Settings → Apps → Ayu Base6 → Battery</b>: choose <b>Unrestricted</b>.</li><li>If your phone has <b>Auto-launch</b> or <b>Autostart</b> for apps, allow it for Ayu Base6.</li><li>In the recent apps, <b>lock</b> Ayu Base6 (long-press its card → Lock), and close the app with Back instead of swiping it away.</li><li><b>Settings → Apps → Ayu Base6 → Alarms &amp; reminders</b>: allowed.</li><li>Set an alarm a few minutes ahead, close the app, and run this test again after it should ring.</li></ol>']);
           } else if(gone){ tip='Last alarm rang: '+fmt(at); }
         }
         var tapTo=''; for(var q=log.length-1;q>=0;q--){ var f=String(log[q].m).split(':'); if(f[0]==='set' && f[3]){ tapTo=f[3]; break; } }
-        var tapTxt=tapTo==='app' ? 'Phone time tap opens: AyuBase6' : tapTo==='clock' ? 'Phone time tap opens: Phone clock' : '';
+        var tapTxt=tapTo==='app' ? 'Phone time tap opens: Ayu Base6' : tapTo==='clock' ? 'Phone time tap opens: Phone clock' : '';
         if(typeof r.nextAlarmMs==='number'){ var nm=r.nextAlarmMs; tapTxt = !nm ? 'Phone time tap opens: nothing (the phone holds no next alarm)' : r.nextAlarmOurs ? tapTxt : 'Phone time tap opens: another app\'s alarm is the phone\'s next one'; }
         if(r.fullScreen===false) tip='Full-screen alarms are off, so alarms show as a notification';
         else if(!r.batteryUnrestricted) tip='Tip: Battery “Unrestricted” makes alarms most reliable';
         if(!p.length) return ok((tip||'Alarm volume up, on time, not restricted')+(forceNote?'\n'+forceNote:'')+(tapTxt?'\n'+tapTxt.replace('Phone time tap opens: ','Time tap → '):''));
         var EVN={set:'alarm scheduled',ringing:'alarm rang',late:'started late',blocked:'blocked by Android',startfail:'could not start',refused:'refused by Android',stopped:'stopped',snoozed:'snoozed'};
-        var det=('<p style="margin:8px 0 0;font-size:.8em;opacity:.75">Your phone: '+String(r.manufacturer||'Phone').replace(/[<>&]/g,'')+', Android '+(r.android||'?')+(tapTxt?'.<br>'+tapTxt:'')+(r.alarmLog&&r.alarmLog.length?'.<br>What AyuBase6 did last (oldest first): '+r.alarmLog.slice(-4).map(function(x){ var k=x.m.split(':')[0]; return (EVN[k]||k)+' at '+new Date(x.t).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}); }).join('; ')+'.':'.')+'</p>');
-        // One tap to the phone's battery page for AyuBase6 (where "Unrestricted" is chosen)
+        var det=('<p style="margin:8px 0 0;font-size:.8em;opacity:.75">Your phone: '+String(r.manufacturer||'Phone').replace(/[<>&]/g,'')+', Android '+(r.android||'?')+(tapTxt?'.<br>'+tapTxt:'')+(r.alarmLog&&r.alarmLog.length?'.<br>What Ayu Base6 did last (oldest first): '+r.alarmLog.slice(-4).map(function(x){ var k=x.m.split(':')[0]; return (EVN[k]||k)+' at '+new Date(x.t).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}); }).join('; ')+'.':'.')+'</p>');
+        // One tap to the phone's battery page for Ayu Base6 (where "Unrestricted" is chosen)
         var batBtn=(window.ayuNative && typeof window.ayuNative.openBattery==='function' && (r.bgRestricted || !r.batteryUnrestricted || (r.forceStoppedAt && Date.now()-r.forceStoppedAt<86400000)))
           ? '<p style="margin:10px 0 0"><button type="button" class="chk-bat-btn" onclick="try{ayuNative.openBattery()}catch(e){}" style="font:inherit;font-weight:700;font-size:.9em;padding:7px 14px;border-radius:10px;border:1.5px solid var(--footer-accent,#3272ab);background:color-mix(in srgb,var(--footer-accent,#3272ab) 14%,#fff);color:var(--footer-accent,#3272ab);cursor:pointer">Open battery settings</button></p>' : '';
         return bad(p.length===1 ? p[0][0].replace(/<[^>]+>/g,'').replace(/ \(.*\)$/,'') : p.length+' things can stop alarms','<ul style="margin:0;padding-left:18px">'+p.map(function(x){ return '<li>'+x[0]+'. '+x[1]+'</li>'; }).join('')+'</ul>'+batBtn+det); }}
@@ -127,7 +127,7 @@
       try{ if(!alertState.break.muted) playAlertPreset(alertState.break.sound); }catch(e){}
       var shown=showNudgeNotification('Test notification','If you can see and hear this, reminders can reach you.',{key:'test',theme:'logo'});
       return shown ? ok('Tap i if it didn\'t arrive') : bad('Could not show a notification','The browser refused to show the notification. Tap Test again; if it keeps failing, close and reopen the app.'); },
-      info:['Didn\'t arrive?','You should see a notification and hear the reminder sound. If not, open your phone <b>Settings → Apps → AyuBase6 (or Chrome) → Notifications</b>: allowed, sound on, not silent. Also check Do Not Disturb and battery saver.']});
+      info:['Didn\'t arrive?','You should see a notification and hear the reminder sound. If not, open your phone <b>Settings → Apps → Ayu Base6 (or Chrome) → Notifications</b>: allowed, sound on, not silent. Also check Do Not Disturb and battery saver.']});
     steps.forEach(function(s){
       var li=document.createElement('li'); li.className='chk-row'; li.id='chk-'+s.k;
       li.innerHTML='<span class="chk-cb"></span><span class="chk-lab">'+s.label+'<button type="button" class="chk-i" aria-label="More information">i</button><span class="chk-note"></span></span>';

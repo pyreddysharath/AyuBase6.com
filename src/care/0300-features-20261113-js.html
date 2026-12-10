@@ -102,13 +102,13 @@
   function wanted(){ try{ if(typeof window.ayuNotifWanted==='function') return !!window.ayuNotifWanted(); }catch(e){} try{ return !!(window.ayuAlarmList && window.ayuAlarmList().length); }catch(e){ return false; } }
   function problems(r){
     var p=[], maker=String(r.manufacturer||'');
-    if(r.notifications && r.notifications!=='granted') p.push(['Notifications are blocked for AyuBase6','In the footer, open <b>Settings → Notifications</b> and tap <b>Allow notifications</b>.','notif']);
-    if(r.exact===false) p.push(['<b>Alarms &amp; reminders</b> is not allowed','Without it the phone can be late or skip reminders. Allow it for AyuBase6.','exact']);
-    if(r.bgRestricted) p.push(['<b>Background use</b> is restricted','The phone may stop AyuBase6 in the background, so reminders can be missed. Set its battery use to <b>Unrestricted</b>.','battery']);
-    else if(r.batteryUnrestricted===false && /realme|oppo|oneplus|xiaomi|redmi|poco|vivo|iqoo|huawei|honor|tecno|infinix/i.test(maker)) p.push(['Battery saving can stop alarms on this phone','This phone may stop AyuBase6 to save battery. Set its battery use to <b>Unrestricted</b> (and allow <b>Auto-launch</b> / <b>Autostart</b> if your phone has it).','battery']);
+    if(r.notifications && r.notifications!=='granted') p.push(['Notifications are blocked for Ayu Base6','In the footer, open <b>Settings → Notifications</b> and tap <b>Allow notifications</b>.','notif']);
+    if(r.exact===false) p.push(['<b>Alarms &amp; reminders</b> is not allowed','Without it the phone can be late or skip reminders. Allow it for Ayu Base6.','exact']);
+    if(r.bgRestricted) p.push(['<b>Background use</b> is restricted','The phone may stop Ayu Base6 in the background, so reminders can be missed. Set its battery use to <b>Unrestricted</b>.','battery']);
+    else if(r.batteryUnrestricted===false && /realme|oppo|oneplus|xiaomi|redmi|poco|vivo|iqoo|huawei|honor|tecno|infinix/i.test(maker)) p.push(['Battery saving can stop alarms on this phone','This phone may stop Ayu Base6 to save battery. Set its battery use to <b>Unrestricted</b> (and allow <b>Auto-launch</b> / <b>Autostart</b> if your phone has it).','battery']);
     (r.channels||[]).forEach(function(c){ if(c.id==='alarms' || /none/.test(c.id)) return;
-      if(c.importance===0) p.push(['<b>'+esc(c.name)+'</b> notifications are turned off','Phone <b>Settings → Apps → AyuBase6 → Notifications → '+esc(c.name)+'</b>: turn it on.','notif']);
-      else if(c.importance<3 || !c.sound) p.push(['<b>'+esc(c.name)+'</b> notifications are silent','Phone <b>Settings → Apps → AyuBase6 → Notifications → '+esc(c.name)+'</b>: choose <b>Alert / Make sound</b>.','notif']); });
+      if(c.importance===0) p.push(['<b>'+esc(c.name)+'</b> notifications are turned off','Phone <b>Settings → Apps → Ayu Base6 → Notifications → '+esc(c.name)+'</b>: turn it on.','notif']);
+      else if(c.importance<3 || !c.sound) p.push(['<b>'+esc(c.name)+'</b> notifications are silent','Phone <b>Settings → Apps → Ayu Base6 → Notifications → '+esc(c.name)+'</b>: choose <b>Alert / Make sound</b>.','notif']); });
     var alarms=false; try{ alarms=!!(window.ayuAlarmList && window.ayuAlarmList().length); }catch(e){}
     if(r.fullScreen===false && alarms) p.push(['<b>Full-screen alarms</b> are off','On a locked phone, alarms show only as a notification. Allow full-screen alarms.','full']);
     return p;
@@ -125,7 +125,7 @@
       if(!el){ el=document.createElement('div'); el.className='ayu-bgchk'; el.setAttribute('role','status'); page.insertBefore(el,page.firstChild); }
       if(el.dataset.sig===sig) return; el.dataset.sig=sig;
       var LBL={exact:'Allow',full:'Allow',battery:'Open battery settings',notif:'Open notification settings'};
-      el.innerHTML='<b class="t">⚠ '+(p.length===1 ? p[0][0] : p.length+' settings stop AyuBase6 from reminding you')+'</b><ul>'+p.map(function(x,i){ return '<li>'+(p.length===1 ? '' : x[0]+'. ')+x[1]+(x[2] && p.length>1 ? '<div class="bg-btns bg-li"><button type="button" class="bg-fix" data-a="'+x[2]+'">'+(LBL[x[2]]||'Open')+'</button></div>' : '')+'</li>'; }).join('')+'</ul>'
+      el.innerHTML='<b class="t">⚠ '+(p.length===1 ? p[0][0] : p.length+' settings stop Ayu Base6 from reminding you')+'</b><ul>'+p.map(function(x,i){ return '<li>'+(p.length===1 ? '' : x[0]+'. ')+x[1]+(x[2] && p.length>1 ? '<div class="bg-btns bg-li"><button type="button" class="bg-fix" data-a="'+x[2]+'">'+(LBL[x[2]]||'Open')+'</button></div>' : '')+'</li>'; }).join('')+'</ul>'
         +'<div class="bg-btns">'+(p.length===1 && p[0][2] ? '<button type="button" class="bg-fix" data-a="'+p[0][2]+'">'+(LBL[p[0][2]]||'Open')+'</button>' : '')+'<button type="button" data-a="test">Test notifications</button></div>';
       el.querySelectorAll('.bg-btns button, .bg-fix').forEach(function(b){ b.addEventListener('click',function(e){ e.stopPropagation(); var n=window.ayuNative||{}, a=b.dataset.a;
         if(a==='battery' && n.openBattery) n.openBattery(); else if(a==='notif' && n.openNotifSettings) n.openNotifSettings(); else if(a==='full' && n.openFullScreen) n.openFullScreen(); else if(a==='exact' && n.openExact) n.openExact(); else if(typeof showFooterSection==='function'){ showFooterSection('check'); setTimeout(function(){ if(window.ayuRunCheck) ayuRunCheck(); },400); } }); });

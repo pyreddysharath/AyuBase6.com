@@ -6,20 +6,20 @@
   function $(i){ return document.getElementById(i); }
   window.ayuSysNotifBtn=function(){
     var p=perm(), off=$('notif-off-help');
-    if(app() && p==='granted' && typeof window.ayuNative.disableNotifs==='function'){ askOff(); return; }   // the phone: AyuBase6 gives up the permission
+    if(app() && p==='granted' && typeof window.ayuNative.disableNotifs==='function'){ askOff(); return; }   // the phone: Ayu Base6 gives up the permission
     if(app() && p!=='default'){ window.ayuNative.openNotifSettings(); return; }   // the phone: its notification settings page turns it on or off
     if(p==='granted'){ if(off) off.style.display = off.style.display==='block' ? 'none' : 'block'; return; }
     if(off) off.style.display='none';
     Promise.resolve(typeof requestNotificationPermission==='function' ? requestNotificationPermission() : Notification.requestPermission())
       .catch(function(){}).then(function(){ try{ refreshNotifStatusUI(); }catch(e){} });
   };
-  // In the app: a short confirmation under the button, then AyuBase6 turns its notifications off
+  // In the app: a short confirmation under the button, then Ayu Base6 turns its notifications off
   function askOff(){
     var b=$('notif-enable-btn'); if(!b) return;
     var box=$('notif-off-ask');
     if(box){ box.remove(); return; }
     box=document.createElement('div'); box.id='notif-off-ask'; box.className='notif-off-ask';
-    box.innerHTML='<p class="noa-q"><b>Block notifications for AyuBase6?</b></p><ul class="noa-list"><li>Reminders and alarms stop.</li><li>AyuBase6 closes to finish this.</li><li>To get them back, tap <b>Allow notifications</b>.</li></ul>'
+    box.innerHTML='<p class="noa-q"><b>Block notifications for Ayu Base6?</b></p><ul class="noa-list"><li>Reminders and alarms stop.</li><li>Ayu Base6 closes to finish this.</li><li>To get them back, tap <b>Allow notifications</b>.</li></ul>'
       +'<div class="noa-btns"><button type="button" class="noa-yes">Block</button><button type="button" class="noa-no">Cancel</button></div>';
     (b.parentNode.nextSibling ? b.parentNode.parentNode.insertBefore(box,b.parentNode.nextSibling) : b.parentNode.parentNode.appendChild(box));
     setTimeout(function(){ try{ box.scrollIntoView({block:'nearest',behavior:'smooth'}); }catch(e){} },60);   // the whole question in view
