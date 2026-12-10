@@ -36,6 +36,12 @@ html body #start-my-day-card .wake-arc.drag .wake-arc-bub{display:block}
     function L(x,y){ return [0,1,2].map(function(k){ return x[k]+(y[k]-x[k])*t; }); } var lt=L(a[1],b[1]), lb=L(a[2],b[2]);
     function lum(c){ return 0.299*c[0]+0.587*c[1]+0.114*c[2]; }
     return {top:mix(a[1],b[1]), bot:mix(a[2],b[2]), stars:a[3]+(b[3]-a[3])*t, light:(lum(lt)+lum(lb))/2>150}; }
+  // The track is coloured by zone, the same zones as the status line: blue = shift work, red / orange / green = the morning hours
+  var ZONES=[[0,240,'#073ef1'],[240,270,'#dc2626'],[270,330,'#d97706'],[330,450,'#5a9326'],[450,510,'#d97706'],[510,600,'#dc2626'],[600,1440,'#073ef1']];
+  var TRACK=(function(){ var o='<path d="M'+(CX-RX)+' '+CY+' A'+RX+' '+RY+' 0 0 1 '+(CX+RX)+' '+CY+'" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" opacity=".35"/>';
+    ZONES.forEach(function(z,k){ var a=Math.PI*(1-z[0]/1440), b=Math.PI*(1-z[1]/1440), x1=CX+RX*Math.cos(a), y1=CY-RY*Math.sin(a), x2=CX+RX*Math.cos(b), y2=CY-RY*Math.sin(b);
+      o+='<path d="M'+x1.toFixed(1)+' '+y1.toFixed(1)+' A'+RX+' '+RY+' 0 0 1 '+x2.toFixed(1)+' '+y2.toFixed(1)+'" fill="none" stroke="'+z[2]+'" stroke-width="12" stroke-linecap="'+((k===0||k===ZONES.length-1)?'round':'butt')+'" opacity=".5" pointer-events="none"/>'; });
+    return o; })();
   function $(i){ return document.getElementById(i); }
   function clk(m){ m=((m%1440)+1440)%1440; var h=Math.floor(m/60), mm=m%60; return [(h%12||12)+':'+(mm<10?'0':'')+mm, h>=12?'PM':'AM']; }
   function pt(f){ var a=Math.PI*(1-f); return [CX+RX*Math.cos(a), CY-RY*Math.sin(a)]; }
@@ -47,7 +53,7 @@ html body #start-my-day-card .wake-arc.drag .wake-arc-bub{display:block}
     if(!wc||!sl||!lk||!row) return false;
     var d=document.createElement('div'); d.id='wake-arc'; d.className='wake-arc';
     d.innerHTML='<div class="wake-arc-wrap"><svg viewBox="0 0 350 '+VH+'" role="slider" tabindex="0" aria-label="Wake-up time" aria-valuemin="0" aria-valuemax="1439">'
-      +'<path d="M'+X0+' '+CY+' A'+RX+' '+RY+' 0 0 1 '+X1+' '+CY+'" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" opacity=".4"/>'
+      +TRACK
       +'<path class="wa-prog" d="" fill="none" stroke-width="12" stroke-linecap="round"/>'
       +'<circle class="wa-glow" r="22" fill="#ffd36a" opacity=".3" pointer-events="none"/><g class="wa-knob"><circle r="14" fill="#fff" stroke-width="4" class="wa-kr"/><circle r="5" class="wa-kd"/></g>'
       +'<text class="wa-time" x="175" y="'+(CY-36)+'" text-anchor="middle"><tspan class="wa-t0"></tspan><tspan class="wa-ap" dx="7"></tspan></text>'
