@@ -22,7 +22,11 @@ html body #start-my-day-card #wake-zone-label:not(#a1):not(#a2){position:absolut
 html body #start-my-day-card .wake-arc .wa-zone{font-size:13.5px;font-weight:700;pointer-events:none}
 html body #start-my-day-card .wake-arc-btns button{min-width:40px;height:24px;border-radius:99px;border:2px solid var(--rout-2,#1a86b5);background:#fff;color:var(--rout-2,#1a86b5);font:inherit;font-weight:800;font-size:.8rem;cursor:pointer;padding:0 6px;line-height:1}
 html body #start-my-day-card .wake-arc-btns button:active{background:var(--rout-2,#1a86b5);color:#fff}
-html body #start-my-day-card .wake-arc-bub{position:absolute;transform:translate(-50%,-135%);background:#114155;color:#fff;font-weight:800;font-size:20px;padding:5px 12px;border-radius:12px;pointer-events:none;display:none;white-space:nowrap;z-index:3}
+html body #start-my-day-card .wake-arc-bub{position:absolute;transform:translate(-50%,-150%);background:var(--rout-2,#1a86b5);color:#fff;font-weight:800;font-size:20px;padding:5px 14px;border-radius:14px;box-shadow:0 3px 8px rgba(0,0,0,.25);pointer-events:none;display:none;white-space:nowrap;z-index:3}
+html body #start-my-day-card .wake-arc-bub::after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-6px;width:12px;height:12px;background:var(--rout-2,#1a86b5);transform:rotate(45deg)}
+html body #start-my-day-card .wake-arc-hint{position:absolute;transform:translate(-50%,-100%);background:var(--rout-2,#1a86b5);color:#fff;font-weight:700;font-size:13px;padding:6px 12px;border-radius:12px;box-shadow:0 3px 8px rgba(0,0,0,.25);pointer-events:none;white-space:nowrap;z-index:4;opacity:0;transition:opacity .15s}
+html body #start-my-day-card .wake-arc-hint.on{opacity:1}
+html body #start-my-day-card .wake-arc-hint::after{content:"";position:absolute;left:50%;bottom:-5px;margin-left:-5px;width:10px;height:10px;background:var(--rout-2,#1a86b5);transform:rotate(45deg)}
 html body #start-my-day-card .wake-arc.drag .wake-arc-bub{display:block}
 </style>
 <script id="ayu-wake-arc-js">
@@ -96,9 +100,14 @@ html body #start-my-day-card .wake-arc.drag .wake-arc-bub{display:block}
       if(a<0) a=dx<0?Math.PI:0;
       return Math.max(0,Math.min(1425,Math.round((1-a/Math.PI)*1440/15)*15));
     }
+    // Tapping the arc while the time is locked: a short note above the lock says how to unlock it
+    var hint=document.createElement('div'); hint.className='wake-arc-hint'; hint.setAttribute('role','status'); hint.textContent='\uD83D\uDD12 Unlock to change the time'; d.appendChild(hint);
+    var hintT=0;
+    function showHint(){ try{ var lr=lk.getBoundingClientRect(), dr=d.getBoundingClientRect(); hint.style.left=Math.max(80,Math.min(dr.width-80,lr.left+lr.width/2-dr.left))+'px'; hint.style.top=(lr.top-dr.top-8)+'px'; hint.classList.add('on'); clearTimeout(hintT); hintT=setTimeout(function(){ hint.classList.remove('on'); },2500); }catch(_){} }
     var dragging=false;
     svg.addEventListener('pointerdown',function(e){
-      if(sl.disabled || tx.contains(e.target)) return;
+      if(tx.contains(e.target)) return;
+      if(sl.disabled){ showHint(); return; }
       dragging=true; d.classList.add('drag'); try{ svg.setPointerCapture(e.pointerId); }catch(_){}
       setWake(fromEvt(e)); e.preventDefault();
     });
