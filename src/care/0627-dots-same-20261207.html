@@ -52,7 +52,7 @@ html body #routines-panel #chk-alarm #wake-al-body:not(#w1):not(#w2):not(#w3):no
 html body #routines-panel #chk-alarm #wake-al-body:not(#w1):not(#w2):not(#w3):not(#w4):not(#w5):not(#w6) .ayu-follow-row .ayu-al-lbl:not(#p1):not(#p2){font-size:13px !important;font-weight:600 !important;letter-spacing:0 !important;white-space:normal !important;overflow:visible !important;text-overflow:clip !important;line-height:1.25 !important}
 html body #routines-panel #chk-alarm #wake-al-body:not(#w1):not(#w2):not(#w3):not(#w4):not(#w5):not(#w6) .ayu-follow-row .ayu-al-lbl:not(#p1):not(#p2){white-space:nowrap !important;flex:1 1 auto !important;min-width:0 !important}
 html body #routines-panel #chk-alarm #wake-al-body:not(#w1):not(#w2):not(#w3):not(#w4):not(#w5):not(#w6) .ayu-follow-row .ayu-sec-i:not(#p1):not(#p2){margin-left:2px !important;margin-right:4px !important}
-html body #routines-panel #chk-alarm #wake-al-body:not(#w1):not(#w2):not(#w3):not(#w4):not(#w5):not(#w6):not(#p1):not(#p2) :is(.ayu-follow-row,#wake-alarm-days,.ayu-al-row){margin-left:-12px !important;margin-right:-13px !important}
+html body #routines-panel #chk-alarm #wake-al-body:not(#w1):not(#w2):not(#w3):not(#w4):not(#w5):not(#w6):not(#p1):not(#p2) :is(.ayu-follow-row,#wake-alarm-days,.ayu-al-row){margin-left:calc(-1 * var(--wkl,14px)) !important;margin-right:calc(-1 * var(--wkr,14px)) !important;width:auto !important;max-width:none !important;align-self:stretch !important;box-sizing:border-box !important}
 html body #routines-panel #chk-alarm #wake-al-body:not(#w1):not(#w2):not(#w3):not(#w4):not(#w5):not(#w6):not(#p1):not(#p2){margin-top:26px !important;display:flex !important;flex-direction:column !important;gap:0 !important;row-gap:0 !important}
 </style>
 <style id="ayu-alarm-groups">
@@ -69,3 +69,25 @@ html body #alerts-panel #rem-alarm-list .ayu-alarm-form.ayu-al-body:not(#w0):not
 html body #alerts-panel #rem-alarm-list .ayu-alarm-form.ayu-al-body:not(#w0):not(#w1):not(#w2):not(#w3):not(#w4):not(#w5):not(#w6) .ayu-prev-row:not(#p1):not(#p2){margin-top:12px !important;background:transparent !important}
 html body #alerts-panel #rem-alarm-list .ayu-alarm-form.ayu-al-body:not(#w0):not(#w1):not(#w2):not(#w3):not(#w4):not(#w5):not(#w6) .reminder-form-actions{margin-top:12px !important}
 </style>
+
+<script id="ayu-wake-center">
+/* Wake-Up Alarm cards: as wide as the section card, equal gap left and right (measured, so it is centred on every screen) */
+(function(){
+  var G=6;
+  function fit(){
+    try{
+      var b=document.getElementById('wake-al-body'), c=document.getElementById('start-my-day-card');
+      if(!b||!c||!b.offsetWidth) return;
+      var bl=b.getBoundingClientRect(), cl=c.getBoundingClientRect(), l=bl.left, r=bl.right;   // the body's own edges (the cards' margins do not move them)
+      b.style.setProperty('--wkl',Math.max(0,l-cl.left-G).toFixed(1)+'px');
+      b.style.setProperty('--wkr',Math.max(0,cl.right-r-G).toFixed(1)+'px');
+    }catch(e){}
+  }
+  function start(){
+    var b=document.getElementById('wake-al-body'); if(!b) return setTimeout(start,800);
+    if(window.ResizeObserver){ var ro=new ResizeObserver(fit); ro.observe(b); var c=document.getElementById('start-my-day-card'); if(c) ro.observe(c); }
+    window.addEventListener('resize',fit); setTimeout(fit,300); setTimeout(fit,1500);
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',start,{once:true}); else start();
+})();
+</script>
