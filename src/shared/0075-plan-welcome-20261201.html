@@ -54,14 +54,16 @@ try{localStorage.removeItem("ayuBase6-sb");}catch(e){}
   /* Android: the phone holds the whole screen as a picture while the page takes its top strip back, then fades it into the home page, so nothing jumps. Elsewhere: the plain fade. */
   function tlog(){ try{ var n=performance.getEntriesByType('navigation')[0]||{}, f=performance.getEntriesByName('first-contentful-paint')[0], r=function(x){ return x>0?(x/1000).toFixed(1):'?'; }; return 'first paint '+r(f&&f.startTime)+', structure '+r(n.domContentLoadedEventEnd)+', loaded '+r(n.loadEventEnd)+', page shown '+r(window.__ayuBootAt)+', launch done '+r(performance.now()); }catch(e){ return ''; } }
   function snap(cb){ try{ var C=window.Capacitor; if(C&&C.nativePromise){ C.nativePromise('AyuReminders','launchFinish',{log:tlog()}).then(function(r){ cb(!!(r&&r.snap)); }).catch(function(){ cb(false); }); return; } }catch(e){} cb(false); }
-  function done(){ if(h.classList.contains('ayu-boot')||window.__ayuDeferDone===false){ setTimeout(done,50); return; } if(fin) return; fin=true; snap(function(ok){ if(ok){ h.classList.remove('ayu-welcome-on','ayu-wret'); } else { full(false); setTimeout(fade,220); } }); }
+  var bloomAt=0, bloomMs=1100, bloomEnd=0, noBloom=false;   /* app: the lotus blooms while the page loads; the launch ends only at the end of a round */
+  function bloomLeft(){ if(!bloomAt||noBloom) return 0; var n=performance.now(); if(!bloomEnd) bloomEnd=bloomAt+Math.max(1,Math.ceil((n-bloomAt)/bloomMs))*bloomMs; return Math.max(0,bloomEnd-n); }
+  function done(){ if(h.classList.contains('ayu-boot')){ setTimeout(done,50); return; } if(fin) return; var bl=bloomLeft(); if(bl>0){ setTimeout(done,Math.min(bl+10,bloomMs+60)); return; } fin=true; snap(function(ok){ if(ok){ h.classList.remove('ayu-welcome-on','ayu-wret'); } else { full(false); setTimeout(fade,220); } }); }
   var fin=false;
   function fade(){ w.classList.add('aw-out'); setTimeout(function(){ h.classList.remove('ayu-welcome-on','ayu-wret'); w.classList.remove('aw-out'); },320); }
   /* Coming back to the app (from the recent apps) while a returning user's launch screen was still showing: it finishes at once and shows the home screen, instead of carrying on from where it stopped */
   document.addEventListener('visibilitychange',function(){
     if(document.hidden||!ret||!h.classList.contains('ayu-welcome-on')) return;
     try{ w.getAnimations({subtree:true}).forEach(function(x){ try{ x.finish(); }catch(e){} }); }catch(e){}
-    if(!fin) done();
+    noBloom=true; if(!fin) done();
     setTimeout(function(){ if(h.classList.contains('ayu-welcome-on')){ full(false); h.classList.remove('ayu-welcome-on','ayu-wret'); w.classList.remove('aw-out'); } },900);
   });
   var ANDR=!!window.AYU_ANDROID, AD=ANDR?260:0;
@@ -86,6 +88,20 @@ try{localStorage.removeItem("ayuBase6-sb");}catch(e){}
   })();
   /* App: the phone's start screen (the lotus alone) stays up until this page has painted the whole still launch screen; then it goes and the circles, name and tip are all there at once. Website: the animation plays. */
   var EZ='cubic-bezier(.4,0,.2,1)';
+  /* App: once the start screen has gone, the lotus blooms (petals close a little and open again), round after round, until the page is ready; a round is never cut off. The first-run welcome plays two rounds. */
+  if(ANDR){
+    var lp=w.querySelectorAll('.aw-lt path');
+    if(lp.length===5){
+      var BD=300;   /* the start screen needs a moment to lift before anything moves */
+      bloomAt=performance.now()+BD;
+      var it=ret?Infinity:2, ez='cubic-bezier(.45,0,.55,1)';
+      lp[0].animate([{transform:'none'},{transform:'translateY(5%) scale(.93)',offset:.5},{transform:'none'}],{delay:BD,duration:bloomMs,iterations:it,easing:ez});
+      [[1,'100% 100%',20],[2,'0% 100%',-20],[3,'100% 100%',12],[4,'0% 100%',-12]].forEach(function(r){
+        lp[r[0]].style.transformOrigin=r[1];
+        lp[r[0]].animate([{transform:'none'},{transform:'rotate('+r[2]+'deg) scale(.9)',offset:.5},{transform:'none'}],{delay:BD,duration:bloomMs,iterations:it,easing:ez});
+      });
+    }
+  }
   function a(el,kf,delay,dur,ez){ if(ANDR||!el) return; el.animate(kf,{delay:delay+AD,duration:dur,easing:ez||'cubic-bezier(.22,.9,.3,1)',fill:'backwards'}); }
   a(w.querySelector('.aw-c1'),[{transform:'translate(-60%,-60%)',opacity:0},{transform:'none',opacity:.9}],ANDR?0:450,650);
   a(w.querySelector('.aw-c2'),[{transform:'translate(60%,60%)',opacity:0},{transform:'none',opacity:.85}],ANDR?0:450,650);
