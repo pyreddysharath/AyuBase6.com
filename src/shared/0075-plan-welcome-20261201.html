@@ -54,6 +54,13 @@ try{localStorage.removeItem("ayuBase6-sb");}catch(e){}
   function done(){ if(h.classList.contains('ayu-boot')||window.__ayuDeferDone===false){ setTimeout(done,50); return; } if(fin) return; fin=true; snap(function(ok){ if(ok){ h.classList.remove('ayu-welcome-on','ayu-wret'); } else { full(false); setTimeout(fade,220); } }); }
   var fin=false;
   function fade(){ w.classList.add('aw-out'); setTimeout(function(){ h.classList.remove('ayu-welcome-on','ayu-wret'); w.classList.remove('aw-out'); },320); }
+  /* Coming back to the app (from the recent apps) while a returning user's launch screen was still showing: it finishes at once and shows the home screen, instead of carrying on from where it stopped */
+  document.addEventListener('visibilitychange',function(){
+    if(document.hidden||!ret||!h.classList.contains('ayu-welcome-on')) return;
+    try{ w.getAnimations({subtree:true}).forEach(function(x){ try{ x.finish(); }catch(e){} }); }catch(e){}
+    if(!fin) done();
+    setTimeout(function(){ if(h.classList.contains('ayu-welcome-on')){ full(false); h.classList.remove('ayu-welcome-on','ayu-wret'); w.classList.remove('aw-out'); } },900);
+  });
   var still=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
   if(still||!w.animate){ if(ret) setTimeout(done,still?200:0); return; }
   /* One short tip under the logo: the kept copy from the last online launch, else the list bundled in the app. Nothing when there is none. */
