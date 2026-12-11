@@ -5,12 +5,15 @@ html.ayu-boot #ayu-welcome{visibility:visible}
 html.ayu-welcome-on{overflow:hidden}
 html.ayu-welcome-on #ayu-welcome{display:block;position:fixed;inset:0;z-index:2147483641;background:#F6F8FB;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#33505a;overflow:hidden}
 #ayu-welcome.aw-out{opacity:0;transition:opacity .3s ease-out;pointer-events:none}
-#ayu-welcome .aw-c1,#ayu-welcome .aw-c2{display:none !important;position:absolute;border-radius:50%;width:min(80vw,420px);height:min(80vw,420px)}
+#ayu-welcome .aw-c1,#ayu-welcome .aw-c2{position:absolute;border-radius:50%;width:min(80vw,420px);height:min(80vw,420px)}
 #ayu-welcome .aw-c1{background:#A9D58C;opacity:.9;left:calc(min(80vw,420px)/-2.8);top:calc(min(80vw,420px)/-2.8)}
 #ayu-welcome .aw-c2{background:#93BFE8;opacity:.85;right:calc(min(80vw,420px)/-2.8);bottom:calc(min(80vw,420px)/-2.8)}
 #ayu-welcome .aw-mid{position:absolute;left:0;right:0;top:46%;transform:translateY(-64%);text-align:center;padding:0 28px}
 #ayu-welcome .aw-lt{width:min(43vw,200px);height:auto;display:block;margin:0 auto;overflow:visible}
 #ayu-welcome .aw-lt path{transform-box:fill-box}
+/* App: the lotus is exactly where and how big the phone's own start screen draws it (150 dp wide, centred on the screen), so it never moves when the page takes over */
+html.ayu-ab #ayu-welcome .aw-lt{width:150px}
+html.ayu-ab #ayu-welcome .aw-mid{top:50%;transform:translateY(-44.4px)}
 #ayu-welcome .aw-wm{width:min(50vw,232px);height:auto;display:block;margin:12px auto 0}
 @font-face{font-family:"AyuLora";font-style:italic;font-display:swap;src:url(fonts/lora-italic.ttf) format("truetype")}
 #ayu-welcome .aw-d{position:absolute;left:0;right:0;top:73%;margin:0 auto;font:italic 400 13px/1.45 AyuLora,Georgia,"Times New Roman",serif;color:#475569;text-align:center;max-width:340px;padding:0 28px;box-sizing:border-box}
@@ -61,6 +64,9 @@ try{localStorage.removeItem("ayuBase6-sb");}catch(e){}
     if(!fin) done();
     setTimeout(function(){ if(h.classList.contains('ayu-welcome-on')){ full(false); h.classList.remove('ayu-welcome-on','ayu-wret'); w.classList.remove('aw-out'); } },900);
   });
+  var ANDR=!!window.AYU_ANDROID, AD=ANDR?260:0;
+  /* tells the phone the launch screen is painted: its own start screen (the lotus) can go now */
+  if(ANDR){ requestAnimationFrame(function(){ requestAnimationFrame(function(){ try{ var C=window.Capacitor; if(C&&C.nativePromise) C.nativePromise('AyuReminders','bootReady',{}).catch(function(){}); }catch(e){} }); }); }
   var still=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
   if(still||!w.animate){ if(ret) setTimeout(done,still?200:0); return; }
   /* One short tip under the logo: the kept copy from the last online launch, else the list bundled in the app. Nothing when there is none. */
@@ -78,22 +84,24 @@ try{localStorage.removeItem("ayuBase6-sb");}catch(e){}
     else { try{ fetch('config/tips.json').then(function(r){ return r.json(); }).then(function(j){ show(clean(j)); }).catch(function(){}); }catch(e){} }
     setTimeout(function(){ try{ fetch(U+'?t='+Math.floor(Date.now()/300000)).then(function(r){ return r.ok?r.json():null; }).then(function(j){ var o=clean(j); if(o) localStorage.setItem(TK,JSON.stringify(o)); }).catch(function(){}); }catch(e){} },4000);
   })();
-  /* The launch screen is still: logo, name and tip, no corner circles and no animation (the same picture from the first paint, so nothing flashes or moves). */
-  function a(el,kf,delay,dur,ez){}
-  var p=w.querySelectorAll('.aw-lt path');
-  if(!window.AYU_ANDROID)a(w.querySelector('.aw-c1'),[{transform:'translate(-60%,-60%)',opacity:0},{transform:'none',opacity:.9}],450,650);
-  if(!window.AYU_ANDROID)a(w.querySelector('.aw-c2'),[{transform:'translate(60%,60%)',opacity:0},{transform:'none',opacity:.85}],450,650);
-  /* Bloom: the lotus starts as a closed bud with the drop; the petals open slowly while the logo name and the tip fade in together */
+  /* App: the phone's start screen (the lotus alone) stays up until this page has painted the same lotus; then it goes, and the circles slide in while the name and tip fade in. Website: the whole thing plays at once. */
   var EZ='cubic-bezier(.4,0,.2,1)';
-  a(w.querySelector('.aw-mid'),[{opacity:0},{opacity:1}],0,350,EZ);
-  if(p.length===5){
-    a(p[0],[{opacity:0,transform:'translateY(18%) scale(.8)'},{opacity:1,transform:'none'}],100,700,EZ);
-    [[1,'100% 100%',58,100],[2,'0% 100%',-58,100],[3,'100% 100%',34,250],[4,'0% 100%',-34,250]].forEach(function(r){
-      p[r[0]].style.transformOrigin=r[1];
-      a(p[r[0]],[{opacity:0,transform:'rotate('+r[2]+'deg) scale(.55)'},{opacity:1,transform:'rotate('+r[2]+'deg) scale(.6)',offset:.15},{opacity:1,transform:'none'}],r[3],1300,'cubic-bezier(.3,.6,.3,1)');
-    });
+  function a(el,kf,delay,dur,ez){ if(el) el.animate(kf,{delay:delay+AD,duration:dur,easing:ez||'cubic-bezier(.22,.9,.3,1)',fill:'backwards'}); }
+  a(w.querySelector('.aw-c1'),[{transform:'translate(-60%,-60%)',opacity:0},{transform:'none',opacity:.9}],ANDR?0:450,650);
+  a(w.querySelector('.aw-c2'),[{transform:'translate(60%,60%)',opacity:0},{transform:'none',opacity:.85}],ANDR?0:450,650);
+  if(ANDR){ a(w.querySelector('.aw-wm'),[{opacity:0},{opacity:1}],150,600,EZ); }
+  else{
+    a(w.querySelector('.aw-mid'),[{opacity:0},{opacity:1}],0,350,EZ);
+    var p=w.querySelectorAll('.aw-lt path');
+    if(p.length===5){
+      a(p[0],[{opacity:0,transform:'translateY(18%) scale(.8)'},{opacity:1,transform:'none'}],100,700,EZ);
+      [[1,'100% 100%',58,100],[2,'0% 100%',-58,100],[3,'100% 100%',34,250],[4,'0% 100%',-34,250]].forEach(function(r){
+        p[r[0]].style.transformOrigin=r[1];
+        a(p[r[0]],[{opacity:0,transform:'rotate('+r[2]+'deg) scale(.55)'},{opacity:1,transform:'rotate('+r[2]+'deg) scale(.6)',offset:.15},{opacity:1,transform:'none'}],r[3],1300,'cubic-bezier(.3,.6,.3,1)');
+      });
+    }
   }
-  a(w.querySelector('.aw-d'),[{opacity:0},{opacity:1}],300,700,EZ);
+  a(w.querySelector('.aw-d'),[{opacity:0},{opacity:1}],ANDR?150:300,700,EZ);
   if(ret){ done(); }   /* returning users: no fixed hold, the launch screen leaves as soon as the page is ready (done waits for it), then the fade */
   else{ a(w.querySelector('.aw-b'),[{opacity:0},{opacity:1}],900,400,'cubic-bezier(.4,0,.2,1)'); }
 })();
