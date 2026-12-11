@@ -16,7 +16,7 @@
   function colour(t){ return COL[t]||'#64748b'; }
   function render(){
     var box=document.getElementById('sec-taborder'); if(!box) return;
-    var a=load(), h='<p class="to-note">Drag \u2630 to reorder.</p>';
+    var a=load(), pos=(window.ayuTabPosGet?window.ayuTabPosGet():'top'), h='<div class="tp-wrap"><h4>Position of the tabs</h4><div class="tp-seg" role="group" aria-label="Position of the tabs">'+[['top','Top'],['bottom','Bottom'],['left','Left'],['right','Right']].map(function(o){ return '<button type="button" data-pos="'+o[0]+'" aria-pressed="'+(o[0]===pos?'true':'false')+'">'+o[1]+'</button>'; }).join('')+'</div></div><p class="to-note">Drag \u2630 to reorder.</p>';
     a.forEach(function(t,i){
       h+='<div class="to-row" data-t="'+t+'" style="background:'+colour(t)+';border-color:'+colour(t)+';color:#fff"><span class="to-grip" aria-hidden="true">\u2630</span><i class="to-dot" style="background:#fff"></i><span class="to-nm">'+label(t)+'</span>'
        +'</div>';
@@ -127,13 +127,14 @@
   function build(){
     var sec=document.getElementById('sec-settings'), tabs=sec && sec.querySelector(':scope > .footer-subtabs'); if(!tabs) return false;
     if(document.getElementById('sec-taborder')) return true;
-    var b=document.createElement('button'); b.type='button'; b.className='footer-subtab'; b.id='subtab-taborder'; b.setAttribute('role','tab'); b.setAttribute('onclick',"showFooterSub('settings','taborder')"); b.innerHTML='Tab<br>Order<i class="fs-dot"></i>';
+    var b=document.createElement('button'); b.type='button'; b.className='footer-subtab'; b.id='subtab-taborder'; b.setAttribute('role','tab'); b.setAttribute('onclick',"showFooterSub('settings','taborder')"); b.innerHTML='Tab<i class="fs-dot"></i>';
     tabs.appendChild(b);
     var d=document.createElement('div'); d.className='footer-sub'; d.id='sec-taborder'; d.style.display='none'; sec.appendChild(d);
     listDrag(d);
     d.addEventListener('click',function(e){
       var x=e.target.closest('button'); if(!x) return;
-      if(x.classList.contains('to-reset')){ save(DEF.slice()); apply(DEF); render(); return; }
+      if(x.dataset.pos){ if(window.ayuTabPos) window.ayuTabPos(x.dataset.pos); render(); return; }
+      if(x.classList.contains('to-reset')){ save(DEF.slice()); apply(DEF); if(window.ayuTabPos) window.ayuTabPos('top'); render(); return; }
     });
     try{ FOOTER_SUBS.settings.push('taborder'); }catch(e){}
     var o=window.showFooterSub;
