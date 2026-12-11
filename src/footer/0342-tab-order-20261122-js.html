@@ -16,12 +16,12 @@
   function colour(t){ return COL[t]||'#64748b'; }
   function render(){
     var box=document.getElementById('sec-taborder'); if(!box) return;
-    var a=load(), pos=(window.ayuTabPosGet?window.ayuTabPosGet():'top'), h='<div class="tp-wrap"><h4>Position of the tabs</h4><div class="tp-seg" role="group" aria-label="Position of the tabs">'+[['top','Top'],['bottom','Bottom'],['left','Left'],['right','Right']].map(function(o){ return '<button type="button" data-pos="'+o[0]+'" aria-pressed="'+(o[0]===pos?'true':'false')+'">'+o[1]+'</button>'; }).join('')+'</div></div><p class="to-note">Drag \u2630 to reorder.</p>';
+    var a=load(), pos=(window.ayuTabPosGet?window.ayuTabPosGet():'top'), posD=(window.ayuTabPosDGet?window.ayuTabPosDGet():'left'), h='<div class="tp-wrap tp-dk"><h4>Position of the tabs</h4><div class="tp-seg" role="group" aria-label="Position of the tabs">'+[['left','Left'],['right','Right'],['top','Top'],['bottom','Bottom']].map(function(o){ return '<button type="button" data-posd="'+o[0]+'" aria-pressed="'+(o[0]===posD?'true':'false')+'">'+o[1]+'</button>'; }).join('')+'</div></div>'+'<div class="tp-wrap tp-ph"><h4>Position of the tabs</h4><div class="tp-seg" role="group" aria-label="Position of the tabs">'+[['top','Top'],['bottom','Bottom'],['left','Left'],['right','Right']].map(function(o){ return '<button type="button" data-pos="'+o[0]+'" aria-pressed="'+(o[0]===pos?'true':'false')+'">'+o[1]+'</button>'; }).join('')+'</div></div><p class="to-note">Drag \u2630 to reorder.</p>';
     a.forEach(function(t,i){
       h+='<div class="to-row" data-t="'+t+'" style="background:'+colour(t)+';border-color:'+colour(t)+';color:#fff"><span class="to-grip" aria-hidden="true">\u2630</span><i class="to-dot" style="background:#fff"></i><span class="to-nm">'+label(t)+'</span>'
        +'</div>';
     });
-    h+='<button type="button" class="to-reset"'+(a.join()===DEF.join()?' disabled':'')+'>Reset To Default</button>';
+    h+='<button type="button" class="to-reset"'+(a.join()===DEF.join()&&pos==='top'&&posD==='left'?' disabled':'')+'>Reset To Default</button>';
     box.innerHTML=h;
   }
   // drag a row by its handle in Settings > Tab Order
@@ -133,8 +133,9 @@
     listDrag(d);
     d.addEventListener('click',function(e){
       var x=e.target.closest('button'); if(!x) return;
+      if(x.dataset.posd){ if(window.ayuTabPosD) window.ayuTabPosD(x.dataset.posd); render(); return; }
       if(x.dataset.pos){ if(window.ayuTabPos) window.ayuTabPos(x.dataset.pos); render(); return; }
-      if(x.classList.contains('to-reset')){ save(DEF.slice()); apply(DEF); if(window.ayuTabPos) window.ayuTabPos('top'); render(); return; }
+      if(x.classList.contains('to-reset')){ save(DEF.slice()); apply(DEF); if(window.ayuTabPos) window.ayuTabPos('top'); if(window.ayuTabPosD) window.ayuTabPosD('left'); render(); return; }
     });
     try{ FOOTER_SUBS.settings.push('taborder'); }catch(e){}
     var o=window.showFooterSub;
