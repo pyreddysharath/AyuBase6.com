@@ -1,0 +1,53 @@
+<script id="occ-early-20261213-js">
+/* Festival launch picture, shown at the very start in place of the app's own welcome / launch screen. Needs a festival that is on today (occasions/occasions.json in GitHub,
+   saved on the phone by the occasions script further down). In the Android app the first time, before anything is saved, it reads the copy of occasions/ that is inside the app. */
+(function(){
+  try{
+    var H=document.documentElement, RAW='https://raw.githubusercontent.com/pyreddysharath/AyuBase6.com/main/occasions/', K_SEEN='ayuOccSeen', CACHE='ayu-occ-v1';
+    function ls(k,v){ try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v); }catch(e){} return null; }
+    var C=window.Capacitor, app=!!(C&&(typeof C.isNativePlatform==='function'?C.isNativePlatform():C.platform==='android'));
+    var MON=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+    function iso(t){ var a=/^(\d{1,2})-([A-Za-z]{3})-(\d{4})$/.exec(String(t||'').trim()); if(!a) return ''; var d=+a[1], mo=MON.indexOf(a[2].toLowerCase()); if(mo<0||d<1||d>31) return ''; return a[3]+'-'+('0'+(mo+1)).slice(-2)+'-'+('0'+d).slice(-2); }
+    function today(){ return new Date(Date.now()+19800000).toISOString().slice(0,10); }   // India date
+    function flag(raw,o,k){ var s=o.show; if(s&&typeof s[k]==='boolean') return s[k]; s=raw.show; if(s&&typeof s[k]==='boolean') return s[k]; return true; }
+    function pick(raw){
+      var d=today(), best=null; ((raw&&raw.occasions)||[]).forEach(function(o){
+        if(!o||o.enabled!==true||!/^[a-z0-9\-]{1,40}$/.test(o.folder||'')) return;
+        var s=iso(o.start), e=iso(o.end); if(!s||!e||d<s||d>e||!flag(raw,o,'launch')) return;
+        if(!best||s>best.s) best={s:s,id:String(o.id||o.folder).slice(0,60),f:o.folder};
+      }); return best;
+    }
+    window.ayuOccShow=function(u,key){
+      if(window.__ayuOccDone) return; window.__ayuOccDone=true; ls(K_SEEN,key);
+      var d=document.createElement('div'); d.id='ayu-occ-launch'; d.setAttribute('role','img'); d.setAttribute('aria-label','Festival greeting');
+      var w=document.createElement('div'); w.className='ol-w'; var im=document.createElement('img'); im.src=u; im.alt=''; w.appendChild(im); d.appendChild(w);
+      H.appendChild(d); H.classList.add('ayu-occ-pre');
+      var t0=Date.now(), gone=false;
+      function end(){ if(gone) return; gone=true; d.classList.add('ol-out'); setTimeout(function(){ try{ d.remove(); URL.revokeObjectURL(u); }catch(e){} H.classList.remove('ayu-occ-pre'); },320); }
+      d.addEventListener('click',end);
+      (function w2(){ var c=H.classList, el=Date.now()-t0; if(el>=2400&&(!(c.contains('ayu-welcome-on')&&c.contains('ayu-wret'))||el>6000)) return end(); setTimeout(w2,100); })();   // stays until the app's own welcome has finished
+    };
+    function blob(b){ return b?URL.createObjectURL(b):null; }
+    function img(f){
+      var p='images/'+f+'/'+f+'.webp';
+      return (window.caches&&caches.open?caches.open(CACHE).then(function(c){ return c.match(RAW+p); }).then(function(r){ return r?r.blob():null; }):Promise.resolve(null)).catch(function(){ return null; })
+        .then(function(b){ if(b||!app) return b; return fetch('/occasions/'+p).then(function(r){ return r.ok?r.blob():null; }).catch(function(){ return null; }); }).then(blob);
+    }
+    function start(raw){
+      var o=pick(raw); if(!o) return; var key=o.id+'|'+today(); if(!app&&ls(K_SEEN)===key) return;
+      window.__ayuOccBusy=true;
+      img(o.f).then(function(u){ if(!u){ window.__ayuOccBusy=false; return; } window.ayuOccShow(u,key); });
+    }
+    var m; try{ m=JSON.parse(ls('ayuOccMeta')||'null'); }catch(e){ m=null; }
+    if(m&&m.j) start(m.j);
+    else if(app) fetch('/occasions/occasions.json').then(function(r){ return r.ok?r.json():null; }).then(function(j){ if(j) start(j); }).catch(function(){});
+  }catch(e){}
+})();
+</script>
+<style id="occ-early-20261213">
+#ayu-occ-launch{position:fixed;inset:0;z-index:2147483645;background:#fff;display:flex;align-items:center;justify-content:center;visibility:visible !important;cursor:pointer;transition:opacity .3s ease-out}
+#ayu-occ-launch.ol-out{opacity:0;pointer-events:none}
+#ayu-occ-launch .ol-w{position:relative;aspect-ratio:672/1480;height:100%;max-width:100%}
+#ayu-occ-launch img{width:100%;height:100%;object-fit:cover;display:block}
+html.ayu-occ-pre body #ayu-welcome:not(#o1):not(#o2){visibility:hidden !important}
+</style>
