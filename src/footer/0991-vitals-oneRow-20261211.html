@@ -42,6 +42,12 @@ html body #lab-insights-card .ayu-sexseg button .d{width:8px;height:8px;border-r
 html body #lab-insights-card .ayu-sexseg button[aria-checked="true"]:not(#v1):not(#v2){background:#4aa4c9;color:#fff}
 html body #lab-insights-card .ayu-sexseg button[aria-checked="true"] .d{background:#fff}
 html body .ayu-clinic-sub:not(#v1):not(#v2):not(#v3):not(#v4):not(#v5){display:none !important}
+/* 20261212b: Disclaimer title + bar in the section colour; Upload fits its text, Manual the same height */
+html body #lab-disclaimer-panel > b:first-child:not(#v1):not(#v2):not(#v3):not(#v4):not(#v5):not(#v6):not(#v7):not(#v8){color:#4aa4c9 !important}
+html body #lab-disclaimer-panel > b:first-child:not(#v1):not(#v2):not(#v3):not(#v4):not(#v5):not(#v6):not(#v7):not(#v8)::before{background:#4aa4c9 !important;opacity:1 !important}
+html body #lab-insights-card .lab-actions-row > label.lab-upload-btn:not(#v1):not(#v2):not(#v3):not(#v4){flex:0 0 auto !important;width:auto !important;height:32px !important;min-height:32px !important;padding:0 16px !important;white-space:nowrap !important;box-sizing:border-box !important}
+html body #lab-insights-card .lab-actions-row > #lab-manual-btn:not(#v1):not(#v2):not(#v3):not(#v4){flex:1 1 0 !important;height:32px !important;min-height:32px !important;box-sizing:border-box !important}
+html body #lab-insights-card .lab-actions-row:not(#v1):not(#v2):not(#v3):not(#v4){flex-wrap:nowrap !important;align-items:stretch !important}
 </style>
 <script id="vitals-onerow-20261211-js">
 (function(){
@@ -85,5 +91,27 @@ html body .ayu-clinic-sub:not(#v1):not(#v2):not(#v3):not(#v4):not(#v5){display:n
   }
   var n=0, iv=setInterval(function(){ var p=page(); var ok=false; if(p){ build(p); ok=true; } sexChip(); if(ok&&document.querySelector('.ayu-sexchip')&&++n>8) clearInterval(iv); if(++n>80) clearInterval(iv); },250);
   setInterval(function(){ try{ moreMenu(); }catch(e){} },700);
+})();
+
+/* 20261212b: in the Treatment tab the scene's little birds are left out, so none sits behind the "or" */
+(function(){
+  var RE=/%3Cpath%20d%3D%22M0%2C0%20q3%2C-3\.5%206%2C0%20q3%2C-3\.5%206%2C0%22.*?%2F%3E/g;
+  function scenes(){ return document.querySelectorAll('.t.full'); }
+  function restore(){ [].forEach.call(scenes(),function(e){ if(e.dataset.nobird!==undefined){ if(e.dataset.nobird) e.style.backgroundImage=e.dataset.nobird; else e.style.removeProperty('background-image'); delete e.dataset.nobird; } }); }
+  function strip(){ [].forEach.call(scenes(),function(e){ if(e.dataset.nobird!==undefined) return; var bg=getComputedStyle(e).backgroundImage||''; var nb=bg.replace(RE,''); if(nb!==bg){ e.dataset.nobird=e.style.backgroundImage||''; e.style.setProperty('background-image',nb,'important'); } }); }
+  function sync(){
+    try{
+      restore();
+      var p=document.querySelector('#calculator-panel .calc-page'), vis=p&&p.offsetParent!==null;
+      if(vis && p.dataset.vittab==='med') strip();
+    }catch(e){}
+  }
+  function watch(){
+    var p=document.querySelector('#calculator-panel .calc-page');
+    if(p){ try{ new MutationObserver(function(){ setTimeout(sync,60); }).observe(p,{attributes:true,attributeFilter:['data-vittab']}); }catch(e){} }
+    document.addEventListener('click',function(e){ if(e.target.closest&&e.target.closest('#tab-btns .tab-btn')){ setTimeout(sync,80); setTimeout(sync,600); } },true);
+    setTimeout(sync,900);
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',function(){ setTimeout(watch,500); }); else setTimeout(watch,500);
 })();
 </script>
