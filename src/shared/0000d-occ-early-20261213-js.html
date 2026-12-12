@@ -18,15 +18,20 @@
       }); return best;
     }
     function nb(v,d){ v=+v; return isFinite(v)&&v>=0&&v<=100?v:d; }
-    window.ayuOccShow=function(u,key,lu,bx){
+    window.ayuOccShow=function(u,key,lu,bx,fb){
       if(window.__ayuOccDone) return; window.__ayuOccDone=true; ls(K_SEEN,key);
       var d=document.createElement('div'); d.id='ayu-occ-launch'; d.setAttribute('role','img'); d.setAttribute('aria-label','Festival greeting');
-      var w=document.createElement('div'); w.className='ol-w'; var im=document.createElement('img'); im.src=u; im.alt=''; w.appendChild(im);
+      var w=document.createElement('div'); w.className='ol-w'; var im=document.createElement('img'); im.alt=''; w.appendChild(im);
+      var gone=false;
+      function drop(){ if(gone) return; gone=true; try{ d.remove(); }catch(e){} H.classList.remove('ayu-occ-pre'); window.__ayuOccBusy=false; }
+      im.onerror=function(){ if(fb){ var f=fb; fb=null; f().then(function(x){ if(x) im.src=x; else drop(); }); } else drop(); };   // no picture: nothing is shown
+      im.src=u;
       if(lu){ bx=bx||{}; var l=document.createElement('div'); l.className='ol-l'; l.style.cssText='left:'+nb(bx.x,23.81)+'%;top:'+nb(bx.y,33.65)+'%;width:'+nb(bx.w,52.38)+'%;height:'+nb(bx.h,17.57)+'%';   // a white patch over the logo in the picture, with the festival logo moving on it
-        var li=document.createElement('img'); li.src=lu; li.alt=''; l.appendChild(li); w.appendChild(l); }
+        var li=document.createElement('img'); li.alt=''; li.onerror=function(){ try{ l.remove(); }catch(e){} }; li.src=lu; l.appendChild(li); w.appendChild(l); }
       d.appendChild(w); H.appendChild(d); H.classList.add('ayu-occ-pre');
-      function fit(){ var W=window.innerWidth, Hh=window.innerHeight, k=Math.max(W/672,Hh/1480); w.style.width=672*k+'px'; w.style.height=1480*k+'px'; } fit(); window.addEventListener('resize',fit);
-      var t0=Date.now(), gone=false;
+      function fit(){ var W=d.clientWidth||window.innerWidth, Hh=d.clientHeight||window.innerHeight, k=Math.max(W/672,Hh/1480); w.style.width=672*k+'px'; w.style.height=1480*k+'px'; }   // the picture covers the screen exactly as it is drawn
+      fit(); window.addEventListener('resize',fit); try{ if(window.ResizeObserver) new ResizeObserver(fit).observe(d); }catch(e){} setTimeout(fit,300); setTimeout(fit,1000);
+      var t0=Date.now();
       function end(){ if(gone) return; gone=true; d.classList.add('ol-out'); setTimeout(function(){ try{ d.remove(); URL.revokeObjectURL(u); if(lu) URL.revokeObjectURL(lu); }catch(e){} H.classList.remove('ayu-occ-pre'); },320); }
       d.addEventListener('click',end);
       (function w2(){ var c=H.classList, el=Date.now()-t0; if(el>=2400&&(!(c.contains('ayu-welcome-on')&&c.contains('ayu-wret'))||el>6000)) return end(); setTimeout(w2,100); })();   // stays until the app's own welcome has finished
@@ -40,13 +45,18 @@
     window.ayuOccFile=file;
     function headerLogo(raw){   // the festival logo in the header in place of the lotus mark, for the whole celebration
       var o=pick(raw,'logo'); if(!o||H.classList.contains('ayu-occ-hlogo')) return;
-      file(o.f,'logo.png').then(function(u){ if(!u||H.classList.contains('ayu-occ-hlogo')) return; H.style.setProperty('--ayu-occ-logo','url("'+u+'")'); H.classList.add('ayu-occ-hlogo'); });
+      file(o.f,'logo.png').then(function(u){ if(!u||H.classList.contains('ayu-occ-hlogo')) return; H.style.setProperty('--ayu-occ-logo','url("'+u+'")'); H.classList.add('ayu-occ-hlogo');
+        try{ fetch(u).then(function(r){ return r.blob(); }).then(function(b){ var fr=new FileReader(); fr.onload=function(){ window.ayuOccLogoData=fr.result; if(window.ayuSetWm) window.ayuSetWm(); }; fr.readAsDataURL(b); }).catch(function(){}); }catch(e){} });   // also as picture data, for the menu's faint background logo
     }
     window.ayuOccHeader=function(raw){ try{ headerLogo(raw); }catch(e){} };
     function start(raw){
       headerLogo(raw);
       var o=pick(raw,'launch'); if(!o) return; var key=o.id+'|'+today(); if(!app&&ls(K_SEEN)===key) return;
       window.__ayuOccBusy=true;
+      if(app){   // in the app the picture is drawn at once from the copy inside the app (no waiting), the saved copy is the fallback
+        window.ayuOccShow('/occasions/images/'+o.f+'/'+o.f+'.webp',key,'/occasions/images/'+o.f+'/logo.png',o.b,function(){ return file(o.f,o.f+'.webp'); });
+        return;
+      }
       Promise.all([file(o.f,o.f+'.webp'),file(o.f,'logo.png')]).then(function(r){ if(!r[0]){ window.__ayuOccBusy=false; return; } window.ayuOccShow(r[0],key,r[1],o.b); });
     }
     var m; try{ m=JSON.parse(ls('ayuOccMeta')||'null'); }catch(e){ m=null; }
@@ -62,9 +72,9 @@
 #ayu-occ-launch .ol-w>img{width:100%;height:100%;display:block}
 #ayu-occ-launch .ol-l{position:absolute;background:#fff}
 #ayu-occ-launch .ol-l img{width:100%;height:100%;display:block;transform-origin:50% 100%;animation:olIn .9s cubic-bezier(.2,.8,.3,1) both,olBr 2.4s ease-in-out .9s infinite}
-@keyframes olIn{0%{opacity:0;transform:scale(.45)}60%{opacity:1;transform:scale(1.1)}100%{opacity:1;transform:scale(1)}}
-@keyframes olBr{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+@keyframes olIn{0%{opacity:0;transform:scale(.6)}60%{opacity:1;transform:scale(1.05)}100%{opacity:1;transform:scale(1)}}
+@keyframes olBr{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
 html.ayu-occ-pre body #ayu-welcome:not(#o1):not(#o2){visibility:hidden !important}
-html.ayu-occ-hlogo body #app-logo-mark:not(#o1):not(#o2){background:var(--ayu-occ-logo) center/contain no-repeat !important}
-html.ayu-occ-hlogo body #app-logo-mark:not(#o1):not(#o2)>*{display:none !important}
+html.ayu-occ-hlogo body #app-logo-mark:not(#o1):not(#o2),html.ayu-occ-hlogo body .pfc-logo>svg:not(#o1):not(#o2){background:var(--ayu-occ-logo) center/contain no-repeat !important;scale:1.35}
+html.ayu-occ-hlogo body #app-logo-mark:not(#o1):not(#o2)>*,html.ayu-occ-hlogo body .pfc-logo>svg:not(#o1):not(#o2)>*{display:none !important}
 </style>

@@ -510,10 +510,12 @@
       if(lt&&wm&&wm.getAttribute('src')){ vb=lt.getAttribute('viewBox'); inner=lt.innerHTML; img='<image href="'+wm.getAttribute('src')+'" x="30" y="114" width="240" height="76.5"/>'; }
       else { lt=document.querySelector('#app-logo-wrap svg'); if(!lt) return; vb=lt.getAttribute('viewBox'); inner=lt.innerHTML; }
       if(!vb) return;
-      function mk(op){ return 'url("data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 196"><g opacity="'+op+'"><svg x="62" y="0" width="176" height="104" viewBox="'+vb+'">'+inner+'</svg>'+img+'</g></svg>')+'")'; }
+      var fl=window.ayuOccLogoData;   // during a festival the lotus is the festival logo
+      function mk(op){ return 'url("data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 196"><g opacity="'+op+'">'+(fl?'<image href="'+fl+'" x="50" y="-8" width="200" height="118"/>':'<svg x="62" y="0" width="176" height="104" viewBox="'+vb+'">'+inner+'</svg>')+img+'</g></svg>')+'")'; }
       var st=document.documentElement.style; st.setProperty('--ayu-wm1',mk('.20')); st.setProperty('--ayu-wm2',mk('.13')); setWm.ok=true;
     }catch(e){}
   }
+  window.ayuSetWm=function(){ setWm.ok=false; setWm(); };
   function logoBlock(){
     var lw=document.getElementById('app-logo-wrap'), sv=lw&&lw.querySelector('svg'); if(!sv) return '';
     var r=lw.getBoundingClientRect(), m=sv.getBoundingClientRect(), tx=lw.querySelector('div'), fs=24, gap=8; var sy=window.pageYOffset||document.documentElement.scrollTop||0;   // the title shows where it sits at the top of the page, even when the page is scrolled
