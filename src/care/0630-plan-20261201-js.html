@@ -50,7 +50,7 @@
   // ── guest sign-in banner (phone screens: the app and the website under 768px): one bar locked to the bottom, in the colour of the open section, changing when the tab changes.
   //    A computer screen keeps the bar at the top of each tab instead (shown by the stylesheet). Locked items do nothing when tapped: the bar is already asking. ──
   var gb=null;
-  function gbName(){ var b=document.querySelector('#tab-btns .tab-btn.active'), M={activity:'Body',nutrition:'Food',routines:'Care',calculator:'Vitals',mind:'Mind',alerts:'Clock'}; if(b) for(var k in M) if(b.classList.contains(k)) return M[k]; return 'this section'; }
+  function gbName(){ var b=document.querySelector('#tab-btns .tab-btn.active'), M={activity:'Body',nutrition:'Food',routines:'Day',breaks:'Breaks',calculator:'Vitals',mind:'Mind',alerts:'Clock'}; if(b) for(var k in M) if(b.classList.contains(k)) return M[k]; return 'this section'; }
   function gban(isG,signin){
     var L=false; try{ L=!!isG(); }catch(e){}
     if(!L){ if(gb){ gb.remove(); gb=null; document.documentElement.classList.remove('ayu-gban'); } return; }
@@ -69,7 +69,7 @@
     if(g('ayuBase6-plan-test')==='0') return;
     function guest(){ try{ return !(window.ayuWebAcct && window.ayuWebAcct.get && window.ayuWebAcct.get()); }catch(e){ return true; } }
     var PN='#routines-panel,#alerts-panel,#calculator-panel,#mind-panel', AB='#alerts-panel #rem-alarm-add,#alerts-panel .ma-btn,#calculator-panel .ma-btn';
-    var NM={'activity-panel':'Body','nutrition-panel':'Food','routines-panel':'Care','calculator-panel':'Vitals','mind-panel':'Mind','alerts-panel':'Clock'};
+    var NM={'activity-panel':'Body','nutrition-panel':'Food','routines-panel':'Day','calculator-panel':'Vitals','mind-panel':'Mind','alerts-panel':'Clock'};
     var LS='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
     var GS='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.6 10.9H12v3.3h5.5c-.6 2.5-2.7 3.9-5.5 3.9a6.1 6.1 0 1 1 0-12.2c1.5 0 2.8.5 3.8 1.4l2.4-2.4A9.4 9.4 0 0 0 12 2.6a9.4 9.4 0 1 0 0 18.8c5.4 0 9.1-3.8 9.1-9.2 0-.5 0-.9-.1-1.3z"/></svg>';
     function col(el){ try{ var c=getComputedStyle(document.body).getPropertyValue('--ayu-c').trim(); if(c) return c; }catch(e){} return '#2a649a'; }
@@ -192,7 +192,7 @@
   };
 
   function isFree(){ return false; }   // no free items: every switch is locked for guests
-  // The colour of the section: the colour of the card's title icon (blue for Care, green for Clock, and so on)
+  // The colour of the section: the colour of the card's title icon (blue for Day, green for Breaks, and so on)
   function secColor(el){
     try{ var ac=getComputedStyle(document.body).getPropertyValue('--ayu-c').trim(); if(ac) return ac; }catch(e){}
     try{ var h=el.closest('.alert-card,.rout-card,.alert-page,.tab-panel'); var t=h && (h.querySelector('.section-title-icon')||h.querySelector('.section-title-text')||h.querySelector('h2,h3')); if(t){ return getComputedStyle(t).color; } }catch(e){}
@@ -232,9 +232,9 @@
     document.querySelectorAll(ADDB).forEach(function(b){ if(b.classList.contains('ayu-lkb')!==L) b.classList.toggle('ayu-lkb',L); });
   }
   // guest: a sign-in bar at the top of every tab, and Body and Food input cards locked (tapping one opens the sign-in bar at the bottom)
-  var GN={'activity-panel':'Body','nutrition-panel':'Food','routines-panel':'Care','calculator-panel':'Vitals','mind-panel':'Mind','alerts-panel':'Clock'};
+  var GN={'activity-panel':'Body','nutrition-panel':'Food','routines-panel':'Day','calculator-panel':'Vitals','mind-panel':'Mind','alerts-panel':'Clock'};
   var GL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
-  // a guest can look around but not change anything: in Care, Vitals, Mind and Clock every control that adds, edits, switches on or starts something is switched off (tabs, info buttons and expanders stay)
+  // a guest can look around but not change anything: in Day, Breaks, Vitals and Clock every control that adds, edits, switches on or starts something is switched off (tabs, info buttons and expanders stay)
   function guestInert(g){
     try{
     var GPN='#routines-panel,#calculator-panel,#mind-panel,#alerts-panel';

@@ -1,10 +1,10 @@
 <script id="tab-order-20261122-js">
 (function(){
-  var KEY='ayuBase6-tab-order', DEF=['activity','nutrition','routines','calculator','mind','alerts'];   // Body, Food, Care, Health, Mind, Clock
+  var KEY='ayuBase6-tab-order', DEF=['activity','nutrition','routines','breaks','calculator','alerts'];   // Body, Food, Day, Breaks, Vitals, Clock (Mind is hidden)
   function bar(){ return document.getElementById('tab-btns'); }
   function btn(t){ return document.querySelector('#tab-btns .tab-btn:not(.to-ghost).'+t); }
   function load(){ try{ var a=JSON.parse(localStorage.getItem(KEY)||'null'); if(Array.isArray(a)) return fix(a); }catch(e){} return DEF.slice(); }
-  function fix(a){ var o=[]; a.forEach(function(t){ if(DEF.indexOf(t)>=0 && o.indexOf(t)<0) o.push(t); }); DEF.forEach(function(t){ if(o.indexOf(t)<0) o.push(t); }); return o; }
+  function fix(a){ var o=[]; a.forEach(function(t){ if(DEF.indexOf(t)>=0 && o.indexOf(t)<0) o.push(t); }); if(o.indexOf('breaks')<0){ var i=o.indexOf('routines'); o.splice(i<0?o.length:i+1,0,'breaks'); } DEF.forEach(function(t){ if(o.indexOf(t)<0) o.push(t); }); return o; }
   function save(a){ try{ if(a.join()===DEF.join()) localStorage.removeItem(KEY); else localStorage.setItem(KEY,JSON.stringify(a)); }catch(e){} }
   function apply(a){
     var b=bar(), u=document.getElementById('tab-underline'); if(!b) return;
@@ -12,7 +12,7 @@
     try{ var act=document.querySelector('#tab-btns .tab-btn.active'); if(act && typeof positionTabUnderline==='function') positionTabUnderline(act); }catch(e){}
   }
   function label(t){ var e=btn(t); return e ? e.textContent.replace(/\s+/g,' ').trim() : t; }
-  var COL={activity:'#2b6aa6',nutrition:'#4f8a22',mind:'#2685c9',calculator:'#13806c',routines:'#1a86b5',alerts:'#6f8a3a'};   // the deep shade of each section
+  var COL={activity:'#2b6aa6',nutrition:'#4f8a22',mind:'#2685c9',calculator:'#3a62b8',routines:'#1a86b5',breaks:'#2e9a54',alerts:'#7a9a1e'};   // the deep shade of each section
   function colour(t){ return COL[t]||'#64748b'; }
   function render(){
     var box=document.getElementById('sec-taborder'); if(!box) return;

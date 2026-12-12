@@ -34,7 +34,7 @@
     if(tab==='routines'){
       if(care==='hb'){
         rp.style.display='none'; rp.classList.remove('active'); ap.style.display='block'; ap.classList.add('active');
-        if(L) L('breaks',false); title('Care');
+        if(L) L('breaks',false); title('Health Breaks');
         try{ if(typeof updateRemindersNotifBanner==='function') updateRemindersNotifBanner(); if(typeof syncEyeExStageSize==='function') requestAnimationFrame(syncEyeExStageSize); }catch(e){}
       }
     } else if(tab==='alerts'){
@@ -43,10 +43,22 @@
     mark();
   }
   var orig=window.switchTab;
+  // Day (My Day Plan) and Breaks (Health Breaks) are two tab buttons over the same two pages: the button that matches the page shown is the active one
+  function breaksBtn(tab){
+    var d=document.querySelector('#tab-btns .tab-btn.routines'), b=document.querySelector('#tab-btns .tab-btn.breaks'); if(!d||!b) return;
+    var on=(tab==='routines' && care==='hb');
+    if(on){ d.classList.remove('active','just-selected'); d.setAttribute('aria-selected','false'); b.classList.add('active'); b.setAttribute('aria-selected','true'); try{ if(typeof positionTabUnderline==='function') positionTabUnderline(b); }catch(e){} }
+    else { b.classList.remove('active','just-selected'); b.setAttribute('aria-selected','false'); }
+    if(on){ var rs=document.documentElement.style; rs.setProperty('--footer-accent','#2e9a54'); rs.setProperty('--footer-accent-light','#55c27c'); }
+    var nm=function(){ document.querySelectorAll('#alerts-panel .ayu-gbar > span').forEach(function(sp){ if(/^Sign in to use (Clock|Breaks)$/.test(sp.textContent)) sp.textContent='Sign in to use '+(on?'Breaks':'Clock'); }); }; nm(); setTimeout(nm,500);
+    var lg=document.getElementById('app-logo'); if(lg){ lg.classList.toggle('breaks-mode',on); if(on) lg.classList.remove('routines-mode'); }
+  }
   window.switchTab=function(tab,o){
+    if(tab==='breaks'){ careGo('hb',true); return; }
     if(tab==='routines' && !internal && !(o&&o.keep)) care='checks';   // a link to a Checks item shows Checks
     var r=orig.apply(this,arguments);
     try{ applyView(tab); }catch(e){}
+    try{ breaksBtn(tab); }catch(e){}
     return r;
   };
   function careGo(v,persist){
