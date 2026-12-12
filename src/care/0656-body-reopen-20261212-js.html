@@ -1,0 +1,24 @@
+<script id="body-reopen-20261212-js">
+/* Body: keep the age label and plan in step with the age slider, and if Exercise or Yoga is shown as picked but the plan below is empty (for example after the app was reopened), build the plan again. */
+(function(){
+  function heal(){
+    try{
+      var sl=document.getElementById('body-age-slider');
+      if(sl && typeof bodyAgeGroupForAge==='function' && typeof selectBodyAge==='function'){
+        var age=+sl.value, ag=bodyAgeGroupForAge(age), lab=document.getElementById('body-age-val');
+        if(!selectedBodyAge || selectedBodyAge.id!==ag.id || (lab && lab.textContent.indexOf(age+' yrs')!==0)){
+          if(lab) lab.innerHTML='<span class="age-val-num">'+age+' yrs</span><span class="age-val-group">'+ag.label+'</span>';
+          selectBodyAge(ag);
+        }
+      }
+      var picked=document.querySelector('input[name="activity-type"]:checked'); if(!picked) return;
+      var dp=document.getElementById('day-panels'); if(dp && dp.children.length) return;
+      if(typeof onActivityTypeChange==='function') onActivityTypeChange();
+    }catch(_){}
+  }
+  window.addEventListener('load',function(){ setTimeout(heal,900); setTimeout(heal,2500); });
+  window.addEventListener('pageshow',function(){ setTimeout(heal,150); });
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden) setTimeout(heal,150); });
+  document.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('#tab-btns .tab-btn'); if(b) setTimeout(heal,450); },true);
+})();
+</script>
