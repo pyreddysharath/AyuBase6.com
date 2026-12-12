@@ -1,0 +1,70 @@
+<script id="remember-more-20261212-js">
+/* Remembers more of what you last chose, so it is still there after the app is closed and opened again:
+   Vitals (BMI height and weight, Men | Women, the tracker, and which of BMI / Lab / Treatment / Tracker was open),
+   the day you picked in Body (same day only), and which Breaks cards were open. */
+(function(){
+  var VK='ayuBase6-vitals-choices', DK='ayuBase6-body-day', CK='ayuBase6-cards-open', ready=false;
+  function $(id){ return document.getElementById(id); }
+  function get(k){ try{ var o=JSON.parse(localStorage.getItem(k)||'null'); return (o&&typeof o==='object'&&!Array.isArray(o))?o:{}; }catch(e){ return {}; } }
+  function put(k,o){ try{ localStorage.setItem(k,JSON.stringify(o)); }catch(e){} }
+  function fire(el,t){ try{ el.dispatchEvent(new Event(t,{bubbles:true})); }catch(e){} }
+  function today(){ var d=new Date(); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); }
+
+  /* ---- Vitals ---- */
+  function vSave(patch){ if(!ready) return; var o=get(VK); for(var k in patch) o[k]=patch[k]; put(VK,o); }
+  document.addEventListener('input',function(e){
+    if(!e.isTrusted||!e.target||!e.target.id) return;
+    if(e.target.id==='calc-height-slider') vSave({h:+e.target.value});
+    else if(e.target.id==='calc-weight-slider') vSave({w:+e.target.value});
+  },true);
+  document.addEventListener('change',function(e){
+    if(!e.isTrusted||!e.target) return;
+    var t=e.target;
+    if(t.name==='lab-sex') vSave({sex:t.value});
+    else if(t.id==='tracker-select') vSave({trk:t.value});
+    else if(t.id==='calc-height-slider') vSave({h:+t.value});
+    else if(t.id==='calc-weight-slider') vSave({w:+t.value});
+  },true);
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('.ayu-vrow button'); if(!b||!e.isTrusted) return;
+    vSave({sub:(b.textContent||'').trim()});
+  },true);
+  function vRestore(){
+    var o=get(VK);
+    function setR(id,v,lo,hi){ var el=$(id); v=+v; if(el&&isFinite(v)&&v>=lo&&v<=hi){ el.value=v; fire(el,'input'); fire(el,'change'); } }
+    setR('calc-height-slider',o.h,80,220); setR('calc-weight-slider',o.w,10,200);
+    if(o.sex){ var s=document.querySelector('input[name="lab-sex"][value="'+String(o.sex).replace(/[^a-z]/g,'')+'"]'); if(s&&!s.checked){ s.checked=true; fire(s,'input'); fire(s,'change'); } }
+    if(o.trk){ var t=$('tracker-select'); if(t&&t.value!==o.trk){ var has=[].some.call(t.options,function(x){ return x.value===o.trk; }); if(has){ t.value=o.trk; fire(t,'change'); } } }
+    if(o.sub){ var bs=[].slice.call(document.querySelectorAll('.ayu-vrow button')); var hit=bs.filter(function(x){ return (x.textContent||'').trim()===o.sub; })[0]; if(hit && !hit.classList.contains('on') && hit.getAttribute('aria-selected')!=='true' && hit.getAttribute('aria-checked')!=='true') hit.click(); }
+  }
+
+  /* ---- Body: the day tab, for the same calendar day only ---- */
+  function dayHook(){
+    if(typeof window.switchDay!=='function'||window.switchDay.__ayuMem) return;
+    var orig=window.switchDay;
+    window.switchDay=function(i){ var r=orig.apply(this,arguments); if(ready) put(DK,{d:+i,date:today()}); return r; };
+    window.switchDay.__ayuMem=true;
+  }
+  function dayRestore(){
+    var o=get(DK); if(o.date!==today()||typeof window.switchDay!=='function') return;
+    if(document.querySelectorAll('#week-nav .day-tab').length>(+o.d||0)){ window.switchDay(+o.d); }
+  }
+
+  /* ---- Breaks: open cards ---- */
+  var IDS=['alert-card-break','alert-card-walk','alert-card-drink','alert-card-posture','alert-card-stretch','alert-card-breathe','alert-card-break-ex'];
+  function cSave(){ if(!ready) return; var o={}; IDS.forEach(function(id){ var c=$(id); if(c&&!c.classList.contains('collapsed')) o[id]=1; }); put(CK,o); }
+  function cWatch(){
+    IDS.forEach(function(id){ var c=$(id); if(!c||c.__ayuMem) return; c.__ayuMem=true; try{ new MutationObserver(cSave).observe(c,{attributes:true,attributeFilter:['class']}); }catch(e){} });
+  }
+  function cRestore(){
+    var o=get(CK);
+    IDS.forEach(function(id){ var c=$(id); if(!c||!o[id]||!c.classList.contains('collapsed')) return; var h=c.querySelector('.alert-card-hdr'); if(h) h.click(); });
+  }
+
+  function start(){
+    dayHook(); cWatch();
+    setTimeout(function(){ try{ vRestore(); }catch(e){} try{ dayRestore(); }catch(e){} try{ cRestore(); }catch(e){} setTimeout(function(){ ready=true; },900); },1300);
+  }
+  if(document.readyState==='complete') start(); else window.addEventListener('load',start);
+})();
+</script>
