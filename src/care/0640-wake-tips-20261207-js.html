@@ -68,7 +68,8 @@ html body #alerts-panel #rem-alarm-list .ayu-wk-row .wk-go b{font-weight:800;fon
             setTimeout(function(){ var a=$('chk-alarm'); if(a && a.scrollIntoView) a.scrollIntoView({block:'center',behavior:'smooth'}); },350); });
         }
         if(ln.dataset.h!==h){ ln.dataset.h=h; ln.innerHTML=h; }
-        var at={}; try{ (window.ayuAlarmList ? window.ayuAlarmList() : []).forEach(function(a){ at[a.id]=+a.at; }); }catch(e){}
+        var at={}; try{ var rl=JSON.parse(localStorage.getItem('ayuBase6-rem-alarms')||'null'); if(!Array.isArray(rl)){ var one=JSON.parse(localStorage.getItem('ayuBase6-rem-alarm')||'null'); rl=(one&&typeof one==='object'&&Object.keys(one).length)?[Object.assign({id:'rem'},one)]:[]; }
+          rl.forEach(function(a){ if(a&&a.id) at[a.id]=(+a.at>=0&&+a.at<1440)?+a.at:420; }); }catch(e){}   // every alarm, switched on or off, by its set time (the list is in that order)
         if(list.querySelector('.ayu-undo-row')) return;   // a deleted alarm's Undo bar is showing: nothing moves until it goes
         var drafts={}; try{ (JSON.parse(localStorage.getItem('ayuBase6-rem-alarms')||'[]')||[]).forEach(function(x){ if(x && x.draft) drafts[x.id]=1; }); }catch(e){}
         var ref=null, kids=list.children;
