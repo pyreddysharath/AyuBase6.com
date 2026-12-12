@@ -106,9 +106,9 @@ html body #calculator-panel .ayu-vrow button + button:not(#v1):not(#v2):not(#v3)
   setInterval(function(){ try{ moreMenu(); }catch(e){} },700);
 })();
 
-/* 20261212b: in the Treatment tab the scene's little birds are left out, so none sits behind the "or" */
+/* 20261212e: one of the scene's three little birds (the one that sat behind the "or" in Treatment) is left out on every Vitals tab, so the picture is the same on all of them */
 (function(){
-  var RE=/%3Cpath%20d%3D%22M0%2C0%20q3%2C-3\.5%206%2C0%20q3%2C-3\.5%206%2C0%22.*?%2F%3E/g;
+  var RE=/%3Cpath%20(?:(?!%3Cpath)(?!%2F%3E).)*?translate\(90%2C48\)(?:(?!%2F%3E).)*?%2F%3E/g;
   function scenes(){ return document.querySelectorAll('.t.full'); }
   function restore(){ [].forEach.call(scenes(),function(e){ if(e.dataset.nobird!==undefined){ if(e.dataset.nobird) e.style.backgroundImage=e.dataset.nobird; else e.style.removeProperty('background-image'); delete e.dataset.nobird; } }); }
   function strip(){ [].forEach.call(scenes(),function(e){ if(e.dataset.nobird!==undefined) return; var bg=getComputedStyle(e).backgroundImage||''; var nb=bg.replace(RE,''); if(nb!==bg){ e.dataset.nobird=e.style.backgroundImage||''; e.style.setProperty('background-image',nb,'important'); } }); }
@@ -116,7 +116,7 @@ html body #calculator-panel .ayu-vrow button + button:not(#v1):not(#v2):not(#v3)
     try{
       restore();
       var p=document.querySelector('#calculator-panel .calc-page'), vis=p&&p.offsetParent!==null;
-      if(vis && p.dataset.vittab==='med') strip();
+      if(vis) strip();
     }catch(e){}
   }
   function watch(){
