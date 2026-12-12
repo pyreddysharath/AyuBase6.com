@@ -19,20 +19,20 @@
       if(!/^[a-z0-9\-]{1,40}$/.test(f)||!s||!e) return;
       var sh=Object.assign({},raw.show||{},o.show||{});
       out.push({id:id,folder:f,start:s,end:e,notificationMessage:String(o.notificationMessage||'').slice(0,120),color:/^#[0-9a-fA-F]{6}$/.test(o.color||'')?o.color:GREEN,
-        logoBox:o.logoBox||raw.logoBox, launch:sh.launch!==false});
+        launch:sh.launch!==false});
     });
     return out;
   }
   function active(list){ var d=today(), a=list.filter(function(o){ return o.start<=d&&d<=o.end; }); a.sort(function(x,y){ return x.start<y.start?1:-1; }); return a[0]||null; }
-  function imgPath(o){ return 'images/'+o.folder+'/'+o.folder+'.webp'; }
+  function native(){ try{ var C=window.Capacitor; return !!(C&&(typeof C.isNativePlatform==='function'?C.isNativePlatform():C.platform==='android')); }catch(e){ return false; } }
+  function imgPath(o){ return 'images/'+o.folder+'/'+(window.ayuOccName?window.ayuOccName(o.folder):o.folder+'.webp'); }   // the phone picture, or the wide one on a desktop browser
   function openCache(){ return (window.caches&&caches.open)?caches.open(CACHE):Promise.reject(); }
   function imgUrl(o){ return openCache().then(function(c){ return c.match(RAW+imgPath(o)); }).then(function(r){ return r?r.blob():null; }).then(function(b){ return b?URL.createObjectURL(b):null; }).catch(function(){ return null; }); }
-  function native(){ try{ var C=window.Capacitor; return !!(C&&(typeof C.isNativePlatform==='function'?C.isNativePlatform():C.platform==='android')); }catch(e){ return false; } }
   function showLaunch(o){
     if(!o.launch||window.__ayuOccBusy||window.__ayuOccDone) return;
     var key=o.id+'|'+today(); if(!native()&&ls(K_SEEN)===key) return;
     window.__ayuOccBusy=true;
-    Promise.all([imgUrl(o),window.ayuOccFile?window.ayuOccFile(o.folder,'logo.png'):null]).then(function(r){ if(!r[0]||!window.ayuOccShow){ window.__ayuOccBusy=false; return; } window.ayuOccShow(r[0],key,r[1],o.logoBox); });   // the same overlay as the early script
+    imgUrl(o).then(function(u){ if(!u||!window.ayuOccShow){ window.__ayuOccBusy=false; return; } window.ayuOccShow(u,key); });   // the same overlay as the early script
   }
   function prune(keep,c){
     return c.keys().then(function(ks){ return Promise.all(ks.map(function(k){ return keep[k.url]?0:c.delete(k); })); });
@@ -49,14 +49,14 @@
       return openCache().then(function(c){
         var keep={}, jobs=[];
         list.filter(function(o){ return o.end>=today(); }).forEach(function(o){
-          var pre='images/'+o.folder+'/notification/', paths=[imgPath(o),'images/'+o.folder+'/logo.png'];
+          var pre='images/'+o.folder+'/notification/', paths=[imgPath(o),'images/'+o.folder+'/logo.png'];   // the picture for this screen size, and the logo
           Object.keys(shas).forEach(function(k){ if(k.indexOf(pre)===0&&/^[\w\-]+\.(png|webp)$/.test(k.slice(pre.length))) paths.push(k); });
           paths.forEach(function(p){ var sha=shas[p]; if(!sha) return; ns[p]=sha; keep[RAW+p]=1;
             jobs.push(c.match(RAW+p).then(function(have){ if(have&&old[p]===sha) return; return fetch(RAW+p+'?v='+sha).then(function(r){ if(r.ok) return c.put(RAW+p,r); }); })); });
         });
         return Promise.all(jobs).then(function(){ return prune(keep,c); });
       }).then(function(){ ls(K_META,JSON.stringify({t:Date.now(),j:j,s:ns})); });
-    }).catch(function(){ m.t=Date.now()-EVERY+30*60000; ls(K_META,JSON.stringify(m)); }).then(function(){ try{ if(window.ayuOccHeader) window.ayuOccHeader(jp(K_META,{}).j); var a1=active(clean(jp(K_META,{}).j)); if(a1&&performance.now()<60000) showLaunch(a1); }catch(e){} });
+    }).catch(function(){ m.t=Date.now()-EVERY+30*60000; ls(K_META,JSON.stringify(m)); }).then(function(){ try{ if(window.ayuOccApply) window.ayuOccApply(jp(K_META,{}).j); var a1=active(clean(jp(K_META,{}).j)); if(a1&&performance.now()<60000) showLaunch(a1); }catch(e){} });
   }
   var m0=jp(K_META,{}), a0=active(clean(m0.j)); if(a0) showLaunch(a0);
   function start(){ setTimeout(function(){ try{ check(); }catch(e){} },m0.j?2500:300); }   // the very first time (nothing saved yet): check at once so the picture can show on the first open
