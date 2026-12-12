@@ -40,24 +40,32 @@
       d.appendChild(w); document.body.appendChild(d);
       var gone=false; function bye(){ if(gone) return; gone=true; d.classList.add('ol-out'); setTimeout(function(){ try{ d.remove(); URL.revokeObjectURL(u); }catch(e){} overlayOn=false; banner(); },320); }
       d.addEventListener('click',bye); document.addEventListener('keydown',function k(e){ if(e.key==='Escape'){ document.removeEventListener('keydown',k); bye(); } });
-      setTimeout(bye,2400);
+      // the 2.4 s count starts when the app is really on screen (not while the app's own start-up screen is still up)
+      var w0=Date.now(); (function wait(){ if(!document.documentElement.classList.contains('ayu-boot')||Date.now()-w0>8000) setTimeout(bye,2400); else setTimeout(wait,100); })();
     });
   }
-  function banner(tries){
-    var m=jp(K_META,{}), o=active(clean(m.j)); document.querySelectorAll('.ayu-occ').forEach(function(e){ e.remove(); });
-    if(!o||!o.banner||!o.message||overlayOn||jp(K_BAN,[]).indexOf(o.id)>=0) return;
-    var ps=document.querySelectorAll('.tab-panel'); if(!ps.length){ if((tries||0)<20) setTimeout(function(){ banner((tries||0)+1); },500); return; }
-    ps.forEach(function(p){
+  function iconUrl(o){
+    return openCache().then(function(c){ var pre=RAW+'images/'+o.folder+'/notification/'; return c.keys().then(function(ks){ ks=ks.filter(function(k){ return k.url.indexOf(pre)===0; }); if(!ks.length) return null; return c.match(ks[Math.floor(Math.random()*ks.length)]).then(function(r){ return r?r.blob():null; }); }); })
+      .then(function(b){ return b?URL.createObjectURL(b):null; }).catch(function(){ return null; });
+  }
+  function gone(){ document.querySelectorAll('.ayu-occ,#ayu-occ-pad').forEach(function(e){ e.remove(); }); document.documentElement.classList.remove('ayu-occ-on'); try{ window.dispatchEvent(new Event('resize')); }catch(e){} }
+  function banner(){
+    var m=jp(K_META,{}), o=active(clean(m.j)); gone();
+    if(!o||!o.banner||!o.message||overlayOn||jp(K_BAN,[]).indexOf(o.id)>=0||!document.body) return;
+    iconUrl(o).then(function(u){
+      if(overlayOn||document.querySelector('.ayu-occ')) return;
       var b=document.createElement('div'); b.className='ayu-occ'; b.style.background=o.color; b.setAttribute('role','status');
-      var t=document.createElement('span'); t.className='oc-t'; t.textContent=o.message;
-      var x=document.createElement('button'); x.type='button'; x.setAttribute('aria-label','Close'); x.textContent='✕';
-      x.addEventListener('click',function(){ var a=jp(K_BAN,[]); if(a.indexOf(o.id)<0) a.push(o.id); ls(K_BAN,JSON.stringify(a.slice(-30))); document.querySelectorAll('.ayu-occ').forEach(function(e){ e.remove(); }); try{ window.dispatchEvent(new Event('resize')); }catch(e){} });
-      b.appendChild(t); b.appendChild(x); var at=p.firstElementChild; while(at&&at.classList.contains('ayu-gbar')) at=at.nextElementSibling; p.insertBefore(b,at);
+      if(u){ var im=document.createElement('img'); im.src=u; im.alt=''; b.appendChild(im); }
+      var t=document.createElement('span'); t.className='oc-t'; t.textContent=o.message; b.appendChild(t);
+      var x=document.createElement('button'); x.type='button'; x.setAttribute('aria-label','Close'); x.textContent='\u2715';
+      x.addEventListener('click',function(){ var a=jp(K_BAN,[]); if(a.indexOf(o.id)<0) a.push(o.id); ls(K_BAN,JSON.stringify(a.slice(-30))); gone(); });
+      b.appendChild(x);
+      var pad=document.createElement('div'); pad.id='ayu-occ-pad';   // keeps the end of the page from hiding behind the banner
+      document.body.appendChild(pad); document.body.appendChild(b); document.documentElement.classList.add('ayu-occ-on');
+      try{ window.dispatchEvent(new Event('resize')); }catch(e){}
     });
-    try{ window.dispatchEvent(new Event('resize')); }catch(e){}
   }
-  function prune(list,c){
-    var d=today(), keep={}; list.forEach(function(o){ if(o.end>=d) keep[RAW+imgPath(o)]=1; });
+  function prune(keep,c){
     return c.keys().then(function(ks){ return Promise.all(ks.map(function(k){ return keep[k.url]?0:c.delete(k); })); });
   }
   function check(force){
@@ -70,16 +78,19 @@
     }).then(function(j){
       var list=clean(j), old=m.s||{}, ns={'occasions.json':shas['occasions.json']};
       return openCache().then(function(c){
-        var jobs=list.filter(function(o){ return o.end>=today(); }).map(function(o){
-          var p=imgPath(o), sha=shas[p]; if(!sha) return 0; ns[p]=sha;
-          return c.match(RAW+p).then(function(have){ if(have&&old[p]===sha) return; return fetch(RAW+p+'?v='+sha).then(function(r){ if(r.ok) return c.put(RAW+p,r); }); });
+        var keep={}, jobs=[];
+        list.filter(function(o){ return o.end>=today(); }).forEach(function(o){
+          var pre='images/'+o.folder+'/notification/', paths=[imgPath(o)];
+          Object.keys(shas).forEach(function(k){ if(k.indexOf(pre)===0&&/^[\w\-]+\.(png|webp)$/.test(k.slice(pre.length))) paths.push(k); });
+          paths.forEach(function(p){ var sha=shas[p]; if(!sha) return; ns[p]=sha; keep[RAW+p]=1;
+            jobs.push(c.match(RAW+p).then(function(have){ if(have&&old[p]===sha) return; return fetch(RAW+p+'?v='+sha).then(function(r){ if(r.ok) return c.put(RAW+p,r); }); })); });
         });
-        return Promise.all(jobs).then(function(){ return prune(list,c); });
+        return Promise.all(jobs).then(function(){ return prune(keep,c); });
       }).then(function(){ ls(K_META,JSON.stringify({t:Date.now(),j:j,s:ns})); });
     }).catch(function(){ m.t=Date.now()-EVERY+30*60000; ls(K_META,JSON.stringify(m)); }).then(function(){ banner(); });
   }
   var m0=jp(K_META,{}), a0=active(clean(m0.j)); if(a0) showLaunch(a0);
-  function start(){ setTimeout(function(){ try{ check(); banner(); }catch(e){} },2500); }
+  function start(){ setTimeout(function(){ try{ banner(); check(); }catch(e){} },2500); }
   if(document.readyState==='complete') start(); else window.addEventListener('load',start);
   document.addEventListener('visibilitychange',function(){ if(!document.hidden){ try{ check(); }catch(e){} } });
 })();
@@ -90,8 +101,10 @@
 #ayu-occ-launch .ol-w{position:relative;aspect-ratio:672/1480;height:100%;max-width:100%}
 #ayu-occ-launch img{width:100%;height:100%;object-fit:cover;display:block}
 #ayu-occ-launch .ol-m{position:absolute;left:8%;right:8%;text-align:center;font:700 clamp(15px,4.6vw,20px)/1.35 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.3px}
-.ayu-occ{display:flex;gap:10px;align-items:center;margin:10px 12px 0;padding:10px 12px;border-radius:14px;color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.18);font:700 .9rem/1.4 system-ui,sans-serif;position:relative;z-index:5}
+.ayu-occ{position:fixed;left:0;right:0;bottom:0;z-index:2147483100;display:flex;align-items:center;gap:10px;box-sizing:border-box;padding:6px 36px calc(6px + env(safe-area-inset-bottom,0px)) 12px;min-height:56px;color:#fff;box-shadow:0 -4px 14px rgba(0,0,0,.18);font:700 .95rem/1.3 system-ui,sans-serif}
+.ayu-occ img{height:44px;width:auto;max-width:64px;object-fit:contain;flex:0 0 auto}
 .ayu-occ .oc-t{flex:1 1 auto;min-width:0;text-align:center;overflow-wrap:anywhere}
-.ayu-occ button{flex:0 0 auto;border:0;background:rgba(255,255,255,.25);color:#fff;width:26px;height:26px;border-radius:50%;font-size:14px;cursor:pointer;padding:0}
-@media (min-width:900px){.ayu-occ{margin:14px 30px 0;max-width:820px}}
+.ayu-occ button{position:absolute;top:0;right:0;border:0;background:transparent;color:#fff;width:30px;height:24px;padding:0;font-size:11px;line-height:24px;opacity:.9;cursor:pointer}
+#ayu-occ-pad{height:calc(62px + env(safe-area-inset-bottom,0px))}
+@media (max-width:767px){html.ayu-tp-bottom .ayu-occ{bottom:var(--ayu-bn,0px);padding-bottom:6px}html.ayu-tp-bottom #ayu-occ-pad{height:calc(62px + var(--ayu-bn,0px))}}
 </style>
