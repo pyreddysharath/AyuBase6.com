@@ -43,10 +43,27 @@
         .then(function(b){ if(b||!app) return b; return fetch('/occasions/'+p).then(function(r){ return r.ok?r.blob():null; }).catch(function(){ return null; }); }).then(blob);
     }
     window.ayuOccFile=file;
+    function trim(u){   // the logo without its empty edges, as picture data, and its width / height
+      return new Promise(function(res){
+        var im=new Image(); im.onload=function(){ try{
+          var w=im.naturalWidth, h=im.naturalHeight, c=document.createElement('canvas'); c.width=w; c.height=h; var x=c.getContext('2d'); x.drawImage(im,0,0);
+          var d=x.getImageData(0,0,w,h).data, x0=w, x1=-1, y0=h, y1=-1, i, j;
+          for(j=0;j<h;j++) for(i=0;i<w;i++) if(d[(j*w+i)*4+3]>24){ if(i<x0) x0=i; if(i>x1) x1=i; if(j<y0) y0=j; if(j>y1) y1=j; }
+          if(x1<x0) return res(null);
+          var t=document.createElement('canvas'); t.width=x1-x0+1; t.height=y1-y0+1; t.getContext('2d').drawImage(c,x0,y0,t.width,t.height,0,0,t.width,t.height);
+          res({url:t.toDataURL('image/png'), r:t.width/t.height});
+        }catch(e){ res(null); } }; im.onerror=function(){ res(null); }; im.src=u;
+      });
+    }
     function headerLogo(raw){   // the festival logo in the header in place of the lotus mark, for the whole celebration
-      var o=pick(raw,'logo'); if(!o||H.classList.contains('ayu-occ-hlogo')) return;
-      file(o.f,'logo.png').then(function(u){ if(!u||H.classList.contains('ayu-occ-hlogo')) return; H.style.setProperty('--ayu-occ-logo','url("'+u+'")'); H.classList.add('ayu-occ-hlogo');
-        try{ fetch(u).then(function(r){ return r.blob(); }).then(function(b){ var fr=new FileReader(); fr.onload=function(){ window.ayuOccLogoData=fr.result; if(window.ayuSetWm) window.ayuSetWm(); }; fr.readAsDataURL(b); }).catch(function(){}); }catch(e){} });   // also as picture data, for the menu's faint background logo
+      var o=pick(raw,'logo'); if(!o||H.classList.contains('ayu-occ-hlogo')||window.__ayuOccHl) return; window.__ayuOccHl=true;
+      file(o.f,'logo.png').then(function(u){ if(!u){ window.__ayuOccHl=false; return; } return trim(u).then(function(t){
+        if(H.classList.contains('ayu-occ-hlogo')) return;
+        var sc=1.35, url=u; if(t){ url=t.url; sc=Math.max(1,Math.min(1.45,42/(24*t.r))); window.ayuOccLogoData=t.url; }   // as wide as the lotus it replaces (about 42 px), the same centre
+        H.style.setProperty('--ayu-occ-logo','url("'+url+'")'); H.style.setProperty('--ayu-occ-s',sc.toFixed(3)); H.classList.add('ayu-occ-hlogo');
+        if(!t){ try{ fetch(u).then(function(r){ return r.blob(); }).then(function(b){ var fr=new FileReader(); fr.onload=function(){ window.ayuOccLogoData=fr.result; if(window.ayuSetWm) window.ayuSetWm(); }; fr.readAsDataURL(b); }).catch(function(){}); }catch(e){} }
+        else if(window.ayuSetWm) window.ayuSetWm();   // also as picture data, for the menu's faint background logo
+      }); });
     }
     window.ayuOccHeader=function(raw){ try{ headerLogo(raw); }catch(e){} };
     function start(raw){
@@ -71,10 +88,9 @@
 #ayu-occ-launch .ol-w{position:absolute;left:50%;top:50%;width:100%;height:100%;transform:translate(-50%,-50%)}
 #ayu-occ-launch .ol-w>img{width:100%;height:100%;display:block}
 #ayu-occ-launch .ol-l{position:absolute;background:#fff}
-#ayu-occ-launch .ol-l img{width:100%;height:100%;display:block;transform-origin:50% 100%;animation:olIn .9s cubic-bezier(.2,.8,.3,1) both,olBr 2.4s ease-in-out .9s infinite}
-@keyframes olIn{0%{opacity:0;transform:scale(.6)}60%{opacity:1;transform:scale(1.05)}100%{opacity:1;transform:scale(1)}}
-@keyframes olBr{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
+#ayu-occ-launch .ol-l img{width:100%;height:100%;display:block;transform-origin:50% 50%;animation:olBr 2.6s ease-in-out infinite}
+@keyframes olBr{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}
 html.ayu-occ-pre body #ayu-welcome:not(#o1):not(#o2){visibility:hidden !important}
-html.ayu-occ-hlogo body #app-logo-mark:not(#o1):not(#o2),html.ayu-occ-hlogo body .pfc-logo>svg:not(#o1):not(#o2){background:var(--ayu-occ-logo) center/contain no-repeat !important;scale:1.35}
+html.ayu-occ-hlogo body #app-logo-mark:not(#o1):not(#o2),html.ayu-occ-hlogo body .pfc-logo>svg:not(#o1):not(#o2){background:var(--ayu-occ-logo) center/contain no-repeat !important;scale:var(--ayu-occ-s,1.35)}
 html.ayu-occ-hlogo body #app-logo-mark:not(#o1):not(#o2)>*,html.ayu-occ-hlogo body .pfc-logo>svg:not(#o1):not(#o2)>*{display:none !important}
 </style>
