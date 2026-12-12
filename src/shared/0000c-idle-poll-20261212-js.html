@@ -1,0 +1,43 @@
+<script id="idle-poll-20261212-js">
+/* A few small "tidy-up" checks re-run every 0.4-0.7 s (skin the speaker buttons, line up the time wheels, mark locked switches, ...).
+   They only matter when the page has changed, yet each one re-measured the whole page every time, even when the person was not touching the app.
+   These named checks now run every beat for the first 15 s after the app opens and for 4 s after any tap, edit, scroll or resize; in between they run every ~10th beat,
+   and not at all while the app is in the background. Alarms, timers, reminders and anything that follows the clock are not in this list and run exactly as before. */
+(function(){
+  try{
+    var si=window.setInterval, t0=Date.now(), until=0;
+    var RX=[
+      /skin\(\);\s*if\(\+\+k>30\)/,
+      /Date\.now\(\)-last>700\)\s*toWheel\(\)/,
+      /mark\(\);\s*markAdd\(\);\s*markGuest\(\)/,
+      /^function tick\(\)\s*\{\s*nameIt\(\);\s*keepOpen\(\)/,
+      /querySelectorAll\(PLAYS\)/,
+      /^function scan\(\)\s*\{\s*document\.querySelectorAll\("\.alert-card-hdr > \.master-switch/,
+      /^function sync\(\)\s*\{\s*\[\["body-reset-btn"/,
+      /^function mark\(\)\s*\{\s*document\.querySelectorAll\(SEL\)/
+    ];
+    function bump(){ until=Date.now()+4000; }
+    ['click','input','change','keydown','touchend','focusin','resize','pageshow','visibilitychange'].forEach(function(t){ window.addEventListener(t,bump,true); });
+    document.addEventListener('scroll',bump,true);
+    window.setInterval=function(f,ms){
+      try{
+        if(typeof f==='function' && ms>=200 && ms<=800){
+          var src=Function.prototype.toString.call(f), hit=false;
+          for(var i=0;i<RX.length;i++){ if(RX[i].test(src)){ hit=true; break; } }
+          if(hit){
+            var skips=0, g=f, args=[].slice.call(arguments,2);
+            return si.apply(window,[function(){
+              if(document.hidden) return;
+              var n=Date.now();
+              if(n-t0>15000 && n>until && ++skips<10) return;
+              skips=0;
+              return g.apply(this,args);
+            },ms]);
+          }
+        }
+      }catch(e){}
+      return si.apply(window,arguments);
+    };
+  }catch(e){}
+})();
+</script>
