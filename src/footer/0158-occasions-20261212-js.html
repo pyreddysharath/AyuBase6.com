@@ -29,19 +29,25 @@
   function imgUrl(o){ return openCache().then(function(c){ return c.match(RAW+imgPath(o)); }).then(function(r){ return r?r.blob():null; }).then(function(b){ return b?URL.createObjectURL(b):null; }).catch(function(){ return null; }); }
   var overlayOn=false;
   function native(){ try{ var C=window.Capacitor; return !!(C&&(typeof C.isNativePlatform==='function'?C.isNativePlatform():C.platform==='android')); }catch(e){ return false; } }
+  var launched=false;
+  /** Wait until the app's own start-up screens (boot, the welcome / launch screen) are gone, then run cb. Gives up after 90 s. */
+  function whenClear(cb){ var t0=Date.now(); (function w(){ var c=document.documentElement.classList; if(!c.contains('ayu-welcome-on')&&!c.contains('ayu-boot')) return cb(); if(Date.now()-t0>90000) return cb(true); setTimeout(w,150); })(); }
   function showLaunch(o){
-    if(!o.launch||overlayOn||document.documentElement.classList.contains('ayu-welcome-on')) return;
+    if(!o.launch||overlayOn||launched) return;
     var key=o.id+'|'+today(); if(!native()&&ls(K_SEEN)===key) return;
-    imgUrl(o).then(function(u){
-      if(!u||overlayOn) return; overlayOn=true; ls(K_SEEN,key);
-      var d=document.createElement('div'); d.id='ayu-occ-launch'; d.setAttribute('role','img'); d.setAttribute('aria-label',o.message||'Festival greeting');
-      var w=document.createElement('div'); w.className='ol-w'; var im=document.createElement('img'); im.src=u; im.alt=''; w.appendChild(im);
-      if(o.message){ var m=document.createElement('div'); m.className='ol-m'; m.style.top=Math.min(90,o.box.y+o.box.h+3)+'%'; m.style.color=o.color; m.textContent=o.message; w.appendChild(m); }
-      d.appendChild(w); document.body.appendChild(d);
-      var gone=false; function bye(){ if(gone) return; gone=true; d.classList.add('ol-out'); setTimeout(function(){ try{ d.remove(); URL.revokeObjectURL(u); }catch(e){} overlayOn=false; banner(); },320); }
-      d.addEventListener('click',bye); document.addEventListener('keydown',function k(e){ if(e.key==='Escape'){ document.removeEventListener('keydown',k); bye(); } });
-      // the 2.4 s count starts when the app is really on screen (not while the app's own start-up screen is still up)
-      var w0=Date.now(); (function wait(){ if(!document.documentElement.classList.contains('ayu-boot')||Date.now()-w0>8000) setTimeout(bye,2400); else setTimeout(wait,100); })();
+    overlayOn=true;
+    whenClear(function(giveUp){
+      if(giveUp){ overlayOn=false; banner(); return; }
+      imgUrl(o).then(function(u){
+        if(!u||launched){ overlayOn=false; banner(); return; } launched=true; ls(K_SEEN,key);
+        var d=document.createElement('div'); d.id='ayu-occ-launch'; d.setAttribute('role','img'); d.setAttribute('aria-label',o.message||'Festival greeting');
+        var w=document.createElement('div'); w.className='ol-w'; var im=document.createElement('img'); im.src=u; im.alt=''; w.appendChild(im);
+        if(o.message){ var m=document.createElement('div'); m.className='ol-m'; m.style.top=Math.min(90,o.box.y+o.box.h+3)+'%'; m.style.color=o.color; m.textContent=o.message; w.appendChild(m); }
+        d.appendChild(w); (document.body||document.documentElement).appendChild(d);
+        var gone=false; function bye(){ if(gone) return; gone=true; d.classList.add('ol-out'); setTimeout(function(){ try{ d.remove(); URL.revokeObjectURL(u); }catch(e){} overlayOn=false; banner(); },320); }
+        d.addEventListener('click',bye); document.addEventListener('keydown',function k(e){ if(e.key==='Escape'){ document.removeEventListener('keydown',k); bye(); } });
+        setTimeout(bye,2400);
+      });
     });
   }
   function iconUrl(o){
@@ -87,10 +93,10 @@
         });
         return Promise.all(jobs).then(function(){ return prune(keep,c); });
       }).then(function(){ ls(K_META,JSON.stringify({t:Date.now(),j:j,s:ns})); });
-    }).catch(function(){ m.t=Date.now()-EVERY+30*60000; ls(K_META,JSON.stringify(m)); }).then(function(){ banner(); });
+    }).catch(function(){ m.t=Date.now()-EVERY+30*60000; ls(K_META,JSON.stringify(m)); }).then(function(){ try{ var a1=active(clean(jp(K_META,{}).j)); if(a1&&!launched&&performance.now()<60000) showLaunch(a1); }catch(e){} banner(); });
   }
   var m0=jp(K_META,{}), a0=active(clean(m0.j)); if(a0) showLaunch(a0);
-  function start(){ setTimeout(function(){ try{ banner(); check(); }catch(e){} },2500); }
+  function start(){ setTimeout(function(){ try{ banner(); check(); }catch(e){} },m0.j?2500:300); }   // the very first time (nothing saved yet): check at once so the picture can show on the first open
   if(document.readyState==='complete') start(); else window.addEventListener('load',start);
   document.addEventListener('visibilitychange',function(){ if(!document.hidden){ try{ check(); }catch(e){} } });
 })();
