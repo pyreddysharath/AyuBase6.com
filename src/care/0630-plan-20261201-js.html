@@ -470,15 +470,15 @@
     var soB=signed?'<button type="button" class="pfc-so" data-a="out">'+POWER+'<span>Sign out</span></button>':'';
     var tipN=''; try{ tipN=String(localStorage.getItem('ayu-tip-now')||'').trim(); }catch(e){}
     var thB=tipN?'<p class="pfc-th">\u201C'+esc(tipN)+'\u201D</p>':'';
-    card.innerHTML='<div class="pfc-main">'+(admin()?tabStrip('acct'):'')+pb0+(mg&&soB?'<div class="pfc-r2">'+mg+soB+'</div>':mg+soB)+'<div class="pfc-bt">'+(signed&&!load().sim?'<div class="pfc-dz"><button type="button" data-a="del">Delete my account and data</button></div>':'')+thB+'<div class="pfc-fx"><button type="button" class="pfc-hb" data-a="how">'+PLAY+'<span>How app works</span></button><i class="pfc-sep"></i><p class="pfc-cp">&copy; '+new Date().getFullYear()+' AyuBase6.com &middot; All rights reserved</p></div></div></div><div class="pfc-ft">'+rows+'</div>';
+    card.innerHTML='<div class="pfc-main">'+(admin()?tabStrip('acct'):'')+pb0+(mg&&soB?'<div class="pfc-r2">'+mg+soB+'</div>':mg+soB)+'<div class="pfc-bt">'+thB+(signed&&!load().sim?'<div class="pfc-dz"><button type="button" data-a="del">Delete my account and data</button></div>':'')+'<div class="pfc-fx"><button type="button" class="pfc-hb" data-a="how">'+PLAY+'<span>How app works</span></button><i class="pfc-sep"></i><p class="pfc-cp">&copy; '+new Date().getFullYear()+' AyuBase6.com &middot; All rights reserved</p></div></div></div><div class="pfc-ft">'+rows+'</div>';
     fitLogo(); placeDz();
   }
   // the Delete button sits just under the logo (the logo is the card's centred background, about 108px tall); the confirmation grows downward from there
   function placeDz(){
     var dz=card&&card.querySelector('.pfc-dz'), mn=card&&card.querySelector('.pfc-main'), th=card&&card.querySelector('.pfc-th'); if(!mn) return;
     var cr=card.getBoundingClientRect(), mr=mn.getBoundingClientRect();
-    if(dz) dz.style.top=Math.round(cr.top+cr.height/2+54+14-mr.top+mn.scrollTop)+'px';
-    if(th) th.style.top=Math.round(cr.top+cr.height/2+54+62-mr.top+mn.scrollTop)+'px';   // the thought: plain text under the logo and the Delete button
+    var bt=card.querySelector('.pfc-bt');
+    if(th&&bt){ var lb=cr.top+cr.height/2+58; th.style.marginTop=Math.max(8,Math.round(lb-bt.getBoundingClientRect().top+10))+'px'; }   // the thought: plain text just under the logo; Delete sits at the bottom, above How app works
   }
   window.addEventListener('resize',function(){ try{ placeDz(); }catch(e){} });
   function openCard(){
