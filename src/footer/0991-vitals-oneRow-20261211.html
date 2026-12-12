@@ -35,6 +35,10 @@ html body #lab-insights-card .lb-tr .ayu-acts button.rs:not(#v1):not(#v2){border
 html body #lab-results .lb-phdr:not(#v1):not(#v2){background:#4a8bc9 !important;color:#fff !important}
 html body #lab-results .lb-phdr .lb-pn:not(#v1):not(#v2),html body #lab-results .lb-phdr .lb-ib:not(#v1):not(#v2),html body #lab-results .lb-phdr *:not(#v1):not(#v2){color:#fff !important;border-color:#fff}
 html body #lab-results .lb-phdr svg:not(#v1),html body #lab-results .lb-phdr svg *:not(#v1){stroke:#fff}
+/* Men | Women: two buttons in one field, under the title line */
+html body #lab-insights-card .ayu-sexseg:not(#v1):not(#v2){display:flex;margin:10px 0 12px;border:1.5px solid #4a8bc9;border-radius:12px;overflow:hidden;background:#fff}
+html body #lab-insights-card .ayu-sexseg button:not(#v1):not(#v2){flex:1 1 0;border:0;background:transparent;color:#2b6aa6;font:700 .9rem/1.1 inherit;padding:10px 8px;min-height:0 !important;height:auto !important;cursor:pointer}
+html body #lab-insights-card .ayu-sexseg button[aria-checked="true"]:not(#v1):not(#v2){background:#4a8bc9;color:#fff}
 </style>
 <script id="vitals-onerow-20261211-js">
 (function(){
@@ -54,21 +58,18 @@ html body #lab-results .lb-phdr svg:not(#v1),html body #lab-results .lb-phdr svg
   document.addEventListener('click',function(e){ if(!(e.target.closest&&e.target.closest('.ayu-pop,.ayu-more,.ayu-sexchip>button'))) closeAll(); });
   document.addEventListener('keydown',function(e){ if(e.key==='Escape') closeAll(); });
   function sexChip(){
-    var h=document.querySelector('#lab-insights-card .lab-top-box .calc-card-hdr'); if(!h||h.querySelector('.ayu-sexchip')) return !!h;
+    var h=document.querySelector('#lab-insights-card .lab-top-box .calc-card-hdr'); if(!h||document.querySelector('#lab-insights-card .ayu-sexseg')) return !!h;
     var ins=document.querySelectorAll('#lab-insights-card input[name="lab-sex"]'); if(ins.length<2) return false;
-    var wrap=document.createElement('span'); wrap.className='ayu-sexchip';
-    var btn=document.createElement('button'); btn.type='button'; btn.setAttribute('aria-haspopup','true');
-    var pop=document.createElement('div'); pop.className='ayu-pop'; pop.hidden=true; pop.setAttribute('role','menu');
-    [['male','Adult men','Men'],['female','Adult women','Women']].forEach(function(o){
-      var b=document.createElement('button'); b.type='button'; b.setAttribute('role','menuitemradio'); b.dataset.v=o[0]; b.textContent=o[1];
-      b.addEventListener('click',function(){ var i=document.querySelector('#lab-insights-card input[name="lab-sex"][value="'+o[0]+'"]'); if(i){ i.checked=true; i.dispatchEvent(new Event('input',{bubbles:true})); i.dispatchEvent(new Event('change',{bubbles:true})); i.click&&0; } pop.hidden=true; upd(); });
-      pop.appendChild(b);
+    var wrap=document.createElement('div'); wrap.className='ayu-sexseg'; wrap.setAttribute('role','radiogroup'); wrap.setAttribute('aria-label','Ranges for');
+    var bs=[];
+    [['male','\u2642 Men','adult men'],['female','\u2640 Women','adult women']].forEach(function(o){
+      var b=document.createElement('button'); b.type='button'; b.setAttribute('role','radio'); b.dataset.v=o[0]; b.textContent=o[1]; b.setAttribute('aria-label','Ranges for '+o[2]);
+      b.addEventListener('click',function(){ var i=document.querySelector('#lab-insights-card input[name="lab-sex"][value="'+o[0]+'"]'); if(i){ i.checked=true; i.dispatchEvent(new Event('input',{bubbles:true})); i.dispatchEvent(new Event('change',{bubbles:true})); } upd(); });
+      wrap.appendChild(b); bs.push(b);
     });
-    function upd(){ var m=document.querySelector('#lab-insights-card input[name="lab-sex"][value="male"]'); var male=!m||m.checked; btn.textContent=(male?'Men':'Women')+' ▾'; btn.setAttribute('aria-label','Showing ranges for '+(male?'adult men':'adult women')); [].forEach.call(pop.children,function(b){ b.setAttribute('aria-checked',(b.dataset.v==='male')===male?'true':'false'); }); }
-    btn.addEventListener('click',function(){ var o=pop.hidden; closeAll(); pop.hidden=!o; });
+    function upd(){ var m=document.querySelector('#lab-insights-card input[name="lab-sex"][value="male"]'); var male=!m||m.checked; bs[0].setAttribute('aria-checked',male?'true':'false'); bs[1].setAttribute('aria-checked',male?'false':'true'); }
     [].forEach.call(ins,function(i){ i.addEventListener('change',upd); });
-    wrap.appendChild(btn); wrap.appendChild(pop); upd();
-    var sp=h.querySelector('h2'); h.insertBefore(wrap,sp?sp.nextSibling:h.firstChild); return true;
+    upd(); h.parentNode.insertBefore(wrap,h.nextSibling); return true;
   }
   var ICO={h:'<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></svg>',d:'<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7 10.5l5 5 5-5"/><path d="M5 20h14"/></svg>',r:'<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 1 3 6.7"/><path d="M3 20v-5h5"/></svg>'};
   function moreMenu(){
