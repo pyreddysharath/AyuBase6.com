@@ -17,9 +17,9 @@
       if(!o||typeof o!=='object'||o.enabled!==true) return;
       var f=String(o.folder||''), s=iso(o.start), e=iso(o.end), id=String(o.id||f).slice(0,60);
       if(!/^[a-z0-9\-]{1,40}$/.test(f)||!s||!e) return;
-      var lb=o.logoBox||raw.logoBox||{}, n=function(v,d){ v=+v; return isFinite(v)?Math.max(0,Math.min(100,v)):d; }, sh=Object.assign({},raw.show||{},o.show||{});
+      var sh=Object.assign({},raw.show||{},o.show||{});
       out.push({id:id,folder:f,start:s,end:e,message:String(o.message||'').slice(0,120),color:/^#[0-9a-fA-F]{6}$/.test(o.color||'')?o.color:GREEN,
-        box:{y:n(lb.y,36),h:n(lb.h,25)}, launch:sh.launch!==false});
+        logoBox:o.logoBox||raw.logoBox, launch:sh.launch!==false});
     });
     return out;
   }
@@ -32,7 +32,7 @@
     if(!o.launch||window.__ayuOccBusy||window.__ayuOccDone) return;
     var key=o.id+'|'+today(); if(!native()&&ls(K_SEEN)===key) return;
     window.__ayuOccBusy=true;
-    imgUrl(o).then(function(u){ if(!u||!window.ayuOccShow){ window.__ayuOccBusy=false; return; } window.ayuOccShow(u,key); });   // the same overlay as the early script
+    Promise.all([imgUrl(o),window.ayuOccFile?window.ayuOccFile(o.folder,'logo.png'):null]).then(function(r){ if(!r[0]||!window.ayuOccShow){ window.__ayuOccBusy=false; return; } window.ayuOccShow(r[0],key,r[1],o.logoBox); });   // the same overlay as the early script
   }
   function prune(keep,c){
     return c.keys().then(function(ks){ return Promise.all(ks.map(function(k){ return keep[k.url]?0:c.delete(k); })); });
@@ -49,14 +49,14 @@
       return openCache().then(function(c){
         var keep={}, jobs=[];
         list.filter(function(o){ return o.end>=today(); }).forEach(function(o){
-          var pre='images/'+o.folder+'/notification/', paths=[imgPath(o)];
+          var pre='images/'+o.folder+'/notification/', paths=[imgPath(o),'images/'+o.folder+'/logo.png'];
           Object.keys(shas).forEach(function(k){ if(k.indexOf(pre)===0&&/^[\w\-]+\.(png|webp)$/.test(k.slice(pre.length))) paths.push(k); });
           paths.forEach(function(p){ var sha=shas[p]; if(!sha) return; ns[p]=sha; keep[RAW+p]=1;
             jobs.push(c.match(RAW+p).then(function(have){ if(have&&old[p]===sha) return; return fetch(RAW+p+'?v='+sha).then(function(r){ if(r.ok) return c.put(RAW+p,r); }); })); });
         });
         return Promise.all(jobs).then(function(){ return prune(keep,c); });
       }).then(function(){ ls(K_META,JSON.stringify({t:Date.now(),j:j,s:ns})); });
-    }).catch(function(){ m.t=Date.now()-EVERY+30*60000; ls(K_META,JSON.stringify(m)); }).then(function(){ try{ var a1=active(clean(jp(K_META,{}).j)); if(a1&&performance.now()<60000) showLaunch(a1); }catch(e){} });
+    }).catch(function(){ m.t=Date.now()-EVERY+30*60000; ls(K_META,JSON.stringify(m)); }).then(function(){ try{ if(window.ayuOccHeader) window.ayuOccHeader(jp(K_META,{}).j); var a1=active(clean(jp(K_META,{}).j)); if(a1&&performance.now()<60000) showLaunch(a1); }catch(e){} });
   }
   var m0=jp(K_META,{}), a0=active(clean(m0.j)); if(a0) showLaunch(a0);
   function start(){ setTimeout(function(){ try{ check(); }catch(e){} },m0.j?2500:300); }   // the very first time (nothing saved yet): check at once so the picture can show on the first open
