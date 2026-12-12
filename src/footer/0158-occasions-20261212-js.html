@@ -1,10 +1,10 @@
 <script id="occasions-20261212-js">
-/* Festival occasions: a launch picture and a once-only banner, controlled by occasions/occasions.json in GitHub (not ayubase6.com).
+/* Festival occasions: a launch picture, controlled by occasions/occasions.json in GitHub (not ayubase6.com).
    Files are saved on the phone so they work offline. The list is checked on open if the last check was over 6 h ago; only changed files are downloaded.
    Nothing is shown when no occasion is enabled and active. */
 (function(){
   var OWNER='pyreddysharath/AyuBase6.com', RAW='https://raw.githubusercontent.com/'+OWNER+'/main/occasions/', API='https://api.github.com/repos/'+OWNER+'/git/trees/main:occasions?recursive=1';
-  var K_META='ayuOccMeta', K_SEEN='ayuOccSeen', K_BAN='ayuOccBanner', CACHE='ayu-occ-v1', EVERY=6*3600*1000, GREEN='#1E8A4C';
+  var K_META='ayuOccMeta', K_SEEN='ayuOccSeen', CACHE='ayu-occ-v1', EVERY=6*3600*1000, GREEN='#1E8A4C';
   function ls(k,v){ try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v); }catch(e){} return null; }
   function jp(k,d){ try{ var x=JSON.parse(ls(k)||''); return x==null?d:x; }catch(e){ return d; } }
   function today(){ return new Date(Date.now()+19800000).toISOString().slice(0,10); }   // India date
@@ -19,7 +19,7 @@
       if(!/^[a-z0-9\-]{1,40}$/.test(f)||!s||!e) return;
       var lb=o.logoBox||raw.logoBox||{}, n=function(v,d){ v=+v; return isFinite(v)?Math.max(0,Math.min(100,v)):d; }, sh=Object.assign({},raw.show||{},o.show||{});
       out.push({id:id,folder:f,start:s,end:e,message:String(o.message||'').slice(0,120),color:/^#[0-9a-fA-F]{6}$/.test(o.color||'')?o.color:GREEN,
-        box:{y:n(lb.y,36),h:n(lb.h,25)}, launch:sh.launch!==false, banner:sh.banner!==false});
+        box:{y:n(lb.y,36),h:n(lb.h,25)}, launch:sh.launch!==false});
     });
     return out;
   }
@@ -37,38 +37,17 @@
     var key=o.id+'|'+today(); if(!native()&&ls(K_SEEN)===key) return;
     overlayOn=true;
     whenClear(function(giveUp){
-      if(giveUp){ overlayOn=false; banner(); return; }
+      if(giveUp){ overlayOn=false; return; }
       imgUrl(o).then(function(u){
-        if(!u||launched){ overlayOn=false; banner(); return; } launched=true; ls(K_SEEN,key);
+        if(!u||launched){ overlayOn=false; return; } launched=true; ls(K_SEEN,key);
         var d=document.createElement('div'); d.id='ayu-occ-launch'; d.setAttribute('role','img'); d.setAttribute('aria-label',o.message||'Festival greeting');
         var w=document.createElement('div'); w.className='ol-w'; var im=document.createElement('img'); im.src=u; im.alt=''; w.appendChild(im);
         if(o.message){ var m=document.createElement('div'); m.className='ol-m'; m.style.top=Math.min(90,o.box.y+o.box.h+3)+'%'; m.style.color=o.color; m.textContent=o.message; w.appendChild(m); }
         d.appendChild(w); (document.body||document.documentElement).appendChild(d);
-        var gone=false; function bye(){ if(gone) return; gone=true; d.classList.add('ol-out'); setTimeout(function(){ try{ d.remove(); URL.revokeObjectURL(u); }catch(e){} overlayOn=false; banner(); },320); }
+        var gone=false; function bye(){ if(gone) return; gone=true; d.classList.add('ol-out'); setTimeout(function(){ try{ d.remove(); URL.revokeObjectURL(u); }catch(e){} overlayOn=false; },320); }
         d.addEventListener('click',bye); document.addEventListener('keydown',function k(e){ if(e.key==='Escape'){ document.removeEventListener('keydown',k); bye(); } });
         setTimeout(bye,2400);
       });
-    });
-  }
-  function iconUrl(o){
-    return openCache().then(function(c){ var pre=RAW+'images/'+o.folder+'/notification/'; return c.keys().then(function(ks){ ks=ks.filter(function(k){ return k.url.indexOf(pre)===0; }); if(!ks.length) return null; return c.match(ks[Math.floor(Math.random()*ks.length)]).then(function(r){ return r?r.blob():null; }); }); })
-      .then(function(b){ return b?URL.createObjectURL(b):null; }).catch(function(){ return null; });
-  }
-  function gone(){ document.querySelectorAll('.ayu-occ,#ayu-occ-pad').forEach(function(e){ e.remove(); }); document.documentElement.classList.remove('ayu-occ-on'); try{ window.dispatchEvent(new Event('resize')); }catch(e){} }
-  function banner(){
-    var m=jp(K_META,{}), o=active(clean(m.j)); gone();
-    if(!o||!o.banner||!o.message||overlayOn||jp(K_BAN,[]).indexOf(o.id)>=0||!document.body) return;
-    iconUrl(o).then(function(u){
-      if(overlayOn||document.querySelector('.ayu-occ')) return;
-      var b=document.createElement('div'); b.className='ayu-occ'; b.style.background=o.color; b.setAttribute('role','status');
-      if(u){ var im=document.createElement('img'); im.src=u; im.alt=''; b.appendChild(im); }
-      var t=document.createElement('span'); t.className='oc-t'; t.textContent=o.message; b.appendChild(t);
-      var x=document.createElement('button'); x.type='button'; x.setAttribute('aria-label','Close'); x.textContent='\u2715';
-      x.addEventListener('click',function(){ var a=jp(K_BAN,[]); if(a.indexOf(o.id)<0) a.push(o.id); ls(K_BAN,JSON.stringify(a.slice(-30))); gone(); });
-      b.appendChild(x);
-      var pad=document.createElement('div'); pad.id='ayu-occ-pad';   // keeps the end of the page from hiding behind the banner
-      document.body.appendChild(pad); document.body.appendChild(b); document.documentElement.classList.add('ayu-occ-on');
-      try{ window.dispatchEvent(new Event('resize')); }catch(e){}
     });
   }
   function prune(keep,c){
@@ -93,10 +72,10 @@
         });
         return Promise.all(jobs).then(function(){ return prune(keep,c); });
       }).then(function(){ ls(K_META,JSON.stringify({t:Date.now(),j:j,s:ns})); });
-    }).catch(function(){ m.t=Date.now()-EVERY+30*60000; ls(K_META,JSON.stringify(m)); }).then(function(){ try{ var a1=active(clean(jp(K_META,{}).j)); if(a1&&!launched&&performance.now()<60000) showLaunch(a1); }catch(e){} banner(); });
+    }).catch(function(){ m.t=Date.now()-EVERY+30*60000; ls(K_META,JSON.stringify(m)); }).then(function(){ try{ var a1=active(clean(jp(K_META,{}).j)); if(a1&&!launched&&performance.now()<60000) showLaunch(a1); }catch(e){} });
   }
   var m0=jp(K_META,{}), a0=active(clean(m0.j)); if(a0) showLaunch(a0);
-  function start(){ setTimeout(function(){ try{ banner(); check(); }catch(e){} },m0.j?2500:300); }   // the very first time (nothing saved yet): check at once so the picture can show on the first open
+  function start(){ setTimeout(function(){ try{ check(); }catch(e){} },m0.j?2500:300); }   // the very first time (nothing saved yet): check at once so the picture can show on the first open
   if(document.readyState==='complete') start(); else window.addEventListener('load',start);
   document.addEventListener('visibilitychange',function(){ if(!document.hidden){ try{ check(); }catch(e){} } });
 })();
@@ -107,10 +86,4 @@
 #ayu-occ-launch .ol-w{position:relative;aspect-ratio:672/1480;height:100%;max-width:100%}
 #ayu-occ-launch img{width:100%;height:100%;object-fit:cover;display:block}
 #ayu-occ-launch .ol-m{position:absolute;left:8%;right:8%;text-align:center;font:700 clamp(15px,4.6vw,20px)/1.35 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.3px}
-.ayu-occ{position:fixed;left:0;right:0;bottom:0;z-index:2147483100;display:flex;align-items:center;gap:10px;box-sizing:border-box;padding:6px 36px calc(6px + env(safe-area-inset-bottom,0px)) 12px;min-height:56px;color:#fff;box-shadow:0 -4px 14px rgba(0,0,0,.18);font:700 .95rem/1.3 system-ui,sans-serif}
-.ayu-occ img{height:44px;width:auto;max-width:64px;object-fit:contain;flex:0 0 auto}
-.ayu-occ .oc-t{flex:1 1 auto;min-width:0;text-align:center;overflow-wrap:anywhere}
-.ayu-occ button{position:absolute;top:0;right:0;border:0;background:transparent;color:#fff;width:30px;height:24px;padding:0;font-size:11px;line-height:24px;opacity:.9;cursor:pointer}
-#ayu-occ-pad{height:calc(62px + env(safe-area-inset-bottom,0px))}
-@media (max-width:767px){html.ayu-tp-bottom .ayu-occ{bottom:var(--ayu-bn,0px);padding-bottom:6px}html.ayu-tp-bottom #ayu-occ-pad{height:calc(62px + var(--ayu-bn,0px))}}
 </style>
