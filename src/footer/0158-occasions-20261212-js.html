@@ -19,7 +19,7 @@
       if(!/^[a-z0-9\-]{1,40}$/.test(f)||!s||!e) return;
       var sh=Object.assign({},raw.show||{},o.show||{});
       out.push({id:id,folder:f,start:s,end:e,occasionDayNotificationMessage:String(o.occasionDayNotificationMessage||'').slice(0,120),color:/^#[0-9a-fA-F]{6}$/.test(o.color||'')?o.color:GREEN,
-        launch:sh.launch!==false});
+        launch:sh.launch!==false, note:sh.reminderNotification!==false});
     });
     return out;
   }
@@ -28,6 +28,15 @@
   function imgPath(o){ return 'images/'+o.folder+'/'+(window.ayuOccName?window.ayuOccName(o.folder):o.folder+'.webp'); }   // the phone picture, or the wide one on a desktop browser
   function openCache(){ return (window.caches&&caches.open)?caches.open(CACHE):Promise.reject(); }
   function imgUrl(o){ return openCache().then(function(c){ return c.match(RAW+imgPath(o)); }).then(function(r){ return r?r.blob():null; }).then(function(b){ return b?URL.createObjectURL(b):null; }).catch(function(){ return null; }); }
+  // The website's own notifications (the alarm, Breaks and other reminders) show a picture of the festival instead of the app icon: pictures already saved in the cache are read into memory, nothing new is requested here
+  window.__ayuOccNotes=[]; window.ayuOccNote=function(){ var n=window.__ayuOccNotes; return n.length?n[Math.floor(Math.random()*n.length)]:''; };
+  function loadNotes(o){
+    if(native()||!o||!o.note) return;
+    var pre=RAW+'images/'+o.folder+'/notification/';
+    openCache().then(function(c){ return c.keys().then(function(ks){ return Promise.all(ks.filter(function(k){ return k.url.indexOf(pre)===0; }).slice(0,8).map(function(k){
+      return c.match(k).then(function(r){ return r?r.blob():null; }).then(function(b){ return b?new Promise(function(ok){ var fr=new FileReader(); fr.onload=function(){ ok(String(fr.result)); }; fr.onerror=function(){ ok(''); }; fr.readAsDataURL(b); }):''; }); })); });
+    }).then(function(l){ window.__ayuOccNotes=l.filter(Boolean); }).catch(function(){});
+  }
   function showLaunch(o){
     if(!o.launch||window.__ayuOccBusy||window.__ayuOccDone) return;
     var key=o.id+'|'+today(); if(!native()&&ls(K_SEEN)===key) return;
@@ -56,9 +65,9 @@
         });
         return Promise.all(jobs).then(function(){ return prune(keep,c); });
       }).then(function(){ ls(K_META,JSON.stringify({t:Date.now(),j:j,s:ns})); });
-    }).catch(function(){ m.t=Date.now()-EVERY+30*60000; ls(K_META,JSON.stringify(m)); }).then(function(){ try{ if(window.ayuOccApply) window.ayuOccApply(jp(K_META,{}).j); var a1=active(clean(jp(K_META,{}).j)); if(a1&&performance.now()<60000) showLaunch(a1); }catch(e){} });
+    }).catch(function(){ m.t=Date.now()-EVERY+30*60000; ls(K_META,JSON.stringify(m)); }).then(function(){ try{ if(window.ayuOccApply) window.ayuOccApply(jp(K_META,{}).j); var a1=active(clean(jp(K_META,{}).j)); if(a1&&performance.now()<60000) showLaunch(a1); loadNotes(a1); }catch(e){} });
   }
-  var m0=jp(K_META,{}), a0=active(clean(m0.j)); if(a0) showLaunch(a0);
+  var m0=jp(K_META,{}), a0=active(clean(m0.j)); if(a0){ showLaunch(a0); loadNotes(a0); }
   function start(){ setTimeout(function(){ try{ check(); }catch(e){} },m0.j?2500:300); }   // the very first time (nothing saved yet): check at once so the picture can show on the first open
   if(document.readyState==='complete') start(); else window.addEventListener('load',start);
   document.addEventListener('visibilitychange',function(){ if(!document.hidden){ try{ check(); }catch(e){} } });
