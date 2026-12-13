@@ -33,12 +33,12 @@
       function fit(){ var W=d.clientWidth||window.innerWidth, Hh=d.clientHeight||window.innerHeight, nw=im.naturalWidth||672, nh=im.naturalHeight||1480;
         var k=((nw>nh)===(W>Hh))?Math.max(W/nw,Hh/nh):Math.min(W/nw,Hh/nh);   // the picture covers the screen when its shape matches, else it sits whole in the middle
         w.style.width=nw*k+'px'; w.style.height=nh*k+'px'; }
-      im.onload=fit; im.src=u;
+      im.onload=function(){ fit(); try{ H.style.setProperty('--ayu-occ-launch','url("'+u+'")'); H.classList.add('ayu-occ-wel'); }catch(e){} }; im.src=u;   // the sign-in screen uses the same picture
       d.appendChild(w); if(app){ d.style.opacity='0'; d.style.transition='opacity .9s ease'; } H.appendChild(d);
       if(app){ void d.offsetWidth; d.style.opacity='1'; setTimeout(function(){ d.style.transition=''; d.style.opacity=''; H.classList.add('ayu-occ-pre'); },950); } else H.classList.add('ayu-occ-pre');
       fit(); window.addEventListener('resize',fit); try{ if(window.ResizeObserver) new ResizeObserver(fit).observe(d); }catch(e){} setTimeout(fit,300); setTimeout(fit,1000);
       var t0=Date.now();
-      function end(){ if(gone) return; gone=true; d.classList.add('ol-out'); setTimeout(function(){ try{ d.remove(); URL.revokeObjectURL(u); }catch(e){} H.classList.remove('ayu-occ-pre'); },320); }
+      function end(){ if(gone) return; gone=true; d.classList.add('ol-out'); setTimeout(function(){ try{ d.remove(); }catch(e){} H.classList.remove('ayu-occ-pre'); },320); }
       d.addEventListener('click',end);
       (function w2(){ var c=H.classList, el=Date.now()-t0; if(el>=2400&&(!(c.contains('ayu-welcome-on')&&c.contains('ayu-wret'))||el>6000)) return end(); setTimeout(w2,100); })();   // stays until the app's own welcome has finished
     };
@@ -105,6 +105,8 @@
 #ayu-occ-launch .ol-w{position:absolute;left:50%;top:50%;width:100%;height:100%;transform:translate(-50%,-50%)}
 #ayu-occ-launch .ol-w>img{width:100%;height:100%;display:block}
 html.ayu-occ-pre body #ayu-welcome:not(#o1):not(#o2){visibility:hidden !important}
+html.ayu-occ-wel body #ayu-welcome:not(#o1):not(#o2){background:#fff var(--ayu-occ-launch) center/cover no-repeat !important}
+html.ayu-occ-wel body #ayu-welcome:not(#o1):not(#o2) .aw-c1,html.ayu-occ-wel body #ayu-welcome:not(#o1):not(#o2) .aw-c2,html.ayu-occ-wel body #ayu-welcome:not(#o1):not(#o2) .aw-mid,html.ayu-occ-wel body #ayu-welcome:not(#o1):not(#o2) .aw-d{display:none !important}
 html.ayu-occ-hlogo body #app-logo-mark:not(#o1):not(#o2),html.ayu-occ-hlogo body .pfc-logo>svg:not(#o1):not(#o2){background:var(--ayu-occ-logo) center/contain no-repeat !important;scale:var(--ayu-occ-s,1.35)}
 html.ayu-occ-hlogo body #app-logo-mark:not(#o1):not(#o2)>*,html.ayu-occ-hlogo body .pfc-logo>svg:not(#o1):not(#o2)>*{animation:occOut 1.8s ease .2s forwards}   /* the lotus slowly fades away, showing the festival logo underneath it */
 @keyframes occOut{to{opacity:0;visibility:hidden}}
