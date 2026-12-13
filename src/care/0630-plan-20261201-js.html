@@ -479,7 +479,9 @@
     var dz=card&&card.querySelector('.pfc-dz'), mn=card&&card.querySelector('.pfc-main'), th=card&&card.querySelector('.pfc-th'); if(!mn) return;
     var cr=card.getBoundingClientRect(), mr=mn.getBoundingClientRect();
     var bt=card.querySelector('.pfc-bt');
-    if(th&&bt){ var lb=cr.top+cr.height/2+58; th.style.marginTop=Math.max(8,Math.round(lb-bt.getBoundingClientRect().top+10))+'px'; }   // the thought: plain text just under the logo; Delete sits at the bottom, above How app works
+    var cy=cr.height/2;   // the logo is the card's background, centred; on a short screen it moves down so it never sits behind Sign out
+    if(!document.documentElement.classList.contains('ayu-occ-wm')){ var so=card.querySelector('.pfc-r2,.pfc-so'); if(so){ var sb=so.getBoundingClientRect().bottom-cr.top; cy=Math.max(cy,sb+14+56); } card.style.setProperty('background-position','center '+Math.round(cy-56)+'px','important'); }
+    if(th&&bt){ var lb=cr.top+cy+58; th.style.marginTop=Math.max(8,Math.round(lb-bt.getBoundingClientRect().top+10))+'px'; }   // the thought: plain text just under the logo; Delete sits at the bottom, above How app works
   }
   window.addEventListener('resize',function(){ try{ placeDz(); }catch(e){} });
   function openCard(){
@@ -513,7 +515,7 @@
       else { lt=document.querySelector('#app-logo-wrap svg'); if(!lt) return; vb=lt.getAttribute('viewBox'); inner=lt.innerHTML; }
       if(!vb) return;
       function mk(op){ return 'url("data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 196"><g opacity="'+op+'"><svg x="62" y="0" width="176" height="104" viewBox="'+vb+'">'+inner+'</svg>'+img+'</g></svg>')+'")'; }
-      var st=document.documentElement.style; st.setProperty('--ayu-wm1',mk('.20')); st.setProperty('--ayu-wm2',mk('.13')); setWm.ok=true;
+      var st=document.documentElement.style; st.setProperty('--ayu-wm1',mk('1')); st.setProperty('--ayu-wm2',mk('.13')); setWm.ok=true;
     }catch(e){}
   }
   window.ayuSetWm=function(){ setWm.ok=false; setWm(); };
