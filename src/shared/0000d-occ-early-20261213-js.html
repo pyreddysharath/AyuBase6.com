@@ -28,17 +28,17 @@
       var d=document.createElement('div'); d.id='ayu-occ-launch'; d.setAttribute('role','img'); d.setAttribute('aria-label','Festival greeting');
       var w=document.createElement('div'); w.className='ol-w'; var im=document.createElement('img'); im.alt=''; w.appendChild(im); d.appendChild(w);
       var gone=false;
-      function drop(){ if(gone) return; gone=true; try{ d.remove(); }catch(e){} H.classList.remove('ayu-occ-pre'); window.__ayuOccBusy=false; }
+      function drop(){ if(gone) return; gone=true; try{ d.remove(); }catch(e){} H.classList.remove('ayu-occ-pre'); H.classList.remove('ayu-occ-hold'); H.classList.remove('ayu-occ-wait'); window.__ayuOccBusy=false; }
       im.onerror=function(){ if(fb){ var f=fb; fb=null; f().then(function(x){ if(x) im.src=x; else drop(); }); } else drop(); };   // no picture: nothing is shown
       function fit(){ var W=d.clientWidth||window.innerWidth, Hh=d.clientHeight||window.innerHeight, nw=im.naturalWidth||672, nh=im.naturalHeight||1480;
         var k=((nw>nh)===(W>Hh))?Math.max(W/nw,Hh/nh):Math.min(W/nw,Hh/nh);   // the picture covers the screen when its shape matches, else it sits whole in the middle
         w.style.width=nw*k+'px'; w.style.height=nh*k+'px'; }
       im.onload=function(){ fit(); try{ H.style.setProperty('--ayu-occ-launch','url("'+u+'")'); H.classList.add('ayu-occ-wel'); }catch(e){} }; im.src=u;   // the sign-in screen uses the same picture
-      d.appendChild(w); if(app){ d.style.opacity='0'; d.style.transition='opacity .9s ease'; } H.appendChild(d);
+      d.appendChild(w); H.classList.remove('ayu-occ-wait'); H.classList.add('ayu-occ-hold'); if(app){ d.style.opacity='0'; d.style.transition='opacity .9s ease'; } H.appendChild(d);
       if(app){ void d.offsetWidth; d.style.opacity='1'; setTimeout(function(){ d.style.transition=''; d.style.opacity=''; H.classList.add('ayu-occ-pre'); },950); } else H.classList.add('ayu-occ-pre');
       fit(); window.addEventListener('resize',fit); try{ if(window.ResizeObserver) new ResizeObserver(fit).observe(d); }catch(e){} setTimeout(fit,300); setTimeout(fit,1000);
       var t0=Date.now();
-      function end(){ if(gone) return; gone=true; d.classList.add('ol-out'); setTimeout(function(){ try{ d.remove(); }catch(e){} H.classList.remove('ayu-occ-pre'); },320); }
+      function end(){ if(gone) return; gone=true; d.classList.add('ol-out'); setTimeout(function(){ try{ d.remove(); }catch(e){} H.classList.remove('ayu-occ-pre'); H.classList.remove('ayu-occ-hold'); },320); }
       d.addEventListener('click',end);
       (function w2(){ var c=H.classList, el=Date.now()-t0; if(el>=2400&&(!(c.contains('ayu-welcome-on')&&c.contains('ayu-wret'))||el>6000)) return end(); setTimeout(w2,100); })();   // stays until the app's own welcome has finished
     };
@@ -95,7 +95,7 @@
     }
     var m; try{ m=JSON.parse(ls('ayuOccMeta')||'null'); }catch(e){ m=null; }
     if(m&&m.j) start(m.j);
-    else if(app) fetch('/occasions/occasions.json').then(function(r){ return r.ok?r.json():null; }).then(function(j){ if(j) start(j); }).catch(function(){});
+    else if(app){ H.classList.add('ayu-occ-wait'); setTimeout(function(){ H.classList.remove('ayu-occ-wait'); },2500); var nw=function(){ H.classList.remove('ayu-occ-wait'); }; fetch('/occasions/occasions.json').then(function(r){ return r.ok?r.json():null; }).then(function(j){ if(j) start(j); }).then(nw,nw); }
   }catch(e){}
 })();
 </script>
@@ -105,6 +105,7 @@
 #ayu-occ-launch .ol-w{position:absolute;left:50%;top:50%;width:100%;height:100%;transform:translate(-50%,-50%)}
 #ayu-occ-launch .ol-w>img{width:100%;height:100%;display:block}
 html.ayu-occ-pre:not(.ayu-occ-wel) body #ayu-welcome:not(#o1):not(#o2){visibility:hidden !important}
+html.ayu-occ-hold body #ayu-welcome:not(#o1):not(#o2) .aw-c1,html.ayu-occ-hold body #ayu-welcome:not(#o1):not(#o2) .aw-c2,html.ayu-occ-wait body #ayu-welcome:not(#o1):not(#o2) .aw-c1,html.ayu-occ-wait body #ayu-welcome:not(#o1):not(#o2) .aw-c2{visibility:hidden !important}
 html.ayu-occ-wel body #ayu-welcome:not(#o1):not(#o2){background:#fff var(--ayu-occ-launch) center/cover no-repeat !important}
 html.ayu-occ-wel.ayu-welcome-on:not(.ayu-wret) body #ayu-welcome:not(#o1):not(#o2){z-index:2147483646 !important}   /* the sign-in screen sits above the launch picture, so the picture and the buttons come together */
 html.ayu-occ-wel body #ayu-welcome:not(#o1):not(#o2) .aw-c1,html.ayu-occ-wel body #ayu-welcome:not(#o1):not(#o2) .aw-c2,html.ayu-occ-wel body #ayu-welcome:not(#o1):not(#o2) .aw-mid,html.ayu-occ-wel body #ayu-welcome:not(#o1):not(#o2) .aw-d{display:none !important}
