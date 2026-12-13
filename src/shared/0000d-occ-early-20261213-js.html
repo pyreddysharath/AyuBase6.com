@@ -73,9 +73,11 @@
       file(o.f,pname(o.f)).then(function(u){ if(!u){ window.__ayuOccBg=false; return; }
         var im=new Image(); im.onload=function(){ try{
           var k=Math.min(1,(wide?1280:420)/im.naturalWidth), c=document.createElement('canvas'); c.width=Math.round(im.naturalWidth*k); c.height=Math.round(im.naturalHeight*k);
-          var x=c.getContext('2d'); x.globalAlpha=.14; x.drawImage(im,0,0,c.width,c.height);
-          var d=c.toDataURL('image/webp',.82); if(d.indexOf('data:image/webp')!==0) d=c.toDataURL('image/png');
-          window.ayuOccBgData=d; H.style.setProperty('--ayu-occ-bg','url("'+d+'")'); H.classList.add('ayu-occ-bg'); if(window.ayuSetWm) window.ayuSetWm();
+          var x=c.getContext('2d'), z=document.createElement('canvas'); z.width=c.width; z.height=c.height; var y=z.getContext('2d');
+          x.globalAlpha=.14; x.drawImage(im,0,0,c.width,c.height);   // faint, for the menu
+          y.fillStyle='#fff'; y.fillRect(0,0,z.width,z.height); y.globalAlpha=.42; y.drawImage(im,0,0,z.width,z.height);   // half strength on white, for the pages
+          function du(cv,q){ var d=cv.toDataURL('image/webp',q); return d.indexOf('data:image/webp')===0?d:cv.toDataURL('image/png'); }
+          var d=du(c,.82); window.ayuOccBgData=d; H.style.setProperty('--ayu-occ-pg','url("'+du(z,.8)+'")'); H.classList.add('ayu-occ-bg'); if(window.ayuSetWm) window.ayuSetWm();
         }catch(e){ window.__ayuOccBg=false; } try{ URL.revokeObjectURL(u); }catch(e){} }; im.onerror=function(){ window.__ayuOccBg=false; }; im.src=u; });
     }
     function apply(raw){ headerLogo(raw); background(raw); }
@@ -104,6 +106,7 @@
 html.ayu-occ-pre body #ayu-welcome:not(#o1):not(#o2){visibility:hidden !important}
 html.ayu-occ-hlogo body #app-logo-mark:not(#o1):not(#o2),html.ayu-occ-hlogo body .pfc-logo>svg:not(#o1):not(#o2){background:var(--ayu-occ-logo) center/contain no-repeat !important;scale:var(--ayu-occ-s,1.35)}
 html.ayu-occ-hlogo body #app-logo-mark:not(#o1):not(#o2)>*,html.ayu-occ-hlogo body .pfc-logo>svg:not(#o1):not(#o2)>*{display:none !important}
-/* the faint picture behind every page (fixed, so it stays while scrolling) */
-html.ayu-occ-bg body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:var(--ayu-occ-bg) center/cover no-repeat}
+/* the festival picture is the background of every page, in place of the usual scenery (clouds, hills), and of the header band */
+html.ayu-occ-bg body #ayu-bgc:not(#o1):not(#o2),html.ayu-occ-bg body #ayu-hbg:not(#o1):not(#o2){background:var(--ayu-occ-pg) center/cover no-repeat !important}
+html.ayu-occ-bg body #ayu-bgc:not(#o1):not(#o2)>*,html.ayu-occ-bg body #ayu-hbg:not(#o1):not(#o2)>*{display:none !important}
 </style>
