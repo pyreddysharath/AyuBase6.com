@@ -1,6 +1,6 @@
 <script id="tab-order-20261122-js">
 (function(){
-  var KEY='ayuBase6-tab-order', DEF=['activity','nutrition','routines','breaks','calculator','alerts'];   // Body, Food, Day, Breaks, Vitals, Clock (Mind is hidden)
+  var KEY='ayuBase6-tab-order', DEF=['routines','activity','nutrition','breaks','calculator','alerts'];   // Day, Body, Food, Breaks, Vitals, Clock (Mind is hidden)
   function bar(){ return document.getElementById('tab-btns'); }
   function btn(t){ return document.querySelector('#tab-btns .tab-btn:not(.to-ghost).'+t); }
   function load(){ try{ var a=JSON.parse(localStorage.getItem(KEY)||'null'); if(Array.isArray(a)) return fix(a); }catch(e){} return DEF.slice(); }
@@ -146,10 +146,11 @@
     window.showFooterSub=function(p,s){ var r=o.apply(this,arguments); if(p==='settings' && s==='taborder') render(); return r; };
     return true;
   }
+  window.ayuHomeTab=function(){ try{ return load()[0]; }catch(e){ return DEF[0]; } };   // the tab the app opens on: the first one in the user's own order
   wire();
   var a0=load(); apply(a0);
   // the first tab opens at start (unless a notification or a link asked for a section)
-  try{ if(a0[0]!=='activity' && !/[?&#](section|tab|nudge)=/.test(location.search+location.hash) && typeof switchTab==='function') switchTab(a0[0]); }catch(e){}
+  try{ if(!/[?&#](section|tab|nudge)=/.test(location.search+location.hash) && typeof switchTab==='function') switchTab(a0[0]); }catch(e){}
   var n=0, iv=setInterval(function(){ if(build() || ++n>40) clearInterval(iv); },250);
   window.addEventListener('load',function(){ try{ apply(load()); }catch(e){} });
 })();
