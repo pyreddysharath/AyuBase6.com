@@ -34,7 +34,8 @@
         var k=((nw>nh)===(W>Hh))?Math.max(W/nw,Hh/nh):Math.min(W/nw,Hh/nh);   // the picture covers the screen when its shape matches, else it sits whole in the middle
         w.style.width=nw*k+'px'; w.style.height=nh*k+'px'; }
       im.onload=fit; im.src=u;
-      d.appendChild(w); H.appendChild(d); H.classList.add('ayu-occ-pre');
+      d.appendChild(w); if(app){ d.style.opacity='0'; d.style.transition='opacity .9s ease'; } H.appendChild(d);
+      if(app){ void d.offsetWidth; d.style.opacity='1'; setTimeout(function(){ d.style.transition=''; d.style.opacity=''; H.classList.add('ayu-occ-pre'); },950); } else H.classList.add('ayu-occ-pre');
       fit(); window.addEventListener('resize',fit); try{ if(window.ResizeObserver) new ResizeObserver(fit).observe(d); }catch(e){} setTimeout(fit,300); setTimeout(fit,1000);
       var t0=Date.now();
       function end(){ if(gone) return; gone=true; d.classList.add('ol-out'); setTimeout(function(){ try{ d.remove(); URL.revokeObjectURL(u); }catch(e){} H.classList.remove('ayu-occ-pre'); },320); }
