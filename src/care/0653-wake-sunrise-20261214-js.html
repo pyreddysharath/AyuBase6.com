@@ -1,0 +1,83 @@
+<style id="ayu-wake-sunrise">
+/* Wake-Up Time: a sunrise scene (sky, sun, hills) with the time, the −1 / Alarm / +1 row and the day chips. The scene never moves; only its colours follow the time (bright day, orange evening, dark blue night with moon and stars). */
+html body #start-my-day-card #wake-arc,html body #start-my-day-card > #wake-sky{display:none !important}
+html body #wake-scene{position:relative;overflow:hidden;border-radius:18px;margin:4px 0 6px;min-height:318px;color:var(--ws-ink,#12402a);text-align:center;isolation:isolate;box-shadow:0 2px 10px rgba(20,60,40,.15)}
+#wake-scene .ws-bg{position:absolute;inset:0;width:100%;height:100%;z-index:-1;display:block}
+#wake-scene .ws-greet{padding-top:16px;font-size:16px;font-weight:700;color:var(--ws-sky-ink,#16405f)}
+#wake-scene .ws-lock{position:absolute;right:10px;top:10px;z-index:2}
+#wake-scene .ws-time{margin-top:112px;font-weight:800;font-size:46px;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#wake-scene .ws-time small{font-size:20px;font-weight:700;margin-left:6px}
+#wake-scene .ws-zone{margin:8px auto 10px;font-size:13.5px;font-weight:700;display:block;width:max-content;max-width:calc(100% - 20px);padding:3px 12px;border-radius:99px;background:rgba(255,255,255,.88)}
+#wake-scene .ws-row{display:flex;justify-content:center;align-items:center;gap:10px;padding:0 10px}
+#wake-scene .ws-step{min-width:44px;height:44px;border-radius:50%;border:0;background:#fff;color:var(--rout-2,#2e7d32);font:inherit;font-weight:800;font-size:16px;box-shadow:0 2px 6px rgba(0,0,0,.2);cursor:pointer}
+#wake-scene .ws-alarm{display:inline-flex;align-items:center;gap:10px;height:44px;padding:0 16px;border:0;border-radius:99px;background:#fff;color:#16405f;font:inherit;font-weight:700;font-size:14px;box-shadow:0 2px 6px rgba(0,0,0,.2);cursor:pointer}
+#wake-scene .ws-sw{position:relative;width:40px;height:22px;border-radius:99px;background:#9aa7b4;transition:background .2s}
+#wake-scene .ws-sw::after{content:"";position:absolute;left:2px;top:2px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .2s}
+#wake-scene .ws-alarm.on .ws-sw{background:#2e8b2e}#wake-scene .ws-alarm.on .ws-sw::after{left:20px}
+#wake-scene .ws-days{display:flex;justify-content:center;gap:6px;margin-top:12px;padding-bottom:16px}
+#wake-scene .ws-d{width:34px;height:34px;border-radius:50%;border:2px solid var(--ws-chip,#2e7d32);background:rgba(255,255,255,.55);color:var(--ws-chip,#2e7d32);font:inherit;font-weight:700;font-size:13px;padding:0;cursor:pointer}
+#wake-scene .ws-d.on{background:var(--ws-chip,#2e7d32);color:#fff}
+html body #start-my-day-card .rout-card-hdr:not(#a1):not(#a2) :is(h2,.section-title-icon,.rout-info-btn,.ayu-sec-i):not(#a3):not(#a4){color:var(--rout-2,#4a9a2c) !important;border-color:var(--rout-2,#4a9a2c) !important}
+html body #start-my-day-card{--wa-t:var(--rout-2,#4a9a2c) !important}
+#wake-scene .wake-lock{position:static !important;margin:0 !important}
+</style>
+<script id="ayu-wake-sunrise-js">
+(function(){
+  var SKY=[[0,[8,13,36],[26,35,80],1],[270,[14,22,58],[40,52,100],1],[330,[88,140,214],[250,186,120],0.25],[375,[118,190,242],[255,236,196],0],[720,[108,184,238],[228,243,255],0],[1020,[125,193,240],[255,238,205],0],[1085,[70,70,140],[240,138,93],0.5],[1170,[16,26,64],[42,53,102],1],[1425,[8,13,36],[26,35,80],1]];
+  function $(i){ return document.getElementById(i); }
+  function mixc(a,b,t){ return 'rgb('+[0,1,2].map(function(k){ return Math.round(a[k]+(b[k]-a[k])*t); }).join(',')+')'; }
+  function hex(h){ return [1,3,5].map(function(i){ return parseInt(h.substr(i,2),16); }); }
+  function sky(m){ var i=1; while(i<SKY.length-1&&m>SKY[i][0]) i++; var a=SKY[i-1], b=SKY[i], t=Math.max(0,Math.min(1,(m-a[0])/(b[0]-a[0])));
+    return {top:mixc(a[1],b[1],t), bot:mixc(a[2],b[2],t), n:a[3]+(b[3]-a[3])*t}; }
+  function clk(m){ var h=Math.floor(m/60), mm=m%60; return [(h%12||12)+':'+(mm<10?'0':'')+mm, h>=12?'PM':'AM']; }
+  function greet(m){ return m>=240&&m<720?'Good morning ☀️':m>=720&&m<1020?'Good afternoon 🌤️':m>=1020&&m<1260?'Good evening 🌇':'Good night 🌙'; }
+  var STARS=(function(){ var o='',i; for(i=0;i<34;i++) o+='<circle cx="'+((i*47)%340+10)+'" cy="'+((i*29)%120+8)+'" r="'+(i%4?1:1.7)+'" fill="#fff" opacity="'+(0.55+(i%3)*0.2)+'"/>'; return o; })();
+  function build(){
+    if($('wake-scene')) return true;
+    var arc=$('wake-arc'), bt=arc&&arc.querySelector('.wake-arc-btns'), lk=$('wake-lock'), sl=$('wake-time-slider');
+    if(!arc||!bt||!lk||!sl) return false;
+    var s=document.createElement('div'); s.id='wake-scene';
+    s.innerHTML='<svg class="ws-bg" viewBox="0 0 360 330" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="ws-sky" x1="0" y1="0" x2="0" y2="1"><stop class="ws-t" offset="0" stop-color="#7dc1f0"/><stop class="ws-b" offset="1" stop-color="#f1f9ff"/></linearGradient></defs>'
+      +'<rect width="360" height="330" fill="url(#ws-sky)"/><g class="ws-stars">'+STARS+'</g>'
+      +'<circle class="ws-halo" cx="180" cy="122" r="62" fill="#fff3c4" opacity=".4"/><circle class="ws-sun" cx="180" cy="122" r="44" fill="#ffd36a"/>'
+      +'<g class="ws-moon"><circle cx="180" cy="116" r="30" fill="#f4f1d8"/><circle cx="194" cy="108" r="26" class="ws-moonc" fill="#101a40"/></g>'
+      +'<path class="ws-h1" d="M-20 140 Q70 108 150 136 T290 128 T400 138 V330 H-20Z" fill="#b8dba0"/><path class="ws-h2" d="M-20 164 Q90 138 180 162 T400 156 V330 H-20Z" fill="#9ecb86"/></svg>'
+      +'<div class="ws-greet"></div><div class="ws-time" role="button" tabindex="0" aria-label="Set wake-up time"><span class="ws-t0"></span><small class="ws-ap"></small></div><div class="ws-zone"></div>'
+      +'<div class="ws-row"><button type="button" class="ws-step" data-d="-1" aria-label="One minute earlier">−1</button><button type="button" class="ws-alarm" aria-label="Wake-up alarm">⏰ Alarm <span class="ws-sw"></span></button><button type="button" class="ws-step" data-d="1" aria-label="One minute later">+1</button></div>'
+      +'<div class="ws-days"></div>';
+    arc.before(s);
+    var lw=document.createElement('div'); lw.className='ws-lock'; s.appendChild(lw); lw.appendChild(lk);   // the existing lock button, moved into the scene
+    var $t=function(c){ return s.querySelector(c); };
+    function wake(){ var v=Number(sl.value); return (v>=0&&v<1440)?v:390; }
+    function setWake(v){ if(sl.disabled) return; v=((Math.round(v)%1440)+1440)%1440; sl.value=String(v); sl.dispatchEvent(new Event('input',{bubbles:true})); sl.dispatchEvent(new Event('change',{bubbles:true})); }
+    s.querySelectorAll('.ws-step').forEach(function(b){ b.addEventListener('click',function(){ setWake(wake()+Number(b.dataset.d)); }); });
+    $t('.ws-time').addEventListener('click',function(){ if(sl.disabled) return; if(typeof window.ayuPickTime==='function') window.ayuPickTime(wake(),1,zcol(),function(v){ setWake(v); }); });
+    $t('.ws-time').addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); this.click(); } });
+    function bell(){ return document.querySelector('#chk-alarm .ayu-bell'); }
+    $t('.ws-alarm').addEventListener('click',function(){ var b=bell(); if(b) b.click(); });
+    var NAMES=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'], LET=['M','T','W','T','F','S','S'], dbox=$t('.ws-days');
+    NAMES.forEach(function(n,i){ var c=document.createElement('button'); c.type='button'; c.className='ws-d'; c.textContent=LET[i]; c.setAttribute('aria-label',n); c.addEventListener('click',function(){ var r=real(n); if(r) r.click(); }); dbox.appendChild(c); });
+    function real(n){ return document.querySelector('#chk-alarm .day-chips .day-chip[aria-label="'+n+'"]'); }
+    function zcol(){ var z=$('wake-zone-label'); return (z&&z.style.color)||'#5a9326'; }
+    var last='';
+    function paint(){
+      var m=wake(), sk=sky(m), z=$('wake-zone-label'), b=bell(), on=!!(b&&/:\s*on/i.test(b.getAttribute('aria-label')||'')), days=NAMES.map(function(n){ var r=real(n); return r&&r.getAttribute('aria-pressed')==='true'?1:0; }).join('');
+      var key=[m,z&&z.textContent,z&&z.style.color,on,days,sl.disabled].join('|'); if(key===last) return; last=key;
+      var n=sk.n, night=n>0.3, g1=mixc(hex('#b8dba0'),hex('#27432f'),n), g2=mixc(hex('#9ecb86'),hex('#1c3326'),n), ink=night?'#ffffff':'#12402a';
+      $t('.ws-t').setAttribute('stop-color',sk.top); $t('.ws-b').setAttribute('stop-color',sk.bot);
+      $t('.ws-stars').style.opacity=Math.min(1,n*1.3).toFixed(2);
+      var sun=$t('.ws-sun'), halo=$t('.ws-halo'), so=Math.max(0,1-Math.max(0,(n-.4)*3.5)); sun.setAttribute('fill',mixc(hex('#ffd36a'),hex('#ff9a5a'),Math.min(1,n*1.8))); sun.style.opacity=so.toFixed(2); halo.style.opacity=(so*.4).toFixed(2);
+      var mo=$t('.ws-moon'); mo.style.opacity=Math.max(0,(n-.55)*3).toFixed(2); $t('.ws-moonc').setAttribute('fill',sk.top);
+      $t('.ws-h1').setAttribute('fill',g1); $t('.ws-h2').setAttribute('fill',g2);
+      s.style.setProperty('--ws-ink',ink); s.style.setProperty('--ws-sky-ink',(n>.3)?'#ffffff':'#16405f'); s.style.setProperty('--ws-chip',night?'#cfe9d6':'#2e7d32');
+      var c=clk(m); $t('.ws-t0').textContent=c[0]; $t('.ws-ap').textContent=c[1]; $t('.ws-greet').textContent=greet(m);
+      var zt=$t('.ws-zone'); zt.textContent=z?z.textContent:''; zt.style.color=(z&&z.style.color)||'#12402a';
+      $t('.ws-alarm').classList.toggle('on',on); $t('.ws-alarm').setAttribute('aria-pressed',String(on));
+      dbox.querySelectorAll('.ws-d').forEach(function(d,i){ d.classList.toggle('on',days.charAt(i)==='1'); });
+    }
+    paint(); setInterval(paint,400); sl.addEventListener('input',paint);
+    return true;
+  }
+  var tries=0, t=setInterval(function(){ if(build()||++tries>80) clearInterval(t); },250);
+})();
+</script>
