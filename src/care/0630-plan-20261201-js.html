@@ -143,19 +143,20 @@
     }
     save(o); if(window.ayuCloud) setTimeout(window.ayuCloud.sync,0); return true;
   }
+  function clearLT(home){ try{ localStorage.removeItem('ayuBase6-last-tab'); }catch(e){} if(home){ try{ if(typeof switchTab==='function') switchTab('activity',{keep:1}); }catch(e){} } }   // after signing in or out the app starts on the first page (Body)
   API.signIn=function(){
     if(!realOK()) return Promise.resolve(simIn());
     return window.ayuAuth.signIn().then(function(r){
       if(r && r.available===false) return simIn();   // this build has no Firebase: simulated sign-in
       if(r && r.error){ if(r.error!=='cancelled') toast('Sign-in did not finish. Check your internet and try again.'); return false; }
       var o=load(); o.sim=0; o.mode=''; save(o);
-      var ok=applyAuth(r); return ok;
+      var ok=applyAuth(r); if(ok) clearLT(true); return ok;
     }).catch(function(){ toast('Sign-in did not finish. Check your internet and try again.'); return false; });
   };
   API.signOut=function(){
     var C=window.ayuCloud, was=!!(C&&C.active()&&C.on());   // cloud saving off: the data stays on the phone
     function out(){
-      function local(){ var o=load(); o.signed=false; o.sim=0; save(o); s(CH,null); if(was) C.clearLocal(); }   // a guest then sees an empty app
+      function local(){ clearLT(); var o=load(); o.signed=false; o.sim=0; save(o); s(CH,null); if(was) C.clearLocal(); }   // a guest then sees an empty app
       if(realOK()) return window.ayuAuth.signOut().then(local,local);
       local(); return Promise.resolve();
     }
