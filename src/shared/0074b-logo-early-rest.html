@@ -7092,10 +7092,12 @@ const RECIPES_DATA = [
     <div class="footer-sec-title" id="feedback-title">Feedback</div>
     <div id="feedback-form-section" class="feedback-form-section">
       <input id="fb-website" type="hidden" value="AyuBase6.com">
-      <input id="fb-name" type="text" placeholder="Your name" maxlength="80">
-      <textarea id="fb-message" placeholder="Your message" rows="3" maxlength="1000"></textarea>
+      <label class="fb-row"><span>Name</span><input id="fb-name" type="text" placeholder="Your name" maxlength="80" autocomplete="name"></label>
+      <label class="fb-row"><span>System</span><input id="fb-system" type="text" readonly tabindex="-1" aria-readonly="true"></label>
+      <label class="fb-row fb-top"><span>Message</span><textarea id="fb-message" placeholder="Your message" rows="3" maxlength="1000"></textarea></label>
       <input id="fb-status" type="hidden" value="Open">
       <button id="fb-submit-btn" onclick="submitFeedback()">Submit</button>
+      <div id="fb-limit" class="fb-limit" style="display:none">Daily limit of 5 reached.</div>
     </div>
     <div id="feedback-confirm" class="feedback-confirm" style="display:none">
       Your feedback has been fed back. Thanks!
@@ -10228,10 +10230,12 @@ function submitFeedback(){
   const msgEl = document.getElementById('fb-message');
   const name = nameEl.value.trim();
   const message = msgEl.value.trim();
+  if (fbLimitReached()) { fbShowLimit(); return; }
   if (!name || !message) {
     alert('Please fill in both your name and message.');
     return;
   }
+  fbCountOne();
 
   // Show "Sending..." and disable the button immediately so it's obvious
   // the click registered, and so a slow connection can't be double-submitted
@@ -10251,6 +10255,7 @@ function submitFeedback(){
   const entry = {
     Date: formatFeedbackTimestamp(new Date()),
     Website: websiteEl.value,
+    System: fbSystem(),
     Name: name,
     Message: message,
     Status: statusEl.value,
@@ -10293,10 +10298,44 @@ async function submitFeedbackToSheet(entry){
   catch (err) { console.error('Feedback request failed to reach the endpoint:', err); /* local copy in localStorage already saved even if this fails */ }
 }
 
+// Feedback helpers: the name comes from the sign-in when there is one (it can still be edited), the system line is filled in
+// automatically (browser and system, or the app and the Android version), and a device can send at most 5 a day.
+function fbSystem(){
+  try{
+    const ua = navigator.userAgent || '', isApp = document.documentElement.classList.contains('ayu-ab');
+    let os = '', m;
+    if((m = /Android ([\d.]+)/.exec(ua))) os = 'Android ' + m[1].split('.')[0];
+    else if((m = /(?:iPhone|iPad).*? OS ([\d_]+)/.exec(ua))) os = 'iOS ' + m[1].split('_')[0];
+    else if(/Windows/.test(ua)) os = 'Windows'; else if(/Mac OS X/.test(ua)) os = 'macOS'; else if(/CrOS/.test(ua)) os = 'ChromeOS'; else if(/Linux/.test(ua)) os = 'Linux';
+    if(isApp){
+      const u = window.ayuNative && window.ayuNative.update, v = u && u.mine && u.mine.name;
+      return 'Ayu Base6 app' + (v ? ' ' + v : '') + (os ? ' \u00b7 ' + os : '');
+    }
+    let b = '';
+    const pick = (re, name) => { const x = re.exec(ua); if(x){ b = name + ' ' + x[1].split('.')[0]; return true; } return false; };
+    pick(/Edg(?:e|A|iOS)?\/([\d.]+)/, 'Edge') || pick(/OPR\/([\d.]+)/, 'Opera') || pick(/SamsungBrowser\/([\d.]+)/, 'Samsung Internet') || pick(/(?:Firefox|FxiOS)\/([\d.]+)/, 'Firefox') || pick(/(?:Chrome|CriOS)\/([\d.]+)/, 'Chrome') || pick(/Version\/([\d.]+).*Safari/, 'Safari');
+    return (b || 'Browser') + (os ? ' \u00b7 ' + os : '');
+  }catch(e){ return ''; }
+}
+function fbSignedName(){
+  try{
+    if(document.documentElement.classList.contains('ayu-ab')){ const p = JSON.parse(localStorage.getItem('ayuBase6-plan') || '{}') || {}; return String(p.name || '').trim().slice(0, 80); }
+    const w = window.ayuWebAcct && window.ayuWebAcct.get && window.ayuWebAcct.get(); return String((w && w.name) || '').trim().slice(0, 80);
+  }catch(e){ return ''; }
+}
+function fbDayKey(){ const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+function fbCount(){ try{ const o = JSON.parse(localStorage.getItem('ayuFbDay') || '{}') || {}; return o.d === fbDayKey() ? (+o.n || 0) : 0; }catch(e){ return 0; } }
+function fbLimitReached(){ return fbCount() >= 5; }
+function fbCountOne(){ try{ localStorage.setItem('ayuFbDay', JSON.stringify({ d: fbDayKey(), n: fbCount() + 1 })); }catch(e){} }
+function fbShowLimit(){ const b = document.getElementById('fb-submit-btn'), l = document.getElementById('fb-limit'); if(b) b.disabled = true; if(l) l.style.display = ''; }
+
 function resetFeedbackPanel(){
   document.getElementById('feedback-title').style.display = '';
   document.getElementById('feedback-form-section').style.display = '';
   document.getElementById('feedback-confirm').style.display = 'none';
+  const n = document.getElementById('fb-name'); if(n && !n.value.trim()) n.value = fbSignedName();
+  const sy = document.getElementById('fb-system'); if(sy) sy.value = fbSystem();
+  if(fbLimitReached()) fbShowLimit();
 }
 
 function onFeedbackSent(){
