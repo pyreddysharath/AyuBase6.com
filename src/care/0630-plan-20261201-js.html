@@ -479,9 +479,15 @@
     var dz=card&&card.querySelector('.pfc-dz'), mn=card&&card.querySelector('.pfc-main'), th=card&&card.querySelector('.pfc-th'); if(!mn) return;
     var cr=card.getBoundingClientRect(), mr=mn.getBoundingClientRect();
     var bt=card.querySelector('.pfc-bt');
-    var cy=cr.height/2;   // the logo is the card's background, centred; on a short screen it moves down so it never sits behind Sign out
-    if(!document.documentElement.classList.contains('ayu-occ-wm')){ var so=card.querySelector('.pfc-r2,.pfc-so'); if(so){ var sb=so.getBoundingClientRect().bottom-cr.top; cy=Math.max(cy,sb+14+56); } card.style.setProperty('background-position','center '+Math.round(cy-56)+'px','important'); }
-    if(th&&bt){ var lb=cr.top+cy+58; th.style.marginTop=Math.max(8,Math.round(lb-bt.getBoundingClientRect().top+10))+'px'; }   // the thought: plain text just under the logo; Delete sits at the bottom, above How app works
+    var cy=cr.height/2, lbY=0;   // the logo is the card's background, centred; on a short screen it moves down so it never sits behind Sign out
+    var so=card.querySelector('.pfc-r2,.pfc-so'), sb=so?so.getBoundingClientRect().bottom-cr.top:0;
+    if(!document.documentElement.classList.contains('ayu-occ-wm')){ if(so) cy=Math.max(cy,sb+14+56); card.style.setProperty('background-position','center '+Math.round(cy-56)+'px','important'); lbY=cy+58; }
+    else if(window.ayuOccBgData){   // a festival: the faint festival picture is the background (width of the card, from the top); its logo sits at about 41%..60% of the picture's height, so the picture moves down until the logo clears Sign out
+      if(!placeDz.im){ placeDz.im=new Image(); placeDz.im.onload=function(){ try{ placeDz(); }catch(e){} }; placeDz.im.src=window.ayuOccBgData; }
+      var nw=placeDz.im.naturalWidth, nh=placeDz.im.naturalHeight;
+      if(nw&&nh){ var kk=Math.max(cr.width/nw,cr.height/nh), ph=nh*kk, nn=so?Math.max(0,Math.round(sb+14-.37*ph)):0; card.style.setProperty('background-position','center '+nn+'px','important'); lbY=.565*ph+nn+10; }
+    }
+    if(th&&bt&&lbY){ var lb=cr.top+lbY; th.style.marginTop=Math.max(8,Math.round(lb-bt.getBoundingClientRect().top+10))+'px'; }   // the thought: plain text just under the logo; Delete sits at the bottom, above How app works
   }
   window.addEventListener('resize',function(){ try{ placeDz(); }catch(e){} });
   function openCard(){
