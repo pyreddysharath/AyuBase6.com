@@ -1,0 +1,58 @@
+<script id="cover-early-20261214-js">
+/* Loading cover (sign-in and cloud restore): the same festival picture as the launch (or the plain logo), and a small ring that turns with the six tab icons inside it,
+   one after another in the two logo colours (blue like "Ayu", green like "Base6"), until the app is ready; then it fades out.
+   window.ayuLoadCover.until(promise). A cloud restore reloads the page: that page starts with just the ring on top (flag ayu-cover-after), as early as possible, so the ring never goes missing in between;
+   it drops when the launch screens are gone. */
+(function(){
+  var H=document.documentElement, IC=[["#3a7fc1", "<svg viewBox=\"0 0 24 24\" fill=\"currentColor\"><circle cx=\"12\" cy=\"5\" r=\"3\"/><path d=\"M8 9h8l2 5-3 1-2-3v4l4 6h-4l-3-5-3 5H3l5-8v-3l-2 4-3-1 3-6Z\"/></svg>"], ["#6ab04c", "<svg  viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M20 3C9 3 4 8 4 15c0 4 3 6 7 6 7 0 12-7 9-18Z\"/><path d=\"M5 21c3-6 7-10 12-13\" fill=\"none\" stroke=\"white\" stroke-width=\"1.7\"/></svg>"], ["#3a7fc1", "<svg  viewBox=\"1 2 22 21\" fill=\"currentColor\"><path d=\"M22 7h-9v2h9V7zm0 8h-9v2h9v-2zM5.54 11L2 7.46l1.41-1.41 2.12 2.12 4.24-4.24 1.41 1.41L5.54 11zm0 8L2 15.46l1.41-1.41 2.12 2.12 4.24-4.24 1.41 1.41L5.54 19z\" transform=\"translate(0 0)\"/></svg>"], ["#6ab04c", "<svg  viewBox=\"1 2 22 21\" fill=\"currentColor\"><path d=\"M12 21s-7.5-4.6-9.5-9.2C1.2 8.6 3 5 6.5 5c2 0 3.5 1 5.5 3 2-2 3.5-3 5.5-3 3.5 0 5.3 3.6 4 6.8C19.5 16.4 12 21 12 21z\"/></svg>"], ["#3a7fc1", "<svg fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" viewBox=\"0 0 24 24\"><path d=\"M11 2v2M5 2v2M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1\"/><path d=\"M8 15a6 6 0 0 0 12 0v-3\"/><circle cx=\"20\" cy=\"10\" r=\"2\"/></svg>"], ["#6ab04c", "<svg  viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M12 2a2 2 0 0 1 2 2c4 1 5 4 5 9 0 2 1 3 2 5H3c1-2 2-3 2-5 0-5 1-8 5-9a2 2 0 0 1 2-2ZM9 20h6a3 3 0 0 1-6 0Z\"/><path d=\"M2 5 1 9M22 5l1 4\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\"/></svg>"]], el=null, t0=0, iv=0, idx=0, poll=0, STEP=250, held=false;
+  var css='#ayu-load-cover{position:fixed;inset:0;z-index:2147483647;background:#F6F8FB;opacity:1;transition:opacity .35s ease;overflow:hidden}'+
+  '#ayu-load-cover.lc-early{background:transparent}'+
+  'html.ayu-occ-wel #ayu-load-cover{background:#fff var(--ayu-occ-launch) center/cover no-repeat}'+
+  '#ayu-load-cover.lc-out{opacity:0;pointer-events:none}'+
+  '#ayu-load-cover .lc-mid{position:absolute;left:0;right:0;top:46%;transform:translateY(-64%);text-align:center;padding:0 28px}'+
+  'html.ayu-ab #ayu-load-cover .lc-mid{top:calc(50% - 48px);transform:translateY(-39px)}'+
+  '#ayu-load-cover .aw-lt{width:min(43vw,200px);height:auto;display:block;margin:0 auto}html.ayu-ab #ayu-load-cover .aw-lt{width:132px}'+
+  '#ayu-load-cover .aw-lt path,#ayu-load-cover .aw-lt g{opacity:1 !important;transform:none !important;visibility:visible !important}'+
+  '#ayu-load-cover .aw-wm{width:min(50vw,232px);height:auto;display:block;margin:12px auto 0}'+
+  'html.ayu-occ-wel #ayu-load-cover .lc-mid{display:none}'+
+  '#ayu-load-cover .lc-sp{position:absolute;left:50%;margin-left:-20px;top:calc(50% + 120px);width:40px;height:40px}'+
+  'html.ayu-occ-wel #ayu-load-cover .lc-sp{top:62%}'+
+  '#ayu-load-cover .lc-sp svg.lc-ring{position:absolute;inset:0;width:100%;height:100%;animation:lcspin 1s linear infinite}'+
+  '#ayu-load-cover .lc-sp .lc-i{position:absolute;left:50%;top:50%;width:17px;height:17px;margin:-8.5px 0 0 -8.5px}'+
+  '#ayu-load-cover .lc-sp .lc-i svg{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .12s ease}'+
+  '#ayu-load-cover .lc-sp .lc-i svg.on{opacity:1}'+
+  '@keyframes lcspin{to{transform:rotate(360deg)}}';
+  function build(early){
+    var st=document.createElement('style'); st.id='ayu-load-cover-css'; st.textContent=css; (document.head||H).appendChild(st);
+    el=document.createElement('div'); el.id='ayu-load-cover'; el.setAttribute('role','status'); el.setAttribute('aria-label','Loading'); if(early) el.className='lc-early';
+    if(!early){
+      var mid=document.createElement('div'); mid.className='lc-mid';
+      var a=document.querySelector('#ayu-welcome .aw-lt'), b=document.querySelector('#ayu-welcome .aw-wm');
+      mid.innerHTML=((a?a.outerHTML:'')+(b?b.outerHTML:'')).replace(/id="wl/g,'id="lcwl').replace(/url\(#wl/g,'url(#lcwl')||'<b style="font:700 28px system-ui;color:#2b6aa6">Ayu Base6</b>';   /* own gradient ids: the welcome's are hidden with it */
+      el.appendChild(mid);
+    }
+    var sp=document.createElement('div'); sp.className='lc-sp';
+    sp.innerHTML='<svg class="lc-ring" viewBox="0 0 72 72"><circle cx="36" cy="36" r="32" fill="none" stroke="#dfe9d6" stroke-width="5"/><path d="M36 4 A32 32 0 0 1 68 36" fill="none" stroke="#3a7fc1" stroke-width="7" stroke-linecap="round"/></svg>';
+    var ic=document.createElement('div'); ic.className='lc-i';
+    IC.forEach(function(x){ var w=document.createElement('div'); w.innerHTML=x[1]; var s=w.firstChild; s.style.color=x[0]; ic.appendChild(s); });
+    sp.appendChild(ic); el.appendChild(sp); (document.body||H).appendChild(el);
+  }
+  function step(){ if(!el) return; var s=el.querySelectorAll('.lc-i svg'); if(!s.length) return; for(var i=0;i<s.length;i++) s[i].classList.remove('on'); s[idx%s.length].classList.add('on'); idx++; }
+  function show(early){ if(el) return; build(early); t0=Date.now(); idx=0; step(); iv=setInterval(step,STEP); }
+  function hide(){
+    if(!el||held) return; var w=Math.max(0,900-(Date.now()-t0)); clearInterval(iv); clearInterval(poll);
+    setTimeout(function(){ if(!el) return; var e=el; el=null; e.classList.add('lc-out'); setTimeout(function(){ try{ e.remove(); var c=document.getElementById('ayu-load-cover-css'); if(c) c.remove(); }catch(x){} },400); },w);
+  }
+  window.ayuLoadCover={ show:function(){ show(false); }, hide:hide,
+    hold:function(){ held=true; },   /* a reload is coming: the ring stays until the page is gone */
+    until:function(p){ show(false); var done=false; function f(){ if(done) return; done=true; hide(); } setTimeout(f,9000); Promise.resolve(p).then(f,f); } };
+  try{
+    if(sessionStorage.getItem('ayu-cover-after')){
+      sessionStorage.removeItem('ayu-cover-after');
+      show(true); var s0=Date.now();
+      poll=setInterval(function(){ var c=H.classList, e=Date.now()-s0;
+        if(e>9000 || (e>2200 && document.body && !c.contains('ayu-welcome-on') && !c.contains('ayu-occ-pre') && !document.getElementById('ayu-occ-launch'))) hide(); },120);
+    }
+  }catch(e){}
+})();
+</script>
