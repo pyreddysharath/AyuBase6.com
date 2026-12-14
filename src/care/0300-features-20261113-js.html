@@ -211,7 +211,7 @@
     });
     return out;
   }
-  function closeForm(){ var f=list() && list().querySelector('.ayu-act-form'); if(f) f.remove(); }
+  function closeForm(){ var l=list(), f=l && l.querySelector('.ayu-act-form'); if(f) f.remove(); if(l) [].forEach.call(l.querySelectorAll('.ayu-row-editing'),function(r){ r.classList.remove('ayu-row-editing'); }); }
   function decorate(){
     var l=list(); if(!l) return; var o=ed();
     l.querySelectorAll('.rout-row').forEach(function(row){
@@ -245,15 +245,16 @@
     var txt=isNew ? '' : String((textNode(cb)||{}).textContent||'').trim();
     if(isNew){ var part=partsOf()[partIdx], last=0; [].forEach.call(part.querySelectorAll('.rout-cb'),function(c){ var f=WAKE_OFFSETS[c.dataset.key]; if(f && !c.closest('.ayu-row-del')) last=Math.max(last,f[f.length-1]); }); off=[last,last+30]; }
     var f=document.createElement('div'); f.className='ayu-act-form';
-    f.innerHTML='<label><span>Activity</span><input type="text" class="af-t" maxlength="60" placeholder="e.g. Take medicine"></label>'
-      +'<div class="af-times"><span>From</span><input type="hidden" class="af-a"><button type="button" class="af-tb" data-w="a" aria-label="Start time"></button><span>to</span><input type="hidden" class="af-b"><button type="button" class="af-tb" data-w="b" aria-label="End time"></button></div>'
-      +'<p class="af-note" hidden></p><p class="af-msg" hidden></p><div class="af-btns"><button type="button" class="af-save">Save</button><button type="button" class="af-no">Cancel</button></div>';
+    f.innerHTML='<span class="af-box" aria-hidden="true"></span><div class="af-col"><div class="af-top"><input type="text" class="af-t" maxlength="60" placeholder="Activity, e.g. Take medicine" aria-label="Activity"><button type="button" class="af-save" aria-label="Save" title="Save">\u2713</button><button type="button" class="af-no" aria-label="Cancel" title="Cancel">\u2715</button></div>'
+      +'<div class="af-times"><input type="hidden" class="af-a"><button type="button" class="af-tb" data-w="a" aria-label="Start time"></button><span>to</span><input type="hidden" class="af-b"><button type="button" class="af-tb" data-w="b" aria-label="End time"></button></div>'
+      +'<p class="af-note" hidden></p><p class="af-msg" hidden></p></div>';
     f.querySelector('.af-t').value=txt; f.querySelector('.af-a').value=hhmm(wk+off[0]); f.querySelector('.af-b').value=hhmm(wk+off[off.length-1]);
     function tlab(i){ var v=f.querySelector('.af-'+i).value, b=f.querySelector('.af-tb[data-w="'+i+'"]'); b.textContent=(v && typeof fmt12==='function') ? fmt12(v) : (v||'--:--'); }
     ['a','b'].forEach(function(i){ tlab(i); f.querySelector('.af-tb[data-w="'+i+'"]').addEventListener('click',function(){
       var inp=f.querySelector('.af-'+i); if(typeof openTimePicker!=='function') return;
       openTimePicker('custom',inp.value||hhmm(wk),function(v){ inp.value=v; tlab(i); inp.dispatchEvent(new Event('input')); },i==='a'?'Start time':'End time');
     }); });
+    if(!isNew && anchor.classList) anchor.classList.add('ayu-row-editing');   // the row itself turns into the editor: its text and times become editable in the same place
     anchor.after(f); try{ f.scrollIntoView({block:'nearest',behavior:'smooth'}); }catch(e){}
     f.addEventListener('click',function(e){ e.stopPropagation(); });
     f.querySelector('.af-no').addEventListener('click',closeForm);
