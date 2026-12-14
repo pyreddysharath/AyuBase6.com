@@ -486,11 +486,11 @@
     else if(window.ayuOccBgData){   // a festival: the faint festival picture is the background (width of the card, from the top); its logo sits at about 41%..60% of the picture's height, so the picture moves down until the logo clears Sign out
       if(!placeDz.im){ placeDz.im=new Image(); placeDz.im.onload=function(){ try{ placeDz(); }catch(e){} }; placeDz.im.src=window.ayuOccBgData; }
       var nw=placeDz.im.naturalWidth, nh=placeDz.im.naturalHeight;
-      if(nw&&nh){ var kk=Math.max(cr.width/nw,cr.height/nh), ph=nh*kk, nn=so?Math.max(0,Math.round(sb+14-.37*ph)):0; card.style.setProperty('background-position','center '+nn+'px','important'); lbY=.565*ph+nn+10; }
+      if(nw&&nh){ var kk=Math.max(cr.width/nw,cr.height/nh), ph=nh*kk, nn=so?Math.max(0,Math.round(sb+14-.37*ph)):0; card.style.setProperty('background-position','center '+nn+'px','important'); lbY=.565*ph+nn+10; placeDz.pic={pw:nw*kk,nn:nn}; }
     }
     if(th&&bt&&lbY){ var lb=cr.top+lbY; th.style.marginTop=Math.max(8,Math.round(lb-bt.getBoundingClientRect().top+10))+'px'; }   // the thought: plain text just under the logo; Delete sits at the bottom, above How app works
   }
-  window.addEventListener('resize',function(){ try{ placeDz(); }catch(e){} });
+  window.addEventListener('resize',function(){ try{ placeDz(); if(curSec) measureSec(); }catch(e){} });
   function openCard(){
     if(card){
       if(curSec){ rmStrip(); try{ if(typeof closeAllFooterSections==='function') closeAllFooterSections(); }catch(e){} curSec=''; document.documentElement.classList.remove('ayu-fp2'); buildCard(); return; }   // a section page is open: back to the menu card (sign-in / plan); the next tap closes the menu
@@ -551,6 +551,8 @@
     var row=!!(ft && ft.offsetWidth>r.width*0.7), rh=row?ft.offsetHeight:0;   // the icons run across the top: the page sits under that row and fills the rest of the card
     st.setProperty('--fp2-top',Math.round(r.top+rh)+'px'); st.setProperty('--fp2-left',Math.round(r.left)+'px');
     st.setProperty('--fp2-w',Math.round(row?r.width:r.width-bw)+'px'); st.setProperty('--fp2-h',Math.round(r.height-rh)+'px');
+    // a festival: the faint festival picture on the Preview / Grants / Info / Legal / Settings pages sits exactly where it sits on the Account page (same size, same place)
+    try{ var pc=placeDz.pic, fo=document.querySelector('.app-footer'); if(pc && fo && document.documentElement.classList.contains('ayu-occ-wm')){ var fr=fo.getBoundingClientRect(); st.setProperty('--fp2-wm-s',Math.round(pc.pw)+'px auto'); st.setProperty('--fp2-wm-p',Math.round(r.left+(r.width-pc.pw)/2-fr.left)+'px '+Math.round(r.top+pc.nn-fr.top)+'px'); } }catch(e){}
   }
   var infoTab='appupd', IT=[['appupd',window.AYU_ANDROID?'App Update':'Download App'],['announcements','Announcements'],['feedback','Feedback']];
   function rmStrip(){ var e=document.getElementById('ayu-it'); if(e) e.remove(); }
