@@ -4,11 +4,13 @@
   function box(){ return document.getElementById('ayu-checklist'); }
   function mins(t){ var m=/(\d{1,2}):(\d{2})\s?([AP]M)/i.exec(t||''); if(!m) return null; var h=+m[1]%12; if(/P/i.test(m[3])) h+=12; return h*60+ +m[2]; }
   function nameOf(row){ var s=row.querySelector('.rout-check > span:not(.cl-st)'); if(!s) return ''; for(var i=0;i<s.childNodes.length;i++){ var n=s.childNodes[i]; if(n.nodeType===3 && n.nodeValue.trim()) return n.nodeValue.trim(); } return ''; }
+  // the (i) icon stays glued to the last word of the task name, so it never drops onto a line of its own
+  function glueInfo(b){ [].slice.call(b.querySelectorAll('.rout-check > span')).forEach(function(sp){ var bt=sp.querySelector(':scope > .ayu-i'); if(!bt) return; var tn=null; for(var i=0;i<sp.childNodes.length;i++){ var n=sp.childNodes[i]; if(n.nodeType===3 && n.nodeValue.trim()){ tn=n; break; } } if(!tn) return; var t=tn.nodeValue.replace(/\s+$/,''), k=t.lastIndexOf(' '); var w=document.createElement('span'); w.className='cl-lw'; w.style.whiteSpace='nowrap'; w.appendChild(document.createTextNode(t.slice(k+1)+'\u00a0')); w.appendChild(bt); tn.nodeValue=t.slice(0,k+1); tn.after(w); }); }
   function paint(){
     q=0; var b=box(); if(!b || busy) return; busy=true;
     try{
       var parts=[].slice.call(b.querySelectorAll(':scope > .ayu-cl-part')); if(!parts.length) return;
-      var hd=b.querySelector(':scope > .ayu-cl-hdr');
+      var hd=b.querySelector(':scope > .ayu-cl-hdr'); glueInfo(b);
       var now=new Date(); var nm=now.getHours()*60+now.getMinutes(), cur=parts[0], tot=0, dn=0, cnt=[];
       parts.forEach(function(p){
         var per=p.getAttribute('data-per'), cbs=[].slice.call(p.querySelectorAll('.rout-cb')), d=cbs.filter(function(c){ return c.checked; }).length;
