@@ -286,7 +286,7 @@
     wake:{ store:'ayuBase6-routine-alarm', colour:'var(--rout-2,#6dd441)', section:'routines',
            time:function(){ return wake(); }, days:function(){ var c=get('wake'); if(c.once) return [onceDow(c)]; if(Array.isArray(c.days) && c.days.length) return c.days; try{ return window.ayuDays ? window.ayuDays.get('chk') : null; }catch(e){ return null; } },
            title:function(){ return 'Alarm · '+clock(wake()); }, body:function(){ return ''; } },
-    rem:{ store:'ayuBase6-rem-alarm', colour:'#73961b', section:'alerts',
+    rem:{ store:'ayuBase6-rem-alarm', colour:'#0d7338', section:'alerts',
           time:function(){ var c=get('rem'); return (c.at>=0 && c.at<1440) ? c.at : 420; }, days:function(){ return get('rem').days; },
           title:function(){ return 'Alarm · '+clock(A.rem.time()); }, body:function(){ return 'Your alarm.'; } }
   };
@@ -304,7 +304,7 @@
   function onceDow(c){ var p=String(c.onceDay||'').split('-'); return p.length===3 ? new Date(+p[0],+p[1]-1,+p[2]).getDay() : new Date().getDay(); }
   function ent(id){
     if(id==='wake') return A.wake;
-    return { colour:'#73961b', section:'alerts', time:function(){ var c=get(id); return (c.at>=0 && c.at<1440) ? c.at : 420; }, days:function(){ var c=get(id); return c.once ? [onceDow(c)] : c.days; },
+    return { colour:'#0d7338', section:'alerts', time:function(){ var c=get(id); return (c.at>=0 && c.at<1440) ? c.at : 420; }, days:function(){ var c=get(id); return c.once ? [onceDow(c)] : c.days; },
              title:function(){ var c=get(id); return (c.name ? c.name : 'Alarm')+' · '+clock((c.at>=0 && c.at<1440) ? c.at : 420); }, body:function(){ return 'Your alarm.'; } };
   }
   function alarmIds(){ return ['wake'].concat(remList().map(function(x){ return x.id; })); }
@@ -342,7 +342,7 @@
       var o=days.filter(function(d){ return wd.indexOf(d)>=0; }); return o.length ? o : null; }catch(e){ return null; }
   }
   function clashNote(kind,at,days){
-    var care=kind==='care', C=care ? 'var(--rout-2,#41aad4)' : '#73961b', sig=kind+'|'+at+'|'+days.slice().sort().join('');
+    var care=kind==='care', C=care ? 'var(--rout-2,#41aad4)' : '#0d7338', sig=kind+'|'+at+'|'+days.slice().sort().join('');
     if(clashClosed().indexOf(sig)>=0) return null;
     var d=document.createElement('div'); d.className='ayu-clash'; d.setAttribute('role','note'); d.dataset.sig=sig;
     d.style.cssText='position:relative;margin:6px 0 8px;padding:8px 30px 8px 10px;border-radius:10px;border:1.5px solid #e8b422;background:color-mix(in srgb,'+C+' 13%,#fff);color:color-mix(in srgb,'+C+' 62%,#000);font:600 12.5px/1.5 system-ui,sans-serif;text-align:left;text-transform:none';
@@ -498,7 +498,7 @@
       var tb=$(p+'-time');
       var paint=function(){ tb.innerHTML=clock(A.rem.time())+'<span>Change</span>'; };
       paint();
-      tb.addEventListener('click',function(){ pickTime(A.rem.time(),1,'#73961b',function(v){ var c=get('rem'); c.at=v; put('rem',c); paint(); }); });
+      tb.addEventListener('click',function(){ pickTime(A.rem.time(),1,'#0d7338',function(v){ var c=get('rem'); c.at=v; put('rem',c); paint(); }); });
       buildDays();
     }
   }
@@ -842,7 +842,7 @@
     function check(){ try{ paintClash(); }catch(e){} try{ f._ayuDraft={once:!!c.once,days:c.days.slice(),name:c.name.trim()}; paintLeft(); }catch(e){} }   // the line under the time follows the form while it is open
     var nm=q('.ayu-al-name'); nm.value=c.name; nm.addEventListener('input',function(){ c.name=nm.value; check(true); }); nm.addEventListener('change',function(){ c.name=nm.value; check(); });
     var tb=q('#remf-al-time'); function paintT(){ tb.innerHTML=clock(c.at)+'<span>Change</span>'; } paintT();
-    tb.addEventListener('click',function(){ pickTime(c.at,1,'#73961b',function(v){ c.at=v; paintT(); check(); }); });
+    tb.addEventListener('click',function(){ pickTime(c.at,1,'#0d7338',function(v){ c.at=v; paintT(); check(); }); });
     // days
     var host=q('#rem-alarm-days'), ORDER=[1,2,3,4,5,6,0], L={1:'M',2:'T',3:'W',4:'T',5:'F',6:'S',0:'S'}, F={1:'Monday',2:'Tuesday',3:'Wednesday',4:'Thursday',5:'Friday',6:'Saturday',0:'Sunday'};
     host.innerHTML='<div class="otd-title">On these days</div><div class="day-chips" role="group" aria-label="On these days"></div><div class="day-quick"><button type="button" data-q="once">Once</button><button type="button" data-q="all">Daily</button><button type="button" data-q="week">Weekdays</button><button type="button" data-q="wkend">Weekends</button></div>';

@@ -16,5 +16,19 @@
   window.addEventListener('scroll',function(){ if(held) undo(); },true);
   document.addEventListener('pointerdown',function(){ var b=held; setTimeout(function(){ if(b&&held===b&&!b.__ayuClicked) undo(); },900); },true);
   document.addEventListener('pointerup',function(e){ var b=held; setTimeout(function(){ if(b&&held===b&&!b.__ayuClicked) undo(); },400); },true);
+  /* Safety net: whatever happened to a touch, the lit tab always matches the page that is really showing. */
+  function sync(){
+    try{
+      if(held) return;
+      var p=document.querySelector('.tab-panel.active'); if(!p) return;
+      var n=p.id.replace(/-panel$/,''); if(n==='alerts'&&document.body.classList.contains('ayu-brk')) n='breaks';
+      var bs=bar().querySelectorAll('.tab-btn'), want=null; for(var i=0;i<bs.length;i++){ if(bs[i].classList.contains(n)) want=bs[i]; }
+      if(!want) return;
+      for(var j=0;j<bs.length;j++){ var on=bs[j]===want; if(bs[j].classList.contains('active')!==on) bs[j].classList.toggle('active',on); }
+    }catch(_){}
+  }
+  ['pointerup','pointercancel','click','touchend','touchcancel'].forEach(function(t){ document.addEventListener(t,function(){ setTimeout(sync,700); setTimeout(sync,1600); },true); });
+  document.addEventListener('visibilitychange',function(){ setTimeout(sync,200); });
+  setInterval(sync,2000);
 })();
 </script>
