@@ -1,0 +1,22 @@
+<script id="vals-gender-20261214-js">
+/* value pills at the end of the Age / Height / Weight bars (they copy the existing value text), and symbol-only Gender tiles */
+(function(){
+  var PAIRS=[['body-age-slider','#body-age-val .age-val-num'],['food-age-slider','#food-age-val .age-val-num'],['height-slider','#height-val'],['weight-slider','#weight-val'],['calc-height-slider','#calc-height-val'],['calc-weight-slider','#calc-weight-val']];
+  function paint(){
+    PAIRS.forEach(function(p){
+      var sl=document.getElementById(p[0]); if(!sl) return;
+      var row=sl.closest('.ayu-sl-row'); if(!row) return;
+      var vp=row.querySelector('.ayu-vp'); if(!vp){ vp=document.createElement('span'); vp.className='ayu-vp'; vp.setAttribute('aria-live','off'); row.appendChild(vp); }
+      var src=document.querySelector(p[1]); var full=(src&&src.textContent||'').trim(); var m=full.match(/^(.*?)\s*(\(.*\))$/); var t=(m?m[1]:full)||'\u2013';
+      if(vp.textContent!==t) vp.textContent=t;
+      if(src && !/age-val-num/.test(p[1])){ var vs=src.nextElementSibling; if(!vs||!vs.classList.contains('ayu-vs')){ vs=document.createElement('span'); vs.className='ayu-vs'; src.after(vs); } var e2=m?m[2]:''; if(vs.textContent!==e2) vs.textContent=e2; }
+    });
+    [['gender-male-btn','\u2642','Male'],['gender-female-btn','\u2640','Female']].forEach(function(g){
+      var l=document.getElementById(g[0]); if(!l) return; var s=l.querySelector('span'); if(s && s.textContent!==g[1]){ s.textContent=g[1]; } l.setAttribute('aria-label',g[2]); l.title=g[2];
+    });
+  }
+  function run(){ try{ paint(); }catch(e){} }
+  run(); if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',run);
+  document.addEventListener('input',run,true); document.addEventListener('change',run,true); setInterval(run,400);
+})();
+</script>
