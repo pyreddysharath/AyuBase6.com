@@ -25,7 +25,7 @@ html body #routines-panel #start-my-day-card #chk-alarm .ayu-sub-hdr h3 .ayu-al-
 html body #routines-panel #start-my-day-card #chk-alarm:not(#w1):not(#w2):not(#w3):not(#w4):not(#w5):not(#w6):not(#w7):not(#w8):not(#w9):not(#w10):not(#w11):not(#w12){margin-top:22px !important}
 html body #routines-panel #start-my-day-card .wake-arc-btns:not(#w1):not(#w2):not(#w3):not(#w4):not(#w5):not(#w6):not(#w7):not(#w8):not(#w9):not(#w10):not(#w11):not(#w12){margin-top:14px !important;gap:16px !important}
 html body #routines-panel #start-my-day-card #chk-alarm .ayu-sub-hdr:not(#w1):not(#w2):not(#w3):not(#w4):not(#w5):not(#w6):not(#w7):not(#w8):not(#w9):not(#w10):not(#w11):not(#w12)::before,html body #routines-panel #start-my-day-card #chk-alarm .ayu-sub-hdr h3:not(#w1):not(#w2):not(#w3):not(#w4):not(#w5):not(#w6):not(#w7):not(#w8):not(#w9):not(#w10):not(#w11):not(#w12)::before{display:none !important}
-#wake-sky svg{position:absolute;inset:0;width:100%;height:100%}
+#wake-sky svg{position:absolute;left:0;right:0;top:0;bottom:auto;width:100%;height:var(--wk-sh,100%)}
 html body #start-my-day-card .wake-bar-lbl:not(#a1):not(#a2),html body #start-my-day-card .wake-control .ayu-sec-i:not(#a1):not(#a2){color:var(--wa-t,#48b51a) !important;border-color:var(--wa-t,#48b51a) !important}
 html body #start-my-day-card #wake-zone-label:not(#a1):not(#a2){position:absolute !important;width:1px !important;height:1px !important;overflow:hidden !important;clip:rect(0 0 0 0) !important;margin:0 !important;padding:0 !important;white-space:nowrap}
 html body #start-my-day-card .wake-arc .wa-zone{font-size:13.5px;font-weight:700;pointer-events:none}
@@ -85,7 +85,7 @@ html body #start-my-day-card .wake-arc.drag .wake-arc-bub{display:block}
       g('.wk-s0').setAttribute('stop-color',sk.top); g('.wk-s1').setAttribute('stop-color',mx(sk.bot,[255,230,184],w)); g('.wk-s2').setAttribute('stop-color',mx(sk.bot,[255,194,122],w));
       g('.wk-stars').style.opacity=Math.min(1,n*1.3).toFixed(2);
       var so=Math.max(0,1-Math.max(0,(n-.4)*3.5)); g('.wk-sun').style.opacity=so.toFixed(2); g('.wk-halo').style.opacity=(so*.45).toFixed(2);
-      g('.wk-h1').setAttribute('fill',mx('rgb(127,184,93)',[31,58,42],Math.min(1,n))); g('.wk-h2').setAttribute('fill',mx('rgb(95,159,69)',[21,41,30],Math.min(1,n))); g('.wk-h3').setAttribute('fill',mx('rgb(79,157,51)',[14,30,22],Math.min(1,n))); }
+      g('.wk-h1').setAttribute('fill',mx('rgb(127,184,93)',[31,58,42],Math.min(1,n))); g('.wk-h2').setAttribute('fill',mx('rgb(95,159,69)',[21,41,30],Math.min(1,n))); g('.wk-h3').setAttribute('fill',mx('rgb(79,157,51)',[14,30,22],Math.min(1,n))); layer.style.background=mx('rgb(79,157,51)',[14,30,22],Math.min(1,n)); }
     // The short bar under the buttons sits half-way between the buttons and the Wake-Up Alarm row (the space is shared out; the card keeps its height)
     function centreSep(){ return; try{
       var bt=d.querySelector('.wake-arc-btns'), ah=document.querySelector('#chk-alarm h3'); if(!bt||!ah||!wc) return;
@@ -93,7 +93,9 @@ html body #start-my-day-card .wake-arc.drag .wake-arc-bub{display:block}
       var B=bt.getBoundingClientRect().bottom, T=ah.getBoundingClientRect().top, barTop=B+m1, rest=T-(barTop+3)-m2, n1=(rest+16)/2; if(Math.abs(n1-m1)<0.5) return;   // the margins above and below always add up to the original 16px, so the card keeps its height
       wc.style.setProperty('--wk-m1',n1.toFixed(1)+'px'); wc.style.setProperty('--wk-m2',(16-n1).toFixed(1)+'px');
     }catch(_){} }
-    function sizeSky(){ centreSep(); var z=d.querySelector('.wake-arc-btns'); if(!z||!card) return; }
+    function sizeSky(){ centreSep(); var z=d.querySelector('.wake-arc-btns'); if(!z||!card) return;
+      // The picture keeps the size it has when the alarm section is closed; opening the section only adds grass below it
+      try{ var hd=document.querySelector('#chk-alarm .ayu-sub-hdr'); if(hd){ var cr=card.getBoundingClientRect(), hr=hd.getBoundingClientRect(); if(hr.height>0){ var al=document.getElementById('chk-alarm'), shut=al&&al.classList.contains('ayu-closed'), hh=Math.round(hr.bottom-cr.top+12); if(shut||!sizeSky.h) sizeSky.h=hh; if(sizeSky.h>150&&sizeSky.h<=cr.height+1) layer.style.setProperty('--wk-sh',sizeSky.h+'px'); } } }catch(_){} }
     if(window.ResizeObserver){ try{ new ResizeObserver(sizeSky).observe(card); }catch(_){} }
     window.addEventListener('resize',sizeSky); setTimeout(sizeSky,300); setTimeout(sizeSky,1200);
     function col(){ var z=$('wake-zone-label'); var c=z&&z.style.color; return c||'#5a9326'; }
