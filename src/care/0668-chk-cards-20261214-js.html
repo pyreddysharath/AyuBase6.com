@@ -17,11 +17,11 @@
         var h=p.querySelector(':scope > h2'); if(!h) return;
         var nx=null; for(var i=0;i<cbs.length;i++){ if(!cbs[i].checked){ nx=cbs[i].closest('.rout-row'); break; } }
         var txt=!cbs.length ? '' : (nx ? 'Next: '+nameOf(nx)+(nx.querySelector('.cl-st')&&nx.querySelector('.cl-st').textContent ? ' \u00b7 '+nx.querySelector('.cl-st').textContent : '') : 'All done \u2713');
-        p._nx=txt; var x=h.querySelector('.cl-nx'); if(!x){ x=document.createElement('span'); x.className='cl-nx'; var c2=h.querySelector('.cl-cnt'); h.insertBefore(x,c2||null); } 
+        p._nx=txt; p._nn=nx?('Next: '+nameOf(nx)):''; p._nt=(nx&&nx.querySelector('.cl-st'))?nx.querySelector('.cl-st').textContent:''; var x=h.querySelector('.cl-nx'); if(!x){ x=document.createElement('span'); x.className='cl-nx'; var c2=h.querySelector('.cl-cnt'); h.insertBefore(x,c2||null); } 
         if(!h.hasAttribute('role')){ h.setAttribute('role','button'); h.tabIndex=0; }
         var op=!!open[per]; p.classList.toggle('cl-open',op); h.setAttribute('aria-expanded',String(op));
       });
-      parts.forEach(function(p){ var h=p.querySelector(':scope > h2'); if(!h) return; var xx=h.querySelector('.cl-nx'), want2=(p===cur ? (p._nx||'') : ''); if(xx && xx.textContent!==want2) xx.textContent=want2; var t=h.querySelector('.cl-now'); if(p===cur){ if(!t){ t=document.createElement('span'); t.className='cl-now'; t.textContent='NOW'; var nx=h.querySelector('.cl-nx'); h.insertBefore(t,nx||null); } } else if(t) t.remove(); });
+      parts.forEach(function(p){ var h=p.querySelector(':scope > h2'); if(!h) return; var xx=h.querySelector('.cl-nx'), want2=(p===cur ? (p._nx||'') : ''); if(xx && xx.getAttribute('data-k')!==want2){ xx.setAttribute('data-k',want2); xx.textContent=''; if(want2){ var a=document.createElement('span'); a.className='cl-nm'; a.textContent=(p._nn||want2); xx.appendChild(a); if(p._nt){ var tm=document.createElement('span'); tm.className='cl-tm'; tm.textContent=' \u00b7 '+p._nt; xx.appendChild(tm); } } } var t=h.querySelector('.cl-now'); if(p===cur){ if(!t){ t=document.createElement('span'); t.className='cl-now'; t.textContent='NOW'; var nx=h.querySelector('.cl-nx'); h.insertBefore(t,nx||null); } } else if(t) t.remove(); });
       var pr=b.querySelector(':scope > .cl-prog'); if(!pr){ pr=document.createElement('div'); pr.className='cl-prog'; parts[0].before(pr); }
       var html='<div class="cl-t"></div><div class="cl-seg"></div><div class="cl-lab"></div>';
       if(!pr.firstChild) pr.innerHTML=html;
