@@ -1,0 +1,42 @@
+<script id="chk-cards-20261214-js">
+(function(){
+  var COL={m:'#f4954a',a:'#4f9fe0',e:'#c0679a',n:'#3a4784'}, NAME={m:'Morning',a:'Afternoon',e:'Evening',n:'Night'}, open={}, q=0, busy=false;
+  function box(){ return document.getElementById('ayu-checklist'); }
+  function mins(t){ var m=/(\d{1,2}):(\d{2})\s?([AP]M)/i.exec(t||''); if(!m) return null; var h=+m[1]%12; if(/P/i.test(m[3])) h+=12; return h*60+ +m[2]; }
+  function nameOf(row){ var s=row.querySelector('.rout-check > span:not(.cl-st)'); if(!s) return ''; for(var i=0;i<s.childNodes.length;i++){ var n=s.childNodes[i]; if(n.nodeType===3 && n.nodeValue.trim()) return n.nodeValue.trim(); } return ''; }
+  function paint(){
+    q=0; var b=box(); if(!b || busy) return; busy=true;
+    try{
+      var parts=[].slice.call(b.querySelectorAll(':scope > .ayu-cl-part')); if(!parts.length) return;
+      var hd=b.querySelector(':scope > .ayu-cl-hdr');
+      var now=new Date(); var nm=now.getHours()*60+now.getMinutes(), cur=parts[0], tot=0, dn=0, cnt=[];
+      parts.forEach(function(p){
+        var per=p.getAttribute('data-per'), cbs=[].slice.call(p.querySelectorAll('.rout-cb')), d=cbs.filter(function(c){ return c.checked; }).length;
+        tot+=cbs.length; dn+=d; cnt.push([per,d,cbs.length]);
+        var first=p.querySelector('.rout-row .cl-st'), fm=first?mins(first.textContent):null; if(fm!==null && fm<=nm) cur=p;
+        var h=p.querySelector(':scope > h2'); if(!h) return;
+        var nx=null; for(var i=0;i<cbs.length;i++){ if(!cbs[i].checked){ nx=cbs[i].closest('.rout-row'); break; } }
+        var txt=!cbs.length ? '' : (nx ? 'Next: '+nameOf(nx)+(nx.querySelector('.cl-st')&&nx.querySelector('.cl-st').textContent ? ' \u00b7 '+nx.querySelector('.cl-st').textContent : '') : 'All done \u2713');
+        var x=h.querySelector('.cl-nx'); if(!x){ x=document.createElement('span'); x.className='cl-nx'; var c2=h.querySelector('.cl-cnt'); h.insertBefore(x,c2||null); } if(x.textContent!==txt) x.textContent=txt;
+        if(!h.hasAttribute('role')){ h.setAttribute('role','button'); h.tabIndex=0; }
+        var op=!!open[per]; p.classList.toggle('cl-open',op); h.setAttribute('aria-expanded',String(op));
+      });
+      parts.forEach(function(p){ var h=p.querySelector(':scope > h2'); if(!h) return; var t=h.querySelector('.cl-now'); if(p===cur){ if(!t){ t=document.createElement('span'); t.className='cl-now'; t.textContent='NOW'; var nx=h.querySelector('.cl-nx'); h.insertBefore(t,nx||null); } } else if(t) t.remove(); });
+      var pr=b.querySelector(':scope > .cl-prog'); if(!pr){ pr=document.createElement('div'); pr.className='cl-prog'; parts[0].before(pr); }
+      var html='<div class="cl-t"></div><div class="cl-seg"></div><div class="cl-lab"></div>';
+      if(!pr.firstChild) pr.innerHTML=html;
+      var tx=tot-dn, want=dn+' of '+tot+' done'+(tx? ' \u00b7 '+tx+' to go':' \u00b7 all done'); var t0=pr.querySelector('.cl-t'); if(t0.textContent!==want) t0.textContent=want;
+      var sg=cnt.map(function(c){ var f=c[2]?Math.round(c[1]/c[2]*100):0; return '<i style="flex:'+(c[2]||1)+';background:'+COL[c[0]]+'33"><b style="width:'+f+'%;background:'+COL[c[0]]+'"></b></i>'; }).join('');
+      var s0=pr.querySelector('.cl-seg'); if(s0.innerHTML!==sg) s0.innerHTML=sg;
+      var lb=cnt.map(function(c){ return '<span>'+NAME[c[0]]+'</span>'; }).join(''); var l0=pr.querySelector('.cl-lab'); if(l0.innerHTML!==lb) l0.innerHTML=lb;
+    } finally { busy=false; }
+  }
+  function soon(){ if(!q) q=setTimeout(paint,50); }
+  function toggle(h){ var p=h.parentElement, b=box(); if(!b || b.classList.contains('ayu-editing')) return; var per=p.getAttribute('data-per'); open[per]=!open[per]; paint(); }
+  document.addEventListener('click',function(e){ var h=e.target.closest && e.target.closest('#ayu-checklist > .ayu-cl-part > h2'); if(h){ toggle(h); return; } soon(); },true);
+  document.addEventListener('keydown',function(e){ if((e.key==='Enter'||e.key===' ') && e.target.matches && e.target.matches('#ayu-checklist > .ayu-cl-part > h2')){ e.preventDefault(); toggle(e.target); } });
+  document.addEventListener('change',soon,true); document.addEventListener('visibilitychange',soon);
+  var iv=setInterval(function(){ var b=box(); if(!b || !b.querySelector('.ayu-cl-part')) return; clearInterval(iv); new MutationObserver(function(m){ if(!busy) soon(); }).observe(b,{childList:true,subtree:true,characterData:true}); paint(); },400);
+  setInterval(function(){ if(!document.hidden) soon(); },60000);
+})();
+</script>
