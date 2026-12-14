@@ -77,6 +77,13 @@
           var x=c.getContext('2d'), z=document.createElement('canvas'); z.width=c.width; z.height=c.height; var y=z.getContext('2d');
           x.globalAlpha=.14; x.drawImage(im,0,0,c.width,c.height);   // faint, for the menu
           y.fillStyle='#fff'; y.fillRect(0,0,z.width,z.height); y.globalAlpha=.42; y.drawImage(im,0,0,z.width,z.height);   // half strength on white, for the pages
+          function nologo(cv,white){   // the festival logo in the middle of the picture is wiped out (soft edges); the rest of that band is plain white
+            var q=cv.getContext('2d'), h=cv.height, a=Math.round(h*.355), b=Math.round(h*.635), f=Math.round(h*.03), g;
+            q.save(); q.globalAlpha=1; if(!white) q.globalCompositeOperation='destination-out'; q.fillStyle=white?'#fff':'#000';
+            q.fillRect(0,a+f,cv.width,b-a-2*f);
+            [[a,a+f,0,1],[b-f,b,1,0]].forEach(function(e){ g=q.createLinearGradient(0,e[0],0,e[1]); g.addColorStop(0,'rgba(0,0,0,'+e[2]+')'); g.addColorStop(1,'rgba(0,0,0,'+e[3]+')'); if(white){ g=q.createLinearGradient(0,e[0],0,e[1]); g.addColorStop(0,'rgba(255,255,255,'+e[2]+')'); g.addColorStop(1,'rgba(255,255,255,'+e[3]+')'); } q.fillStyle=g; q.fillRect(0,e[0],cv.width,f); });
+            q.restore(); }
+          nologo(c,false); nologo(z,true);
           function du(cv,q){ var d=cv.toDataURL('image/webp',q); return d.indexOf('data:image/webp')===0?d:cv.toDataURL('image/png'); }
           var d=du(c,.82); window.ayuOccBgData=d; H.style.setProperty('--ayu-occ-pg','url("'+du(z,.8)+'")'); H.classList.add('ayu-occ-bg'); if(window.ayuSetWm) window.ayuSetWm();
         }catch(e){ window.__ayuOccBg=false; } try{ URL.revokeObjectURL(u); }catch(e){} }; im.onerror=function(){ window.__ayuOccBg=false; }; im.src=u; });
