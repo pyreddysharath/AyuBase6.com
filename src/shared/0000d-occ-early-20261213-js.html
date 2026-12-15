@@ -75,7 +75,11 @@
     function file(f,name){
       var p='images/'+f+'/'+name;
       return (window.caches&&caches.open?caches.open(CACHE).then(function(c){ return c.match(RAW+p); }).then(function(r){ return r?r.blob():null; }):Promise.resolve(null)).catch(function(){ return null; })
-        .then(function(b){ if(b||!app) return b; return fetch('/occasions/'+p).then(function(r){ return r.ok?r.blob():null; }).catch(function(){ return null; }); })
+        .then(function(b){ if(b) return b;
+          if(!app){   // not saved yet (or the saved copy was cleared): get it from GitHub now and save it, so the festival look does not silently stay off
+            return fetch(RAW+p).then(function(r){ if(!r.ok) return null; var k=r.clone(); try{ if(window.caches&&caches.open) caches.open(CACHE).then(function(c){ return c.put(RAW+p,k); }).catch(function(){}); }catch(e){} return r.blob(); }).catch(function(){ return null; });
+          }
+          return fetch('/occasions/'+p).then(function(r){ return r.ok?r.blob():null; }).catch(function(){ return null; }); })
         .then(function(b){ return (b&&wide&&name===f+'.webp')?wideOf(b):b; }).then(blob);
     }
     window.ayuOccFile=file; window.ayuOccName=pname;
