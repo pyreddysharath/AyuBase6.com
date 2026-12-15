@@ -10,6 +10,11 @@
     if(!wrap||!al||!tm) return;
     var sk=card.querySelector('#wake-sky svg'); if(sk&&sk.getAttribute('preserveAspectRatio')!=='xMidYMin slice') sk.setAttribute('preserveAspectRatio','xMidYMin slice');   // the short card keeps the sun at the top
     var hd=al.querySelector('.ayu-sub-hdr'); if(hd&&!hd.querySelector('.ayu-al-en')){ var en=document.createElement('span'); en.className='ayu-al-en'; en.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0"/></svg>Enable alarm'; hd.insertBefore(en,hd.querySelector('.ayu-cl-cap')); }
+    // The "in 23 h 52 min / Weekdays" lines stay where they are when the settings are open: a copy sits above the settings
+    var inf=card.querySelector('.ayu-wk-info'); if(!inf){ inf=document.createElement('div'); inf.className='ayu-wk-info'; inf.setAttribute('aria-hidden','true'); al.parentNode.insertBefore(inf,al); }
+    var lf=al.querySelector('.ayu-al-left'), dd=lf&&lf.querySelector('.ayu-al-dd'), main='', k; if(lf){ for(k=0;k<lf.childNodes.length;k++){ if(lf.childNodes[k].nodeType===3) main+=lf.childNodes[k].textContent; } main=main.replace(/\s+/g,' ').trim(); }
+    var ddt=dd?dd.textContent.replace(/^[\s·]+/,'').trim():'', htm=(main||ddt)?('<div></div><div></div>'):'<div></div>';
+    if(inf._k!==main+'|'+ddt+'|'+al.classList.contains('ayu-sec-off')){ inf._k=main+'|'+ddt+'|'+al.classList.contains('ayu-sec-off'); inf.innerHTML=htm; var ds=inf.children; if(main||ddt){ ds[0].textContent=main; ds[1].textContent=ddt; } else { ds[0].textContent=al.classList.contains('ayu-sec-off')?'Alarm off':''; } }
     var b=wrap.querySelector('.ayu-wk-chev');
     if(!b){
       b=document.createElement('button'); b.type='button'; b.className='ayu-wk-chev'; b.setAttribute('aria-label','Wake-up alarm settings'); b.setAttribute('aria-expanded','false'); b.innerHTML=CH;
