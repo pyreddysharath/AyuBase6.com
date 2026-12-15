@@ -1,0 +1,25 @@
+<script id="wake-compact-20261215-js">
+/* Wake-Up Time card: a chevron beside the time opens and closes the Wake-Up Alarm settings (the time itself still opens the time picker) */
+(function(){
+  var CH='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+  function run(){ try{
+    var card=document.getElementById('start-my-day-card'), wrap=card&&card.querySelector('.wake-arc-wrap'), al=document.getElementById('chk-alarm'), tm=wrap&&wrap.querySelector('.wa-time');
+    if(!wrap||!al||!tm) return;
+    var sk=card.querySelector('#wake-sky svg'); if(sk&&sk.getAttribute('preserveAspectRatio')!=='xMidYMin slice') sk.setAttribute('preserveAspectRatio','xMidYMin slice');   // the short card keeps the sun at the top
+    var b=wrap.querySelector('.ayu-wk-chev');
+    if(!b){
+      b=document.createElement('button'); b.type='button'; b.className='ayu-wk-chev'; b.setAttribute('aria-label','Wake-up alarm settings'); b.setAttribute('aria-expanded','false'); b.innerHTML=CH;
+      b.addEventListener('click',function(e){ e.stopPropagation(); var c=al.querySelector('.ayu-chev')||al.querySelector('.ayu-sub-hdr'); if(c) c.click(); setTimeout(sync,60); });
+      wrap.appendChild(b);
+      try{ new MutationObserver(sync).observe(al,{attributes:true,attributeFilter:['class']}); }catch(_){}
+      if(window.ResizeObserver){ try{ new ResizeObserver(place).observe(card); }catch(_){} }
+      window.addEventListener('resize',place);
+    }
+    function sync(){ var o=!al.classList.contains('ayu-closed'); b.classList.toggle('open',o); b.setAttribute('aria-expanded',o?'true':'false'); }
+    function place(){ var w=wrap.getBoundingClientRect(), t=tm.getBoundingClientRect(); if(!w.width||!t.width) return;
+      b.style.left=Math.round(Math.min(w.width-46,t.right-w.left+12))+'px'; b.style.top=Math.round(t.top-w.top+t.height/2-18)+'px'; }
+    sync(); place();
+  }catch(e){} }
+  run(); if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',run); setInterval(run,800);
+})();
+</script>
