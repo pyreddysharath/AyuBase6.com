@@ -103,9 +103,18 @@
         H.style.setProperty('--ayu-occ-logo','url("'+url+'")'); H.style.setProperty('--ayu-occ-s',sc.toFixed(3)); H.classList.add('ayu-occ-hlogo');
       }); });
     }
+    function bgKey(o){ var sh=''; try{ var mm=JSON.parse(ls('ayuOccMeta')||'null'); sh=(mm&&mm.s&&mm.s['images/'+o.f+'/'+o.f+'.webp'])||''; }catch(e){} return o.id+'|'+(wide?'w':'p')+'|'+sh; }
+    function instant(raw){   // the picture made last time is put on before the first paint, so the usual scenery never shows first
+      try{
+        var o=pick(raw,'background'); if(!o) return;
+        var v=JSON.parse(ls('ayuOccPg')||'null');
+        if(v&&v.pg&&v.k===bgKey(o)){ window.ayuOccBgData=v.bg; H.style.setProperty('--ayu-occ-pg','url("'+v.pg+'")'); H.classList.add('ayu-occ-bg'); return; }
+        H.classList.add('ayu-occ-pend'); setTimeout(function(){ H.classList.remove('ayu-occ-pend'); },7000);   // first time: the scenery stays hidden until the festival picture is ready
+      }catch(e){}
+    }
     function background(raw){   // the picture, faint, behind the pages and the menu
       var o=pick(raw,'background'); if(!o||H.classList.contains('ayu-occ-bg')||window.__ayuOccBg) return; window.__ayuOccBg=true;
-      file(o.f,pname(o.f)).then(function(u){ if(!u){ window.__ayuOccBg=false; return; }
+      file(o.f,pname(o.f)).then(function(u){ if(!u){ window.__ayuOccBg=false; H.classList.remove('ayu-occ-pend'); return; }
         var im=new Image(); im.onload=function(){ try{
           var k=Math.min(1,(wide?1280:420)/im.naturalWidth), c=document.createElement('canvas'); c.width=Math.round(im.naturalWidth*k); c.height=Math.round(im.naturalHeight*k);
           var x=c.getContext('2d'), z=document.createElement('canvas'); z.width=c.width; z.height=c.height; var y=z.getContext('2d');
@@ -119,7 +128,7 @@
             q.restore(); }
           nologo(z,true);   // only the page background loses the logo; the menu keeps its picture with the logo
           function du(cv,q){ var d=cv.toDataURL('image/webp',q); return d.indexOf('data:image/webp')===0?d:cv.toDataURL('image/png'); }
-          var d=du(c,.82); window.ayuOccBgData=d; H.style.setProperty('--ayu-occ-pg','url("'+du(z,.8)+'")'); H.classList.add('ayu-occ-bg'); if(window.ayuSetWm) window.ayuSetWm();
+          var d=du(c,.82), pgu=du(z,.8); window.ayuOccBgData=d; H.style.setProperty('--ayu-occ-pg','url("'+pgu+'")'); H.classList.add('ayu-occ-bg'); H.classList.remove('ayu-occ-pend'); if(window.ayuSetWm) window.ayuSetWm(); try{ localStorage.setItem('ayuOccPg',JSON.stringify({k:bgKey(o),pg:pgu,bg:d})); }catch(e){}
         }catch(e){ window.__ayuOccBg=false; } try{ URL.revokeObjectURL(u); }catch(e){} }; im.onerror=function(){ window.__ayuOccBg=false; }; im.src=u; });
     }
     function apply(raw){ headerLogo(raw); background(raw); }
@@ -135,7 +144,7 @@
       file(o.f,pname(o.f)).then(function(u){ return u||(wide?file(o.f,o.f+'.webp'):null); }).then(function(u){ if(!u){ window.__ayuOccBusy=false; return; } window.ayuOccShow(u,key); });
     }
     var m; try{ m=JSON.parse(ls('ayuOccMeta')||'null'); }catch(e){ m=null; }
-    if(m&&m.j) start(m.j);
+    if(m&&m.j){ instant(m.j); start(m.j); }
     else if(app){ H.classList.add('ayu-occ-wait'); setTimeout(function(){ H.classList.remove('ayu-occ-wait'); },2500); var nw=function(){ H.classList.remove('ayu-occ-wait'); }; fetch('/occasions/occasions.json').then(function(r){ return r.ok?r.json():null; }).then(function(j){ if(j) start(j); }).then(nw,nw); }
   }catch(e){}
 })();
@@ -155,7 +164,7 @@ html.ayu-occ-hlogo body #app-logo-mark:not(#o1):not(#o2)>*,html.ayu-occ-hlogo bo
 @keyframes occOut{to{opacity:0;visibility:hidden}}
 /* the festival picture is the background of every page, in place of the usual scenery (clouds, hills), and of the header band */
 html.ayu-occ-bg body #ayu-bgc:not(#o1):not(#o2),html.ayu-occ-bg body #ayu-hbg:not(#o1):not(#o2){background:var(--ayu-occ-pg) center/cover no-repeat !important}
-html.ayu-occ-bg body #ayu-bgc:not(#o1):not(#o2)>*,html.ayu-occ-bg body #ayu-hbg:not(#o1):not(#o2)>*{display:none !important}
+html.ayu-occ-pend body #ayu-bgc:not(#o1):not(#o2)>*,html.ayu-occ-pend body #ayu-hbg:not(#o1):not(#o2)>*,html.ayu-occ-bg body #ayu-bgc:not(#o1):not(#o2)>*,html.ayu-occ-bg body #ayu-hbg:not(#o1):not(#o2)>*{display:none !important}
 /* Day and Breaks cards let the festival picture show through, like the other pages */
 html.ayu-occ-bg body .rout-card:not(#o1):not(#o2){background-color:rgba(255,255,255,.5) !important}
 html.ayu-occ-bg body #alerts-panel:has(.alert-page[data-remtab="breaks"]) .alert-card:not(#o1):not(#o2):not(#o3):not(#o4):not(#o5):not(#o6){background-color:rgba(255,255,255,.46) !important}

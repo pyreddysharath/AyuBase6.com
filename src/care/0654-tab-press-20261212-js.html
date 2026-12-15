@@ -15,6 +15,15 @@
   document.addEventListener('pointercancel',function(){ undo(); },true);
   window.addEventListener('scroll',function(){ if(held) undo(); },true);
   document.addEventListener('pointerdown',function(){ var b=held; setTimeout(function(){ if(b&&held===b&&!b.__ayuClicked) undo(); },900); },true);
+  /* A light touch that drifts a little (or whose click the browser drops) still counts as a tap: if no click arrives, switch the tab ourselves. */
+  var dn=null;
+  document.addEventListener('pointerdown',function(e){ var b=e.target.closest&&e.target.closest('#tab-btns .tab-btn'); dn=b&&!b.hidden?{b:b,x:e.clientX,y:e.clientY,t:Date.now()}:null; },true);
+  document.addEventListener('pointerup',function(e){
+    var d=dn; dn=null; if(!d||e.pointerType==='mouse') return;
+    if(Math.abs(e.clientX-d.x)>28||Math.abs(e.clientY-d.y)>28||Date.now()-d.t>600) return;
+    var b=d.b; b.__ayuClicked=false;
+    setTimeout(function(){ if(!b.__ayuClicked&&b.__ayuClicked!==true){ try{ b.click(); }catch(_){} } },90);
+  },true);
   document.addEventListener('pointerup',function(e){ var b=held; setTimeout(function(){ if(b&&held===b&&!b.__ayuClicked) undo(); },400); },true);
   /* Safety net: whatever happened to a touch, the lit tab always matches the page that is really showing. */
   function sync(){
