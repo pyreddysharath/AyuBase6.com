@@ -5,22 +5,30 @@
   // Left open and not touched for 30 seconds: it closes by itself (any tap, key or change inside the card starts the 30 seconds again)
   var idle=0, wasOpen=false;
   function arm(o,al){ clearTimeout(idle); if(!o) return; idle=setTimeout(function(){ if(al.classList.contains('ayu-closed')) return; var ae=document.activeElement; if(ae&&al.contains(ae)&&/^(SELECT|INPUT|TEXTAREA)$/.test(ae.tagName)&&!ae.disabled&&ae.type!=='checkbox'){ arm(true,al); return; } var c=al.querySelector('.ayu-chev')||al.querySelector('.ayu-sub-hdr'); if(c) c.click(); },30000); }
+  // The "in 23 h 52 min / Weekdays" lines stay where they are when the settings are open: a copy sits above the settings
+  function updInfo(card,al){
+    var inf=card.querySelector('.ayu-wk-info'); if(!inf){ inf=document.createElement('div'); inf.className='ayu-wk-info'; inf.setAttribute('aria-hidden','true'); al.parentNode.insertBefore(inf,al); }
+    var lf=al.querySelector('.ayu-al-left'), dd=lf&&lf.querySelector('.ayu-al-dd'), main='', k; if(lf){ for(k=0;k<lf.childNodes.length;k++){ if(lf.childNodes[k].nodeType===3) main+=lf.childNodes[k].textContent; } main=main.replace(/\s+/g,' ').trim(); }
+    var ddt=dd?dd.textContent.replace(/^[\s·]+/,'').trim():'', htm=(main||ddt)?('<div></div><div></div>'):'<div></div>';
+    if(inf._k!==main+'|'+ddt+'|'+al.classList.contains('ayu-sec-off')){ inf._k=main+'|'+ddt+'|'+al.classList.contains('ayu-sec-off'); inf.innerHTML=htm; var ds=inf.children; if(main||ddt){ ds[0].textContent=main; ds[1].textContent=ddt; } else { ds[0].textContent=al.classList.contains('ayu-sec-off')?'Alarm off':''; } }
+  }
+  // Switch flipped / alarm text changed: the copy and the chevron colour follow at once (the 0.8 s loop below is only the back-up)
+  function quick(){ try{ var card=document.getElementById('start-my-day-card'), al=document.getElementById('chk-alarm'); if(!card||!al) return; updInfo(card,al); var b=card.querySelector('.ayu-wk-chev'); if(b) b.classList.toggle('on',!al.classList.contains('ayu-sec-off')); }catch(e){} }
+  document.addEventListener('change',function(e){ if(e.target&&e.target.id==='wake-al-on'){ quick(); [0,40,120,300,700].forEach(function(t){ setTimeout(quick,t); }); } },true);
+  document.addEventListener('ayu-alarm-changed',function(){ quick(); setTimeout(quick,60); });
   function run(){ try{
     var card=document.getElementById('start-my-day-card'), wrap=card&&card.querySelector('.wake-arc-wrap'), al=document.getElementById('chk-alarm'), tm=wrap&&wrap.querySelector('.wa-time');
     if(!wrap||!al||!tm) return;
     var sk=card.querySelector('#wake-sky svg'); if(sk&&sk.getAttribute('preserveAspectRatio')!=='xMidYMin slice') sk.setAttribute('preserveAspectRatio','xMidYMin slice');   // the short card keeps the sun at the top
     var hd=al.querySelector('.ayu-sub-hdr'); if(hd&&!hd.querySelector('.ayu-al-en')){ var en=document.createElement('span'); en.className='ayu-al-en'; en.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0"/></svg>Enable alarm'; hd.insertBefore(en,hd.querySelector('.ayu-cl-cap')); }
-    // The "in 23 h 52 min / Weekdays" lines stay where they are when the settings are open: a copy sits above the settings
-    var inf=card.querySelector('.ayu-wk-info'); if(!inf){ inf=document.createElement('div'); inf.className='ayu-wk-info'; inf.setAttribute('aria-hidden','true'); al.parentNode.insertBefore(inf,al); }
-    var lf=al.querySelector('.ayu-al-left'), dd=lf&&lf.querySelector('.ayu-al-dd'), main='', k; if(lf){ for(k=0;k<lf.childNodes.length;k++){ if(lf.childNodes[k].nodeType===3) main+=lf.childNodes[k].textContent; } main=main.replace(/\s+/g,' ').trim(); }
-    var ddt=dd?dd.textContent.replace(/^[\s·]+/,'').trim():'', htm=(main||ddt)?('<div></div><div></div>'):'<div></div>';
-    if(inf._k!==main+'|'+ddt+'|'+al.classList.contains('ayu-sec-off')){ inf._k=main+'|'+ddt+'|'+al.classList.contains('ayu-sec-off'); inf.innerHTML=htm; var ds=inf.children; if(main||ddt){ ds[0].textContent=main; ds[1].textContent=ddt; } else { ds[0].textContent=al.classList.contains('ayu-sec-off')?'Alarm off':''; } }
+    updInfo(card,al);
     var b=wrap.querySelector('.ayu-wk-chev');
     if(!b){
       b=document.createElement('button'); b.type='button'; b.className='ayu-wk-chev'; b.setAttribute('aria-label','Wake-up alarm settings'); b.setAttribute('aria-expanded','false'); b.innerHTML=CH;
       b.addEventListener('click',function(e){ e.stopPropagation(); var c=al.querySelector('.ayu-chev')||al.querySelector('.ayu-sub-hdr'); if(c) c.click(); setTimeout(sync,60); });
       wrap.appendChild(b);
       try{ new MutationObserver(sync).observe(al,{attributes:true,attributeFilter:['class']}); }catch(_){}
+      try{ new MutationObserver(quick).observe(al,{attributes:true,attributeFilter:['class'],childList:true,subtree:true,characterData:true}); }catch(_){}
       if(window.ResizeObserver){ try{ new ResizeObserver(place).observe(card); }catch(_){} }
       window.addEventListener('resize',place);
     }
