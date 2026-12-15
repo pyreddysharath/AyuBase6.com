@@ -6,14 +6,18 @@
   var idle=0, wasOpen=false;
   function arm(o,al){ clearTimeout(idle); if(!o) return; idle=setTimeout(function(){ if(al.classList.contains('ayu-closed')) return; var ae=document.activeElement; if(ae&&al.contains(ae)&&/^(SELECT|INPUT|TEXTAREA)$/.test(ae.tagName)&&!ae.disabled&&ae.type!=='checkbox'){ arm(true,al); return; } var c=al.querySelector('.ayu-chev')||al.querySelector('.ayu-sub-hdr'); if(c) c.click(); },30000); }
   // The "in 23 h 52 min / Weekdays" lines stay where they are when the settings are open: a copy sits above the settings
+  var lastOn=null;   // the last "in 23 h / Weekdays" seen: shown at once when the switch goes on, until the real text arrives
+  function isOff(al){ var sw=document.getElementById('wake-al-on'); return sw ? !sw.checked : al.classList.contains('ayu-sec-off'); }   // the switch itself, not the slower class
   function updInfo(card,al){
     var inf=card.querySelector('.ayu-wk-info'); if(!inf){ inf=document.createElement('div'); inf.className='ayu-wk-info'; inf.setAttribute('aria-hidden','true'); al.parentNode.insertBefore(inf,al); }
     var lf=al.querySelector('.ayu-al-left'), dd=lf&&lf.querySelector('.ayu-al-dd'), main='', k; if(lf){ for(k=0;k<lf.childNodes.length;k++){ if(lf.childNodes[k].nodeType===3) main+=lf.childNodes[k].textContent; } main=main.replace(/\s+/g,' ').trim(); }
-    var ddt=dd?dd.textContent.replace(/^[\s·]+/,'').trim():'', htm=(main||ddt)?('<div></div><div></div>'):'<div></div>';
-    if(inf._k!==main+'|'+ddt+'|'+al.classList.contains('ayu-sec-off')){ inf._k=main+'|'+ddt+'|'+al.classList.contains('ayu-sec-off'); inf.innerHTML=htm; var ds=inf.children; if(main||ddt){ ds[0].textContent=main; ds[1].textContent=ddt; } else { ds[0].textContent=al.classList.contains('ayu-sec-off')?'Alarm off':''; } }
+    var ddt=dd?dd.textContent.replace(/^[\s·]+/,'').trim():'', off=isOff(al);
+    if(off){ main=''; ddt=''; } else if(main||ddt){ lastOn={m:main,d:ddt}; } else if(lastOn){ main=lastOn.m; ddt=lastOn.d; }
+    var htm=(main||ddt)?('<div></div><div></div>'):'<div></div>', key=main+'|'+ddt+'|'+off;
+    if(inf._k!==key){ inf._k=key; inf.innerHTML=htm; var ds=inf.children; if(main||ddt){ ds[0].textContent=main; ds[1].textContent=ddt; } else { ds[0].textContent=off?'Alarm off':''; } }
   }
   // Switch flipped / alarm text changed: the copy and the chevron colour follow at once (the 0.8 s loop below is only the back-up)
-  function quick(){ try{ var card=document.getElementById('start-my-day-card'), al=document.getElementById('chk-alarm'); if(!card||!al) return; updInfo(card,al); var b=card.querySelector('.ayu-wk-chev'); if(b) b.classList.toggle('on',!al.classList.contains('ayu-sec-off')); }catch(e){} }
+  function quick(){ try{ var card=document.getElementById('start-my-day-card'), al=document.getElementById('chk-alarm'); if(!card||!al) return; updInfo(card,al); var b=card.querySelector('.ayu-wk-chev'); if(b) b.classList.toggle('on',!isOff(al)); }catch(e){} }
   document.addEventListener('change',function(e){ if(e.target&&e.target.id==='wake-al-on'){ quick(); [0,40,120,300,700].forEach(function(t){ setTimeout(quick,t); }); } },true);
   document.addEventListener('ayu-alarm-changed',function(){ quick(); setTimeout(quick,60); });
   function run(){ try{
@@ -32,7 +36,7 @@
       if(window.ResizeObserver){ try{ new ResizeObserver(place).observe(card); }catch(_){} }
       window.addEventListener('resize',place);
     }
-    function sync(){ var o=!al.classList.contains('ayu-closed'); b.classList.toggle('open',o); b.classList.toggle('on',!al.classList.contains('ayu-sec-off')); b.setAttribute('aria-expanded',o?'true':'false'); if(o!==wasOpen){ wasOpen=o; arm(o,al); } }
+    function sync(){ var o=!al.classList.contains('ayu-closed'); b.classList.toggle('open',o); b.classList.toggle('on',!isOff(al)); b.setAttribute('aria-expanded',o?'true':'false'); if(o!==wasOpen){ wasOpen=o; arm(o,al); } }
     if(!card._wkIdle){ card._wkIdle=1; ['pointerdown','touchstart','keydown','input','change','focusin','wheel'].forEach(function(ev){ card.addEventListener(ev,function(){ if(!al.classList.contains('ayu-closed')) arm(true,al); },true); }); }
     function place(){ var w=wrap.getBoundingClientRect(), t=tm.getBoundingClientRect(); if(!w.width||!t.width) return;
       b.style.left=Math.round(Math.min(w.width-36,t.right-w.left+12))+'px'; b.style.top=Math.round(t.top-w.top+t.height/2-13)+'px'; }
