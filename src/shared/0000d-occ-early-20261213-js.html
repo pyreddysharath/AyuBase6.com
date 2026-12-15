@@ -22,7 +22,7 @@
         if(!best||s>best.s) best={s:s,id:String(o.id||o.folder).slice(0,60),f:o.folder};
       }); return best;
     }
-    function pname(f){ return wide?f+'-desktop.webp':f+'.webp'; }
+    function pname(f){ return f+'.webp'; }   // always the phone picture; on a wide screen it is laid out across the width (see wideOf)
     window.ayuOccShow=function(u,key,fb){
       if(window.__ayuOccDone) return; window.__ayuOccDone=true; ls(K_SEEN,key);
       var d=document.createElement('div'); d.id='ayu-occ-launch'; d.setAttribute('role','img'); d.setAttribute('aria-label','Festival greeting');
@@ -43,10 +43,40 @@
       (function w2(){ var c=H.classList, el=Date.now()-t0; if(el>=2400&&(!(c.contains('ayu-welcome-on')&&c.contains('ayu-wret'))||el>6000)) return end(); setTimeout(w2,100); })();   // stays until the app's own welcome has finished
     };
     function blob(b){ return b?URL.createObjectURL(b):null; }
+    /* Wide screens (768 px and up): the phone picture is laid out across the whole width. Its top part (garland, bells) and its bottom part (trees, moon) are repeated side by side, every other copy mirrored so the joins are seamless, and fade out into white in the middle. */
+    function wideOf(b){
+      return new Promise(function(res){
+        try{
+          var u=URL.createObjectURL(b), im=new Image();
+          im.onerror=function(){ try{ URL.revokeObjectURL(u); }catch(e){} res(b); };
+          im.onload=function(){ try{
+            var W=1920, Hh=1080, sw=im.naturalWidth, sh=im.naturalHeight; if(!sw||!sh||sw>sh){ URL.revokeObjectURL(u); return res(b); }
+            var th=Math.round(sh*0.405), bh=Math.round(sh*0.297), c=document.createElement('canvas'); c.width=W; c.height=Hh;
+            var x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,W,Hh);
+            var a=document.createElement('canvas'); a.width=W; a.height=Hh; var y=a.getContext('2d'), i, px;
+            for(i=0,px=0;px<W;i++,px+=sw){
+              [[0,th,0],[sh-bh,bh,Hh-bh]].forEach(function(r){
+                y.save(); if(i%2){ y.translate(px+sw,0); y.scale(-1,1); } else y.translate(px,0);
+                y.drawImage(im,0,r[0],sw,r[1],0,r[2],sw,r[1]); y.restore(); });
+            }
+            var g=y.createLinearGradient(0,0,0,Hh); g.addColorStop(0,'#000'); g.addColorStop(Math.max(0.05,(th-th*0.37)/Hh),'#000'); g.addColorStop(Math.min(0.9,th/Hh),'rgba(0,0,0,0)');
+            g.addColorStop(Math.max(0.1,(Hh-bh)/Hh),'rgba(0,0,0,0)'); g.addColorStop(Math.min(0.95,(Hh-bh*0.6)/Hh),'#000'); g.addColorStop(1,'#000');
+            y.globalCompositeOperation='destination-in'; y.fillStyle=g; y.fillRect(0,0,W,Hh);
+            x.drawImage(a,0,0);
+            x.globalCompositeOperation='multiply'; var ly=Math.round(sh*.37), lh=Math.round(sh*.245), ls2=.9;   // the festival logo from the middle of the phone picture, in the middle
+            x.drawImage(im,0,ly,sw,lh,(W-sw*ls2)/2,(Hh-lh*ls2)/2,sw*ls2,lh*ls2); x.globalCompositeOperation='source-over';
+            URL.revokeObjectURL(u);
+            if(c.toBlob) c.toBlob(function(o){ res(o||b); },'image/webp',0.9); else res(b);
+          }catch(e){ res(b); } };
+          im.src=u;
+        }catch(e){ res(b); }
+      });
+    }
     function file(f,name){
       var p='images/'+f+'/'+name;
       return (window.caches&&caches.open?caches.open(CACHE).then(function(c){ return c.match(RAW+p); }).then(function(r){ return r?r.blob():null; }):Promise.resolve(null)).catch(function(){ return null; })
-        .then(function(b){ if(b||!app) return b; return fetch('/occasions/'+p).then(function(r){ return r.ok?r.blob():null; }).catch(function(){ return null; }); }).then(blob);
+        .then(function(b){ if(b||!app) return b; return fetch('/occasions/'+p).then(function(r){ return r.ok?r.blob():null; }).catch(function(){ return null; }); })
+        .then(function(b){ return (b&&wide&&name===f+'.webp')?wideOf(b):b; }).then(blob);
     }
     window.ayuOccFile=file; window.ayuOccName=pname;
     function trim(u){   // the logo without its empty edges, and its width / height

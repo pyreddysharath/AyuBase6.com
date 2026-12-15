@@ -27,7 +27,8 @@
   function native(){ try{ var C=window.Capacitor; return !!(C&&(typeof C.isNativePlatform==='function'?C.isNativePlatform():C.platform==='android')); }catch(e){ return false; } }
   function imgPath(o){ return 'images/'+o.folder+'/'+(window.ayuOccName?window.ayuOccName(o.folder):o.folder+'.webp'); }   // the phone picture, or the wide one on a desktop browser
   function openCache(){ return (window.caches&&caches.open)?caches.open(CACHE):Promise.reject(); }
-  function imgUrl(o){ return openCache().then(function(c){ return c.match(RAW+imgPath(o)); }).then(function(r){ return r?r.blob():null; }).then(function(b){ return b?URL.createObjectURL(b):null; }).catch(function(){ return null; }); }
+  function imgUrl(o){ if(window.ayuOccFile&&window.ayuOccName) return window.ayuOccFile(o.folder,window.ayuOccName(o.folder)).catch(function(){ return null; });   // same picture as the early script (on a wide screen it is laid out across the width)
+    return openCache().then(function(c){ return c.match(RAW+imgPath(o)); }).then(function(r){ return r?r.blob():null; }).then(function(b){ return b?URL.createObjectURL(b):null; }).catch(function(){ return null; }); }
   // The website's own notifications (the alarm, Breaks and other reminders) show a picture of the festival instead of the app icon: pictures already saved in the cache are read into memory, nothing new is requested here
   window.__ayuOccNotes=[]; window.ayuOccNote=function(){ var n=window.__ayuOccNotes; return n.length?n[Math.floor(Math.random()*n.length)]:''; };
   function loadNotes(o){
