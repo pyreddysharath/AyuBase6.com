@@ -2,6 +2,9 @@
 /* Wake-Up Time card: a chevron beside the time opens and closes the Wake-Up Alarm settings (the time itself still opens the time picker) */
 (function(){
   var CH='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+  // Left open and not touched for 30 seconds: it closes by itself (any tap, key or change inside the card starts the 30 seconds again)
+  var idle=0, wasOpen=false;
+  function arm(o,al){ clearTimeout(idle); if(!o) return; idle=setTimeout(function(){ if(al.classList.contains('ayu-closed')) return; var ae=document.activeElement; if(ae&&al.contains(ae)&&/^(SELECT|INPUT|TEXTAREA)$/.test(ae.tagName)&&!ae.disabled&&ae.type!=='checkbox'){ arm(true,al); return; } var c=al.querySelector('.ayu-chev')||al.querySelector('.ayu-sub-hdr'); if(c) c.click(); },30000); }
   function run(){ try{
     var card=document.getElementById('start-my-day-card'), wrap=card&&card.querySelector('.wake-arc-wrap'), al=document.getElementById('chk-alarm'), tm=wrap&&wrap.querySelector('.wa-time');
     if(!wrap||!al||!tm) return;
@@ -16,7 +19,8 @@
       if(window.ResizeObserver){ try{ new ResizeObserver(place).observe(card); }catch(_){} }
       window.addEventListener('resize',place);
     }
-    function sync(){ var o=!al.classList.contains('ayu-closed'); b.classList.toggle('open',o); b.setAttribute('aria-expanded',o?'true':'false'); }
+    function sync(){ var o=!al.classList.contains('ayu-closed'); b.classList.toggle('open',o); b.setAttribute('aria-expanded',o?'true':'false'); if(o!==wasOpen){ wasOpen=o; arm(o,al); } }
+    if(!card._wkIdle){ card._wkIdle=1; ['pointerdown','touchstart','keydown','input','change','focusin','wheel'].forEach(function(ev){ card.addEventListener(ev,function(){ if(!al.classList.contains('ayu-closed')) arm(true,al); },true); }); }
     function place(){ var w=wrap.getBoundingClientRect(), t=tm.getBoundingClientRect(); if(!w.width||!t.width) return;
       b.style.left=Math.round(Math.min(w.width-36,t.right-w.left+12))+'px'; b.style.top=Math.round(t.top-w.top+t.height/2-13)+'px'; }
     sync(); place();
