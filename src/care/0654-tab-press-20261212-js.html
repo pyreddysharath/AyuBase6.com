@@ -1,30 +1,34 @@
 <script id="tab-press-20261212-js">
-/* The tab you touch lights up the moment your finger lands, before the page does its switching work; if the touch turns into a scroll it goes back. */
+/* A tab you press lights up straight away, before the page does its switching work. A swipe that only passes over the tabs (finger moving, even from the top of the screen) lights nothing and selects nothing. */
 (function(){
-  var held=null, prev=null;
+  var held=null, prev=null, dn=null, tm=null;
   function bar(){ return document.getElementById('tab-btns'); }
+  function light(b){
+    if(held===b) return; var a=bar().querySelector('.tab-btn.active'); if(a===b) return;
+    prev=a; held=b; b.__ayuClicked=false; if(prev) prev.classList.remove('active'); b.classList.add('active');
+  }
   function undo(){ if(held&&!held.__ayuClicked){ held.classList.remove('active'); if(prev&&prev!==held) prev.classList.add('active'); } held=prev=null; }
+  function tabOf(e){ var b=e.target.closest&&e.target.closest('#tab-btns .tab-btn'); return (b&&!b.hidden)?b:null; }
   document.addEventListener('pointerdown',function(e){
     try{
-      var b=e.target.closest&&e.target.closest('#tab-btns .tab-btn'); if(!b||b.hidden||b.classList.contains('active')) return;
-      prev=bar().querySelector('.tab-btn.active'); held=b; b.__ayuClicked=false;
-      if(prev) prev.classList.remove('active'); b.classList.add('active');
+      clearTimeout(tm); var b=tabOf(e); dn=b?{b:b,x:e.clientX,y:e.clientY,t:Date.now(),mv:false}:null; if(!b) return;
+      tm=setTimeout(function(){ if(dn&&!dn.mv) light(dn.b); },110);   // still pressed and still: it is a press, not a swipe
     }catch(_){}
   },true);
-  document.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('#tab-btns .tab-btn'); if(b) b.__ayuClicked=true; held=prev=null; },true);
-  document.addEventListener('pointercancel',function(){ undo(); },true);
-  window.addEventListener('scroll',function(){ if(held) undo(); },true);
-  document.addEventListener('pointerdown',function(){ var b=held; setTimeout(function(){ if(b&&held===b&&!b.__ayuClicked) undo(); },900); },true);
-  /* A light touch that drifts a little (or whose click the browser drops) still counts as a tap: if no click arrives, switch the tab ourselves. */
-  var dn=null;
-  document.addEventListener('pointerdown',function(e){ var b=e.target.closest&&e.target.closest('#tab-btns .tab-btn'); dn=b&&!b.hidden?{b:b,x:e.clientX,y:e.clientY,t:Date.now()}:null; },true);
-  document.addEventListener('pointerup',function(e){
-    var d=dn; dn=null; if(!d||e.pointerType==='mouse') return;
-    if(Math.abs(e.clientX-d.x)>90||Math.abs(e.clientY-d.y)>90||Date.now()-d.t>620) return;
-    var b=d.b; b.__ayuClicked=false;
-    setTimeout(function(){ if(!b.__ayuClicked&&b.__ayuClicked!==true){ try{ b.click(); }catch(_){} } },90);
+  document.addEventListener('pointermove',function(e){
+    if(!dn||dn.mv) return;
+    if(Math.abs(e.clientX-dn.x)>10||Math.abs(e.clientY-dn.y)>10){ dn.mv=true; clearTimeout(tm); undo(); }
   },true);
-  document.addEventListener('pointerup',function(e){ var b=held; setTimeout(function(){ if(b&&held===b&&!b.__ayuClicked) undo(); },400); },true);
+  document.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('#tab-btns .tab-btn'); if(b) b.__ayuClicked=true; held=prev=null; },true);
+  document.addEventListener('pointercancel',function(){ clearTimeout(tm); dn=null; undo(); },true);
+  window.addEventListener('scroll',function(){ if(held) undo(); },true);
+  document.addEventListener('pointerup',function(e){
+    clearTimeout(tm); var d=dn; dn=null; if(!d) return;
+    if(d.mv||Date.now()-d.t>620){ setTimeout(function(){ if(held&&!held.__ayuClicked) undo(); },400); return; }
+    light(d.b);
+    if(e.pointerType!=='mouse'){ var b=d.b; setTimeout(function(){ if(!b.__ayuClicked){ try{ b.click(); }catch(_){} } },90); }   // a short, still touch is a tap even if the browser drops its click
+    setTimeout(function(){ if(held&&!held.__ayuClicked) undo(); },600);
+  },true);
   /* Safety net: whatever happened to a touch, the lit tab always matches the page that is really showing. */
   function sync(){
     try{
