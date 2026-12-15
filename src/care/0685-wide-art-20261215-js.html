@@ -1,0 +1,72 @@
+<script id="wide-art-20261215-js">
+/* Wide screens (desktop browser, tablets): the Wake-Up picture and the Morning / Afternoon / Evening / Night pictures keep the same size and look they have on a phone,
+   and the sky / ground simply carries on sideways, instead of blowing the picture up to the full width (which cut it down to a thin, dull strip).
+   Phone-sized cards are not touched at all. */
+(function(){
+  var MAXS=1.1;   // the biggest picture scale (a phone card is about 1.05)
+  function $(i){ return document.getElementById(i); }
+
+  /* ---------- Wake-Up card ---------- */
+  var wkDone=false;
+  function wake(){ try{
+    var card=$('start-my-day-card'), sk=card&&card.querySelector('#wake-sky svg'); if(!sk) return;
+    if(!wkDone){
+      var NS='http://www.w3.org/2000/svg', i, k, el;
+      var rect=sk.querySelector('rect'); if(rect){ rect.setAttribute('x','-4000'); rect.setAttribute('width','8700'); }
+      var st=sk.querySelector('.wk-stars'); if(st) st.id='wk-stars-w';
+      ['wk-h1','wk-h2','wk-h3'].forEach(function(c){ var p=sk.querySelector('.'+c); if(p) p.id=c+'-w'; });
+      var anchor=sk.querySelector('.wk-h1'); if(!anchor||!st) return;
+      var g=document.createElementNS(NS,'g'); g.setAttribute('class','wk-more');
+      for(k=-4;k<=4;k++){ if(!k) continue;
+        el=document.createElementNS(NS,'use'); el.setAttributeNS('http://www.w3.org/1999/xlink','href','#wk-stars-w'); el.setAttribute('href','#wk-stars-w'); el.setAttribute('x',String(350*k)); g.appendChild(el); }
+      sk.insertBefore(g,anchor);
+      var gh=document.createElementNS(NS,'g'); gh.setAttribute('class','wk-more-h');
+      // the hills carry on sideways as a mirror, then the plain hills again, and so on, so every join is smooth and the ground never drifts up or down
+      function tf(k){ var a=Math.abs(k), m=Math.floor(a/2), odd=a%2===1;
+        if(k>0) return odd?'matrix(-1 0 0 1 '+(800+840*m)+' 0)':'translate('+(840*m)+' 0)';
+        return odd?'matrix(-1 0 0 1 '+(-40-840*m)+' 0)':'translate('+(-840*m)+' 0)'; }
+      ['wk-h1-w','wk-h2-w','wk-h3-w'].forEach(function(id){ for(k=-4;k<=4;k++){ if(!k) continue; el=document.createElementNS(NS,'use'); el.setAttributeNS('http://www.w3.org/1999/xlink','href','#'+id); el.setAttribute('href','#'+id); el.setAttribute('transform',tf(k)); gh.appendChild(el); } });
+      sk.appendChild(gh);   // after the hills, so the repeated hills only carry the same hills sideways
+      wkDone=true;
+    }
+    ['wk-h1-w','wk-h2-w','wk-h3-w'].forEach(function(id){ var p=$(id); if(p){ var f=p.getAttribute('fill'); if(f&&p.getAttribute('stroke')!==f){ p.setAttribute('stroke',f); p.setAttribute('stroke-width','1.2'); } } });   // no hairline where two pieces of hill meet
+    var w=card.getBoundingClientRect().width; if(!w) return;
+    var s=Math.min(w/350,MAXS), W=w/s, x0=175-W/2;
+    var vb=(Math.abs(W-350)<1?'0':x0.toFixed(1))+' 0 '+(Math.abs(W-350)<1?350:W.toFixed(1))+' 400';
+    if(sk.getAttribute('viewBox')!==vb) sk.setAttribute('viewBox',vb);
+  }catch(e){} }
+
+  /* ---------- Day bands ---------- */
+  var cache=new WeakMap();
+  function band(h){ try{
+    var w=h.clientWidth, ht=h.clientHeight; if(!w||!ht) return;
+    var st=cache.get(h);
+    if(!st){
+      var bi=getComputedStyle(h).backgroundImage, m=/^url\(\s*["']?data:image\/svg\+xml,([\s\S]*?)["']?\s*\)$/.exec(bi||''); if(!m) return;
+      var svg; try{ svg=decodeURIComponent(m[1]); }catch(e){ return; }
+      var mm=/<svg[^>]*>([\s\S]*)<\/svg>\s*$/.exec(svg), vb=/viewBox=['"]0 0 (\d+) (\d+)['"]/.exec(svg); if(!mm||!vb) return;
+      st={inner:mm[1],aw:+vb[1],ah:+vb[2],key:''}; cache.set(h,st);
+    }
+    var need=(w/ht)/(st.aw/st.ah);   // 1 = same shape as the picture (phone)
+    if(need<1.12){ if(st.key){ h.style.removeProperty('background-image'); h.style.removeProperty('background-size'); st.key=''; } return; }
+    var X=Math.round((w/ht)*st.ah-st.aw), key=X+'';
+    if(st.key===key) return; st.key=key;
+    var out='<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+(-X)+' 0 '+(st.aw+X)+' '+st.ah+'" preserveAspectRatio="xMaxYMid slice">'
+      +'<svg x="'+(-X)+'" y="0" width="'+(X+75)+'" height="'+st.ah+'" viewBox="0 0 1 '+st.ah+'" preserveAspectRatio="none">'+st.inner+'</svg>'
+      +'<defs><linearGradient id="wlg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="70" y2="0"><stop offset="0" stop-color="#000"/><stop offset="1" stop-color="#fff"/></linearGradient>'
+      +'<mask id="wlm" maskUnits="userSpaceOnUse" x="-6" y="-2" width="'+(st.aw+10)+'" height="'+(st.ah+4)+'"><rect x="-6" y="-2" width="'+(st.aw+10)+'" height="'+(st.ah+4)+'" fill="url(#wlg)"/></mask></defs>'
+      +'<g mask="url(#wlm)">'+st.inner+'</g></svg>';
+    h.style.setProperty('background-image','url("data:image/svg+xml,'+encodeURIComponent(out).replace(/"/g,'%22')+'")','important');
+    h.style.setProperty('background-size','100% 100%','important');
+  }catch(e){} }
+  function bands(){ [].forEach.call(document.querySelectorAll('#ayu-checklist > .ayu-cl-part > h2'),band); }
+
+  function all(){ wake(); bands(); }
+  var raf=0; function soon(){ if(raf) return; raf=requestAnimationFrame(function(){ raf=0; all(); }); }
+  window.addEventListener('resize',soon);
+  document.addEventListener('click',function(){ setTimeout(soon,60); setTimeout(soon,400); },true);
+  if(window.ResizeObserver){ try{ var ro=new ResizeObserver(soon); var t=setInterval(function(){ var c=$('start-my-day-card'), l=$('ayu-checklist'); if(c||l){ if(c) ro.observe(c); if(l) ro.observe(l); clearInterval(t); } },500); }catch(e){} }
+  [300,1200,3000,6000].forEach(function(t){ setTimeout(soon,t); });
+  setInterval(soon,3000);
+})();
+</script>
