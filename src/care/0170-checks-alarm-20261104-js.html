@@ -108,7 +108,7 @@
 
   // Reset Start My Day: start time 6:30 AM, Alarm off with its first settings, Notify Me off, at start, every day.
   function resetDay(){
-    if(!confirm('Reset My Day Plan? The wake-up time goes back to 6:30 AM, and Alarm and Notify Me are turned off with their first settings.')) return;
+    if(!confirm('Reset Day settings? The wake-up time goes back to 6:30 AM, and Alarm and Daily Checklist reminders are turned off with their first settings.')) return;
     try{ localStorage.removeItem('ayuBase6-routine-alarm'); localStorage.removeItem('ayuBase6-routine-days'); localStorage.removeItem('ayuBase6-wake-follow'); }catch(e){}
     try{ var o=JSON.parse(localStorage.getItem('ayuSectionsOpen')||'{}')||{}; delete o['wake-alarm']; delete o.notify; localStorage.setItem('ayuSectionsOpen',JSON.stringify(o)); }catch(e){}
     try{ if(typeof setRoutineRemindMode==='function') setRoutineRemindMode('start'); document.querySelectorAll('#routines-remind-panel input[name=routines-remind]').forEach(function(r){ r.checked=(r.value==='start'); }); }catch(e){}
@@ -349,7 +349,7 @@
     var chip=function(t){ return '<b style="display:inline-block;padding:0 7px;border-radius:99px;background:'+C+';color:#fff;font-size:11.5px;font-weight:700;white-space:nowrap">'+t+'</b>'; };
     d.innerHTML=care
       ? '⚠ Also set at '+clock(at)+' in '+chip('Clock › Alarm')+' ('+dayWords(days)+'). Only one will ring on those days.'
-      : '⚠ Also set at '+clock(at)+' in '+chip('Care › Wake-Up Alarm')+' ('+dayWords(days)+'). Only one will ring on those days.';
+      : '⚠ Also set at '+clock(at)+' in '+chip('Day › Wake-Up time')+' ('+dayWords(days)+'). Only one will ring on those days.';
     var x=document.createElement('button'); x.type='button'; x.setAttribute('aria-label','Close this note'); x.title='Close'; x.textContent='×';
     x.style.cssText='position:absolute;top:3px;right:5px;width:22px;height:22px;padding:0;border:0;border-radius:50%;background:transparent;color:inherit;font:700 18px/20px system-ui,sans-serif;cursor:pointer';
     x.addEventListener('click',function(e){ e.stopPropagation(); clashClose(sig); d.remove(); });
@@ -412,7 +412,7 @@
       +(APP?'<li><b>Power button</b> and <b>Volume buttons</b>: snooze or stop it while it rings.</li><li>It rings even when Ayu Base6 is closed.</li>':'<li>It rings only while Ayu Base6 is open. For alarms with the app closed, use the Android app.</li>')
       +'</ul>';
     var when = id==='wake'
-      ? '<li><b>Time</b> is always your <b>My Day Plan</b> wake-up time. <b>On these days</b> picks the days it rings; <b>Once</b> rings only the next time.</li>'
+      ? '<li><b>Time</b> is always your <b>Day</b> tab wake-up time. <b>On these days</b> picks the days it rings; <b>Once</b> rings only the next time.</li>'
       : '<li><b>Add an alarm</b> for each time you need. Tap an alarm to change it; its switch turns it on or off, and × deletes it (Undo for 5 seconds).</li><li><b>Time</b>: tap it and pick the hour, then the minutes, on the clock (any time of day). <b>On these days</b> picks the days it rings.</li>';
     return '<strong>Alarm</strong><ul>'+when
       +'<li><b>Sound</b>: Ayu Base6’s tones'+(APP?', the phone’s default alarm':'')+', or <b>Upload a sound…</b> for your own (one sound, shared by all alarms). ▶ plays a preview.</li>'

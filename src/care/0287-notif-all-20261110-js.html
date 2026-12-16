@@ -11,21 +11,21 @@
     var out=[];
     [['break','Eyes (20-20-20)','alert-card-break'],['walk','Walk','alert-card-walk'],['drink','Water','alert-card-drink'],['posture','Posture','alert-card-posture'],['stretch','Stretch','alert-card-stretch'],['breathe','Breathing','alert-card-breathe'],['eyeex','Eye Exercise','alert-card-break-ex']].forEach(function(x){
       var sw=function(){ var c=$(x[2]); return c && (c.querySelector('.alert-enabled-toggle input') || $(x[0]==='eyeex'?'eye-ex-notify':'alert-'+x[0]+'-notify')); };
-      if(sw()) out.push(['Care › Health Breaks', x[1], '', sw, goHB(x[2])]);
+      if(sw()) out.push(['Day & Breaks › Breaks', x[1], '', sw, goHB(x[2])]);
     });
     [].forEach.call(document.querySelectorAll('#custom-reminders-list .custom-reminder-item'),function(it){
       var d={}; try{ d=JSON.parse(it.dataset.reminder||'{}'); }catch(e){}
       var sw=function(){ return it.querySelector('.cri-hdr .master-switch input, .master-switch input'); };
-      if(sw()) out.push(['Reminders › Personal', d.name||'Reminder', '', sw, function(){ closeFooter(); if(typeof switchTab==='function') switchTab('alerts'); if(window.ayuRemTab) window.ayuRemTab('personal'); setTimeout(function(){ try{ it.scrollIntoView({block:'center',behavior:'smooth'}); }catch(e){} },150); }]);
+      if(sw()) out.push(['Clock › Reminders', d.name||'Reminder', '', sw, function(){ closeFooter(); if(typeof switchTab==='function') switchTab('alerts'); if(window.ayuRemTab) window.ayuRemTab('personal'); setTimeout(function(){ try{ it.scrollIntoView({block:'center',behavior:'smooth'}); }catch(e){} },150); }]);
     });
     var wk=function(){ return $('wake-al-on'); };   // Checks page order: Wake-up Alarm, then Notify Me / Daily Checklist
-    if(wk()) out.push(['Care › My Day Plan', 'Wake-up Alarm', '', wk, function(){ closeFooter(); if(window.ayuShowAlarm) window.ayuShowAlarm('wake'); }]);
+    if(wk()) out.push(['Day & Breaks › Day', 'Wake-up Alarm', '', wk, function(){ closeFooter(); if(window.ayuShowAlarm) window.ayuShowAlarm('wake'); }]);
     var cl=function(){ return $('routines-master-toggle'); };
-    if(cl()) out.push(['Care › My Day Plan', $('ayu-checklist') ? 'Daily Checklist' : 'Notify Me', '', cl, function(){ closeFooter(); if(typeof switchTab==='function') switchTab('routines'); setTimeout(function(){ var b=$('ayu-checklist')||$('routines-notify-card'); try{ b.scrollIntoView({block:'start',behavior:'smooth'}); }catch(e){} },150); }]);
+    if(cl()) out.push(['Day & Breaks › Day', $('ayu-checklist') ? 'Daily Checklist' : 'Notify Me', '', cl, function(){ closeFooter(); if(typeof switchTab==='function') switchTab('routines'); setTimeout(function(){ var b=$('ayu-checklist')||$('routines-notify-card'); try{ b.scrollIntoView({block:'start',behavior:'smooth'}); }catch(e){} },150); }]);
     var l=J('ayuBase6-rem-alarms'); if(!Array.isArray(l)) l=[];
     l.filter(function(a){ return a && a.id && !a.draft; }).sort(function(a,b){ return (+a.at||0)-(+b.at||0); }).forEach(function(a){
       var sw=function(){ var it=document.querySelector('#rem-alarm-list [data-id="'+a.id+'"]'); return it && it.querySelector('.master-switch input'); };
-      out.push(['Reminders › Alarms', clock(a.at)+(a.name?' · '+a.name:''), a.expired&&!a.on?'Expired':'', sw, function(){ closeFooter(); if(window.ayuShowAlarm) window.ayuShowAlarm(a.id); }]);
+      out.push(['Clock › Alarm', clock(a.at)+(a.name?' · '+a.name:''), a.expired&&!a.on?'Expired':'', sw, function(){ closeFooter(); if(window.ayuShowAlarm) window.ayuShowAlarm(a.id); }]);
     });
     return out;
   }
@@ -34,12 +34,12 @@
     var sec=$('sec-notifications'); if(!sec) return;
     if(!wrap){ wrap=document.createElement('div'); wrap.className='na-wrap'; wrap.id='notif-all';
       var hc=$('ns-test')||sec.querySelector('.notif-help-card'); sec.insertBefore(wrap, hc && hc.parentNode===sec ? hc : null); }
-    var ORD=['Care › My Day Plan','Care › Health Breaks','Reminders › Personal','Reminders › Alarms'];
+    var ORD=['Day & Breaks › Day','Day & Breaks › Breaks','Clock › Reminders','Clock › Alarm'];
     list=items().map(function(x,i){ return [x,i]; }).sort(function(a,b){ return (ORD.indexOf(a[0][0])-ORD.indexOf(b[0][0])) || (a[1]-b[1]); }).map(function(x){ return x[0]; });
     var g='', sec='', h='<div class="ns-h" id="ns-app">App notifications</div>'+(window.ayuMute?ayuMute.block():'');
     if(!list.length) h+='<p class="na-none">No reminders or alarms yet.</p>';
-    h+='<div class="na-sec care">Care</div><div id="na-care-ad"></div>';   // Care first, with Auto-close under its title
-    sec='Care';
+    h+='<div class="na-sec care">Day &amp; Breaks</div><div id="na-care-ad"></div>';   // Care first, with Auto-close under its title
+    sec='Day & Breaks';
     list.forEach(function(x,i){
       var parts=x[0].split(' › '), sn=parts[0], sub=parts[1]||parts[0];
       if(sn!==sec){ sec=sn; h+='<div class="na-sec rem">'+sn+'</div>'; }
