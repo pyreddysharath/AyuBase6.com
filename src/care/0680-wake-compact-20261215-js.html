@@ -39,7 +39,9 @@
     function sync(){ var o=!al.classList.contains('ayu-closed'); b.classList.toggle('open',o); b.classList.toggle('on',!isOff(al)); b.setAttribute('aria-expanded',o?'true':'false'); if(o!==wasOpen){ wasOpen=o; arm(o,al); } }
     if(!card._wkIdle){ card._wkIdle=1; ['pointerdown','touchstart','keydown','input','change','focusin','wheel'].forEach(function(ev){ card.addEventListener(ev,function(){ if(!al.classList.contains('ayu-closed')) arm(true,al); },true); }); }
     function place(){ var w=wrap.getBoundingClientRect(), t=tm.getBoundingClientRect(); if(!w.width||!t.width) return;
-      b.style.left=Math.round(Math.min(w.width-36,t.right-w.left+12))+'px'; b.style.top=Math.round(t.top-w.top+t.height/2-13)+'px'; }
+      var sv=tm.ownerSVGElement, base=t.bottom;   // the bottom of the circle sits on the bottom (baseline) of the time digits
+      try{ var p0=tm.getStartPositionOfChar(0), pt=sv.createSVGPoint(); pt.x=p0.x; pt.y=p0.y; var sp=pt.matrixTransform(tm.getScreenCTM()); if(sp && isFinite(sp.y)) base=sp.y; }catch(e){}
+      b.style.left=Math.round(Math.min(w.width-24,t.right-w.left+6))+'px'; b.style.top=Math.round(base-w.top-18)+'px'; }
     sync(); place(); card.classList.add('ayu-wk-ready');
   }catch(e){} }
   run(); if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',run); setInterval(run,800);
