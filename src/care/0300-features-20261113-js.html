@@ -34,14 +34,6 @@
   function noteClick(e){
     var b=e.target.closest('button'); if(!b) return; var a=b.dataset.a, d=ymd();
     if(a==='undo'){ S(KS,null); S(KA,{day:d,undone:1,ts:Date.now()}); shiftChanged(); return; }
-    if(a==='chg' && typeof openTimePicker==='function'){
-      var cur=actualNow(), t=cur ? +cur.min : wakeMin()+shiftNow();
-      openTimePicker('custom',String(Math.floor(t/60)%24).padStart(2,'0')+':'+String(t%60).padStart(2,'0'),function(v){
-        var m=/^(\d{1,2}):(\d{2})$/.exec(v||''); if(!m) return; var c=(+m[1])*60+(+m[2]), al=wakeMin();
-        if(c<=al){ S(KS,null); S(KA,{day:d,min:al,guess:false,ts:Date.now()}); } else { S(KS,{day:d,min:Math.min(600,c-al)}); S(KA,{day:d,min:c,guess:false,ts:Date.now()}); }
-        shiftChanged();
-      },'You woke up at');
-    }
   }
   /* the phone tells the app when the Wake-up Alarm was stopped or snoozed today: {day, min, guess, ts} (a change made here later wins) */
   window.ayuWakeActual=function(o){

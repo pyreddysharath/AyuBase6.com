@@ -20,22 +20,14 @@
       if(!btn){ btn=document.createElement('button'); btn.type='button'; btn.id='wake-start-day'; btn.innerHTML=SUN+'Start my day'; host.after(btn); }
     } else if(btn){ btn.remove(); }
     var cdw=$('start-my-day-card'); if(note && cdw && note.parentNode!==cdw) cdw.appendChild(note); else if(note && cdw && cdw.lastElementChild!==note) cdw.appendChild(note);
-    if(note && !note.querySelector('.wsn-b')){ var r=document.createElement('div'); r.className='wsn-b'; r.innerHTML='<button type="button" data-a="chg">Change</button><span>|</span><button type="button" data-a="undo">Undo</button>'; note.appendChild(r); }
+    if(note){ var ob=note.querySelector('.wsn-b'); if(ob) ob.remove(); if(!note.querySelector('.wsn-x')){ var xb=document.createElement('button'); xb.type='button'; xb.className='wsn-x'; xb.setAttribute('data-a','undo'); xb.setAttribute('aria-label','Close this note (wrong wake-up time)'); xb.textContent='\u00d7'; note.appendChild(xb); } }
   }catch(e){} }
   document.addEventListener('click',function(e){
-    var t=e.target && e.target.closest ? e.target.closest('#wake-start-day, #wake-shift-note .wsn-b button') : null; if(!t) return;
+    var t=e.target && e.target.closest ? e.target.closest('#wake-start-day, #wake-shift-note .wsn-x') : null; if(!t) return;
     e.stopPropagation(); var d=ymd();
     if(t.id==='wake-start-day'){ if(typeof window.ayuWakeActual==='function') window.ayuWakeActual({day:d,min:nowMin(),guess:false,ts:Date.now()}); changed(); return; }
     var a=t.dataset.a;
     if(a==='undo'){ S('ayuWakeShiftToday',null); S('ayuWakeActualToday',{day:d,undone:1,ts:Date.now()}); changed(); return; }
-    if(a==='chg' && typeof window.openTimePicker==='function'){
-      var o=J('ayuWakeActualToday'), cur=(o && o.day===d && !o.undone) ? +o.min : nowMin();
-      window.openTimePicker('custom',String(Math.floor(cur/60)%24).padStart(2,'0')+':'+String(cur%60).padStart(2,'0'),function(v){
-        var m=/^(\d{1,2}):(\d{2})$/.exec(v||''); if(!m) return; var c=(+m[1])*60+(+m[2]), al=wakeMin();
-        if(c<=al) S('ayuWakeShiftToday',null); else S('ayuWakeShiftToday',{day:d,min:Math.min(600,c-al)});
-        S('ayuWakeActualToday',{day:d,min:c,guess:false,ts:Date.now()}); changed();
-      },'You woke up at');
-    }
   },true);
   run(); setInterval(run,1000);
   document.addEventListener('change',function(e){ if(e.target && e.target.id==='wake-follow') setTimeout(run,0); },true);
