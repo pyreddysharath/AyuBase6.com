@@ -15,17 +15,22 @@
   function changed(){ try{ if(typeof window.ayuWakeFollowChanged==='function') window.ayuWakeFollowChanged(); }catch(e){} setTimeout(run,30); }
   function run(){ try{
     var host=$('wake-zone-label'); if(!host) return;
-    var btn=$('wake-start-day'), note=$('wake-shift-note'), want=followOn() && !recorded() && inWindow();
-    if(want && !note){
-      if(!btn){ btn=document.createElement('button'); btn.type='button'; btn.id='wake-start-day'; btn.innerHTML=SUN+'Start my day'; host.after(btn); }
+    var oldb=$('wake-start-day'); if(oldb) oldb.remove();   // the button now lives in the Daily Checklist card (see below)
+    var note=$('wake-shift-note');
+    var hdr=document.querySelector('#ayu-checklist .ayu-cl-hdr'), mt=$('routines-master-toggle'), btn=$('chk-start-note');
+    var alarmOn=false; try{ var wc=J('ayuBase6-routine-alarm')||{}; alarmOn=!!(window.ayuNative && window.ayuNative.native && wc.on); }catch(e){}
+    var d2=((nowMin()-wakeMin()+1440+720)%1440)-720;
+    var want2=!!hdr && !!mt && mt.checked && !alarmOn && followOn() && !recorded() && !note && d2>=-60 && d2<=120;
+    if(want2){
+      if(!btn){ btn=document.createElement('div'); btn.id='chk-start-note'; btn.innerHTML='<span>Alarm off \u2014 tap when up</span><button type="button" id="chk-start-day">'+SUN+'Start my day</button>'; hdr.after(btn); }
     } else if(btn){ btn.remove(); }
     var cdw=$('start-my-day-card'); if(note && cdw && note.parentNode!==cdw) cdw.appendChild(note); else if(note && cdw && cdw.lastElementChild!==note) cdw.appendChild(note);
     if(note){ var ob=note.querySelector('.wsn-b'); if(ob) ob.remove(); if(!note.querySelector('.wsn-x')){ var xb=document.createElement('button'); xb.type='button'; xb.className='wsn-x'; xb.setAttribute('data-a','undo'); xb.setAttribute('aria-label','Close this note (wrong wake-up time)'); xb.textContent='\u00d7'; note.appendChild(xb); } }
   }catch(e){} }
   document.addEventListener('click',function(e){
-    var t=e.target && e.target.closest ? e.target.closest('#wake-start-day, #wake-shift-note .wsn-x') : null; if(!t) return;
+    var t=e.target && e.target.closest ? e.target.closest('#chk-start-day, #wake-shift-note .wsn-x') : null; if(!t) return;
     e.stopPropagation(); var d=ymd();
-    if(t.id==='wake-start-day'){ if(typeof window.ayuWakeActual==='function') window.ayuWakeActual({day:d,min:nowMin(),guess:false,ts:Date.now()}); changed(); return; }
+    if(t.id==='chk-start-day'){ if(typeof window.ayuWakeActual==='function') window.ayuWakeActual({day:d,min:nowMin(),guess:false,ts:Date.now()}); changed(); return; }
     var a=t.dataset.a;
     if(a==='undo'){ S('ayuWakeShiftToday',null); S('ayuWakeActualToday',{day:d,undone:1,ts:Date.now()}); changed(); return; }
   },true);
