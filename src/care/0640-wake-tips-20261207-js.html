@@ -7,11 +7,6 @@ html body #alerts-panel #rem-alarm-list .ayu-alarm-item:not(.ayu-wk-row) .cri-ch
 html body #rem-alarm-list .ayu-alarm-item:not(.ayu-wk-row) .custom-reminder-delete:not(#z1):not(#z2){flex:0 0 auto !important;width:17px !important;min-width:0 !important;height:30px !important;border-radius:0 !important;position:relative !important;background:none !important;color:var(--tl-0f766e,#239553) !important;display:flex !important;align-items:center;justify-content:center;padding:0 !important;font-size:0 !important;box-shadow:none !important}
 
 /* Info note in Daily Checklist (Wake-up alarm is off) and a link line in Clock → Alarm (Wake-up alarm is on) */
-html body #ayu-checklist .ayu-wk-tip{position:relative;display:flex;gap:8px;align-items:center;margin:6px 0 8px;padding:7px 34px 7px 10px;border-radius:14px;background:rgba(255,255,255,.82);border:1.5px solid #8fc3de;color:#0b4a63;font-size:13px;font-weight:600;line-height:1.35}
-html body #ayu-checklist .ayu-wk-tip .wk-dc{display:inline-block;padding:0 6px;border-radius:6px;background:rgba(26,127,176,.16);font-weight:800}
-html body #ayu-checklist .ayu-wk-tip .wk-i{flex:0 0 auto;width:20px;height:20px;border-radius:50%;background:var(--rout-2,#1a7fb0);color:#fff;font:italic 800 13px/20px Georgia,serif;text-align:center}
-html body #ayu-checklist .ayu-wk-tip .wk-x{position:absolute;top:3px;right:4px;width:26px;height:26px;border:0;background:none;color:var(--rout-2,#1a7fb0);font:700 22px/1 sans-serif;cursor:pointer}
-html body #ayu-checklist:not(.ayu-cl-on) .ayu-wk-tip{display:none}
 /* Clock alarm rows: line 1 name + time left, line 2 the days as letters (same gaps in every row) */
 html body #alerts-panel #rem-alarm-list .ayu-alarm-item .cri-sub{white-space:normal !important;overflow:visible !important;text-overflow:clip !important}
 html body #alerts-panel #rem-alarm-list .cri-sub .ayu-sl1{margin-top:1px;line-height:1.25}
@@ -44,16 +39,8 @@ html body #alerts-panel #rem-alarm-list .ayu-wk-row .wk-go b{font-weight:800;fon
   function alignCtl(){ try{ document.querySelectorAll('#rem-alarm-list .ayu-alarm-item:not(.ayu-wk-row) .cri-hdr').forEach(function(h){ h.querySelectorAll('.master-switch,.ayu-bell,.custom-reminder-delete,.cri-chev').forEach(function(e){ var eh=e.offsetHeight; if(!eh) return; var m=Math.max(0,Math.round((30-eh)/2))+'px'; if(e.style.getPropertyValue('align-self')!=='flex-start') e.style.setProperty('align-self','flex-start','important'); if(e.style.getPropertyValue('margin-top')!==m) e.style.setProperty('margin-top',m,'important'); if(e.style.getPropertyValue('top')!=='0px' && getComputedStyle(e).position==='relative') e.style.setProperty('top','0','important'); }); }); }catch(e){} }
   function sync(){ alignCtl();
     try{
-      // Daily Checklist: an info note under the title while the switch is on and the Wake-up alarm is off
-      var box=$('ayu-checklist'), tip=$('ayu-wk-tip'), want=!!box && !wakeOn() && !closedToday();
-      if(want && !tip){
-        var hdr=box.querySelector('.ayu-cl-hdr'); if(hdr){
-          tip=document.createElement('div'); tip.id='ayu-wk-tip'; tip.className='ayu-wk-tip'; tip.setAttribute('role','note');
-          tip.innerHTML='<span class="wk-i" aria-hidden="true">i</span><span>Daily Checklist times follow your Wake-Up time. Optional.</span><button type="button" class="wk-x ayu-tipx" aria-label="Close">×</button>';
-          tip.querySelector('.wk-x').addEventListener('click',function(){ try{ localStorage.setItem('ayuWakeTipClosed',ymd()); }catch(e){} var t=$('ayu-wk-tip'); if(t) t.remove(); });
-          hdr.after(tip);
-        }
-      } else if(!want && tip){ tip.remove(); }
+      // (the Daily Checklist info note was removed: the checklist times already follow the default / chosen Wake-Up time)
+      var oldTip=$('ayu-wk-tip'); if(oldTip) oldTip.remove();
       // Clock → Alarm: the Wake-up alarm as a read-only row (Care's colour), placed among the alarms by time
       var list=$('rem-alarm-list'), ln=$('ayu-wk-clock'), on=!!list && wakeOn();
       if(on){
