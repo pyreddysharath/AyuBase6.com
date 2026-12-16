@@ -1,19 +1,38 @@
 <script id="guest-preview-20261216-js">
 (function(){
-  // Guests see a preview: every Breaks card shows its time window and repeat (the switch stays locked), instead of an empty bar
-  function guest(){ try{ return !!(window.ayuPlan && ayuPlan.on() && ayuPlan.locked()); }catch(e){ return false; } }
+  // A Breaks card that is switched off (and every card for a guest) shows "OFF" and the schedule it would follow, instead of an empty bar
+  var DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  function dayText(c){
+    var ch=c.querySelectorAll('.day-chips .day-chip'); if(ch.length!==7) return '';
+    var on=[]; ch.forEach(function(b,i){ if(b.getAttribute('aria-pressed')==='true') on.push(i); });
+    if(on.length===7) return 'Daily';
+    if(on.join()==='0,1,2,3,4') return 'Weekdays';
+    if(on.join()==='5,6') return 'Weekends';
+    return on.length? on.map(function(i){ return DAYS[i]; }).join(', ') : '';
+  }
+  function isGuest(){ try{ return !!(window.ayuPlan && ayuPlan.on() && ayuPlan.locked()); }catch(e){ return false; } }
+  var PROPS=['display','font-size','font-weight','line-height','padding-right','color','flex-direction','gap'];
   function fill(){
-    if(!guest()) return;
+    var g=isGuest();
     document.querySelectorAll('#alerts-panel .ayu-rem-group .alert-card').forEach(function(c){
       var nx=c.querySelector('.alert-card-hdr .nx:not(.nd)'); if(!nx) return;
-      if(nx.dataset.pv!=='1' && !nx.hidden) return;   // a real value (reminder on) is left alone
+      var off=g || c.classList.contains('alert-disabled');
+      if(!off){
+        if(nx.dataset.pv==='1'){ PROPS.forEach(function(p){ nx.style.removeProperty(p); }); delete nx.dataset.pv; delete nx.dataset.pvh; }
+        return;
+      }
+      if(nx.dataset.pv!=='1' && !nx.hidden) return;   // a real value is left alone
       var bt=c.querySelectorAll('.per-reminder-schedule-times button'), f=c.querySelector('.alert-fixed-frequency-row');
       var a=bt[0]&&bt[0].textContent.trim(), z=bt[1]&&bt[1].textContent.trim();
       var fr=f?f.textContent.replace(/\s+/g,' ').replace(/[^\w ]/g,'').trim():'';
       var m=fr.match(/Every\s*(\d+)\s*([a-z]+)/i); fr=m?('Every '+m[1]+' '+(/^min/i.test(m[2])?'min':m[2])):'';
-      var t=[(a&&z)?a+' – '+z:'',fr].filter(Boolean).join(' · ');
-      if(!t) return;
-      if(nx.textContent!==t) nx.textContent=t; nx.hidden=false; nx.dataset.pv='1'; var sy=nx.style; sy.setProperty('display','block','important'); sy.setProperty('font-size','12.5px','important'); sy.setProperty('font-weight','700','important'); sy.setProperty('line-height','1.25','important'); sy.setProperty('padding-right','56px','important');
+      var win=(a&&z)?a+' – '+z:'', dt=dayText(c);
+      var main=fr||win, sub=[fr?win:'',dt].filter(Boolean).join(' · ');
+      if(!main) return;
+      var h='<small style="font-size:11px;font-weight:800;letter-spacing:1.5px;opacity:.7">OFF</small><b style="font-size:15px;font-weight:800">'+main+'</b>'+(sub?'<span style="font-size:12px;font-weight:600;opacity:.85">'+sub+'</span>':'');
+      if(nx.dataset.pvh!==h){ nx.innerHTML=h; nx.dataset.pvh=h; }
+      nx.hidden=false; nx.dataset.pv='1';
+      var sy=nx.style; sy.setProperty('display','flex','important'); sy.setProperty('flex-direction','column','important'); sy.setProperty('gap','2px','important'); sy.setProperty('line-height','1.2','important'); sy.setProperty('padding-right','56px','important');
       var bg=(getComputedStyle(c).backgroundColor.match(/\d+/g)||[255,255,255]).map(Number); var dark=(bg[0]*299+bg[1]*587+bg[2]*114)/1000<150;
       sy.setProperty('color',dark?'#fff':'#0f3f5c','important');
     });
