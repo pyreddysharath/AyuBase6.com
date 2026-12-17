@@ -97,6 +97,7 @@
     return '<div class="du-rg" role="radiogroup">'+opts.map(function(o){ var on=cur===o[0];
       return '<button type="button" role="radio" aria-checked="'+on+'" class="du-rd'+(on?' on':'')+'" data-a="'+(act||'tf')+'" data-v="'+esc(o[0])+'"><i></i><span>'+esc(o[1])+'</span></button>'; }).join('')+'</div>';
   }
+  function rh(n,act,spin,ing){ return '<div class="du-rh"><span class="du-rt">People</span>'+(n==null?'':'<span class="du-rc">'+n+'</span>')+'<span class="du-sp"></span>'+(ing?'<small class="gr-ing">Refreshing…</small>':'')+'<button type="button" class="gr-rf'+(spin?' spin':'')+'" data-a="'+act+'" aria-label="Reload the list" title="Reload">\u21bb</button></div>'; }
   function hd(t){ return '<div class="du-hd">'+t+'</div>'; }
   function moreBtn(more){ return more?'<button type="button" class="du-more" data-a="more">Show '+PG+' more</button>':''; }
   function playRow(r){
@@ -133,7 +134,7 @@
     var rows=shown('play');
     if(all&&o.busy&&!rows.length) return '<div class="gr-n">Loading…</div>';
     if(!rows.length) return '<div class="gr-n">'+(all?'No subscribers yet.':'No match.')+'</div>';
-    return rows.map(playRow).join('')+(all&&o.busy?'<div class="gr-n">Loading…</div>':moreBtn(hasMore('play')));
+    return rh(rows.length+((all&&o.more)?'+':''),'ds-rf',false,false)+rows.map(playRow).join('')+(all&&o.busy?'<div class="gr-n">Loading…</div>':moreBtn(hasMore('play')));
   }
   // ── Trials: pick people, edit below, save (plan Trial = extend; Premium or Guest = a grant row) ──
   function grantOf(email){ var g=null; (st.rows||[]).forEach(function(r){ if(r.email===email) g=r; }); return g; }
@@ -169,7 +170,7 @@
     else if(st.ext===null) return '<div class="gr-n">Loading…</div>';
     if(!rows.length) return '<div class="gr-n">No match.</div>';
     var allSel=rows.every(function(r){ return st.sel[r.uid]; });
-    return '<div class="du-nt"><button type="button" class="du-pl" data-a="sel-all">'+(allSel?'Unselect all':'Select all '+rows.length)+'</button></div>'
+    return rh(rows.length+((f==='all'&&st.tall.more)?'+':''),'ds-rf',false,false)+'<div class="du-nt"><button type="button" class="du-pl" data-a="sel-all">'+(allSel?'Unselect all':'Select all '+rows.length)+'</button></div>'
       +rows.map(trRow).join('')+(f==='all'&&st.tall.busy?'<div class="gr-n">Loading…</div>':moreBtn(hasMore('trials')));
   }
   function tForm(){
@@ -243,7 +244,7 @@
     var q=st.q.trim().toLowerCase(), rows=(st.rows||[]).filter(function(r){ return !q||r.email.indexOf(q)>=0; });
     var isT=function(r){ return /^_/.test(r.email); };
     rows=rows.filter(isT).concat(rows.filter(function(r){ return !isT(r); }));   // _readme and _template stay on top
-    var h='<div class="ayu-ad-h">Grants'+(st.rows?' <small>'+st.rows.length+(st.rows.length===1?' person':' people')+'</small>':'')+'<button type="button" class="gr-rf'+(st.rf?' spin':'')+'" data-a="gr-rf" aria-label="Reload the list" title="Reload">↻</button>'+(st.rf?'<small class="gr-ing">Refreshing…</small>':'')+'</div>';
+    var h=rh(st.rows?st.rows.filter(function(r){ return !/^_/.test(r.email); }).length:null,'gr-rf',st.rf,st.rf);
     if(st.err) h+='<div class="gr-e">'+esc(st.err)+'</div>';
     if(st.busy&&!st.rows) h+='<div class="gr-n">Loading…</div>';
     if(st.rows){
@@ -288,7 +289,7 @@
   function click(e){
     var b=e.target.closest&&e.target.closest('[data-a]'); if(!b||!host.contains(b)) return; var a=b.dataset.a;
     if(a==='gr-rf'){ load(true); }
-    else if(a==='ds-rf'){ st.dash=null; st.adj=null; loadStats(); if(!st.busy) load(true); }
+    else if(a==='ds-rf'){ st.dash=null; st.adj=null; loadStats(); if(!st.busy) load(true); st.ext=null; loadExt(); st.tall={rows:[],busy:false,more:true,err:''}; st.pall={rows:[],busy:false,more:true,err:''}; if(st.sec==='trials'&&st.tf==='search') find('trials'); if(st.sec==='play'&&st.pf==='search') find('play'); paint(); }
     else if(a==='sb'){ if(st.sec==='play'){ st.pf='search'; } else { st.sb=b.dataset.v; st.tf='search'; st.tn=PG; if(st.sb==='by'&&st.ext===null) loadExt(); else if(st.sb==='email') find('trials'); } paint(); }
     else if(a==='tf'){ if(st.sec==='play'){ st.pf=b.dataset.v; st.pn=PG; if(st.pf==='all'){ st.pall={rows:[],busy:false,more:true,err:''}; } } else { st.tf=b.dataset.v; st.tn=PG; if(st.tf==='all'){ st.tall={rows:[],busy:false,more:true,err:''}; } } paint(); }
     else if(a==='more'){ if(st.sec==='play'){ if(st.pf==='all') loadAll('play'); else { st.pn+=PG; paint(); } } else { if(st.tf==='all') loadAll('trials'); else { st.tn+=PG; paint(); } } }
