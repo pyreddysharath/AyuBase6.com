@@ -2,7 +2,7 @@
 /* Admin: the people who have been given access (Firebase grants/{email}) — view, search, edit, add and remove, at the bottom of the Admin page.
    Used by the app, the phone browser (plan code, 0630) and the desktop website (0633). Talks to window.ayuAuth.grantsList / grantSave / grantDelete. */
 (function(){
-  function fresh(){ return {rows:null,busy:false,err:'',q:'',edit:'',draft:null,msg:'',sec:'trials',adj:null,adjBusy:false,pf:'search',pn:10,tn:10,tall:{rows:[],busy:false,more:true,err:''},pall:{rows:[],busy:false,more:true,err:''},dash:null,dbusy:false,derr:'',tq:'',trows:null,tbusy:false,terr:'',tf:'search',ext:null,extBusy:false,sel:{},ef:{plan:'trial',end:'',days:''},emsg:'',ebusy:false,pq:'',prows:null,pbusy:false,perr:''}; }
+  function fresh(){ return {rows:null,busy:false,err:'',q:'',edit:'',draft:null,msg:'',sec:'trials',adj:null,adjBusy:false,pf:'search',pn:10,tn:10,tall:{rows:[],busy:false,more:true,err:''},pall:{rows:[],busy:false,more:true,err:''},dash:null,dbusy:false,derr:'',tq:'',trows:null,tbusy:false,terr:'',tf:'search',sb:'email',ext:null,extBusy:false,sel:{},ef:{plan:'trial',end:'',days:''},emsg:'',ebusy:false,pq:'',prows:null,pbusy:false,perr:''}; }
   var st=fresh(), host=null, me='', tmr={};
   function esc(t){ return String(t==null?'':t).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
   function fmtD(t){ return new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}); }
@@ -93,10 +93,11 @@
     var ph=(r.photo&&/^https:\/\//.test(r.photo))?'<img src="'+esc(r.photo)+'" alt="" referrerpolicy="no-referrer" onerror="this.remove()">':'';
     return '<i class="du-av">'+ph+esc(((r.name||r.email||'?').trim().charAt(0)||'?').toUpperCase())+'</i>';
   }
-  function radios(opts,cur){
+  function radios(opts,cur,act){
     return '<div class="du-rg" role="radiogroup">'+opts.map(function(o){ var on=cur===o[0];
-      return '<button type="button" role="radio" aria-checked="'+on+'" class="du-rd'+(on?' on':'')+'" data-a="tf" data-v="'+esc(o[0])+'"><i>'+(on?'\u2713':'')+'</i><span>'+esc(o[1])+'</span></button>'; }).join('')+'</div>';
+      return '<button type="button" role="radio" aria-checked="'+on+'" class="du-rd'+(on?' on':'')+'" data-a="'+(act||'tf')+'" data-v="'+esc(o[0])+'"><i></i><span>'+esc(o[1])+'</span></button>'; }).join('')+'</div>';
   }
+  function hd(t){ return '<div class="du-hd">'+t+'</div>'; }
   function moreBtn(more){ return more?'<button type="button" class="du-more" data-a="more">Show '+PG+' more</button>':''; }
   function playRow(r){
     var on=r.status==='active';
@@ -106,8 +107,9 @@
   function allRows(sec){
     if(sec==='play') return st.pf==='all'?st.pall.rows:(st.prows||[]);
     if(st.tf==='all') return st.tall.rows;
-    if(st.tf==='search') return st.trows||[];
-    var l=st.ext||[]; if(st.tf.indexOf('by:')===0){ var by=st.tf.slice(3); l=l.filter(function(r){ return r.extendedBy===by; }); } return l;
+    if(st.tf==='ext') return st.ext||[];
+    if(st.sb==='by'){ var q=st.tq.trim().toLowerCase(); return q?(st.ext||[]).filter(function(r){ return (r.extendedBy||'').toLowerCase().indexOf(q)>-1; }):[]; }
+    return st.trows||[];
   }
   function shown(sec){ var l=allRows(sec); var all=(sec==='play'?st.pf:st.tf)==='all'; return all?l:l.slice(0,sec==='play'?st.pn:st.tn); }
   function hasMore(sec){ var all=(sec==='play'?st.pf:st.tf)==='all'; if(all) return (sec==='play'?st.pall:st.tall).more; return allRows(sec).length>(sec==='play'?st.pn:st.tn); }
@@ -158,9 +160,9 @@
     var f=st.tf, rows=shown('trials');
     if(f==='all'&&st.tall.err) return '<div class="gr-e">'+esc(st.tall.err)+'</div>';
     if(f==='search'){
-      if(st.terr) return '<div class="gr-e">'+esc(st.terr)+'</div>';
       if(!st.tq.trim()) return '';
-      if(st.tbusy&&!st.trows) return '<div class="gr-n">Searching…</div>';
+      if(st.sb==='by'){ if(st.ext===null) return '<div class="gr-n">Loading…</div>'; }
+      else { if(st.terr) return '<div class="gr-e">'+esc(st.terr)+'</div>'; if(st.tbusy&&!st.trows) return '<div class="gr-n">Searching…</div>'; }
     } else if(f==='all'){ if(st.tall.busy&&!rows.length) return '<div class="gr-n">Loading…</div>'; }
     else if(st.ext===null) return '<div class="gr-n">Loading…</div>';
     if(!rows.length) return '<div class="gr-n">No match.</div>';
@@ -179,10 +181,10 @@
       +'<div class="gr-bt"><button type="button" class="gr-b pri" data-a="ext-save"'+(st.ebusy?' disabled':'')+'>'+(st.ebusy?'Saving…':'Save for '+n)+'</button></div></div>';
   }
   function filterBar(){
-    var l=st.ext||[], by={}; l.forEach(function(r){ if(r.extendedBy) by[r.extendedBy]=(by[r.extendedBy]||0)+1; });
-    var o=[['search','Search by email'],['all','Show all']];
-    if(l.length){ o.push(['ext','All extended ('+l.length+')']); Object.keys(by).sort().forEach(function(k){ o.push(['by:'+k,'Extended by '+k+' ('+by[k]+')']); }); }
-    return radios(o,st.tf);
+    var n=(st.ext||[]).length;
+    return hd('SEARCH BY')+radios([['email','User email'],['by','Extended by (admin email)']],st.sb,'sb')
+      +'<input type="search" class="du-s" data-f="tq" placeholder="'+(st.sb==='by'?'Admin email':'User email')+'" value="'+esc(st.tq)+'" autocapitalize="off" autocomplete="off" aria-label="Search">'
+      +hd('SHOW')+radios([['all','All users'],['ext','Extended users'+(st.ext?' ('+n+')':'')]],st.tf==='search'?'':st.tf);
   }
   function extSave(){
     var list=Object.keys(st.sel).map(function(k){ return st.sel[k]; }); if(!list.length||st.ebusy) return;
@@ -212,13 +214,14 @@
     if(s==='trials'){
       if(st.ext===null&&!st.extBusy) setTimeout(loadExt,0);
       if(st.tf==='all'&&!st.tall.rows.length&&!st.tall.busy&&!st.tall.err) setTimeout(function(){ loadAll('trials'); },0);
-      return filterBar()+(st.tf==='search'?'<input type="search" class="du-s" data-f="tq" placeholder="Search email" value="'+esc(st.tq)+'" autocapitalize="off" autocomplete="off" aria-label="Search">':'')
+      return filterBar()
         +'<div class="du-res">'+tRes()+'</div>'+tForm();
     }
     if(st.pf==='all'&&!st.pall.rows.length&&!st.pall.busy&&!st.pall.err) setTimeout(function(){ loadAll('play'); },0);
     return '<button type="button" class="du-pb" data-a="play-open"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg><span>Open Play Console</span><b>\u2197</b></button>'
-      +radios([['search','Search by email or name'],['all','Show all']],st.pf)
-      +(st.pf==='search'?'<input type="search" class="du-s" data-f="pq" placeholder="Search email or name" value="'+esc(st.pq)+'" autocapitalize="off" autocomplete="off" aria-label="Search">':'')
+      +hd('SEARCH BY')+radios([['search','Email or name']],'search','sb')
+      +'<input type="search" class="du-s" data-f="pq" placeholder="Email or name" value="'+esc(st.pq)+'" autocapitalize="off" autocomplete="off" aria-label="Search">'
+      +hd('SHOW')+radios([['all','All subscribers']],st.pf==='search'?'':st.pf)
       +'<div class="du-res">'+resHtml('play')+'</div>';
   }
   function find(sec){
@@ -284,6 +287,7 @@
     var b=e.target.closest&&e.target.closest('[data-a]'); if(!b||!host.contains(b)) return; var a=b.dataset.a;
     if(a==='gr-rf'){ load(true); }
     else if(a==='ds-rf'){ st.dash=null; st.adj=null; loadStats(); if(!st.busy) load(true); }
+    else if(a==='sb'){ if(st.sec==='play'){ st.pf='search'; } else { st.sb=b.dataset.v; st.tf='search'; st.tn=PG; if(st.sb==='by'&&st.ext===null) loadExt(); else if(st.sb==='email') find('trials'); } paint(); }
     else if(a==='tf'){ if(st.sec==='play'){ st.pf=b.dataset.v; st.pn=PG; if(st.pf==='all'){ st.pall={rows:[],busy:false,more:true,err:''}; } } else { st.tf=b.dataset.v; st.tn=PG; if(st.tf==='all'){ st.tall={rows:[],busy:false,more:true,err:''}; } } paint(); }
     else if(a==='more'){ if(st.sec==='play'){ if(st.pf==='all') loadAll('play'); else { st.pn+=PG; paint(); } } else { if(st.tf==='all') loadAll('trials'); else { st.tn+=PG; paint(); } } }
     else if(a==='sec'){ st.sec=b.dataset.s; st.edit=''; st.draft=null; paint(); }
@@ -304,7 +308,7 @@
     if(f==='ep'){ st.ef.plan=e.target.value; return; }
     if(f==='ee'){ st.ef.end=e.target.value; return; }
     if(f==='ed'){ st.ef.days=e.target.value; return; }
-    if(f==='tq'||f==='pq'){ var sec=f==='pq'?'play':'trials'; st[f]=e.target.value; if(f==='pq') st.pn=PG; else st.tn=PG; clearTimeout(tmr[sec]); tmr[sec]=setTimeout(function(){ find(sec); },350); return; }
+    if(f==='tq'||f==='pq'){ var sec=f==='pq'?'play':'trials'; st[f]=e.target.value; if(f==='pq'){ st.pn=PG; if(st.pf!=='search'){ st.pf='search'; paint(); var _i=host.querySelector('[data-f=pq]'); if(_i){ _i.focus(); } } } else { st.tn=PG; if(st.tf!=='search'){ st.tf='search'; paint(); var _j=host.querySelector('[data-f=tq]'); if(_j){ _j.focus(); } } if(st.sb==='by'){ upRes('trials'); return; } } clearTimeout(tmr[sec]); tmr[sec]=setTimeout(function(){ find(sec); },350); return; }
     if(e.target&&e.target.dataset&&e.target.dataset.f==='q'){ var pos=e.target.selectionStart; st.q=e.target.value; paint(); var i=host.querySelector('[data-f=q]'); if(i){ i.focus(); try{ i.setSelectionRange(pos,pos); }catch(x){} } } }
   window.ayuGrantsUI={
     mount:function(el,mine){
