@@ -1,15 +1,7 @@
 <script id="guest-preview-20261216-js">
 (function(){
-  // A Breaks card that is switched off (and every card for a guest) shows "OFF" and the schedule it would follow, instead of an empty bar
-  var DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
-  function dayText(c){
-    var ch=c.querySelectorAll('.day-chips .day-chip'); if(ch.length!==7) return '';
-    var on=[]; ch.forEach(function(b,i){ if(b.getAttribute('aria-pressed')==='true') on.push(i); });
-    if(on.length===7) return 'Daily';
-    if(on.join()==='0,1,2,3,4') return 'Weekdays';
-    if(on.join()==='5,6') return 'Weekends';
-    return on.length? on.map(function(i){ return DAYS[i]; }).join(', ') : '';
-  }
+  // A Breaks card that is switched off (and every card for a guest) shows what the break is for, instead of an empty bar
+  var PURPOSE={'Eyes (20-20-20)':'Rest your eyes from the screen','Walk':'Stand up and stretch your legs','Water':'Sip some water through the day','Posture':'Sit tall, relax your shoulders','Stretch':'Loosen up your neck and back','Breathing':'Pause and take slow, deep breaths','Eyes (Exercise)':'Gentle moves to refresh your eyes'};
   function isGuest(){ try{ return !!(window.ayuPlan && ayuPlan.on() && ayuPlan.locked()); }catch(e){ return false; } }
   var PROPS=['display','font-size','font-weight','line-height','padding-right','color','flex-direction','gap'];
   function fill(){
@@ -22,14 +14,9 @@
         return;
       }
       if(nx.dataset.pv!=='1' && !nx.hidden) return;   // a real value is left alone
-      var bt=c.querySelectorAll('.per-reminder-schedule-times button'), f=c.querySelector('.alert-fixed-frequency-row');
-      var a=bt[0]&&bt[0].textContent.trim(), z=bt[1]&&bt[1].textContent.trim();
-      var fr=f?f.textContent.replace(/\s+/g,' ').replace(/[^\w ]/g,'').trim():'';
-      var m=fr.match(/Every\s*(\d+)\s*([a-z]+)/i); fr=m?('Every '+m[1]+' '+(/^min/i.test(m[2])?'min':m[2])):'';
-      var win=(a&&z)?a+' – '+z:'', dt=dayText(c);
-      var main=fr||win, sub=[fr?win:'',dt].filter(Boolean).join(' · ');
-      if(!main) return;
-      var h='<small style="font-size:11px;font-weight:800;letter-spacing:1.5px;opacity:.7">OFF</small><b style="font-size:15px;font-weight:800">'+main+'</b>'+(sub?'<span style="font-size:12px;font-weight:600;opacity:.85">'+sub+'</span>':'');
+      var t=c.querySelector('.section-title-text'), nm=t?t.textContent.replace(/\s+/g,' ').trim():'';
+      var main=PURPOSE[nm]||'Set your own timing', sub=PURPOSE[nm]?'Set your own timing':'';
+      var h='<b style="font-size:15px;font-weight:800">'+main+'</b>'+(sub?'<span style="font-size:12px;font-weight:600;opacity:.85">'+sub+'</span>':'');
       if(nx.dataset.pvh!==h){ nx.innerHTML=h; nx.dataset.pvh=h; }
       nx.hidden=false; nx.dataset.pv='1';
       var sy=nx.style; sy.setProperty('display','flex','important'); sy.setProperty('flex-direction','column','important'); sy.setProperty('gap','2px','important'); sy.setProperty('line-height','1.2','important'); sy.setProperty('padding-right','56px','important');
