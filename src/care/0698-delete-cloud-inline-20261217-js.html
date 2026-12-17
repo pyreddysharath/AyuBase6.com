@@ -1,0 +1,29 @@
+<script id="delete-cloud-inline-20261217-js">
+/* "Delete my data" (cloud copy): the confirmation opens right under the button, listing what is removed. No pop-up.
+   Used by the app's Settings (src/footer/0204) and the website's account box (src/footer/0205).
+   window.ayuCloudDeleteAsk(button, 'phone'|'browser', onYes) */
+(function(){
+  if(!document.getElementById('ayu-dc-css')){
+    var st=document.createElement('style'); st.id='ayu-dc-css';
+    st.textContent='.ayu-dc{margin:10px 0 4px;border:2px solid #b3261e;border-radius:14px;background:#fff4f2;padding:12px 14px;text-align:left;color:#333;font:500 13.5px/1.4 system-ui,sans-serif}'+
+      '.ayu-dc b{display:block;font-size:15.5px;color:#8c1d18;margin-bottom:5px}.ayu-dc p{margin:0 0 7px}'+
+      '.ayu-dc ul{margin:0 0 8px;padding-left:20px;line-height:1.55}'+
+      '.ayu-dc .ayu-dc-bt{display:flex;gap:10px;margin-top:10px}.ayu-dc .ayu-dc-bt button{flex:1;border:0;border-radius:12px;padding:10px 6px;font:800 14px system-ui,sans-serif;cursor:pointer}'+
+      '.ayu-dc .ayu-dc-no{background:#e4edf0;color:#17475c}.ayu-dc .ayu-dc-go{background:#b3261e;color:#fff}';
+    document.head.appendChild(st);
+  }
+  window.ayuCloudDeleteAsk=function(btn,where,onYes){
+    var old=document.querySelector('.ayu-dc'); var mine=old && old.previousElementSibling===btn;
+    if(old) old.remove();
+    if(mine) return;   // a second tap on the button closes it
+    var box=document.createElement('div'); box.className='ayu-dc'; box.setAttribute('role','alertdialog');
+    box.innerHTML='<b>Delete your cloud data?</b><p>This removes the saved copy of:</p><ul><li>Breaks &amp; Clock reminders and alarms</li><li>Day routine and checks</li><li>Body and Food choices</li><li>Vitals, treatments and medical reports</li></ul>'+
+      '<p>Your data '+(where==='browser'?'in this browser':'on this phone')+' stays. Saving to the cloud is switched off. Your sign-in and free trial are not affected.</p>'+
+      '<div class="ayu-dc-bt"><button type="button" class="ayu-dc-no">Cancel</button><button type="button" class="ayu-dc-go">Delete cloud data</button></div>';
+    btn.parentNode.insertBefore(box,btn.nextSibling);
+    box.querySelector('.ayu-dc-no').addEventListener('click',function(){ box.remove(); });
+    box.querySelector('.ayu-dc-go').addEventListener('click',function(){ box.remove(); try{ onYes(); }catch(e){} });
+    try{ box.scrollIntoView({block:'nearest',behavior:'smooth'}); }catch(e){}
+  };
+})();
+</script>

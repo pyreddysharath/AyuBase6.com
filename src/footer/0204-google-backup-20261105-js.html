@@ -46,8 +46,10 @@
     b.addEventListener('click',function(){ inf.hidden=!inf.hidden; b.setAttribute('aria-expanded',String(!inf.hidden)); });
     box.querySelector('#ayu-gb-on').addEventListener('change',function(e){ if(C()) C().setOn(e.target.checked); paint(); dots(); });
     box.querySelector('#ayu-gb-del').addEventListener('click',function(){
-      if(!C() || !confirm('Delete your data from the cloud? The data on this phone stays, and saving to the cloud is switched off.')) return;
-      var st=document.getElementById('ayu-gb-st'); C().del().then(function(k){ paint(); dots(); if(!k && st){ st.textContent='Could not delete. Check your internet and try again.'; st.classList.add('warn'); } else if(st){ st.textContent='Cloud data deleted. Saving to the cloud is off.'; } });
+      if(!C()) return;
+      window.ayuCloudDeleteAsk(this,'phone',function(){   // the confirmation opens under the button (src/care/0698)
+        var st=document.getElementById('ayu-gb-st'); C().del().then(function(k){ paint(); dots(); if(!k && st){ st.textContent='Could not delete. Check your internet and try again.'; st.classList.add('warn'); } else if(st){ st.textContent='Cloud data deleted. Saving to the cloud is off.'; } });
+      });
     });
     var bi=document.getElementById('backup-info');   // "kept only on this device" is no longer the whole story in the app
     if(bi && bi.textContent.indexOf('kept only on this device')>=0) bi.textContent=bi.textContent.replace('are kept only on this device.','are kept on this device and, if you sign in and turn on cloud saving, in your Google account.');

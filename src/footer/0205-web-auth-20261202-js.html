@@ -336,8 +336,10 @@ html.ayu-welcome-on #ayu-wb,html.ayu-welcome-on #ayu-wp{display:none}
     var e=pop.querySelector('.ayu-wp-e');
     pop.querySelector('#ayu-wp-on').addEventListener('change',function(ev){ if(C()) C().setOn(ev.target.checked); setTimeout(paintPop,50); });
     pop.querySelector('.ayu-wp-del').addEventListener('click',function(){
-      if(!C() || !confirm('Delete your data from the cloud? The data in this browser stays, and saving to the cloud is switched off.')) return;
-      C().del().then(function(k){ paintPop(); e.textContent=k ? 'Cloud data deleted.' : 'Could not delete. Check your internet and try again.'; });
+      if(!C()) return;
+      window.ayuCloudDeleteAsk(this,'browser',function(){   // the confirmation opens under the button (src/care/0698)
+        C().del().then(function(k){ paintPop(); e.textContent=k ? 'Cloud data deleted.' : 'Could not delete. Check your internet and try again.'; });
+      });
     });
     pop.querySelector('.ayu-wp-acct').addEventListener('click',function(){
       var old=pop.querySelector('.ayu-wp-cf'); if(old) old.remove();
