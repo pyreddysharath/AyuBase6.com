@@ -70,6 +70,7 @@ html.ayu-welcome-on #ayu-wb,html.ayu-welcome-on #ayu-wp{display:none}
     var o={ email:(u.email||'').toLowerCase(), name:u.displayName||'', photo:u.photoURL||'' };
     put(AK,JSON.stringify(o)); return o;
   }
+  function trow(d){ var x=d.data()||{}; return {uid:d.id,email:x.email||'',name:x.name||'',start:ms(x.start),extendedFrom:ms(x.extendedFrom),extendedTo:ms(x.extendedTo),extendedAt:ms(x.extendedAt),extendedBy:x.extendedBy||''}; }
   function ms(t){ try{ return t && t.toMillis ? t.toMillis() : 0; }catch(e){ return 0; } }
   function ref(f,u,name){ return f.F.doc(f.db,'users',u.uid,'backup',name); }
 
@@ -185,9 +186,35 @@ html.ayu-welcome-on #ayu-wb,html.ayu-welcome-on #ayu-wp{display:none}
           var F=f.F, T=F.Timestamp, now=Date.now(), D=864e5, c=function(q){ return F.getCountFromServer(q).then(function(r){ return r.data().count; }); };
           var tr=F.collection(f.db,'trials'), t30=T.fromMillis(now-30*D), t23=T.fromMillis(now-23*D);
           return Promise.all([c(tr),c(F.query(tr,F.where('start','>',t30))),c(F.query(tr,F.where('start','>',t30),F.where('start','<=',t23))),
-            c(F.query(F.collection(f.db,'subs'),F.where('status','==','active'))).catch(function(){ return 0; })]).then(function(a){
-            return {ok:true,trials:a[0],running:a[1],ending:a[2],subs:a[3],at:now};
+            c(F.query(F.collection(f.db,'subs'),F.where('status','==','active'))).catch(function(){ return 0; }),
+            F.getDocs(F.query(tr,F.orderBy('extendedTo'),F.limit(1000))).catch(function(){ return null; })]).then(function(a){
+            var running=a[1], ending=a[2];
+            if(a[4]) a[4].forEach(function(d){ var x=d.data()||{}, st=ms(x.start), to=ms(x.extendedTo); if(!st||!to) return;   // extended trials: their new end date decides
+              var inBase=st>now-30*D, inEnding=inBase&&st<=now-23*D, active=to>now, soon=active&&to<=now+7*D;
+              if(inBase&&!active) running--; if(!inBase&&active) running++; if(inEnding) ending--; if(soon) ending++; });
+            return {ok:true,trials:a[0],running:Math.max(0,running),ending:Math.max(0,ending),subs:a[3],at:now};
           });
+        });
+      }).catch(function(e){ return {error:(e&&e.code==='permission-denied')?'denied':'offline'}; });
+    },
+    extendedList:function(){
+      return user().then(function(u){
+        if(!u) return {error:'signin'};
+        return sdk.then(function(f){ var F=f.F;
+          return F.getDocs(F.query(F.collection(f.db,'trials'),F.orderBy('extendedTo','desc'),F.limit(300))).then(function(qs){
+            var rows=[]; qs.forEach(function(d){ rows.push(trow(d)); }); return {ok:true,rows:rows};
+          });
+        });
+      }).catch(function(e){ return {error:(e&&e.code==='permission-denied')?'denied':'offline'}; });
+    },
+    // extends one trial: only the four extension fields change (the Firestore rules allow nothing else, so the start date can never move)
+    trialExtend:function(o){
+      return user().then(function(u){
+        if(!u||!o||!o.uid||!(o.to>0)) return {error:'signin'};
+        return sdk.then(function(f){ var F=f.F, T=F.Timestamp, m={};
+          if(o.from>0) m.extendedFrom=T.fromMillis(o.from);
+          m.extendedTo=T.fromMillis(o.to); m.extendedAt=F.serverTimestamp(); m.extendedBy=(u.email||'').toLowerCase();
+          return F.updateDoc(F.doc(f.db,'trials',o.uid),m).then(function(){ return {ok:true}; });
         });
       }).catch(function(e){ return {error:(e&&e.code==='permission-denied')?'denied':'offline'}; });
     },
@@ -197,7 +224,7 @@ html.ayu-welcome-on #ayu-wb,html.ayu-welcome-on #ayu-wp{display:none}
         if(!u) return {error:'signin'};
         return sdk.then(function(f){ var F=f.F;
           return F.getDocs(F.query(F.collection(f.db,'trials'),F.orderBy('email'),F.startAt(k),F.endAt(k+'\uf8ff'),F.limit(50))).then(function(qs){
-            var rows=[]; qs.forEach(function(d){ var x=d.data()||{}; rows.push({email:x.email||'',name:x.name||'',start:ms(x.start)}); }); return {ok:true,rows:rows};
+            var rows=[]; qs.forEach(function(d){ rows.push(trow(d)); }); return {ok:true,rows:rows};
           });
         });
       }).catch(function(e){ return {error:(e&&e.code==='permission-denied')?'denied':'offline'}; });

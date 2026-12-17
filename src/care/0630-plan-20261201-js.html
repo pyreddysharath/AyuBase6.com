@@ -40,7 +40,7 @@
     if(o.mode==='gift') return {k:'gift'};
     if(o.mode==='expired') return {k:'expired'};
     if(o.mode==='guest'||o.mode==='free') return {k:'guest',signed:true};
-    var left=TRIAL-Math.floor((nowT()-(o.trialStart||nowT()))/DAY);
+    var left=o.trialEnd>0 ? Math.ceil((o.trialEnd-nowT())/DAY) : TRIAL-Math.floor((nowT()-(o.trialStart||nowT()))/DAY);   // trialEnd: an admin extended this trial
     return left>0 ? {k:'trial',left:left} : {k:'expired'};
   }
   function locked(){ var k=st().k; return on() && (k==='guest' || (enforce() && k==='expired')); }
@@ -141,6 +141,7 @@
       else if(gp==='trial'){ o.mode='trial'; if(r.grant.expiry) o.trialStart=r.grant.expiry-TRIAL*DAY; }   // a custom trial that ends on the expiry date
       else if(!o.mode||o.mode==='gift'||o.mode==='free'||o.mode==='guest'||o.mode==='trial') o.mode='trial';
       if(o.mode!=='gift') o.giftExp=0;
+      o.trialEnd=(gp==='trial')?0:(+r.trialEnd||0);   // a grant with plan trial has its own end date and wins over an extension
     }
     save(o); if(window.ayuCloud) setTimeout(window.ayuCloud.sync,0); if(isApp()) setTimeout(playCheck,0); return true;
   }
@@ -367,12 +368,12 @@
   function badge(x){ var k=x.k; if(k==='web') return ['w','']; if(k==='gift' && (x.pv ? !x.end : !(+load().giftExp>0))) return ['l','\u2605 PREMIUM \u2605'];   // a gift with no end date: its own black and gold badge
     if(k==='premium'||k==='gift') return ['p','\u2605 PREMIUM \u2605']; if(k==='trial') return ['t','\u2605 TRIAL \u00b7 '+x.left+'d \u2605']; return ['f','\u2605 FREE \u2605']; }
   // The free-trial notices (7, 3 and 1 days before the end, and at the end) are set by the phone while a trial runs
-  function syncNotices(){ try{ if(!window.ayuTrialNotices) return; var x=rst(), o=load(), on=enforce()&&!pv&&x.k==='trial'&&!!o.signed; window.ayuTrialNotices(on?(o.trialStart||0)+TRIAL*DAY:0,on); }catch(e){} }
+  function syncNotices(){ try{ if(!window.ayuTrialNotices) return; var x=rst(), o=load(), on=enforce()&&!pv&&x.k==='trial'&&!!o.signed; window.ayuTrialNotices(on?(o.trialEnd>0?o.trialEnd:(o.trialStart||0)+TRIAL*DAY):0,on); }catch(e){} }
   // "Valid till 31 Dec 2026 · 28 days left" for a trial or a gifted premium (a gift with no end date says Lifetime); nothing for a plan whose end the app does not know
   function validPill(x,o){
     var end=0, t='';
     if(x.pv){ end=x.end||0; if(!end) return ''; }
-    else if(x.k==='trial') end=(o.trialStart||Date.now())+TRIAL*DAY;
+    else if(x.k==='trial') end=o.trialEnd>0?o.trialEnd:(o.trialStart||Date.now())+TRIAL*DAY;
     else if(x.k==='gift'){ if(+o.giftExp>0) end=+o.giftExp; else return ''; }   // no end date: the LIFETIME badge says it, so no line
     else if(x.k==='premium'){ if(+o.playExp>0) end=+o.playExp; else return ''; }
     else return '';
