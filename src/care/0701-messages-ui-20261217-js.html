@@ -1,11 +1,12 @@
 <style id="messages-ui-20261217">
 html body #sec-admin .ms-bar{display:flex;gap:8px;margin:8px 0}
-html body #sec-admin .ms-bar button:not(#q1){flex:1;border:1.5px solid color-mix(in srgb,var(--footer-accent,#2a649a) 55%,#fff);border-radius:10px;background:#fff;padding:8px 2px;font:800 12.5px system-ui,sans-serif;color:color-mix(in srgb,var(--footer-accent,#2a649a) 80%,#000);cursor:pointer}
+html body #sec-admin .ms-bar:empty{display:none}
+html body #sec-admin .ms-bar button:not(#q1){margin-left:auto;border:1.5px solid color-mix(in srgb,var(--footer-accent,#2a649a) 55%,#fff);border-radius:10px;background:#fff;padding:8px 18px;font:800 12.5px system-ui,sans-serif;color:color-mix(in srgb,var(--footer-accent,#2a649a) 80%,#000);cursor:pointer}
 html body #sec-admin .ms-sum{margin:12px 2px;font:800 13px system-ui,sans-serif;color:color-mix(in srgb,var(--footer-accent,#2a649a) 80%,#000)}
 html body #sec-admin .ms-l{display:block;margin:10px 0 4px;font:700 12px system-ui,sans-serif;color:#5b6f82}
 html body #sec-admin .ms-in:not(#q1){display:block;width:100%;box-sizing:border-box;border:1.5px solid color-mix(in srgb,var(--footer-accent,#2a649a) 40%,#fff);border-radius:10px;background:#fff;padding:9px 11px;font:600 14px system-ui,sans-serif;color:#12365a}
 html body #sec-admin textarea.ms-in{min-height:84px;resize:vertical;line-height:1.35}
-html body #sec-admin .ms-send:not(#q1){display:block;width:100%;box-sizing:border-box;margin-top:14px;border:0;border-radius:12px;background:color-mix(in srgb,var(--footer-accent,#2a649a) 80%,#000);color:#fff;padding:12px;font:800 14px system-ui,sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.25);cursor:pointer}
+html body #sec-admin .ms-send:not(#q1){display:block;width:auto;min-width:120px;box-sizing:border-box;margin:16px auto 0;border:0;border-radius:12px;background:color-mix(in srgb,var(--footer-accent,#2a649a) 80%,#000);color:#fff;padding:9px 34px;font:800 14px system-ui,sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.25);cursor:pointer}
 html body #sec-admin .ms-send:disabled{opacity:.45;box-shadow:none;cursor:default}
 html body #sec-admin .ms-msg{margin-top:8px;font:700 13px system-ui,sans-serif;color:#2f6a1f}
 html body #sec-admin .ms-msg.e{color:#b3261e}
@@ -43,7 +44,7 @@ html body #sec-admin .ms-msg.e{color:#b3261e}
     if(!host) return; var n=count();
     host.innerHTML='<div class="du-hd">TO</div><div class="du-rg" role="radiogroup">'+radio('search','Search by email',st.mode==='search')+radio('all','Show all users',st.mode==='all')+'</div>'
       +(st.mode==='search'?'<input type="search" class="du-s" data-f="q" placeholder="User email" value="'+esc(st.q)+'" autocapitalize="off" autocomplete="off" aria-label="Search">':'')
-      +'<div class="ms-bar"><button type="button" data-a="all">Select all</button><button type="button" data-a="none">Unselect all</button></div>'
+      +'<div class="ms-bar" id="ms-bar"></div>'
       +'<div class="ms-sum" id="ms-sum"></div><div class="du-res" id="ms-list">'+list()+'</div>'
       +'<div class="du-hd" style="margin-top:16px">MESSAGE</div>'
       +'<label class="ms-l">Title</label><input type="text" class="ms-in" data-f="title" maxlength="120" value="'+esc(st.title)+'" autocomplete="off">'
@@ -56,7 +57,9 @@ html body #sec-admin .ms-msg.e{color:#b3261e}
     if(!host) return; var n=count(), s=host.querySelector('#ms-sum'), b=host.querySelector('#ms-send');
     if(s){ s.style.display=n>0?'':'none'; }
     if(s) s.textContent=st.mode==='all'?(st.allOn?(st.total==null?'Everyone selected':'Sending to '+n+' of '+st.total+' users'+(st.total-n?' \u00b7 '+(st.total-n)+' left out':'')):'Selected '+n):'Selected '+n;
-    if(b){ b.textContent=st.sending?'Sending…':'Send to '+n+(n===1?' person':' people'); b.disabled=!canSend(); }
+    var bar=host.querySelector('#ms-bar');
+    if(bar){ var has=st.rows.length>0&&!st.err, allOn=has&&st.rows.every(function(r){ return isOn(r.email); }); bar.innerHTML=has?'<button type="button" data-a="tg">'+(allOn?'Unselect all':'Select all')+'</button>':''; }
+    if(b){ b.textContent=st.sending?'Sending…':'Send'; b.disabled=!canSend(); }
   }
   function lst(){ var l=host&&host.querySelector('#ms-list'); if(l) l.innerHTML=list(); sum(); }
   function find(){
@@ -104,6 +107,7 @@ html body #sec-admin .ms-msg.e{color:#b3261e}
     var b=e.target.closest&&e.target.closest('[data-a]'); if(!b||!host.contains(b)) return; var a=b.dataset.a;
     if(a==='mode'){ var v=b.dataset.v; if(v===st.mode) return; st.mode=v; st.rows=[]; st.err=''; st.more=false; st.busy=false; seq++; st.sel={}; st.off={}; st.allOn=(v==='all'); if(v==='all'){ st.more=true; total(); paint(); page(); } else { paint(); } return; }
     if(a==='pick'){ var em=b.dataset.e; if(st.mode==='all'&&st.allOn) st.off[em]=!st.off[em]; else st.sel[em]=!st.sel[em]; var ck=b.querySelector('.du-ck'), on=isOn(em); if(ck){ ck.className='du-ck'+(on?' on':''); ck.textContent=on?'\u2713':''; ck.setAttribute('aria-pressed',on); } sum(); return; }
+    if(a==='tg'){ var on=st.rows.length&&st.rows.every(function(r){ return isOn(r.email); }); if(on){ st.sel={}; st.off={}; if(st.mode==='all') st.allOn=false; } else if(st.mode==='all'){ st.allOn=true; st.off={}; } else st.rows.forEach(function(r){ st.sel[r.email]=true; }); lst(); return; }
     if(a==='all'){ if(st.mode==='all'){ st.allOn=true; st.off={}; } else st.rows.forEach(function(r){ st.sel[r.email]=true; }); lst(); return; }
     if(a==='none'){ st.sel={}; st.off={}; if(st.mode==='all') st.allOn=false; lst(); return; }
     if(a==='more'){ page(); return; }
