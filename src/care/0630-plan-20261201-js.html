@@ -16,7 +16,8 @@
   var pv=null, pvCode='real', pvDays=1;
   function wadm(){ try{ return (window.ayuWebAcct && window.ayuWebAcct.adminInfo && window.ayuWebAcct.adminInfo()) || null; }catch(e){ return null; } }   // the website's admin row (phone browser)
   function admin(){ var o=load(); return !!(o.signed && o.admin && (wph() || isApp())); }
-  function enforce(){ return test() || !!(pv && admin()); }   // real locking waits for Play billing; a plan preview in the Admin page shows it
+  var BILL=false; try{ BILL=localStorage.getItem('ayuBase6-bill')==='1' && isApp(); }catch(e){}   // the app has seen Google Play billing answer: an ended trial really locks (remembered, so it holds from the first screen)
+  function enforce(){ return test() || !!(pv && admin()) || BILL; }   // a plan preview in the Admin page shows it too
   function load(){ if(wph()){ var a=wacct(); if(!a) return {}; var w=wadm(); return {signed:true,mode:'web',name:a.name||'',email:a.email||'',photo:a.photo||'',admin:!!(w&&w.admin),chk:(w&&w.t)||0}; }
     try{ return JSON.parse(g(KEY)||'null')||{}; }catch(e){ return {}; } }
   function save(o){ if(!wph()) s(KEY,JSON.stringify(o)); changed(); }
@@ -44,7 +45,7 @@
   }
   function locked(){ var k=st().k; return on() && (k==='guest' || (enforce() && k==='expired')); }
   function esc(t){ return String(t).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
-  var API=window.ayuPlan={ on:on, state:st, locked:locked };
+  var API=window.ayuPlan={ on:on, state:st, locked:locked, paused:function(){ try{ return !!(BILL && isApp() && rst().k==='expired'); }catch(e){ return false; } } };
 
   document.addEventListener('ayu-web-auth',function(){ if(wph()) changed(); });
   // ── guest sign-in banner (phone screens: the app and the website under 768px): one bar locked to the bottom, in the colour of the open section, changing when the tab changes.
@@ -141,7 +142,7 @@
       else if(!o.mode||o.mode==='gift'||o.mode==='free'||o.mode==='guest'||o.mode==='trial') o.mode='trial';
       if(o.mode!=='gift') o.giftExp=0;
     }
-    save(o); if(window.ayuCloud) setTimeout(window.ayuCloud.sync,0); return true;
+    save(o); if(window.ayuCloud) setTimeout(window.ayuCloud.sync,0); if(isApp()) setTimeout(playCheck,0); return true;
   }
   function clearLT(home){ try{ localStorage.removeItem('ayuBase6-last-tab'); }catch(e){} if(home){ try{ if(typeof switchTab==='function') switchTab((window.ayuHomeTab?window.ayuHomeTab():'routines'),{keep:1}); }catch(e){} } }   // after signing in or out the app starts on the first page (Body)
   API.signIn=function(){
@@ -169,13 +170,19 @@
   // Google Play subscription (kept ready: the phone answers available:false until a subscription id is set in the app, and then this does nothing)
   function applyPlay(b){
     if(!b||b.available===false||b.error) return; var o=load(); if(o.sim) return;
-    if(b.active){ o.mode='premium'; o.playExp=+b.expiry||0; o.src='Google Play'; o.playSub=1; if(b.product) o.playSku=String(b.product); }   // playSub: has had a Play subscription, so Manage plan stays reachable after it ends
+    if(!BILL && isApp()){ BILL=true; s('ayuBase6-bill','1'); }
+    if(b.active){ if(o.mode!=='gift') o.mode='premium'; o.playExp=+b.expiry||0; o.src=o.mode==='gift'?o.src:'Google Play'; o.playSub=1; if(b.product) o.playSku=String(b.product); if(!o.playStart) o.playStart=Date.now(); }   // a gift already gives full access, so it stays; playSub: has had a Play subscription, so Manage plan stays reachable after it ends
     else if(o.mode==='premium'){ o.mode='trial'; o.playExp=0; }
+    var sent=b.active?'a:'+(b.product||''):(o.playSub?'e':'');
+    if(sent && o.subSent!==sent){   // tell the Admin list (an approximate record written by the phone)
+      try{ if(realOK() && window.ayuAuth && window.ayuAuth.subSave) window.ayuAuth.subSave({product:String(b.product||o.playSku||''),start:o.playStart||Date.now(),renewing:!!b.renewing,active:!!b.active}).then(function(r){ if(r&&r.ok){ var q=load(); q.subSent=sent; save(q); } },function(){}); }catch(e){}
+    }
     save(o);
   }
-  function playCheck(){ try{ if(window.ayuBilling) return window.ayuBilling.state().then(applyPlay); }catch(e){} }
+  function playCheck(){ try{ if(window.ayuBilling){ s('ayuBase6-play-chk',String(Date.now())); return window.ayuBilling.state().then(applyPlay); } }catch(e){} }
+  document.addEventListener('visibilitychange',function(){ try{ if(!document.hidden && isApp() && load().signed && Date.now()-(+g('ayuBase6-play-chk')||0)>6*3600e3) playCheck(); }catch(e){} });   // about every 6 hours while the app is used
   function subscribe(){
-    try{ if(realOK()&&window.ayuBilling){ window.ayuBilling.buy().then(function(b){ if(b&&b.available!==false) applyPlay(b); }).catch(function(){}); } }catch(e){}   // no Play subscription set up yet: nothing happens (no free premium)
+    try{ if(realOK()&&window.ayuBilling){ window.ayuBilling.buy().then(function(b){ if(b&&b.available!==false){ if(b.error&&b.error!=='cancelled') toast('Could not open Google Play. Please try again in a moment.'); applyPlay(b); } }).catch(function(){}); } }catch(e){}   // no Play subscription set up yet: nothing happens (no free premium)
   }
   API.refresh=function(force){ if(wph()) return (window.ayuWebAcct && window.ayuWebAcct.refreshAdmin) ? window.ayuWebAcct.refreshAdmin(!!force).then(function(){ changed(); },function(){}) : Promise.resolve(); if(!on()||!realOK()||wph()) return Promise.resolve(); try{ return window.ayuAuth.state().then(function(r){ applyAuth(r); return playCheck(); }).catch(function(){}); }catch(e){ return Promise.resolve(); } };
   API.set=function(kind,left){
@@ -439,7 +446,7 @@
     return '<div class="pfc-pvw"><span class="pfc-pvt">Preview</span>'+pvBadges(selCode())+validPill(st(),load())+'</div>';
   }
   function tabStrip(on){
-    return '<div class="ayu-tabs" role="tablist">'+[['acct','Account'],['pv','Preview'],['gr','Grants']].map(function(t){ return '<button type="button" role="tab" data-t="'+t[0]+'" class="'+(t[0]===on?'on':'')+'" aria-selected="'+(t[0]===on)+'">'+t[1]+'</button>'; }).join('')+'</div>';
+    return '<div class="ayu-tabs" role="tablist">'+[['acct','Account'],['pv','Preview'],['gr','Users']].map(function(t){ return '<button type="button" role="tab" data-t="'+t[0]+'" class="'+(t[0]===on?'on':'')+'" aria-selected="'+(t[0]===on)+'">'+t[1]+'</button>'; }).join('')+'</div>';
   }
   function goTab(t){
     if(t==='acct'){ if(curSec){ rmStrip(); try{ if(typeof closeAllFooterSections==='function') closeAllFooterSections(); }catch(e){} curSec=''; document.documentElement.classList.remove('ayu-fp2'); buildCard(); } return; }

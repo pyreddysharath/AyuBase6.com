@@ -2,7 +2,8 @@
 /* Admin: the people who have been given access (Firebase grants/{email}) — view, search, edit, add and remove, at the bottom of the Admin page.
    Used by the app, the phone browser (plan code, 0630) and the desktop website (0633). Talks to window.ayuAuth.grantsList / grantSave / grantDelete. */
 (function(){
-  var st={rows:null,busy:false,err:'',q:'',edit:'',draft:null,msg:''}, host=null, me='';
+  function fresh(){ return {rows:null,busy:false,err:'',q:'',edit:'',draft:null,msg:'',sec:'grants',dash:null,dbusy:false,derr:'',tq:'',trows:null,tbusy:false,terr:'',pq:'',prows:null,pbusy:false,perr:''}; }
+  var st=fresh(), host=null, me='', tmr={};
   function esc(t){ return String(t==null?'':t).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
   function fmtD(t){ return new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}); }
   function dstr(ms){ if(!ms) return ''; var d=new Date(ms), p=function(n){ return (n<10?'0':'')+n; }; return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()); }
@@ -54,8 +55,71 @@
       +'<button type="button" class="gr-b" data-a="cancel">Cancel</button></div></div>';
   }
   var CV='<svg class="gr-cv" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+
+  // ── Dashboard, the Play / Trials / Grants switch, and the two search sections ──
+  var DAYMS=864e5, TRIALD=30;
+  function num(v){ return v==null?'–':Number(v).toLocaleString('en-IN'); }
+  function loadStats(){
+    var a=api(); if(!a||!a.adminStats||st.dbusy) return; st.dbusy=true; st.derr=''; paint();
+    var done=false; function fin(r){ if(done) return; done=true; st.dbusy=false; if(r&&r.ok) st.dash=r; else st.derr=errTxt(r&&r.error); paint(); }
+    setTimeout(function(){ fin({error:'offline'}); },12000);
+    try{ a.adminStats().then(fin,function(){ fin({error:'offline'}); }); }catch(x){ fin({error:'offline'}); }
+  }
+  function top(){
+    var d=st.dash, g=(st.rows||[]).filter(function(r){ return !/^_/.test(r.email); }).length;
+    var at=d&&d.at?new Date(d.at).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}):'';
+    var m=function(l,v,c){ return '<div class="du-m"><span>'+l+'</span><b style="color:'+c+'">'+v+'</b></div>'; };
+    var ended=d?Math.max(0,d.trials-d.running):null;
+    var h='<div class="du-d"><div class="du-dh">Dashboard <small>'+(st.dbusy?'Loading…':(at?'Updated '+esc(at):''))+'<button type="button" class="du-rf'+(st.dbusy?' spin':'')+'" data-a="ds-rf" aria-label="Refresh the numbers" title="Refresh">\u21bb</button></small></div>'
+      +(st.derr?'<div class="gr-e">'+esc(st.derr)+'</div>':'')
+      +'<div class="du-g3">'+m('Registered',num(d&&d.trials),'#245c12')+m('Trial running',num(d&&d.running),'#13806c')+m('Trial ended',num(ended),'#b3402a')
+      +m('Subscribed',num(d&&d.subs),'#4f8a22')+m('Grants',st.rows?num(g):'–','#6f3fa0')+m('Ends in 7 days',num(d&&d.ending),'#c77d00')+'</div></div>';
+    var sw=[['play','Play',d?num(d.subs):'–'],['trials','Trials',d?num(d.running):'–'],['grants','Grants',st.rows?num(g):'–']];
+    h+='<div class="du-sw" role="tablist">'+sw.map(function(x){ return '<button type="button" role="tab" data-a="sec" data-s="'+x[0]+'" class="'+(st.sec===x[0]?'on':'')+'" aria-selected="'+(st.sec===x[0])+'">'+x[1]+'<small>'+x[2]+'</small></button>'; }).join('')+'</div>';
+    return h;
+  }
+  function av(r){
+    var ph=(r.photo&&/^https:\/\//.test(r.photo))?'<img src="'+esc(r.photo)+'" alt="" referrerpolicy="no-referrer" onerror="this.remove()">':'';
+    return '<i class="du-av">'+ph+esc(((r.name||r.email||'?').trim().charAt(0)||'?').toUpperCase())+'</i>';
+  }
+  function resHtml(sec){
+    var busy=sec==='play'?st.pbusy:st.tbusy, rows=sec==='play'?st.prows:st.trows, err=sec==='play'?st.perr:st.terr, q=(sec==='play'?st.pq:st.tq).trim();
+    if(err) return '<div class="gr-e">'+esc(err)+'</div>';
+    if(!q) return '<div class="gr-n">'+(sec==='play'?'Type the start of an email or a name.':'Type the start of an email.')+'</div>';
+    if(busy && !rows) return '<div class="gr-n">Searching…</div>';
+    if(!rows||!rows.length) return '<div class="gr-n">No match.</div>';
+    var now=Date.now(), mine={}; (st.rows||[]).forEach(function(r){ mine[r.email]=1; });
+    return rows.map(function(r){
+      if(sec==='play'){
+        var on=r.status==='active';
+        return '<div class="du-rw">'+av(r)+'<div class="du-tx"><b>'+esc(r.name||r.email)+'</b><em>'+esc(r.email)+(r.start?' · since '+fmtD(r.start):'')+'</em></div><span class="du-tg '+(on?'a':'e')+'">'+(on?'Active':'Ended')+'</span></div>';
+      }
+      var end=r.start+TRIALD*DAYMS, left=Math.ceil((end-now)/DAYMS), run=left>0;
+      return '<div class="du-rw">'+av(r)+'<div class="du-tx"><b>'+esc(r.email)+'</b><em>'+(r.start?'Started '+fmtD(r.start)+' · '+(run?'Ends ':'Ended ')+fmtD(end)+(run?' · '+left+(left===1?' day left':' days left'):''):'')+'</em></div>'
+        +(mine[r.email]?'<button type="button" class="du-tg g" data-a="jump" data-e="'+esc(r.email)+'">Grant</button>':'')
+        +'<span class="du-tg '+(run?'a':'e')+'">'+(run?'Trial':'Ended')+'</span></div>';
+    }).join('');
+  }
+  function secBody(){
+    var s=st.sec, v=s==='play'?st.pq:st.tq;
+    return (s==='play'?'<div class="du-nt"><span>Approximate. Exact numbers are in Play Console.</span><button type="button" class="du-pl" data-a="play-open">Open Play \u203a</button></div>':'')
+      +'<input type="search" class="du-s" data-f="'+(s==='play'?'pq':'tq')+'" placeholder="'+(s==='play'?'Search email or name':'Search email')+'" value="'+esc(v)+'" autocapitalize="off" autocomplete="off" aria-label="Search">'
+      +'<div class="du-res">'+resHtml(s)+'</div>';
+  }
+  function find(sec){
+    var a=api(), key=sec==='play'?'prows':'trows', q=(sec==='play'?st.pq:st.tq).trim().toLowerCase(), fn=a&&(sec==='play'?a.subsFind:a.trialsFind);
+    var busy=sec==='play'?'pbusy':'tbusy', er=sec==='play'?'perr':'terr', my=(tmr[sec+'n']=(tmr[sec+'n']||0)+1);
+    if(!q){ st[key]=null; st[er]=''; st[busy]=false; upRes(sec); return; }
+    if(!fn){ st[er]='Not available here.'; upRes(sec); return; }
+    st[busy]=true; st[er]=''; upRes(sec);
+    var done=false; function fin(r){ if(done||my!==tmr[sec+'n']) return; done=true; st[busy]=false; if(r&&r.rows) st[key]=r.rows; else { st[key]=null; st[er]=errTxt(r&&r.error); } upRes(sec); }
+    setTimeout(function(){ fin({error:'offline'}); },12000);
+    try{ fn.call(a,q).then(fin,function(){ fin({error:'offline'}); }); }catch(x){ fin({error:'offline'}); }
+  }
+  function upRes(sec){ if(st.sec!==sec||!host) return; var el=host.querySelector('.du-res'); if(el) el.innerHTML=resHtml(sec); }
   function paint(){
     if(!host||!document.body.contains(host)) return;
+    if(st.sec!=='grants'){ host.innerHTML=top()+secBody(); return; }
     var q=st.q.trim().toLowerCase(), rows=(st.rows||[]).filter(function(r){ return !q||r.email.indexOf(q)>=0; });
     var isT=function(r){ return /^_/.test(r.email); };
     rows=rows.filter(isT).concat(rows.filter(function(r){ return !isT(r); }));   // _readme and _template stay on top
@@ -72,7 +136,7 @@
       });
       h+= st.edit==='__new' ? '<div class="gr-r on"><b class="gr-em">New person</b></div>'+form() : '<button type="button" class="gr-add" data-a="new">+ Add grant</button>';
     }
-    host.innerHTML=h;
+    host.innerHTML=top()+h;
     if(st.edit&&st.edit!=='__new'){} 
   }
   function read(){
@@ -104,13 +168,20 @@
   function click(e){
     var b=e.target.closest&&e.target.closest('[data-a]'); if(!b||!host.contains(b)) return; var a=b.dataset.a;
     if(a==='gr-rf'){ load(true); }
+    else if(a==='ds-rf'){ st.dash=null; loadStats(); if(!st.busy) load(true); }
+    else if(a==='sec'){ st.sec=b.dataset.s; st.edit=''; st.draft=null; paint(); }
+    else if(a==='jump'){ st.sec='grants'; st.q=b.dataset.e||''; paint(); }
+    else if(a==='play-open'){ try{ window.open('https://play.google.com/console','_blank'); }catch(x){} }
     else if(a==='open'){ var r=(st.rows||[]).filter(function(x){ return x.email===b.dataset.e; })[0]; if(r){ st.edit=r.email; st.draft=fromRow(r); st.msg=''; paint(); } }
     else if(a==='new'){ st.edit='__new'; st.draft=blank(); st.msg=''; paint(); var i=host.querySelector('[data-f=email]'); if(i) try{ i.focus(); }catch(x){} }
     else if(a==='close'||a==='cancel'){ st.edit=''; st.draft=null; st.msg=''; paint(); }
     else if(a==='save'){ save(); }
     else if(a==='del'){ del(); }
   }
-  function input(e){ if(e.target&&e.target.dataset&&e.target.dataset.f==='q'){ var pos=e.target.selectionStart; st.q=e.target.value; paint(); var i=host.querySelector('[data-f=q]'); if(i){ i.focus(); try{ i.setSelectionRange(pos,pos); }catch(x){} } } }
+  function input(e){
+    var f=e.target&&e.target.dataset&&e.target.dataset.f;
+    if(f==='tq'||f==='pq'){ var sec=f==='pq'?'play':'trials'; st[f]=e.target.value; clearTimeout(tmr[sec]); tmr[sec]=setTimeout(function(){ find(sec); },350); return; }
+    if(e.target&&e.target.dataset&&e.target.dataset.f==='q'){ var pos=e.target.selectionStart; st.q=e.target.value; paint(); var i=host.querySelector('[data-f=q]'); if(i){ i.focus(); try{ i.setSelectionRange(pos,pos); }catch(x){} } } }
   window.ayuGrantsUI={
     mount:function(el,mine){
       if(!el) return; host=el; me=String(mine||'').toLowerCase();
@@ -119,10 +190,10 @@
       if(st.edit&&st.draft){ /* keep what was being typed */ }
       paint();
       // the list is fetched only when this part of the page is actually on screen
-      function maybe(){ if(st.rows===null && !st.busy && el.offsetParent!==null) load(false); }
+      function maybe(){ if(el.offsetParent===null) return; if(st.rows===null && !st.busy) load(false); if(st.dash===null && !st.dbusy && !st.derr) loadStats(); }
       try{ var io=new IntersectionObserver(function(en){ if(en.some(function(x){ return x.isIntersecting; })) maybe(); }); io.observe(el); }catch(x){ maybe(); }
     },
-    reset:function(){ st={rows:null,busy:false,err:'',q:'',edit:'',draft:null,msg:''}; }
+    reset:function(){ st=fresh(); }
   };
 })();
 </script>

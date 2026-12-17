@@ -133,7 +133,7 @@ html.ayu-welcome-on #ayu-wb,html.ayu-welcome-on #ayu-wp{display:none}
         if(!u) return {error:'signin'};
         return sdk.then(function(f){
           var d=function(n){ return f.F.deleteDoc(ref(f,u,n)); };
-          return Promise.all([d('main'),d('prev'),d('pref'),f.F.deleteDoc(f.F.doc(f.db,'trials',u.uid))]).then(function(){
+          return Promise.all([d('main'),d('prev'),d('pref'),f.F.deleteDoc(f.F.doc(f.db,'trials',u.uid)),f.F.deleteDoc(f.F.doc(f.db,'subs',u.uid)).catch(function(){})]).then(function(){
             return f.A.deleteUser(u).catch(function(e){
               if(e && e.code==='auth/requires-recent-login'){
                 var p=new f.A.GoogleAuthProvider(); p.setCustomParameters({prompt:'select_account'});
@@ -174,6 +174,43 @@ html.ayu-welcome-on #ayu-wb,html.ayu-welcome-on #ayu-wp{display:none}
               rows.push({ raw:raw, email:em, plan:typeof pl==='string'?pl.trim().toLowerCase():'premium', start:tms(g(['startDate','start','Start Date'])), expiry:tms(g(['expiryDate','expiry','Expiry Date'])), days:dv>0?dv:0, admin:av===true||(typeof av==='string'&&av.trim().toLowerCase()==='true') }); }); });
             return {ok:true,rows:rows};
           });
+        });
+      }).catch(function(e){ return {error:(e&&e.code==='permission-denied')?'denied':'offline'}; });
+    },
+    // Admin only: counts and the email search over trials and Play subscribers (counts cost about one read per 1000 records)
+    adminStats:function(){
+      return user().then(function(u){
+        if(!u) return {error:'signin'};
+        return sdk.then(function(f){
+          var F=f.F, T=F.Timestamp, now=Date.now(), D=864e5, c=function(q){ return F.getCountFromServer(q).then(function(r){ return r.data().count; }); };
+          var tr=F.collection(f.db,'trials'), t30=T.fromMillis(now-30*D), t23=T.fromMillis(now-23*D);
+          return Promise.all([c(tr),c(F.query(tr,F.where('start','>',t30))),c(F.query(tr,F.where('start','>',t30),F.where('start','<=',t23))),
+            c(F.query(F.collection(f.db,'subs'),F.where('status','==','active'))).catch(function(){ return 0; })]).then(function(a){
+            return {ok:true,trials:a[0],running:a[1],ending:a[2],subs:a[3],at:now};
+          });
+        });
+      }).catch(function(e){ return {error:(e&&e.code==='permission-denied')?'denied':'offline'}; });
+    },
+    trialsFind:function(q){
+      var k=String(q||'').trim().toLowerCase(); if(!k) return Promise.resolve({ok:true,rows:[]});
+      return user().then(function(u){
+        if(!u) return {error:'signin'};
+        return sdk.then(function(f){ var F=f.F;
+          return F.getDocs(F.query(F.collection(f.db,'trials'),F.orderBy('email'),F.startAt(k),F.endAt(k+'\uf8ff'),F.limit(50))).then(function(qs){
+            var rows=[]; qs.forEach(function(d){ var x=d.data()||{}; rows.push({email:x.email||'',name:x.name||'',start:ms(x.start)}); }); return {ok:true,rows:rows};
+          });
+        });
+      }).catch(function(e){ return {error:(e&&e.code==='permission-denied')?'denied':'offline'}; });
+    },
+    subsFind:function(q){
+      var k=String(q||'').trim().toLowerCase(); if(!k) return Promise.resolve({ok:true,rows:[]});
+      return user().then(function(u){
+        if(!u) return {error:'signin'};
+        return sdk.then(function(f){ var F=f.F, col=F.collection(f.db,'subs'), seen={}, rows=[];
+          var one=function(field){ return F.getDocs(F.query(col,F.orderBy(field),F.startAt(k),F.endAt(k+'\uf8ff'),F.limit(50))).then(function(qs){
+            qs.forEach(function(d){ if(seen[d.id]) return; seen[d.id]=1; var x=d.data()||{};
+              rows.push({email:x.email||'',name:x.name||'',photo:x.photo||'',status:x.status||'',product:x.product||'',start:ms(x.start),updated:ms(x.updated)}); }); },function(e){ return {err:e}; }); };
+          return Promise.all([one('email'),one('nameLower')]).then(function(r){ if(r[0]&&r[0].err&&r[1]&&r[1].err) throw r[0].err; return {ok:true,rows:rows}; });
         });
       }).catch(function(e){ return {error:(e&&e.code==='permission-denied')?'denied':'offline'}; });
     },

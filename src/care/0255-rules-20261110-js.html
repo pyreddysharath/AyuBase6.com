@@ -44,6 +44,10 @@
       }catch(e){}
     });
     if(mindR) rules.mind = mindR;
+    // the free trial has ended and there is no subscription: alerts are paused (settings kept); Water stays on, and medicine and treatment reminders never pause
+    try{ var PL=window.ayuPlan; if(PL && PL.paused && PL.paused()){
+      rules.reminders=rules.reminders.filter(function(r){ return r.key==='drink'; }); rules.exercise=null; rules.checks=null; rules.custom=[]; delete rules.mind;
+    } }catch(e){}
     try{ var adm=window.ayuCareAutoMin ? window.ayuCareAutoMin() : 0; if(adm>0) rules.autoDismissMin=adm; }catch(e){}
     try{ if(window.ayuCareButtons && !window.ayuCareButtons()) rules.routineButtons=false; }catch(e){}
     return rules;
