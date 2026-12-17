@@ -1,7 +1,7 @@
 <script id="wake-compact-20261215-js">
-/* Wake-Up Time card: a chevron beside the time opens and closes the Wake-Up Alarm settings (the time itself still opens the time picker) */
+/* Wake-Up Time card: an alarm icon in the bottom right corner opens and closes the Wake-Up Alarm settings (the time itself still opens the time picker) */
 (function(){
-  var CH='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+  var CH='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 1.6M4 5.5l3-2.5M20 5.5l-3-2.5"/></svg>';   // alarm clock
   // Left open and not touched for 30 seconds: it closes by itself (any tap, key or change inside the card starts the 30 seconds again)
   var idle=0, wasOpen=false;
   function arm(o,al){ clearTimeout(idle); if(!o) return; idle=setTimeout(function(){ if(al.classList.contains('ayu-closed')) return; var ae=document.activeElement; if(ae&&al.contains(ae)&&/^(SELECT|INPUT|TEXTAREA)$/.test(ae.tagName)&&!ae.disabled&&ae.type!=='checkbox'){ arm(true,al); return; } var c=al.querySelector('.ayu-chev')||al.querySelector('.ayu-sub-hdr'); if(c) c.click(); },30000); }
@@ -41,7 +41,7 @@
     function place(){ var w=wrap.getBoundingClientRect(), t=tm.getBoundingClientRect(); if(!w.width||!t.width) return;
       var sv=tm.ownerSVGElement, base=t.bottom;   // the bottom of the circle sits on the bottom (baseline) of the time digits
       try{ var p0=tm.getStartPositionOfChar(0), pt=sv.createSVGPoint(); pt.x=p0.x; pt.y=p0.y; var sp=pt.matrixTransform(tm.getScreenCTM()); if(sp && isFinite(sp.y)) base=sp.y; }catch(e){}
-      b.style.left=Math.round(Math.min(w.width-24,t.right-w.left+6))+'px'; b.style.top=Math.round(base-w.top-18)+'px'; }
+      b.style.left=''; b.style.top=''; }   // the icon sits in the bottom right corner (CSS)
     sync(); place(); card.classList.add('ayu-wk-ready');
   }catch(e){} }
   run(); if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',run); setInterval(run,800);
