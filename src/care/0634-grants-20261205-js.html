@@ -2,7 +2,7 @@
 /* Admin: the people who have been given access (Firebase grants/{email}) — view, search, edit, add and remove, at the bottom of the Admin page.
    Used by the app, the phone browser (plan code, 0630) and the desktop website (0633). Talks to window.ayuAuth.grantsList / grantSave / grantDelete. */
 (function(){
-  function fresh(){ return {rows:null,busy:false,err:'',q:'',edit:'',draft:null,msg:'',sec:'trials',adj:null,adjBusy:false,pf:'search',pn:10,tn:10,tall:{rows:[],busy:false,more:true,err:''},pall:{rows:[],busy:false,more:true,err:''},dash:null,dbusy:false,derr:'',tq:'',trows:null,tbusy:false,terr:'',tf:'search',sb:'email',ext:null,extBusy:false,sel:{},ef:{plan:'trial',end:'',days:''},emsg:'',ebusy:false,pq:'',prows:null,pbusy:false,perr:''}; }
+  function fresh(){ return {rows:null,busy:false,err:'',q:'',edit:'',draft:null,msg:'',sec:'trials',pl:'free',gpl:'all',adj:null,adjBusy:false,pf:'search',pn:10,tn:10,tall:{rows:[],busy:false,more:true,err:''},pall:{rows:[],busy:false,more:true,err:''},dash:null,dbusy:false,derr:'',tq:'',trows:null,tbusy:false,terr:'',tf:'search',sb:'email',ext:null,extBusy:false,sel:{},ef:{plan:'trial',end:'',days:''},emsg:'',ebusy:false,pq:'',prows:null,pbusy:false,perr:''}; }
   var st=fresh(), host=null, me='', tmr={};
   function esc(t){ return String(t==null?'':t).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
   function fmtD(t){ return new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}); }
@@ -85,7 +85,7 @@
       +(st.derr?'<div class="gr-e">'+esc(st.derr)+'</div>':'')
       +'<div class="du-g2">'+m('Trial running',num(run),'#13806c')+m('Trial ends in 7 days',num(en),'#c77d00')
       +m('Subscribed',num(d&&d.subs),'#4f8a22')+m('Subscription ends in 7 days',num(d&&d.subsEnding),'#c77d00')+'</div></div>';
-    var sw=[['trials','Trials',d?num(run):'–'],['play','Subscribed',d?num(d.subs):'–'],['grants','Grants',st.rows?num(g):'–']];
+    var sw=[['trials','Free',d?num(run):'–'],['play','Subscribed',d?num(d.subs):'–'],['grants','Grants',st.rows?num(g):'–']];
     h+='<div class="du-sw" role="tablist">'+sw.map(function(x){ return '<button type="button" role="tab" data-a="sec" data-s="'+x[0]+'" class="'+(st.sec===x[0]?'on':'')+'" aria-selected="'+(st.sec===x[0])+'">'+x[1]+'<small>'+x[2]+'</small></button>'; }).join('')+'</div>';
     return h;
   }
@@ -114,13 +114,14 @@
   }
   // "All users" in Trials leaves out people who hold a live grant (they are in Grants); a search for their email still finds them
   function noGrant(l){ return l.filter(function(r){ var g=grantOf(r.email); return !(g&&!/^_/.test(g.email)&&liveGrant(g)); }); }
-  function shown(sec){ var l=allRows(sec); if(sec==='trials'&&st.tf==='all') l=noGrant(l); var all=(sec==='play'?st.pf:st.tf)==='all'; return all?l:l.slice(0,sec==='play'?st.pn:st.tn); }
-  function hasMore(sec){ var all=(sec==='play'?st.pf:st.tf)==='all'; if(all) return (sec==='play'?st.pall:st.tall).more; return allRows(sec).length>(sec==='play'?st.pn:st.tn); }
+  function shown(sec){ var l=allRows(sec); if(sec==='trials') l=byPlan(l); var all=(sec==='play'?st.pf:st.tf)==='all'; return all?l:l.slice(0,sec==='play'?st.pn:st.tn); }
+  function hasMore(sec){ var all=(sec==='play'?st.pf:st.tf)==='all'; if(all) return (sec==='play'?st.pall:st.tall).more; return (sec==='trials'?byPlan(allRows(sec)):allRows(sec)).length>(sec==='play'?st.pn:st.tn); }
   function loadAll(sec){
     var o=sec==='play'?st.pall:st.tall, a=api(), fn=a&&(sec==='play'?a.subsPage:a.trialsPage); if(!fn||o.busy||!o.more) return;
+    if(!o.rows.length) o.auto=0;
     o.busy=true; o.err=''; paint();
     var after=o.rows.length?o.rows[o.rows.length-1].email:'', done=false;
-    function fin(r){ if(done) return; done=true; o.busy=false; if(r&&r.rows){ o.rows=o.rows.concat(r.rows); o.more=r.rows.length>=PG; } else o.err=errTxt(r&&r.error); paint(); }
+    function fin(r){ if(done) return; done=true; o.busy=false; if(r&&r.rows){ o.rows=o.rows.concat(r.rows); o.more=r.rows.length>=PG; } else o.err=errTxt(r&&r.error); paint(); if(sec==='trials'&&!o.err&&o.more&&shown('trials').length<st.tn&&(o.auto=(o.auto||0)+1)<8) loadAll('trials'); }
     setTimeout(function(){ fin({error:'offline'}); },12000);
     try{ fn.call(a,after,PG).then(fin,function(){ fin({error:'offline'}); }); }catch(x){ fin({error:'offline'}); }
   }
@@ -137,6 +138,8 @@
     return rh(rows.length+((all&&o.more)?'+':''),'ds-rf',false,false)+rows.map(playRow).join('')+(all&&o.busy?'<div class="gr-n">Loading…</div>':moreBtn(hasMore('play')));
   }
   // ── Trials: pick people, edit below, save (plan Trial = extend; Premium or Guest = a grant row) ──
+  function planCat(g){ if(!g||/^_/.test(g.email)||!liveGrant(g)) return 'free'; var p=planOf(g); if(p==='premium') return (!g.expiry&&!(g.days>0))?'lifetime':'premium'; if(p==='guest') return 'guest'; return 'free'; }
+  function byPlan(l){ if(st.pl==='all') return l; return l.filter(function(r){ return planCat(grantOf(r.email))===st.pl; }); }
   function grantOf(email){ var g=null; (st.rows||[]).forEach(function(r){ if(r.email===email) g=r; }); return g; }
   function curRows(){ return allRows('trials'); }
   function loadExt(){
@@ -168,7 +171,7 @@
       else { if(st.terr) return '<div class="gr-e">'+esc(st.terr)+'</div>'; if(st.tbusy&&!st.trows) return '<div class="gr-n">Searching…</div>'; }
     } else if(f==='all'){ if(st.tall.busy&&!rows.length) return '<div class="gr-n">Loading…</div>'; }
     else if(st.ext===null) return '<div class="gr-n">Loading…</div>';
-    if(!rows.length) return '<div class="gr-n">No match.</div>';
+    if(!rows.length) return '<div class="gr-n">'+(st.pl!=='all'?'No match in this plan. Try All.':'No match.')+'</div>';
     var allSel=rows.every(function(r){ return st.sel[r.uid]; });
     return rh(rows.length+((f==='all'&&st.tall.more)?'+':''),'ds-rf',false,false)+'<div class="du-nt"><button type="button" class="du-pl" data-a="sel-all">'+(allSel?'Unselect all':'Select all '+rows.length)+'</button></div>'
       +rows.map(trRow).join('')+(f==='all'&&st.tall.busy?'<div class="gr-n">Loading…</div>':moreBtn(hasMore('trials')));
@@ -217,7 +220,7 @@
     if(s==='trials'){
       if(st.ext===null&&!st.extBusy) setTimeout(loadExt,0);
       if(st.tf==='all'&&!st.tall.rows.length&&!st.tall.busy&&!st.tall.err) setTimeout(function(){ loadAll('trials'); },0);
-      return filterBar()
+      return hd('PLAN')+radios([['free','Free'],['premium','Premium'],['lifetime','Lifetime'],['guest','Guest'],['all','All']],st.pl,'pl')+filterBar()
         +'<div class="du-res">'+tRes()+'</div>'+tForm();
     }
     if(st.pf==='all'&&!st.pall.rows.length&&!st.pall.busy&&!st.pall.err) setTimeout(function(){ loadAll('play'); },0);
@@ -238,18 +241,20 @@
     try{ fn.call(a,q).then(fin,function(){ fin({error:'offline'}); }); }catch(x){ fin({error:'offline'}); }
   }
   function upRes(sec){ if(st.sec!==sec||!host) return; var el=host.querySelector('.du-res'); if(el) el.innerHTML=resHtml(sec); }
+  function planCat2(r){ var p=planOf(r); if(p==='premium') return (!r.expiry&&!(r.days>0))?'lifetime':'premium'; return p; }
   function paint(){
     if(!host||!document.body.contains(host)) return;
     if(st.sec!=='grants'){ host.innerHTML=top()+secBody(); return; }
-    var q=st.q.trim().toLowerCase(), rows=(st.rows||[]).filter(function(r){ return !q||r.email.indexOf(q)>=0; });
+    var q=st.q.trim().toLowerCase(), rows=(st.rows||[]).filter(function(r){ return (!q||r.email.indexOf(q)>=0) && (st.gpl==='all'||/^_/.test(r.email)||planCat2(r)===st.gpl); });
     var isT=function(r){ return /^_/.test(r.email); };
     rows=rows.filter(isT).concat(rows.filter(function(r){ return !isT(r); }));   // _readme and _template stay on top
-    var h=rh(st.rows?st.rows.filter(function(r){ return !/^_/.test(r.email); }).length:null,'gr-rf',st.rf,st.rf);
+    var h=rh(st.rows?rows.filter(function(r){ return !isT(r); }).length:null,'gr-rf',st.rf,st.rf);
     if(st.err) h+='<div class="gr-e">'+esc(st.err)+'</div>';
     if(st.busy&&!st.rows) h+='<div class="gr-n">Loading…</div>';
     if(st.rows){
+      h=hd('PLAN')+radios([['all','All'],['premium','Premium'],['lifetime','Lifetime'],['trial','Trial'],['guest','Guest']],st.gpl,'gpl')+h;
       h+='<input type="search" class="gr-s" data-f="q" placeholder="Search email" value="'+esc(st.q)+'" aria-label="Search email" autocapitalize="off">';
-      if(!rows.length) h+='<div class="gr-n">'+(st.q?'No match.':'No one yet.')+'</div>';
+      if(!rows.filter(function(r){ return !isT(r); }).length) h+='<div class="gr-n">'+(st.q?'No match.':st.gpl!=='all'?'No one with this plan.':'No one yet.')+'</div>';
       rows.forEach(function(r){
         if(isT(r)&&st.edit===r.email){ h+='<button type="button" class="gr-r gr-tp on" data-a="close" aria-expanded="true"><span class="gr-tag">'+esc(r.email.replace(/^_/,'').toUpperCase())+'</span><b class="gr-em">'+esc(r.email)+'</b>'+CV+'</button><div class="gr-raw">'+(r.raw&&r.raw.length?r.raw.map(function(f){ return '<div><b>'+esc(f[0])+'</b><span>'+esc(f[1])+'</span></div>'; }).join(''):'<div><span>No fields</span></div>')+'</div>'; return; }
         h+= st.edit===r.email ? '<button type="button" class="gr-r on" data-a="close" aria-expanded="true"><b class="gr-em">'+esc(r.email)+'</b>'+CV+'</button>'+form()
@@ -290,6 +295,8 @@
     var b=e.target.closest&&e.target.closest('[data-a]'); if(!b||!host.contains(b)) return; var a=b.dataset.a;
     if(a==='gr-rf'){ load(true); }
     else if(a==='ds-rf'){ st.dash=null; st.adj=null; loadStats(); if(!st.busy) load(true); st.ext=null; loadExt(); st.tall={rows:[],busy:false,more:true,err:''}; st.pall={rows:[],busy:false,more:true,err:''}; if(st.sec==='trials'&&st.tf==='search') find('trials'); if(st.sec==='play'&&st.pf==='search') find('play'); paint(); }
+    else if(a==='pl'){ st.pl=b.dataset.v; st.tn=PG; paint(); if(st.tf==='all') loadAll('trials'); }
+    else if(a==='gpl'){ st.gpl=b.dataset.v; paint(); }
     else if(a==='sb'){ if(st.sec==='play'){ st.pf='search'; } else { st.sb=b.dataset.v; st.tf='search'; st.tn=PG; if(st.sb==='by'&&st.ext===null) loadExt(); else if(st.sb==='email') find('trials'); } paint(); }
     else if(a==='tf'){ if(st.sec==='play'){ st.pf=b.dataset.v; st.pn=PG; if(st.pf==='all'){ st.pall={rows:[],busy:false,more:true,err:''}; } } else { st.tf=b.dataset.v; st.tn=PG; if(st.tf==='all'){ st.tall={rows:[],busy:false,more:true,err:''}; } } paint(); }
     else if(a==='more'){ if(st.sec==='play'){ if(st.pf==='all') loadAll('play'); else { st.pn+=PG; paint(); } } else { if(st.tf==='all') loadAll('trials'); else { st.tn+=PG; paint(); } } }
