@@ -1,0 +1,37 @@
+<style id="messages-banner-20261217">
+#ayu-msgb{position:fixed;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top,0px));z-index:2147483000;max-width:520px;margin:0 auto;background:#fff;border:1.5px solid #9fd3c8;border-left:6px solid #13806c;border-radius:14px;padding:11px 12px;box-shadow:0 6px 18px rgba(0,0,0,.2);font-family:system-ui,sans-serif}
+#ayu-msgb .mb-h{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+#ayu-msgb .mb-t{font:800 14.5px/1.3 system-ui,sans-serif;color:#0f6b5a}
+#ayu-msgb .mb-x{flex:none;border:0;background:none;padding:2px 6px;font:800 20px/1 system-ui,sans-serif;color:#5b6f82;cursor:pointer}
+#ayu-msgb .mb-b{margin-top:4px;font:600 13px/1.4 system-ui,sans-serif;color:#12365a;white-space:pre-wrap;word-break:break-word}
+#ayu-msgb .mb-f{margin-top:6px;font:600 11px system-ui,sans-serif;color:#5b6f82}
+</style>
+<script id="messages-banner-20261217-js">
+/* A message from an admin shows once as a banner at the top; × dismisses it for good (remembered on this device). */
+(function(){
+  var KEY='ayuBase6-msg-seen', last=0, busy=false;
+  function seen(){ try{ return JSON.parse(localStorage.getItem(KEY)||'[]'); }catch(e){ return []; } }
+  function mark(id){ try{ var l=seen(); if(l.indexOf(id)<0) l.push(id); localStorage.setItem(KEY,JSON.stringify(l.slice(-100))); }catch(e){} }
+  function esc(t){ return String(t==null?'':t).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function show(rows){
+    var old=document.getElementById('ayu-msgb'); if(old) return;
+    var s=seen(), now=Date.now();
+    var m=rows.filter(function(r){ return s.indexOf(r.id)<0 && !(r.until>0&&r.until<now) && (r.title||r.body); }).sort(function(a,b){ return b.at-a.at; })[0];
+    if(!m) return;
+    var d=document.createElement('div'); d.id='ayu-msgb'; d.setAttribute('role','status');
+    d.innerHTML='<div class="mb-h"><div class="mb-t">'+esc(m.title||'Message from Ayu Base6')+'</div><button type="button" class="mb-x" aria-label="Dismiss">\u00d7</button></div>'
+      +(m.body?'<div class="mb-b">'+esc(m.body)+'</div>':'')+(m.title?'<div class="mb-f">Message from Ayu Base6</div>':'');
+    d.querySelector('.mb-x').addEventListener('click',function(){ mark(m.id); d.remove(); setTimeout(function(){ last=0; check(true); },200); });
+    document.body.appendChild(d);
+  }
+  function check(force){
+    var a=window.ayuAuth; if(!a||!a.myMessages||busy) return;
+    var now=Date.now(); if(!force&&now-last<30*60*1000) return; last=now; busy=true;
+    try{ a.myMessages().then(function(r){ busy=false; if(r&&r.rows) show(r.rows); },function(){ busy=false; }); }catch(e){ busy=false; }
+  }
+  window.ayuMsgBanner={check:check};
+  setTimeout(check,4000);
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden) setTimeout(check,800); });
+  document.addEventListener('ayu-web-auth',function(){ setTimeout(function(){ check(true); },1500); });
+})();
+</script>

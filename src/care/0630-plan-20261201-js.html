@@ -447,11 +447,11 @@
     return '<div class="pfc-pvw"><span class="pfc-pvt">Preview</span>'+pvBadges(selCode())+validPill(st(),load())+'</div>';
   }
   function tabStrip(on){
-    return '<div class="ayu-tabs" role="tablist">'+[['acct','Account'],['pv','Preview'],['gr','Users']].map(function(t){ return '<button type="button" role="tab" data-t="'+t[0]+'" class="'+(t[0]===on?'on':'')+'" aria-selected="'+(t[0]===on)+'">'+t[1]+'</button>'; }).join('')+'</div>';
+    return '<div class="ayu-tabs" role="tablist">'+[['acct','Account'],['pv','Preview'],['gr','Users'],['ms','Messages']].map(function(t){ return '<button type="button" role="tab" data-t="'+t[0]+'" class="'+(t[0]===on?'on':'')+'" aria-selected="'+(t[0]===on)+'">'+t[1]+'</button>'; }).join('')+'</div>';
   }
   function goTab(t){
     if(t==='acct'){ if(curSec){ rmStrip(); try{ if(typeof closeAllFooterSections==='function') closeAllFooterSections(); }catch(e){} curSec=''; document.documentElement.classList.remove('ayu-fp2'); buildCard(); } return; }
-    adminTab=t==='pv'?'pv':'gr';
+    adminTab=t==='pv'?'pv':t==='ms'?'ms':'gr';
     if(curSec==='admin') renderAdmin(); else openSec('admin');
   }
   function renderAdmin(){
@@ -460,6 +460,11 @@
     if(adminTab==='gr'){
       b.innerHTML=tabStrip('gr')+realPanel()+'<div class="gr-wrap" id="ayu-gr"></div>';
       try{ if(window.ayuGrantsUI) ayuGrantsUI.mount(document.getElementById('ayu-gr'), load().email); }catch(e){}
+      return;
+    }
+    if(adminTab==='ms'){
+      b.innerHTML=tabStrip('ms')+realPanel()+'<div class="gr-wrap" id="ayu-ms"></div>';
+      try{ if(window.ayuMsgUI) ayuMsgUI.mount(document.getElementById('ayu-ms')); }catch(e){}
       return;
     }
     var o=load(), ph=(o.photo&&/^https:\/\//.test(o.photo))?'<img src="'+esc(o.photo)+'" alt="" referrerpolicy="no-referrer" onerror="this.remove()">':'', ring=rc==='guest'?'#6b7b8c':rc==='free'?'#1f7fa8':rc==='trial'?'#2e9d6b':'#f2b134';
