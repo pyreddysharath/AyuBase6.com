@@ -148,7 +148,12 @@
     if(!realOK()) return Promise.resolve(simIn());
     return window.ayuAuth.signIn().then(function(r){
       if(r && r.available===false) return simIn();   // this build has no Firebase: simulated sign-in
-      if(r && r.error){ if(r.error!=='cancelled') toast('Sign-in did not finish. Check your internet and try again.'); return false; }
+      if(r && r.error){
+        var er=String(r.error), dt=er.indexOf(':')>0 ? er.slice(er.indexOf(':')+1) : '';   // the app adds what Google said after a colon
+        if(er.indexOf('cancelled')===0){ if(dt) toast('Sign-in was cancelled ('+dt+'). If you did not cancel it, please tell us this message.'); }
+        else if(er.indexOf('signin:')===0 && dt) toast('Google sign-in failed ('+dt+'). Please tell us this message.');
+        else toast('Sign-in did not finish. Check your internet and try again.');
+        return false; }
       var o=load(); o.sim=0; o.mode=''; save(o);
       var ok=applyAuth(r); if(ok){ clearLT(true); try{ if(window.ayuLoadCover) ayuLoadCover.until(window.ayuCloud&&ayuCloud.sync?ayuCloud.sync():null); }catch(e){} } return ok;
     }).catch(function(){ toast('Sign-in did not finish. Check your internet and try again.'); return false; });
