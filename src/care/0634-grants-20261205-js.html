@@ -111,7 +111,9 @@
     if(st.sb==='by'){ var q=st.tq.trim().toLowerCase(); return q?(st.ext||[]).filter(function(r){ return (r.extendedBy||'').toLowerCase().indexOf(q)>-1; }):[]; }
     return st.trows||[];
   }
-  function shown(sec){ var l=allRows(sec); var all=(sec==='play'?st.pf:st.tf)==='all'; return all?l:l.slice(0,sec==='play'?st.pn:st.tn); }
+  // "All users" in Trials leaves out people who hold a live grant (they are in Grants); a search for their email still finds them
+  function noGrant(l){ return l.filter(function(r){ var g=grantOf(r.email); return !(g&&!/^_/.test(g.email)&&liveGrant(g)); }); }
+  function shown(sec){ var l=allRows(sec); if(sec==='trials'&&st.tf==='all') l=noGrant(l); var all=(sec==='play'?st.pf:st.tf)==='all'; return all?l:l.slice(0,sec==='play'?st.pn:st.tn); }
   function hasMore(sec){ var all=(sec==='play'?st.pf:st.tf)==='all'; if(all) return (sec==='play'?st.pall:st.tall).more; return allRows(sec).length>(sec==='play'?st.pn:st.tn); }
   function loadAll(sec){
     var o=sec==='play'?st.pall:st.tall, a=api(), fn=a&&(sec==='play'?a.subsPage:a.trialsPage); if(!fn||o.busy||!o.more) return;
@@ -167,7 +169,7 @@
     else if(st.ext===null) return '<div class="gr-n">Loading…</div>';
     if(!rows.length) return '<div class="gr-n">No match.</div>';
     var allSel=rows.every(function(r){ return st.sel[r.uid]; });
-    return '<div class="du-nt"><span>'+rows.length+(rows.length===1?' person':' people')+' · tap to select</span><button type="button" class="du-pl" data-a="sel-all">'+(allSel?'Unselect all':'Select all '+rows.length)+'</button></div>'
+    return '<div class="du-nt"><button type="button" class="du-pl" data-a="sel-all">'+(allSel?'Unselect all':'Select all '+rows.length)+'</button></div>'
       +rows.map(trRow).join('')+(f==='all'&&st.tall.busy?'<div class="gr-n">Loading…</div>':moreBtn(hasMore('trials')));
   }
   function tForm(){
