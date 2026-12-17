@@ -152,7 +152,7 @@
       if(r && r.available===false) return simIn();   // this build has no Firebase: simulated sign-in
       if(r && r.error){ if(r.error!=='cancelled') toast('Sign-in did not finish. Check your internet and try again.'); return false; }
       var o=load(); o.sim=0; o.mode=''; save(o);
-      var ok=applyAuth(r); if(ok){ clearLT(true); try{ if(window.ayuLoadCover) ayuLoadCover.until(window.ayuCloud&&ayuCloud.sync?ayuCloud.sync():null); }catch(e){} } return ok;
+      var ok=applyAuth(r); if(ok){ clearLT(true); try{ if(window.ayuLoadCover) ayuLoadCover.until(window.ayuCloud&&ayuCloud.sync?Promise.race([ayuCloud.sync(),new Promise(function(ok){ setTimeout(ok,3500); })]):null); }catch(e){} } return ok;
     }).catch(function(){ toast('Sign-in did not finish. Check your internet and try again.'); return false; });
   };
   API.signOut=function(){
@@ -176,7 +176,7 @@
     else if(o.mode==='premium'){ o.mode='trial'; o.playExp=0; }
     var sent=b.active?'a:'+(b.product||''):(o.playSub?'e':'');
     if(sent && o.subSent!==sent){   // tell the Admin list (an approximate record written by the phone)
-      try{ if(realOK() && window.ayuAuth && window.ayuAuth.subSave) window.ayuAuth.subSave({product:String(b.product||o.playSku||''),start:o.playStart||Date.now(),renewing:!!b.renewing,active:!!b.active}).then(function(r){ if(r&&r.ok){ var q=load(); q.subSent=sent; save(q); } },function(){}); }catch(e){}
+      try{ if(realOK() && window.ayuAuth && window.ayuAuth.subSave) window.ayuAuth.subSave({product:String(b.product||o.playSku||''),start:o.playStart||Date.now(),expiry:+b.expiry||0,renewing:!!b.renewing,active:!!b.active}).then(function(r){ if(r&&r.ok){ var q=load(); q.subSent=sent; save(q); } },function(){}); }catch(e){}
     }
     save(o);
   }
@@ -548,10 +548,7 @@
     var tb=mn.firstElementChild&&mn.firstElementChild.classList.contains('ayu-tabs');   // the tabs sit just under the icon row, where they sit on the other tabs too
     mn.style.setProperty('padding-top',(tb?'0':Math.max(18,Math.round(b-cb+8)))+(tb?'':'px'),'important');
   }
-  function addHow2(){
-    var cp=document.querySelector('.app-footer .footer-copyright'); if(!cp||!curSec||cp.querySelector('.pfc-hb2')) return;
-    var b=document.createElement('button'); b.type='button'; b.className='pfc-hb2'; b.innerHTML=PLAY+'<span>How app works</span>'; var sp=document.createElement('i'); sp.className='pfc-sep'; cp.insertBefore(sp,cp.firstChild); cp.insertBefore(b,cp.firstChild);
-  }
+  function addHow2(){ document.querySelectorAll('.app-footer .footer-copyright .pfc-hb2, .app-footer .footer-copyright .pfc-sep').forEach(function(e){ e.remove(); }); }   // How app works lives only in the menu card, not under each section page
   document.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('.pfc-hb2'); if(!b) return; e.preventDefault(); e.stopPropagation(); closeCard(); if(window.ayuTourOpen) ayuTourOpen(); },true);
   function placeSec(){ setTimeout(addHow2,0); setTimeout(addHow2,400); measureSec(); setTimeout(measureSec,80); setTimeout(measureSec,400); }   // measured again: the admin pages change the icon row's height a moment after they open
   function measureSec(){

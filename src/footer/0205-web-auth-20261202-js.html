@@ -71,6 +71,7 @@ html.ayu-welcome-on #ayu-wb,html.ayu-welcome-on #ayu-wp{display:none}
     put(AK,JSON.stringify(o)); return o;
   }
   function trow(d){ var x=d.data()||{}; return {uid:d.id,email:x.email||'',name:x.name||'',start:ms(x.start),extendedFrom:ms(x.extendedFrom),extendedTo:ms(x.extendedTo),extendedAt:ms(x.extendedAt),extendedBy:x.extendedBy||''}; }
+  function srow(d){ var x=d.data()||{}; return {email:x.email||'',name:x.name||'',photo:x.photo||'',status:x.status||'',product:x.product||'',start:ms(x.start),expiry:ms(x.expiry),updated:ms(x.updated)}; }
   function ms(t){ try{ return t && t.toMillis ? t.toMillis() : 0; }catch(e){ return 0; } }
   function ref(f,u,name){ return f.F.doc(f.db,'users',u.uid,'backup',name); }
 
@@ -187,13 +188,41 @@ html.ayu-welcome-on #ayu-wb,html.ayu-welcome-on #ayu-wp{display:none}
           var tr=F.collection(f.db,'trials'), t30=T.fromMillis(now-30*D), t23=T.fromMillis(now-23*D);
           return Promise.all([c(tr),c(F.query(tr,F.where('start','>',t30))),c(F.query(tr,F.where('start','>',t30),F.where('start','<=',t23))),
             c(F.query(F.collection(f.db,'subs'),F.where('status','==','active'))).catch(function(){ return 0; }),
-            F.getDocs(F.query(tr,F.orderBy('extendedTo'),F.limit(1000))).catch(function(){ return null; })]).then(function(a){
+            F.getDocs(F.query(tr,F.orderBy('extendedTo'),F.limit(1000))).catch(function(){ return null; }),
+            F.getDocs(F.query(F.collection(f.db,'subs'),F.where('expiry','>',T.fromMillis(now)),F.where('expiry','<=',T.fromMillis(now+7*D)),F.limit(1000))).then(function(qs){ var n=0; qs.forEach(function(d){ if((d.data()||{}).status==='active') n++; }); return n; }).catch(function(){ return 0; })]).then(function(a){
             var running=a[1], ending=a[2];
             if(a[4]) a[4].forEach(function(d){ var x=d.data()||{}, st=ms(x.start), to=ms(x.extendedTo); if(!st||!to) return;   // extended trials: their new end date decides
               var inBase=st>now-30*D, inEnding=inBase&&st<=now-23*D, active=to>now, soon=active&&to<=now+7*D;
               if(inBase&&!active) running--; if(!inBase&&active) running++; if(inEnding) ending--; if(soon) ending++; });
-            return {ok:true,trials:a[0],running:Math.max(0,running),ending:Math.max(0,ending),subs:a[3],at:now};
+            return {ok:true,trials:a[0],running:Math.max(0,running),ending:Math.max(0,ending),subs:a[3],subsEnding:a[5],at:now};
           });
+        });
+      }).catch(function(e){ return {error:(e&&e.code==='permission-denied')?'denied':'offline'}; });
+    },
+    trialsPage:function(after,n){
+      return user().then(function(u){
+        if(!u) return {error:'signin'};
+        return sdk.then(function(f){ var F=f.F, qs=[F.collection(f.db,'trials'),F.orderBy('email')]; if(after) qs.push(F.startAfter(after)); qs.push(F.limit(Math.max(1,Math.min(n||10,50))));
+          return F.getDocs(F.query.apply(F,qs)).then(function(r){ var rows=[]; r.forEach(function(d){ rows.push(trow(d)); }); return {ok:true,rows:rows}; });
+        });
+      }).catch(function(e){ return {error:(e&&e.code==='permission-denied')?'denied':'offline'}; });
+    },
+    subsPage:function(after,n){
+      return user().then(function(u){
+        if(!u) return {error:'signin'};
+        return sdk.then(function(f){ var F=f.F, qs=[F.collection(f.db,'subs'),F.orderBy('email')]; if(after) qs.push(F.startAfter(after)); qs.push(F.limit(Math.max(1,Math.min(n||10,50))));
+          return F.getDocs(F.query.apply(F,qs)).then(function(r){ var rows=[]; r.forEach(function(d){ rows.push(srow(d)); }); return {ok:true,rows:rows}; });
+        });
+      }).catch(function(e){ return {error:(e&&e.code==='permission-denied')?'denied':'offline'}; });
+    },
+    // the trial records of people who hold a grant, so the Dashboard can leave them out of the free-trial numbers
+    trialsByEmails:function(list){
+      list=(list||[]).map(function(x){ return String(x||'').toLowerCase(); }).filter(Boolean); if(!list.length) return Promise.resolve({ok:true,rows:[]});
+      return user().then(function(u){
+        if(!u) return {error:'signin'};
+        return sdk.then(function(f){ var F=f.F, jobs=[];
+          for(var i=0;i<list.length;i+=10) jobs.push(F.getDocs(F.query(F.collection(f.db,'trials'),F.where('email','in',list.slice(i,i+10)))));
+          return Promise.all(jobs).then(function(rs){ var rows=[]; rs.forEach(function(r){ r.forEach(function(d){ rows.push(trow(d)); }); }); return {ok:true,rows:rows}; });
         });
       }).catch(function(e){ return {error:(e&&e.code==='permission-denied')?'denied':'offline'}; });
     },
@@ -236,7 +265,7 @@ html.ayu-welcome-on #ayu-wb,html.ayu-welcome-on #ayu-wp{display:none}
         return sdk.then(function(f){ var F=f.F, col=F.collection(f.db,'subs'), seen={}, rows=[];
           var one=function(field){ return F.getDocs(F.query(col,F.orderBy(field),F.startAt(k),F.endAt(k+'\uf8ff'),F.limit(50))).then(function(qs){
             qs.forEach(function(d){ if(seen[d.id]) return; seen[d.id]=1; var x=d.data()||{};
-              rows.push({email:x.email||'',name:x.name||'',photo:x.photo||'',status:x.status||'',product:x.product||'',start:ms(x.start),updated:ms(x.updated)}); }); },function(e){ return {err:e}; }); };
+              rows.push(srow(d)); }); },function(e){ return {err:e}; }); };
           return Promise.all([one('email'),one('nameLower')]).then(function(r){ if(r[0]&&r[0].err&&r[1]&&r[1].err) throw r[0].err; return {ok:true,rows:rows}; });
         });
       }).catch(function(e){ return {error:(e&&e.code==='permission-denied')?'denied':'offline'}; });
