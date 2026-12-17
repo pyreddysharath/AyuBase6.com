@@ -10398,7 +10398,10 @@ function hideCookieBanner(){
 }
 function initCookieConsent(){
   const current=getCookieConsent();
-  if (!current){
+  // The Android app has no advertising, so it never asks (the choice stays unset: nothing advertising loads). The website asks as before.
+  let inApp=false; try{ inApp=!!((window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()) || window.AYU_ANDROID); }catch(e){}
+  if (!current && inApp){ hideCookieBanner(); }
+  else if (!current){
     const banner=document.getElementById('cookie-banner');
     if (banner) banner.style.display='flex';
   } else {
