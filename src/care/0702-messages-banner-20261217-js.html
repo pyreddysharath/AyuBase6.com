@@ -6,31 +6,83 @@
 #ayu-msgb .mb-b{margin-top:4px;font:600 13px/1.4 system-ui,sans-serif;color:#12365a;white-space:pre-wrap;word-break:break-word}
 </style>
 <script id="messages-banner-20261217-js">
-/* A message from an admin shows once as a banner at the top; × dismisses it for good (remembered on this device). */
+/* Messages from an admin: checked once a day (at or after 10:00 local time). Each message shows once as a banner, is kept in the
+   Announcements tab from its start date to its end date (decided by this device's clock, so it also disappears offline),
+   and the Android app shows it as a notification instead when the app is closed at 10:00 (then no banner when the app opens). */
 (function(){
-  var KEY='ayuBase6-msg-seen', last=0, busy=false;
-  function seen(){ try{ return JSON.parse(localStorage.getItem(KEY)||'[]'); }catch(e){ return []; } }
-  function mark(id){ try{ var l=seen(); if(l.indexOf(id)<0) l.push(id); localStorage.setItem(KEY,JSON.stringify(l.slice(-100))); }catch(e){} }
+  var SK='ayuBase6-msgs', DK='ayuBase6-msg-day', H=10, busy=false, tmr=0;
+  var MONN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  function ls(k,v){ try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v); }catch(e){} return null; }
+  function store(){ try{ var a=JSON.parse(ls(SK)||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
+  function save(a){ ls(SK,JSON.stringify(a.slice(-50))); }
+  function today(){ var d=new Date(); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); }
   function esc(t){ return String(t==null?'':t).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
-  function show(rows){
-    var old=document.getElementById('ayu-msgb'); if(old) return;
-    var s=seen(), now=Date.now();
-    var m=rows.filter(function(r){ return s.indexOf(r.id)<0 && !(r.until>0&&r.until<now) && (r.title||r.body); }).sort(function(a,b){ return b.at-a.at; })[0];
+  function inWin(m,now){ return (!m.from||m.from<=now)&&(!m.until||m.until>=now); }
+  function prune(){ var now=Date.now(), a=store(), b=a.filter(function(m){ return !(m.until>0&&m.until<now); }); if(b.length!==a.length) save(b); return b; }
+  // what the Announcements tab lists: messages inside their dates, by this device's clock
+  window.ayuMsgAnn=function(){
+    var now=Date.now();
+    return store().filter(function(m){ return inWin(m,now); }).sort(function(a,b){ return (b.from||0)-(a.from||0); }).map(function(m){
+      var d=new Date(m.from||now);
+      return {id:'msg-'+m.id,date:('0'+d.getDate()).slice(-2)+'-'+MONN[d.getMonth()]+'-'+d.getFullYear(),dateMs:m.from||now,title:m.title||'',message:m.body||'',icon:'i',iconKind:'char',level:'info',link:null,expires:m.until||null,banner:false,tab:true,repair:false};
+    });
+  };
+  function tellTab(){ try{ if(window.ayuAnnRefresh) window.ayuAnnRefresh(); }catch(e){} }
+  function ingest(rows,shown){
+    var a=store(), have={}, now=Date.now();
+    a.forEach(function(m){ have[m.id]=m; });
+    (rows||[]).forEach(function(r){
+      if(!r||!r.id||!(r.title||r.body)) return;
+      var from=r.from>0?r.from:(r.at>0?r.at:now), until=r.until>0?r.until:0;
+      if(until&&until<now) return;
+      if(have[r.id]){ if(shown) have[r.id].shown=1; return; }
+      var m={id:r.id,title:r.title||'',body:r.body||'',from:from,until:until,shown:shown?1:0}; a.push(m); have[r.id]=m;
+    });
+    save(a);
+  }
+  function show(){
+    if(document.getElementById('ayu-msgb')) return;
+    var now=Date.now(), m=prune().filter(function(x){ return !x.shown&&inWin(x,now); }).sort(function(a,b){ return (b.from||0)-(a.from||0); })[0];
     if(!m) return;
+    var all=store(); all.forEach(function(x){ if(x.id===m.id) x.shown=1; }); save(all);   // one banner per message, ever
     var d=document.createElement('div'); d.id='ayu-msgb'; d.setAttribute('role','status');
     d.innerHTML='<div class="mb-h"><div class="mb-t">'+esc(m.title||m.body)+'</div><button type="button" class="mb-x" aria-label="Dismiss">\u00d7</button></div>'
       +(m.title&&m.body?'<div class="mb-b">'+esc(m.body)+'</div>':'');
-    d.querySelector('.mb-x').addEventListener('click',function(){ mark(m.id); d.remove(); setTimeout(function(){ last=0; check(true); },200); });
+    d.querySelector('.mb-x').addEventListener('click',function(){ d.remove(); setTimeout(show,200); });
     document.body.appendChild(d);
   }
+  // the Android app may already have shown today's messages as a notification while it was closed: take those over, no banner for them
+  function fromNative(){
+    var a=window.ayuAuth; if(!a||!a.msgNative) return Promise.resolve();
+    return a.msgNative().then(function(n){
+      if(!n||!n.ok) return;
+      ingest(n.rows||[],true);
+      if(n.day&&n.day===today()) ls(DK,today());
+      if(a.msgNativeClear) a.msgNativeClear();
+    },function(){});
+  }
   function check(force){
-    var a=window.ayuAuth; if(!a||!a.myMessages||busy) return;
-    var now=Date.now(); if(!force&&now-last<30*60*1000) return; last=now; busy=true;
-    try{ a.myMessages().then(function(r){ busy=false; if(r&&r.rows) show(r.rows); },function(){ busy=false; }); }catch(e){ busy=false; }
+    var a=window.ayuAuth; if(!a||!a.myMessages||busy) return Promise.resolve();
+    busy=true;
+    return fromNative().then(function(){
+      if(!force&&(ls(DK)===today()||new Date().getHours()<H)){ busy=false; show(); tellTab(); return; }
+      return a.myMessages().then(function(r){
+        busy=false;
+        if(r&&r.rows){ ingest(r.rows,false); ls(DK,today()); }
+        show(); tellTab();
+      },function(){ busy=false; });
+    }).catch(function(){ busy=false; });
+  }
+  // open at 10:00 -> check then; opened later in the day -> check now (once a day)
+  function tick(){
+    clearTimeout(tmr); var d=new Date();
+    if(d.getHours()<H){ var at=new Date(d.getFullYear(),d.getMonth(),d.getDate(),H,0,5).getTime()-Date.now(); tmr=setTimeout(function(){ check(false).then(tick); },Math.max(1000,at)); }
+    check(false);
   }
   window.ayuMsgBanner={check:check};
-  setTimeout(check,4000);
-  document.addEventListener('visibilitychange',function(){ if(!document.hidden) setTimeout(check,800); });
+  prune();
+  setTimeout(tick,4000);
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden) setTimeout(tick,800); });
   document.addEventListener('ayu-web-auth',function(){ setTimeout(function(){ check(true); },1500); });
 })();
 </script>

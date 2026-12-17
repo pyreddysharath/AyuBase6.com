@@ -43,7 +43,8 @@
   }
   function live(m){ return !m.expires || m.expires>=Date.now(); }
   var TAB_DAYS=30, TAB_MAX=10;   // a message stays in the Announcements tab for 30 days from its date (no date: while it is in the file); at most 10 are listed
-  function tabList(){ var sn=seenMap(); return msgs.filter(function(m){ return m.tab && (!m.dateMs || Date.now()-m.dateMs<=TAB_DAYS*86400000) && !(sn[m.id] && Date.now()-sn[m.id]>SEEN_KEEP); }).slice(0,TAB_MAX); }
+  function extra(){ try{ return (window.ayuMsgAnn&&window.ayuMsgAnn())||[]; }catch(e){ return []; } }   // messages an admin sent to this person: kept until their own end date, also offline
+  function tabList(){ var sn=seenMap(); return extra().concat(msgs.filter(function(m){ return m.tab && (!m.dateMs || Date.now()-m.dateMs<=TAB_DAYS*86400000) && !(sn[m.id] && Date.now()-sn[m.id]>SEEN_KEEP); })).slice(0,TAB_MAX); }
   var SEEN_KEEP=24*60*60*1000, K_SEEN='ayuAnnSeen';   // once seen in the tab, a message is kept for 1 day and then removed
   function seenMap(){ try{ var o=JSON.parse(ls(K_SEEN)||'{}'); return o&&typeof o==='object'?o:{}; }catch(e){ return {}; } }
   function markSeen(ids){ var o=seenMap(), n=Date.now(), c=0; ids.forEach(function(i){ if(!o[i]){ o[i]=n; c=1; } }); if(c){ var k=Object.keys(o); if(k.length>200) k.slice(0,k.length-200).forEach(function(i){ delete o[i]; }); ls(K_SEEN,JSON.stringify(o)); } }
@@ -87,12 +88,15 @@
     try{ if(window.ayuPush && ayuPush.repair && window.NUDGE_IS_PHONE!==false) ayuPush.repair(); }catch(e){}
   }
   function apply(list){ msgs=list; renderBanner(); renderList(); dots(); runRepairs(); }
+  window.ayuAnnRefresh=function(){ renderList(); dots(); };
   // Check when the app opens or comes to the front, and again every 30 minutes, but only if the last good check was 30 minutes ago or more.
+  // once a day, at or after 10:00 local time (the first run with nothing saved yet checks at once)
+  function dayKey(){ var d=new Date(); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); }
   function check(force){
     var last=+ls(K_LAST)||0;
-    if(!force && Date.now()-last<EVERY) return Promise.resolve();
+    if(!force && last && (ls('ayuAnnDay')===dayKey() || new Date().getHours()<10)) return Promise.resolve();
     return fetch(URL_,{cache:'no-cache'}).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(j){
-      ls(K_LAST,String(Date.now())); var list=clean(j); ls(K_CACHE,JSON.stringify(j)); apply(list);
+      ls(K_LAST,String(Date.now())); ls('ayuAnnDay',dayKey()); var list=clean(j); ls(K_CACHE,JSON.stringify(j)); apply(list);
     }).catch(function(){ /* offline or no file: keep what was seen last */ });
   }
   window.ayuAnnOpen=function(){ check(true).then(function(){ var ids=tabList().map(function(m){ return m.id; }); ls(K_READ,JSON.stringify(arr(K_READ).concat(ids).slice(-100))); markSeen(ids); dots(); }); renderList(); var ids=tabList().map(function(m){ return m.id; }); ls(K_READ,JSON.stringify(arr(K_READ).concat(ids).slice(-100))); markSeen(ids); dots(); };
@@ -100,7 +104,7 @@
   function start(){ renderBanner(); renderList(); dots(); check(false); }
   if(document.readyState==='complete') setTimeout(start,800); else window.addEventListener('load',function(){ setTimeout(start,800); });
   document.addEventListener('visibilitychange',function(){ if(!document.hidden){ check(false); renderBanner(); } });
-  setInterval(function(){ if(!document.hidden) check(false); }, EVERY);
+  (function at10(){ var d=new Date(), t=new Date(d.getFullYear(),d.getMonth(),d.getDate(),10,0,5).getTime()-Date.now(); if(t<1000) t+=864e5; setTimeout(function(){ if(!document.hidden) check(false); at10(); },t); })();   // open at 10:00: check then
   window.ayuAnnCheck=check;
 })();
 </script>
