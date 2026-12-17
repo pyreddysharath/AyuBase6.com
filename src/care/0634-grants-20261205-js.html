@@ -277,7 +277,7 @@
     if(st.err) h+='<div class="gr-e">'+esc(st.err)+'</div>';
     if(st.busy&&!st.rows) h+='<div class="gr-n">Loading…</div>';
     if(st.rows){
-      h+='<input type="search" class="gr-s" data-f="q" placeholder="Search email" value="'+esc(st.q)+'" aria-label="Search email" autocapitalize="off">';
+      h+='<div class="du-sf"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="text" class="gr-s" data-f="q" placeholder="Search email" value="'+esc(st.q)+'" aria-label="Search email" autocapitalize="off" autocomplete="off">'+(st.q?'<button type="button" class="du-sx" data-a="gr-clr" aria-label="Clear">\u00d7</button>':'')+'</div>';
       if(!rows.filter(function(r){ return !isT(r); }).length) h+='<div class="gr-n">'+(st.q?'No match.':st.gpl!=='all'?'No one with this plan.':'No one yet.')+'</div>';
       rows.forEach(function(r){
         if(isT(r)&&st.edit===r.email){ h+='<button type="button" class="gr-r gr-tp on" data-a="close" aria-expanded="true"><span class="gr-tag">'+esc(r.email.replace(/^_/,'').toUpperCase())+'</span><b class="gr-em">'+esc(r.email)+'</b>'+CV+'</button><div class="gr-raw">'+(r.raw&&r.raw.length?r.raw.map(function(f){ return '<div><b>'+esc(f[0])+'</b><span>'+esc(f[1])+'</span></div>'; }).join(''):'<div><span>No fields</span></div>')+'</div>'; return; }
@@ -317,7 +317,8 @@
   }
   function click(e){
     var b=e.target.closest&&e.target.closest('[data-a]'); if(!b||!host.contains(b)) return; var a=b.dataset.a;
-    if(a==='gr-rf'){ load(true); }
+    if(a==='gr-clr'){ st.q=''; paint(); var _q=host.querySelector('[data-f=q]'); if(_q) _q.focus(); }
+    else if(a==='gr-rf'){ load(true); }
     else if(a==='ds-rf'){ st.dash=null; st.adj=null; loadStats(); if(!st.busy) load(true); st.ext=null; loadExt(); st.tall={rows:[],busy:false,more:true,err:''}; st.pall={rows:[],busy:false,more:true,err:''}; if(st.sec==='trials'&&tmode()==='search') find('trials'); if(st.sec==='play'&&st.pf==='search') find('play'); paint(); }
     else if(a==='pl'){ st.pl=b.dataset.v; st.tn=PG; paint(); if(tmode()==='all') loadAll('trials'); }
     else if(a==='fm'){ var v=b.dataset.v; if(v===st.fm) return; st.fm=v; st.tn=PG; st.sel={}; if(v==='email'){ st.pl='all'; st.sbo=false; st.xo=false; st.xb=''; } else { st.tq=''; st.trows=null; st.tbusy=false; st.terr=''; } paint(); if(tmode()==='all') loadAll('trials'); }
