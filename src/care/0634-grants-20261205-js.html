@@ -366,9 +366,11 @@
       if(r&&r.ok){ st.edit=''; st.draft=null; load(true); } else { st.msg=errTxt(r&&r.error); paint(); }
     },function(){ st.busy=false; st.msg=errTxt('offline'); paint(); });
   }
+  function nudge(){ var c=host.querySelector('.du-fcard'); if(c&&c.scrollIntoView) c.scrollIntoView({block:'nearest',behavior:'smooth'}); }
   function click(e){
     if(plOpen&&!(e.target.closest&&e.target.closest('.du-plwrap'))){ plOpen=false; var pl0=host.querySelector('.du-plist'); if(pl0) pl0.remove(); var pb0=host.querySelector('.du-plsel'); if(pb0){ pb0.classList.remove('open'); pb0.setAttribute('aria-expanded','false'); } }   // a tap anywhere else closes the Plan list
     var b=e.target.closest&&e.target.closest('[data-a]'); if(!b||!host.contains(b)) return; var a=b.dataset.a;
+    if(a==='fm'||a==='pl'||a==='dm') setTimeout(nudge,140);   // bring the fields that just appeared into view
     if(a==='gr-clr'){ st.q=''; paint(); var _q=host.querySelector('[data-f=q]'); if(_q) _q.focus(); }
     else if(a==='gr-rf'){ load(true); }
     else if(a==='ds-rf'){ st.pick=true; st.dash=null; st.adj=null; loadStats(); if(!st.busy) load(true); st.ext=null; loadExt(); st.tall={rows:[],busy:false,more:true,err:''}; st.pall={rows:[],busy:false,more:true,err:''}; if(st.sec==='trials'&&tmode()==='search') find('trials'); if(st.sec==='trials'&&tmode()==='date') loadDate(false); if(st.sec==='play'&&st.pf==='search') find('play'); paint(); }
