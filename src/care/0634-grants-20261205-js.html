@@ -223,16 +223,14 @@
       if(e.target===d||e.target.closest('.as-x')) d.remove();
     });
   }
-  function tStart(){
-    var ds={}, any=0; Object.keys(st.sel).forEach(function(k){ var r=st.sel[k]; if(r&&r.start>0){ ds[fmtD(r.start)]=1; any=1; } });
-    var ks=Object.keys(ds); return !any?'':ks.length===1?ks[0]:'Different dates';
-  }
+  function startLater(){ var sm=dms(st.ef.start,false); if(!sm||sm<=dms(dstr(Date.now()),false)) return false; return Object.keys(st.sel).some(function(k){ var g=grantOf(st.sel[k].email); return g&&!/^_/.test(g.email); }); }
   function tForm(){
     var n=Object.keys(st.sel).length; if(!n) return '';
     var f=st.ef;
     return '<div class="du-sl"><b>Selected ('+n+')</b><button type="button" data-a="sel-clear">Clear</button></div>'
       +'<div class="gr-ed du-fm"><label>Plan<button type="button" class="du-plsel" data-a="plan-pick" aria-haspopup="dialog">'+esc(PLN[f.plan]||'Free')+'</button></label>'
-      +'<div class="gr-2">'+(f.plan==='trial'?'<label>Starts<input type="text" value="'+esc(tStart())+'" placeholder="Their own" disabled></label>':'<label>Starts<input type="date" data-f="es" value="'+esc(f.start||'')+'"></label>')+'<label>Ends<input type="date" data-f="ee" value="'+esc(f.end)+'"></label></div>'
+      +'<div class="gr-2"><label>Starts<input type="date" data-f="es" min="'+dstr(Date.now())+'" value="'+esc(f.start||'')+'"></label><label>Ends<input type="date" data-f="ee" min="'+esc(f.start&&f.start>dstr(Date.now())?f.start:dstr(Date.now()))+'" value="'+esc(f.end)+'"></label></div>'
+      +(startLater()?'<div class="gr-hint">Some selected people already have a plan row. It is replaced now, and the new plan starts on the Starts date.</div>':'')
       +'<label>Days <small>(optional, counted from the start)</small><input type="number" min="1" max="36500" inputmode="numeric" data-f="ed" value="'+esc(f.days)+'"></label>'
       +(st.emsg?'<div class="gr-m">'+esc(st.emsg)+'</div>':'')
       +'<div class="gr-bt"><button type="button" class="gr-b pri" data-a="ext-save"'+(st.ebusy?' disabled':'')+'>'+(st.ebusy?'Saving…':'Save for '+n)+'</button></div></div>';
@@ -257,15 +255,18 @@
   }
   function extSave(){
     var list=Object.keys(st.sel).map(function(k){ return st.sel[k]; }); if(!list.length||st.ebusy) return;
-    var f=st.ef, endMs=dms(f.end,true), startMs=f.plan==='trial'?0:dms(f.start,false), days=f.days===''?0:parseFloat(f.days), a=api();
+    var f=st.ef, endMs=dms(f.end,true), startMs=dms(f.start,false), today=dms(dstr(Date.now()),false), days=f.days===''?0:parseFloat(f.days), a=api();
     if(f.days!==''&&!(days>0&&days<36500)){ st.emsg='Days must be a number above 0.'; paint(); return; }
+    if(startMs&&startMs<today){ st.emsg='Starts cannot be in the past.'; paint(); return; }
+    if(endMs&&endMs<today){ st.emsg='Ends cannot be in the past.'; paint(); return; }
     if(startMs&&endMs&&endMs<startMs){ st.emsg='Ends must be on or after Starts.'; paint(); return; }
     if(f.plan==='trial'&&!endMs&&!(days>0)){ st.emsg='Enter Ends or Days.'; paint(); return; }
     st.ebusy=true; st.emsg=''; paint();
     var okN=0, bad='';
     var chain=list.reduce(function(p,r){ return p.then(function(){
       var q;
-      if(f.plan==='trial'){
+      var g0=grantOf(r.email), hasG=!!(g0&&!/^_/.test(g0.email));
+      if(f.plan==='trial'&&!startMs&&!hasG){
         var to=endMs||(r.start+days*DAYMS), from=r.extendedFrom||(r.start+TRIALD*DAYMS);
         q=a.trialExtend({uid:r.uid,from:from,to:to});
       } else { var g=grantOf(r.email);
@@ -399,7 +400,7 @@
     var f=e.target&&e.target.dataset&&e.target.dataset.f;
     if(f==='df'||f==='dt'){ st[f]=e.target.value; st.sel={}; st.dall={rows:[],busy:false,more:false,err:''}; if(st.df) loadDate(false); else paint(); return; }
     if(f==='ep'){ st.ef.plan=e.target.value; paint(); return; }
-    if(f==='es'){ st.ef.start=e.target.value; return; }
+    if(f==='es'){ var was=startLater(); st.ef.start=e.target.value; if(was!==startLater()) paint(); return; }
     if(f==='ee'){ st.ef.end=e.target.value; return; }
     if(f==='ed'){ st.ef.days=e.target.value; return; }
     if(f==='tq'||f==='pq'){ var sec=f==='pq'?'play':'trials'; st[f]=e.target.value; if(f==='pq'){ st.pn=PG; if(st.pf!=='search'){ st.pf='search'; paint(); var _i=host.querySelector('[data-f=pq]'); if(_i){ _i.focus(); } } } else { st.tn=PG; } clearTimeout(tmr[sec]); tmr[sec]=setTimeout(function(){ find(sec); },350); return; }
