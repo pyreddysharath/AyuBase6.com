@@ -233,17 +233,17 @@
     var n=(st.ext||[]).length, adm={}, em=st.fm==='email';
     (st.ext||[]).forEach(function(r){ var k=(r.extendedBy||'').toLowerCase(); if(k) adm[k]=(adm[k]||0)+1; });
     var ks=Object.keys(adm).sort();
-    var sub=(st.xo&&ks.length)?'<div class="du-xs"><div class="du-xl">EXTENDED BY</div>'
+    var sub=(st.xo&&ks.length)?'<div class="du-xs"><div class="du-xl">Extended By</div>'
       +radios([['','Anyone']].concat(ks.map(function(k){ return [k,k+' ('+adm[k]+')']; })),st.xb,'xb')+'</div>':'';
     var dt=st.fm==='date';
     var body=!st.fm?'':em?'<input type="search" class="du-s" data-f="tq" placeholder="Name or email" value="'+esc(st.tq)+'" autocapitalize="off" autocomplete="off" aria-label="Search by name or email">'
-      :dt?'<div class="du-fbyl du-fp"><span>DATE</span></div>'+radios([['start','Joined'],['endAt','Ends']],st.dm,'dm')
-       +'<div class="du-fbyl du-fgap"><span>RANGE</span></div><div class="du-dr"><label><small>From</small><input type="date" data-f="df" value="'+esc(st.df)+'"></label><label><small>To</small><input type="date" data-f="dt" value="'+esc(st.dt)+'"></label></div>'
-       +'<small class="du-dn">Leave To empty for a single day.</small>'
-      :'<div class="du-fbyl du-fp"><span>PLAN</span></div>'+radios([['all','All'],['free','Free'],['guest','Guest'],['premium','Premium'],['lifetime','Lifetime']],st.pl,'pl')
-       +'<div class="du-fbyl du-fgap"><span>FILTER</span></div>'+cb('sbo',st.sbo,'Subscribed (Play)',st.dash?st.dash.subs:null)+cb('xo',st.xo,'Extended only',st.ext?n:null)+sub;
-    return '<div class="du-fnd"><span>FIND USERS BY</span>'+radios([['plan','Plan'],['email','Email'],['date','Date']],st.fm,'fm')+'</div>'
-      +(st.fm?'<div class="du-fcard">'+body+'</div>':'');
+      :dt?'<div class="du-sub"><div class="du-fbyl du-fp"><span>Date</span></div>'+radios([['start','Joined'],['endAt','Ends']],st.dm,'dm')
+       +'</div><div class="du-sub"><div class="du-fbyl du-fgap"><span>Range</span></div><div class="du-dr"><label><small>From</small><input type="date" data-f="df" value="'+esc(st.df)+'"></label><label><small>To</small><input type="date" data-f="dt" value="'+esc(st.dt)+'"></label></div>'
+       +'<small class="du-dn">Leave To empty for a single day.</small></div>'
+      :'<div class="du-sub"><div class="du-fbyl du-fp"><span>Plan</span></div>'+radios([['all','All'],['free','Free'],['guest','Guest'],['premium','Premium'],['lifetime','Lifetime']],st.pl,'pl')
+       +'</div><div class="du-sub"><div class="du-fbyl du-fgap"><span>Filter</span></div>'+cb('sbo',st.sbo,'Subscribed (Play)',st.dash?st.dash.subs:null)+cb('xo',st.xo,'Extended only',st.ext?n:null)+sub+'</div>';
+    return '<div class="du-sect du-find"><div class="du-fnd"><span>Find Users By</span>'+radios([['plan','Plan'],['email','Email'],['date','Date']],st.fm,'fm')+'</div>'
+      +(st.fm?'<div class="du-fcard">'+body+'</div>':'')+'</div>';
   }
   function extSave(){
     var list=Object.keys(st.sel).map(function(k){ return st.sel[k]; }); if(!list.length||st.ebusy) return;
@@ -281,7 +281,7 @@
       if(tmode()==='all'&&!st.tall.rows.length&&!st.tall.busy&&!st.tall.err) setTimeout(function(){ loadAll('trials'); },0);
       if(st.pick&&!st.pall.rows.length&&!st.pall.busy&&!st.pall.err) setTimeout(function(){ loadAll('play'); },0);
       return filterBar()
-        +'<div class="du-res">'+tRes()+'</div>'+tForm();
+        +'<div class="du-sect du-ppl"><div class="du-res">'+tRes()+'</div></div>'+tForm();
     }
     if(st.pf==='all'&&!st.pall.rows.length&&!st.pall.busy&&!st.pall.err) setTimeout(function(){ loadAll('play'); },0);
     return '<button type="button" class="du-pb" data-a="play-open"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg><span>Open Play Console</span><b>\u2197</b></button>'
