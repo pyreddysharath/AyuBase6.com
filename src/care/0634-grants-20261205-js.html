@@ -117,6 +117,9 @@
     var q=st.tq.trim().toLowerCase();
     return (st.pall.rows||[]).filter(function(r){ return !q||(r.email||'').toLowerCase().indexOf(q)===0||(r.name||'').toLowerCase().indexOf(q)===0; });
   }
+  var PI='<i class="du-pay" aria-hidden="true"><svg viewBox="0 0 24 24" width="100%" height="100%"><path d="M8 5.5v13l11-6.5z"/></svg></i>';
+  function paid(r){ return !!(r&&r.email&&subOf(r.email)); }   // an active Google Play subscription: not editable here
+  function subGone(email){ var f=null; (st.pall.rows||[]).forEach(function(r){ if(r.email===email&&r.status!=='active'&&r.expiry>0) f=r; }); return f; }
   function subOf(email){ var f=null; (st.pall.rows||[]).forEach(function(r){ if(r.email===email&&r.status==='active') f=r; }); return f; }
   // what feeds the Free list: a typed email search, else Extended only, else everyone
   function tmode(){ if(!st.fm) return 'none'; if(st.fm==='date') return st.df?'date':'none'; if(st.fm==='email') return st.tq.trim()?'search':'none'; return st.fm==='plan'?(st.sbo?'sub':(st.xo?'ext':(st.pl?'all':'none'))):'all'; }
@@ -170,16 +173,18 @@
   }
   function trRow(r){
     var now=Date.now(), g=grantOf(r.email), X=r.extendedTo>0, end=effEnd(r), left=Math.ceil((end-now)/DAYMS), on=!!st.sel[r.uid];
-    var ck='<button type="button" class="du-ck'+(on?' on':'')+'" data-a="pick" data-u="'+esc(r.uid)+'" aria-pressed="'+on+'" aria-label="Select '+esc(r.email)+'">'+(on?'\u2713':'')+'</button>';
+    var pd=paid(r), ck=pd?'<button type="button" class="du-ck off" disabled aria-disabled="true" aria-label="'+esc(r.email)+' is subscribed through Google Play and cannot be selected"></button>'
+      :'<button type="button" class="du-ck'+(on?' on':'')+'" data-a="pick" data-u="'+esc(r.uid)+'" aria-pressed="'+on+'" aria-label="Select '+esc(r.email)+'">'+(on?'\u2713':'')+'</button>';
     var l1, l2='', tag='', cls='du-rw';
-    if(g && !/^_/.test(g.email)){
+    if(pd){ tag='<span class="gr-c p du-pc">'+PI+'Premium</span>'; l1='Subscribed · Ends '+fmtD(subOf(r.email).expiry||0);
+    } else if(g && !/^_/.test(g.email)){
       var c=chip(g); tag='<button type="button" class="du-gt" data-a="jump" data-e="'+esc(r.email)+'">'+c+'</button>';
       l1=(planOf(g)==='premium'?'Premium':planOf(g)==='trial'?'Trial grant':'Guest')+' · '+(until(g)==='\u2014'?'Lifetime':until(g));
-    } else if(subOf(r.email)&&!X){ tag='<span class="du-tg a">Subscribed</span>'; l1='Subscribed · Ends '+fmtD(subOf(r.email).expiry||0);
     } else if(X){
       cls+=' du-ex'; tag='<span class="du-xt">Extended</span>';
       l1='Original end '+fmtD(r.extendedFrom||r.start+TRIALD*DAYMS)+' · Extended to '+fmtD(r.extendedTo);
       l2='Extended by '+esc(r.extendedBy||'an admin')+(r.extendedAt?' · '+fmtD(r.extendedAt):'');
+    } else if(subGone(r.email)){ l1='Subscription ended '+fmtD(subGone(r.email).expiry);
     } else l1=r.start?('Started '+fmtD(r.start)+' · '+(left>0?'Ends ':'Ended ')+fmtD(end)+(left>0?' · '+left+(left===1?' day left':' days left'):'')):'';
     return '<div class="'+cls+'">'+ck+'<div class="du-tx"><b>'+esc(r.name||r.email)+'</b>'+(r.name?'<em class="du-ml">'+esc(r.email)+'</em>':'')+'<em>'+esc(l1)+'</em>'+(l2?'<em class="du-l2">'+l2+'</em>':'')+'</div>'+tag+'</div>';
   }
@@ -203,8 +208,8 @@
     } else if(f==='all'){ if(st.tall.busy&&!rows.length) return '<div class="gr-n">Loading…</div>'; }
     else if(st.ext===null) return '<div class="gr-n">Loading…</div>';
     if(!rows.length) return '<div class="gr-n">'+(st.pl&&st.pl!=='all'?'No match in this plan. Try All.':'No match.')+'</div>';
-    var allSel=rows.every(function(r){ return st.sel[r.uid]; });
-    return rh(rows.length+(((f==='all'&&st.tall.more)||(f==='date'&&st.dall.more))?'+':''),'ds-rf',false,false)+'<div class="du-nt"><button type="button" class="du-pl" data-a="sel-all">'+(allSel?'Unselect all':'Select all '+rows.length)+'</button></div>'
+    var pick0=rows.filter(function(r){ return !paid(r); }), allSel=pick0.length>0&&pick0.every(function(r){ return st.sel[r.uid]; });
+    return rh(rows.length+(((f==='all'&&st.tall.more)||(f==='date'&&st.dall.more))?'+':''),'ds-rf',false,false)+(pick0.length?'<div class="du-nt"><button type="button" class="du-pl" data-a="sel-all">'+(allSel?'Unselect all':'Select all '+pick0.length)+'</button></div>':'')
       +rows.map(trRow).join('')+(((f==='all'&&st.tall.busy)||(f==='date'&&st.dall.busy))?'<div class="gr-n">Loading…</div>':moreBtn(hasMore('trials')));
   }
   var PLN={trial:'Free',premium:'Premium',guest:'Guest'};
@@ -352,7 +357,14 @@
     if(s&&e&&e<s){ st.msg='Ends must be after Starts.'; paint(); return; }
     if(d.isNew && st.rows && st.rows.some(function(r){ return r.email===email; })){ st.msg='That email is already in the list; tap it to edit.'; paint(); return; }
     st.msg=''; st.busy=true; paint();
-    a.grantSave({email:email,plan:d.plan,start:s,expiry:e,days:days||0,admin:!!d.admin}).then(function(r){
+    // someone who pays through Google Play is not changed here (one look-up, only when you press Save)
+    var chk=(subOf(email)||!a.subsFind)?Promise.resolve({ok:true,rows:subOf(email)?[subOf(email)]:[]}):a.subsFind(email);
+    chk.then(function(x){
+      if(!x||x.error) throw new Error('lookup');
+      if((x.rows||[]).some(function(q){ return String(q.email||'').toLowerCase()===email&&q.status==='active'; })){ st.busy=false; st.msg='Subscribed through Google Play. Cannot be changed here.'; paint(); return null; }
+      return a.grantSave({email:email,plan:d.plan,start:s,expiry:e,days:days||0,admin:!!d.admin});
+    }).then(function(r){
+      if(r===null) return;
       st.busy=false;
       if(r&&r.ok){ st.edit=''; st.draft=null; st.msg=''; load(true); }
       else { st.msg=errTxt(r&&r.error); paint(); }
@@ -384,8 +396,8 @@
     else if(a==='tf'){ if(st.sec==='play'){ st.pf=b.dataset.v; st.pn=PG; if(st.pf==='all'){ st.pall={rows:[],busy:false,more:true,err:''}; } paint(); } }
     else if(a==='more'){ if(st.sec==='play'){ if(st.pf==='all') loadAll('play'); else { st.pn+=PG; paint(); } } else { if(tmode()==='all') loadAll('trials'); else if(tmode()==='date') loadDate(true); else { st.tn+=PG; paint(); } } }
     else if(a==='sec'){ st.sec=b.dataset.s; st.edit=''; st.draft=null; paint(); }
-    else if(a==='pick'){ var u=b.dataset.u, row=curRows().filter(function(x){ return x.uid===u; })[0]; if(row){ if(st.sel[u]) delete st.sel[u]; else st.sel[u]=row; st.emsg=''; paint(); } }
-    else if(a==='sel-all'){ var rr=curRows(), all=rr.every(function(x){ return st.sel[x.uid]; }); rr.forEach(function(x){ if(all) delete st.sel[x.uid]; else st.sel[x.uid]=x; }); st.emsg=''; paint(); }
+    else if(a==='pick'){ var u=b.dataset.u, row=curRows().filter(function(x){ return x.uid===u; })[0]; if(row&&!paid(row)){ if(st.sel[u]) delete st.sel[u]; else st.sel[u]=row; st.emsg=''; paint(); } }
+    else if(a==='sel-all'){ var rr=curRows().filter(function(x){ return !paid(x); }), all=rr.every(function(x){ return st.sel[x.uid]; }); rr.forEach(function(x){ if(all) delete st.sel[x.uid]; else st.sel[x.uid]=x; }); st.emsg=''; paint(); }
     else if(a==='sel-clear'){ st.sel={}; st.emsg=''; paint(); }
     else if(a==='ext-save'){ extSave(); }
     else if(a==='jump'){ st.sec='grants'; st.q=b.dataset.e||''; paint(); }
