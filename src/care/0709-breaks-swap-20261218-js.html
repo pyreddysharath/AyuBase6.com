@@ -1,0 +1,45 @@
+<script id="breaks-swap-20261218-js">
+(function(){
+  // Breaks: switching a card on or off changes its text (Next time + days  <->  what the break is for). The change is made at once
+  // (as soon as the switch moves) and the text fades in in its place, instead of showing old or half-changed text for a moment.
+  function off(c){ return c.classList.contains('ayu-sub-off') || c.classList.contains('alert-disabled'); }
+  function fade(c, isOff){
+    var nx=c.querySelector('.alert-card-hdr .nx:not(.nd)'), nd=c.querySelector('.alert-card-hdr .nx.nd'); if(!nx) return;
+    var els=[nx,nd].filter(Boolean); if(c._swapT) clearTimeout(c._swapT);
+    els.forEach(function(e){ e.style.setProperty('opacity','0','important'); });
+    var t0=Date.now();
+    (function wait(){
+      var ready = isOff ? nx.dataset.pv==='1' : (nx.dataset.pv!=='1' && !nx.hidden && /\S/.test(nx.textContent));
+      if(!ready && Date.now()-t0<700){ c._swapT=setTimeout(wait,30); return; }
+      els.forEach(function(e){ e.style.removeProperty('opacity'); try{ e.animate([{opacity:0,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:200,easing:'ease-out'}); }catch(x){} });
+    })();
+  }
+  function card(el){ var c=el.closest && el.closest('#alerts-panel .ayu-rem-group .alert-card:not(#reminder-hours-card)'); return c && c.querySelector('.alert-enabled-toggle input') ? c : null; }
+  function watch(){
+    var host=document.getElementById('alerts-panel'); if(!host) return false;
+    new MutationObserver(function(ms){
+      for(var i=0;i<ms.length;i++){
+        var m=ms[i], t=m.target;
+        if(m.attributeName==='aria-pressed' && t.classList && t.classList.contains('ayu-bell')){
+          var c=card(t); if(!c) continue;
+          var want=t.getAttribute('aria-pressed')!=='true';   // the switch moved: the card follows at once
+          if(off(c)!==want){ c.classList.toggle('ayu-sub-off',want); if(!want) c.classList.remove('alert-disabled'); }
+        } else if(m.attributeName==='class' && t.classList && t.classList.contains('alert-card')){
+          var c2=card(t); if(!c2) continue;
+          var was=/\bayu-sub-off\b|\balert-disabled\b/.test(m.oldValue||''), now=off(c2);
+          if(was!==now){
+            if(now){   // switched off: the real next time is dropped at once, so the "what it is for" text can take its place
+              var h1=c2.querySelector('.alert-card-hdr .nx:not(.nd)'), h2=c2.querySelector('.alert-card-hdr .nx.nd');
+              if(h1 && h1.dataset.pv!=='1') h1.hidden=true; if(h2) h2.hidden=true;
+              try{ document.dispatchEvent(new Event('ayu-reminders-changed')); }catch(e){}
+            }
+            fade(c2,now);
+          }
+        }
+      }
+    }).observe(host,{attributes:true,attributeOldValue:true,subtree:true,attributeFilter:['aria-pressed','class']});
+    return true;
+  }
+  var n=0, iv=setInterval(function(){ if(watch() || ++n>80) clearInterval(iv); },250);
+})();
+</script>
