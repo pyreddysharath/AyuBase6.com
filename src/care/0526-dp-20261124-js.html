@@ -8,6 +8,7 @@
   function open(inp){
     var t=new Date(), cur=parse(inp.value)||{y:t.getFullYear(),m:t.getMonth(),d:t.getDate()}, vy=cur.y, vm=cur.m, sel=iso(cur.y,cur.m,cur.d), min=inp.min||'', max=inp.max||'';
     var ov=document.createElement('div'); ov.className='tp-overlay dp-ov'; ov.setAttribute('role','dialog'); ov.setAttribute('aria-modal','true');
+    if(inp.closest&&inp.closest('#sec-admin')) ov.classList.add('dp-ad');   // Admin: the calendar takes the colour of the open section
     var box=document.createElement('div'); box.className='dp'; ov.appendChild(box);
     function draw(){
       var first=new Date(vy,vm,1).getDay(), days=new Date(vy,vm+1,0).getDate(), h='';
@@ -29,7 +30,7 @@
     });
     draw(); document.body.appendChild(ov);
   }
-  function hit(e){ var i=e.target.closest&&e.target.closest('#custom-reminders-card input[type=date]'); if(!i) return null; return i; }
+  function hit(e){ var i=e.target.closest&&e.target.closest('#custom-reminders-card input[type=date], #sec-admin .gr-ed input[type=date]'); if(!i) return null; return i; }
   document.addEventListener('click',function(e){ var i=hit(e); if(!i) return; e.preventDefault(); e.stopPropagation(); open(i); },true);
   document.addEventListener('keydown',function(e){ var i=hit(e); if(!i) return; if(e.key==='Enter'||e.key===' '){ e.preventDefault(); open(i); } },true);
 })();

@@ -213,27 +213,14 @@
       +rows.map(trRow).join('')+(((f==='all'&&st.tall.busy)||(f==='date'&&st.dall.busy))?'<div class="gr-n">Loading…</div>':moreBtn(hasMore('trials')));
   }
   var PLN={trial:'Free',premium:'Premium',guest:'Guest'};
-  // the Plan list opens like the Sound list (the app's own bottom sheet), not the phone's pop-up
-  function planPick(){
-    var o=document.getElementById('ayu-snd'); if(o) o.remove();
-    var ac=''; try{ ac=getComputedStyle(document.documentElement).getPropertyValue('--footer-accent').trim(); }catch(e){} if(!ac) ac='#2f7a12';
-    var d=document.createElement('div'); d.id='ayu-snd'; d.setAttribute('role','dialog'); d.setAttribute('aria-label','Plan'); d.style.setProperty('--as-c',ac);
-    d.innerHTML='<div class="as-box"><div class="as-hd"><span>Plan</span><button type="button" class="as-x" aria-label="Close">\u00d7</button></div><div class="as-list">'
-      +['trial','premium','guest'].map(function(v){ return '<div class="as-r" style="--g:'+ac+'"><button type="button" class="as-o'+(st.ef.plan===v?' on':'')+'" data-v="'+v+'"><i></i><span>'+PLN[v]+'</span></button></div>'; }).join('')+'</div></div>';
-    document.body.appendChild(d);
-    d.addEventListener('click',function(e){
-      e.stopPropagation();
-      var b=e.target.closest('.as-o');
-      if(b){ d.remove(); if(st.ef.plan!==b.dataset.v){ st.ef.plan=b.dataset.v; paint(); } return; }
-      if(e.target===d||e.target.closest('.as-x')) d.remove();
-    });
-  }
+  var plOpen=false;   // the Plan list under its field is open
   function startLater(){ var sm=dms(st.ef.start,false); if(!sm||sm<=dms(dstr(Date.now()),false)) return false; return Object.keys(st.sel).some(function(k){ var g=grantOf(st.sel[k].email); return g&&!/^_/.test(g.email); }); }
   function tForm(){
-    var n=Object.keys(st.sel).length; if(!n) return '';
+    var n=Object.keys(st.sel).length; if(!n){ plOpen=false; return ''; }
     var f=st.ef;
     return '<div class="du-sl"><b>Selected ('+n+')</b><button type="button" data-a="sel-clear">Clear</button></div>'
-      +'<div class="gr-ed du-fm"><label>Plan<button type="button" class="du-plsel" data-a="plan-pick" aria-haspopup="dialog">'+esc(PLN[f.plan]||'Free')+'</button></label>'
+      +'<div class="gr-ed du-fm"><div class="du-plwrap"><label>Plan<button type="button" class="du-plsel'+(plOpen?' open':'')+'" data-a="plan-pick" aria-haspopup="listbox" aria-expanded="'+plOpen+'"><span>'+esc(PLN[f.plan]||'Free')+'</span></button></label>'
+      +(plOpen?'<div class="du-plist" role="listbox">'+['trial','premium','guest'].map(function(v){ return '<button type="button" role="option" class="du-pli'+(f.plan===v?' on':'')+'" aria-selected="'+(f.plan===v)+'" data-a="plan-set" data-v="'+v+'">'+PLN[v]+'</button>'; }).join('')+'</div>':'')+'</div>'
       +'<div class="gr-2"><label>Starts<input type="date" data-f="es" min="'+dstr(Date.now())+'" value="'+esc(f.start||'')+'"></label><label>Ends<input type="date" data-f="ee" min="'+esc(f.start&&f.start>dstr(Date.now())?f.start:dstr(Date.now()))+'" value="'+esc(f.end)+'"></label></div>'
       +(startLater()?'<div class="gr-hint">Some selected people already have a plan row. It is replaced now, and the new plan starts on the Starts date.</div>':'')
       +'<label>Days <small>(optional, counted from the start)</small><input type="number" min="1" max="36500" inputmode="numeric" data-f="ed" value="'+esc(f.days)+'"></label>'
@@ -380,12 +367,14 @@
     },function(){ st.busy=false; st.msg=errTxt('offline'); paint(); });
   }
   function click(e){
+    if(plOpen&&!(e.target.closest&&e.target.closest('.du-plwrap'))){ plOpen=false; var pl0=host.querySelector('.du-plist'); if(pl0) pl0.remove(); var pb0=host.querySelector('.du-plsel'); if(pb0){ pb0.classList.remove('open'); pb0.setAttribute('aria-expanded','false'); } }   // a tap anywhere else closes the Plan list
     var b=e.target.closest&&e.target.closest('[data-a]'); if(!b||!host.contains(b)) return; var a=b.dataset.a;
     if(a==='gr-clr'){ st.q=''; paint(); var _q=host.querySelector('[data-f=q]'); if(_q) _q.focus(); }
     else if(a==='gr-rf'){ load(true); }
     else if(a==='ds-rf'){ st.pick=true; st.dash=null; st.adj=null; loadStats(); if(!st.busy) load(true); st.ext=null; loadExt(); st.tall={rows:[],busy:false,more:true,err:''}; st.pall={rows:[],busy:false,more:true,err:''}; if(st.sec==='trials'&&tmode()==='search') find('trials'); if(st.sec==='trials'&&tmode()==='date') loadDate(false); if(st.sec==='play'&&st.pf==='search') find('play'); paint(); }
     else if(a==='pl'){ st.pick=true; st.pl=b.dataset.v; st.tn=PG; paint(); if(tmode()==='all') loadAll('trials'); }
-    else if(a==='plan-pick'){ planPick(); }
+    else if(a==='plan-pick'){ plOpen=!plOpen; paint(); }
+    else if(a==='plan-set'){ plOpen=false; if(st.ef.plan!==b.dataset.v) st.ef.plan=b.dataset.v; paint(); }
     else if(a==='fm'){ st.pick=true; var v=b.dataset.v; if(v===st.fm) v=''; st.fm=v; st.tn=PG; st.sel={}; if(v!=='plan'){ st.pl=''; st.sbo=false; st.xo=false; st.xb=''; } if(v!=='email'){ st.tq=''; st.trows=null; st.tbusy=false; st.terr=''; } if(v!=='date'){ st.df=''; st.dt=''; st.dall={rows:[],busy:false,more:false,err:''}; } paint(); if(tmode()==='all') loadAll('trials'); }
     else if(a==='dm'){ st.dm=b.dataset.v; st.sel={}; if(st.df) loadDate(false); else paint(); }
     else if(a==='sbo'){ st.pick=true; st.sbo=!st.sbo; st.tn=PG; paint(); if(!st.sbo&&st.tq.trim()) find('trials'); }
