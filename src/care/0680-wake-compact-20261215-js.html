@@ -41,7 +41,9 @@
     function place(){ var w=wrap.getBoundingClientRect(), t=tm.getBoundingClientRect(); if(!w.width||!t.width) return;
       var sv=tm.ownerSVGElement, base=t.bottom;   // the bottom of the circle sits on the bottom (baseline) of the time digits
       try{ var p0=tm.getStartPositionOfChar(0), pt=sv.createSVGPoint(); pt.x=p0.x; pt.y=p0.y; var sp=pt.matrixTransform(tm.getScreenCTM()); if(sp && isFinite(sp.y)) base=sp.y; }catch(e){}
-      b.style.left=''; b.style.top=''; }   // the icon sits in the bottom right corner (CSS)
+      // the icon sits in the bottom right corner of the card; with the settings open, at the bottom right of the top part (just above the settings)
+      var cr=card.getBoundingClientRect(), ar=al.getBoundingClientRect(), open=!al.classList.contains('ayu-closed'), y=open?ar.top-6:cr.bottom-12;
+      b.style.left=Math.round(cr.right-12-30-w.left)+'px'; b.style.top=Math.round(y-30-w.top)+'px'; }
     sync(); place(); card.classList.add('ayu-wk-ready');
   }catch(e){} }
   run(); if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',run); setInterval(run,800);
