@@ -1,0 +1,54 @@
+<script id="footer-fullpage-20261218-js">
+/* Website on a computer / wide screen: a footer section (Settings, Legal, Info, Users ...) opens as a full page with a back arrow, like in the app.
+   The section itself is moved into the page and put back where it was when it closes, so nothing inside it changes. Phones and the app are not touched. */
+(function(){
+  var ov=null, body=null, ttl=null, cur=null, ph=null;
+  function wide(){ return window.innerWidth>=768 && !window.Capacitor && !document.documentElement.classList.contains('ayu-wphone'); }
+  function build(){
+    if(ov) return;
+    var st=document.createElement('style'); st.id='footer-fullpage-css';
+    st.textContent='#ayu-fp{position:fixed;inset:0;z-index:9000;display:none;flex-direction:column;background:linear-gradient(#e9f6df,#f6fbf1);overflow:auto}'
+      +'#ayu-fp.on{display:flex}'
+      +'#ayu-fp .fp-bar{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:14px;padding:12px 24px;background:#2f7a12;color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.2);flex:none}'
+      +'#ayu-fp .fp-bk{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border:0;border-radius:999px;background:rgba(255,255,255,.2);color:#fff;cursor:pointer}'
+      +'#ayu-fp .fp-bk:hover{background:rgba(255,255,255,.32)}'
+      +'#ayu-fp .fp-t{font:800 20px system-ui,sans-serif}'
+      +'#ayu-fp .fp-b{width:100%;max-width:860px;margin:0 auto;padding:22px 20px 60px;box-sizing:border-box}'
+      +'#ayu-fp .fp-b > section,#ayu-fp .fp-b > div{position:static !important;margin:0 !important;max-width:none !important;width:auto !important}';
+    document.head.appendChild(st);
+    ov=document.createElement('div'); ov.id='ayu-fp'; ov.setAttribute('role','dialog'); ov.setAttribute('aria-modal','true');
+    ov.innerHTML='<div class="fp-bar"><button type="button" class="fp-bk" aria-label="Back"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 5l-7 7 7 7"/></svg></button><span class="fp-t"></span></div><div class="fp-b"></div>';
+    document.body.appendChild(ov); body=ov.querySelector('.fp-b'); ttl=ov.querySelector('.fp-t');
+    ov.querySelector('.fp-bk').addEventListener('click',function(){ try{ closeAllFooterSections(); }catch(e){ release(); } });
+    document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&ov.classList.contains('on')&&!e.defaultPrevented){ try{ closeAllFooterSections(); }catch(x){ release(); } } });
+  }
+  function release(){
+    if(!ov||!cur) { if(ov) ov.classList.remove('on'); document.documentElement.style.overflow=''; return; }
+    try{ if(ph&&ph.parentNode) ph.parentNode.insertBefore(cur,ph); if(ph&&ph.parentNode) ph.parentNode.removeChild(ph); }catch(e){}
+    cur=null; ph=null; ov.classList.remove('on'); document.documentElement.style.overflow='';
+    window.scrollTo(window.scrollX,window.scrollY);
+  }
+  var INFO=['appupd','announcements','help'];
+  function visibleId(){ var l=(typeof FOOTER_SECTIONS!=='undefined'&&FOOTER_SECTIONS)||[], f=null; l.forEach(function(x){ var e=document.getElementById('sec-'+x); if(e&&e.style.display==='block'&&!f) f=x; }); return f; }
+  function open(id){
+    var sec=document.getElementById('sec-'+id); if(!sec||sec.style.display!=='block'&&sec!==cur) return;
+    var tab=document.getElementById('tab-'+(INFO.indexOf(id)>=0?'help':id))||document.getElementById('tab-'+id);
+    build();
+    if(cur&&cur!==sec) release();
+    if(cur!==sec){ ph=document.createComment('fp'); sec.parentNode.insertBefore(ph,sec); body.appendChild(sec); cur=sec; }
+    ttl.textContent=(((tab&&tab.getAttribute('title'))||id).split(/[,(:]/)[0]).trim();
+    ov.classList.add('on'); ov.scrollTop=0; document.documentElement.style.overflow='hidden';
+  }
+  var oShow=window.showFooterSection, oClose=window.closeAllFooterSections, oFit=window.ayuFooterFit;
+  if(typeof oShow==='function'&&typeof oClose==='function'){
+    window.closeAllFooterSections=function(){ release(); return oClose.apply(this,arguments); };
+    window.showFooterSection=function(id){
+      var r=oShow.apply(this,arguments);
+      if(wide()){ try{ var v=visibleId(); if(v) open(v); }catch(e){} }
+      return r;
+    };
+    window.addEventListener('resize',function(){ if(ov&&ov.classList.contains('on')&&!wide()){ try{ closeAllFooterSections(); }catch(e){ release(); } } });
+  }
+  if(typeof oFit==='function') window.ayuFooterFit=function(){ if(ov&&ov.classList.contains('on')) return; return oFit.apply(this,arguments); };
+})();
+</script>
