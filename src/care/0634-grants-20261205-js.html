@@ -242,6 +242,7 @@
     var s=st.sec;
     if(s==='trials'){
       // nothing is fetched until Plan or Email is chosen
+      if(st.fm&&st.rows===null&&!st.busy&&!st.err) setTimeout(function(){ load(false); },0);
       if(st.fm&&st.ext===null&&!st.extBusy) setTimeout(loadExt,0);
       if(tmode()==='all'&&!st.tall.rows.length&&!st.tall.busy&&!st.tall.err) setTimeout(function(){ loadAll('trials'); },0);
       if(st.fm&&!st.pall.rows.length&&!st.pall.busy&&!st.pall.err) setTimeout(function(){ loadAll('play'); },0);
@@ -358,7 +359,7 @@
       if(st.edit&&st.draft){ /* keep what was being typed */ }
       paint();
       // the list is fetched only when this part of the page is actually on screen
-      function maybe(){ if(el.offsetParent===null) return; if(st.rows===null && !st.busy) load(false); if(st.dash===null && !st.dbusy && !st.derr) loadStats(); }
+      function maybe(){ /* nothing is fetched on its own: the lists and numbers load only when the admin taps a refresh button or chooses Plan / Email */ }
       try{ var io=new IntersectionObserver(function(en){ if(en.some(function(x){ return x.isIntersecting; })) maybe(); }); io.observe(el); }catch(x){ maybe(); }
     },
     reset:function(){ st=fresh(); }
