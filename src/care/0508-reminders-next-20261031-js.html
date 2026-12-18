@@ -13,7 +13,15 @@
   function nextInterval(key){
     var st=(typeof alertState!=='undefined')&&alertState[key];
     if(!st||!st.enabled||!window.ayuReminderSlots) return null;
-    return window.ayuReminderSlots.next(key,Date.now());
+    // skip days that are not ticked under "On these days"
+    var dd=null; try{ dd=window.ayuDays ? window.ayuDays.get(key==='break-ex' ? 'rem-eyeex' : 'rem-'+key) : null; }catch(e){}
+    var ts=Date.now(), n=null;
+    for(var i=0;i<16;i++){
+      n=window.ayuReminderSlots.next(key,ts);
+      if(!n||!dd||!dd.length||dd.indexOf(new Date(n).getDay())>=0) return n;
+      var x=new Date(n); ts=new Date(x.getFullYear(),x.getMonth(),x.getDate()+1,0,0).getTime()-1;
+    }
+    return n;
   }
   // the next listed time on a chosen weekday (Eyes (Exercise) is a clock alarm, not an interval)
   function nextExercise(){
