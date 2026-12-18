@@ -366,7 +366,13 @@
       if(r&&r.ok){ st.edit=''; st.draft=null; load(true); } else { st.msg=errTxt(r&&r.error); paint(); }
     },function(){ st.busy=false; st.msg=errTxt('offline'); paint(); });
   }
-  function nudge(){ var c=host.querySelector('.du-fcard'); if(c&&c.scrollIntoView) c.scrollIntoView({block:'nearest',behavior:'smooth'}); }
+  // bring the new fields into view; once the first person is listed, scroll just enough to show that record too
+  var nudgeId=0;
+  function nudge(){ var id=++nudgeId, tries=0;
+    (function go(){ if(id!==nudgeId) return;
+      var r=host.querySelector('.du-res .du-rw'), c=host.querySelector('.du-fcard'), t=r||c;
+      if(t&&t.scrollIntoView&&(r||tries>=12||!(st.fm==='plan'||st.fm==='date'))){ t.scrollIntoView({block:'nearest',behavior:'smooth'}); return; }
+      if(++tries<=14) setTimeout(go,150); })(); }
   function click(e){
     if(plOpen&&!(e.target.closest&&e.target.closest('.du-plwrap'))){ plOpen=false; var pl0=host.querySelector('.du-plist'); if(pl0) pl0.remove(); var pb0=host.querySelector('.du-plsel'); if(pb0){ pb0.classList.remove('open'); pb0.setAttribute('aria-expanded','false'); } }   // a tap anywhere else closes the Plan list
     var b=e.target.closest&&e.target.closest('[data-a]'); if(!b||!host.contains(b)) return; var a=b.dataset.a;
