@@ -207,6 +207,22 @@
     return rh(rows.length+(((f==='all'&&st.tall.more)||(f==='date'&&st.dall.more))?'+':''),'ds-rf',false,false)+'<div class="du-nt"><button type="button" class="du-pl" data-a="sel-all">'+(allSel?'Unselect all':'Select all '+rows.length)+'</button></div>'
       +rows.map(trRow).join('')+(((f==='all'&&st.tall.busy)||(f==='date'&&st.dall.busy))?'<div class="gr-n">Loading…</div>':moreBtn(hasMore('trials')));
   }
+  var PLN={trial:'Free',premium:'Premium',guest:'Guest'};
+  // the Plan list opens like the Sound list (the app's own bottom sheet), not the phone's pop-up
+  function planPick(){
+    var o=document.getElementById('ayu-snd'); if(o) o.remove();
+    var ac=''; try{ ac=getComputedStyle(document.documentElement).getPropertyValue('--footer-accent').trim(); }catch(e){} if(!ac) ac='#2f7a12';
+    var d=document.createElement('div'); d.id='ayu-snd'; d.setAttribute('role','dialog'); d.setAttribute('aria-label','Plan'); d.style.setProperty('--as-c',ac);
+    d.innerHTML='<div class="as-box"><div class="as-hd"><span>Plan</span><button type="button" class="as-x" aria-label="Close">\u00d7</button></div><div class="as-list">'
+      +['trial','premium','guest'].map(function(v){ return '<div class="as-r" style="--g:'+ac+'"><button type="button" class="as-o'+(st.ef.plan===v?' on':'')+'" data-v="'+v+'"><i></i><span>'+PLN[v]+'</span></button></div>'; }).join('')+'</div></div>';
+    document.body.appendChild(d);
+    d.addEventListener('click',function(e){
+      e.stopPropagation();
+      var b=e.target.closest('.as-o');
+      if(b){ d.remove(); if(st.ef.plan!==b.dataset.v){ st.ef.plan=b.dataset.v; paint(); } return; }
+      if(e.target===d||e.target.closest('.as-x')) d.remove();
+    });
+  }
   function tStart(){
     var ds={}, any=0; Object.keys(st.sel).forEach(function(k){ var r=st.sel[k]; if(r&&r.start>0){ ds[fmtD(r.start)]=1; any=1; } });
     var ks=Object.keys(ds); return !any?'':ks.length===1?ks[0]:'Different dates';
@@ -215,7 +231,7 @@
     var n=Object.keys(st.sel).length; if(!n) return '';
     var f=st.ef;
     return '<div class="du-sl"><b>Selected ('+n+')</b><button type="button" data-a="sel-clear">Clear</button></div>'
-      +'<div class="gr-ed du-fm"><label>Plan<select data-f="ep">'+[['trial','Trial (free)'],['premium','Premium'],['guest','Guest']].map(function(o){ return '<option value="'+o[0]+'"'+(f.plan===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select></label>'
+      +'<div class="gr-ed du-fm"><label>Plan<button type="button" class="du-plsel" data-a="plan-pick" aria-haspopup="dialog">'+esc(PLN[f.plan]||'Free')+'</button></label>'
       +'<div class="gr-2">'+(f.plan==='trial'?'<label>Starts<input type="text" value="'+esc(tStart())+'" placeholder="Their own" disabled></label>':'<label>Starts<input type="date" data-f="es" value="'+esc(f.start||'')+'"></label>')+'<label>Ends<input type="date" data-f="ee" value="'+esc(f.end)+'"></label></div>'
       +'<label>Days <small>(optional, counted from the start)</small><input type="number" min="1" max="36500" inputmode="numeric" data-f="ed" value="'+esc(f.days)+'"></label>'
       +(st.emsg?'<div class="gr-m">'+esc(st.emsg)+'</div>':'')
@@ -356,6 +372,7 @@
     else if(a==='gr-rf'){ load(true); }
     else if(a==='ds-rf'){ st.pick=true; st.dash=null; st.adj=null; loadStats(); if(!st.busy) load(true); st.ext=null; loadExt(); st.tall={rows:[],busy:false,more:true,err:''}; st.pall={rows:[],busy:false,more:true,err:''}; if(st.sec==='trials'&&tmode()==='search') find('trials'); if(st.sec==='trials'&&tmode()==='date') loadDate(false); if(st.sec==='play'&&st.pf==='search') find('play'); paint(); }
     else if(a==='pl'){ st.pick=true; st.pl=b.dataset.v; st.tn=PG; paint(); if(tmode()==='all') loadAll('trials'); }
+    else if(a==='plan-pick'){ planPick(); }
     else if(a==='fm'){ st.pick=true; var v=b.dataset.v; if(v===st.fm) v=''; st.fm=v; st.tn=PG; st.sel={}; if(v!=='plan'){ st.pl=''; st.sbo=false; st.xo=false; st.xb=''; } if(v!=='email'){ st.tq=''; st.trows=null; st.tbusy=false; st.terr=''; } if(v!=='date'){ st.df=''; st.dt=''; st.dall={rows:[],busy:false,more:false,err:''}; } paint(); if(tmode()==='all') loadAll('trials'); }
     else if(a==='dm'){ st.dm=b.dataset.v; st.sel={}; if(st.df) loadDate(false); else paint(); }
     else if(a==='sbo'){ st.pick=true; st.sbo=!st.sbo; st.tn=PG; paint(); if(!st.sbo&&st.tq.trim()) find('trials'); }
