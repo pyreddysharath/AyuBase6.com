@@ -70,7 +70,7 @@ html.ayu-welcome-on #ayu-wb,html.ayu-welcome-on #ayu-wp{display:none}
     var o={ email:(u.email||'').toLowerCase(), name:u.displayName||'', photo:u.photoURL||'' };
     put(AK,JSON.stringify(o)); return o;
   }
-  function trow(d){ var x=d.data()||{}; return {uid:d.id,email:x.email||'',name:x.name||'',start:ms(x.start),extendedFrom:ms(x.extendedFrom),extendedTo:ms(x.extendedTo),extendedAt:ms(x.extendedAt),extendedBy:x.extendedBy||''}; }
+  function trow(d){ var x=d.data()||{}; return {uid:d.id,email:x.email||'',name:x.name||'',start:ms(x.start),extendedFrom:ms(x.extendedFrom),extendedTo:ms(x.extendedTo),extendedAt:ms(x.extendedAt),extendedBy:x.extendedBy||'',endAt:ms(x.endAt)}; }
   function srow(d){ var x=d.data()||{}; return {email:x.email||'',name:x.name||'',photo:x.photo||'',status:x.status||'',product:x.product||'',start:ms(x.start),expiry:ms(x.expiry),updated:ms(x.updated)}; }
   function ms(t){ try{ return t && t.toMillis ? t.toMillis() : 0; }catch(e){ return 0; } }
   function ref(f,u,name){ return f.F.doc(f.db,'users',u.uid,'backup',name); }
@@ -261,18 +261,48 @@ html.ayu-welcome-on #ayu-wb,html.ayu-welcome-on #ayu-wp{display:none}
         if(!u||!o||!o.uid||!(o.to>0)) return {error:'signin'};
         return sdk.then(function(f){ var F=f.F, T=F.Timestamp, m={};
           if(o.from>0) m.extendedFrom=T.fromMillis(o.from);
-          m.extendedTo=T.fromMillis(o.to); m.extendedAt=F.serverTimestamp(); m.extendedBy=(u.email||'').toLowerCase();
+          m.extendedTo=T.fromMillis(o.to); m.endAt=T.fromMillis(o.to); m.extendedAt=F.serverTimestamp(); m.extendedBy=(u.email||'').toLowerCase();
           return F.updateDoc(F.doc(f.db,'trials',o.uid),m).then(function(){ return {ok:true}; });
         });
       }).catch(function(e){ return {error:(e&&e.code==='permission-denied')?'denied':'offline'}; });
     },
+    // trials whose email or name starts with the typed text (at most 50 of each)
     trialsFind:function(q){
       var k=String(q||'').trim().toLowerCase(); if(!k) return Promise.resolve({ok:true,rows:[]});
       return user().then(function(u){
         if(!u) return {error:'signin'};
-        return sdk.then(function(f){ var F=f.F;
-          return F.getDocs(F.query(F.collection(f.db,'trials'),F.orderBy('email'),F.startAt(k),F.endAt(k+'\uf8ff'),F.limit(50))).then(function(qs){
-            var rows=[]; qs.forEach(function(d){ rows.push(trow(d)); }); return {ok:true,rows:rows};
+        return sdk.then(function(f){ var F=f.F, col=F.collection(f.db,'trials'), seen={}, rows=[];
+          var one=function(field){ return F.getDocs(F.query(col,F.orderBy(field),F.startAt(k),F.endAt(k+'\uf8ff'),F.limit(50))).then(function(qs){
+            qs.forEach(function(d){ if(seen[d.id]) return; seen[d.id]=1; rows.push(trow(d)); }); },function(e){ return {err:e}; }); };
+          return Promise.all([one('email'),one('nameLower')]).then(function(r){ if(r[0]&&r[0].err) throw r[0].err; return {ok:true,rows:rows}; });
+        });
+      }).catch(function(e){ return {error:(e&&e.code==='permission-denied')?'denied':'offline'}; });
+    },
+    // trials whose start date (field 'start') or end date (field 'endAt') falls in [from, to): one page, then pass the last row as "after"
+    trialsByDate:function(o){
+      o=o||{};
+      return user().then(function(u){
+        if(!u||!(o.from>0)||!(o.to>o.from)) return {error:'signin'};
+        return sdk.then(function(f){ var F=f.F, T=F.Timestamp, fld=o.field==='endAt'?'endAt':'start';
+          var qs=[F.collection(f.db,'trials'),F.where(fld,'>=',T.fromMillis(o.from)),F.where(fld,'<',T.fromMillis(o.to)),F.orderBy(fld),F.orderBy(F.documentId())];
+          if(o.after&&o.after.id) qs.push(F.startAfter(T.fromMillis(o.after.t),o.after.id));
+          qs.push(F.limit(Math.max(1,Math.min(o.n||20,50))));
+          return F.getDocs(F.query.apply(F,qs)).then(function(r){ var rows=[]; r.forEach(function(d){ rows.push(trow(d)); }); return {ok:true,rows:rows}; });
+        });
+      }).catch(function(e){ return {error:(e&&e.code==='permission-denied')?'denied':'offline'}; });
+    },
+    // admin, one time: gives older trial records the lower-case name and the end date the searches use (300 records per call; "next" is where the next call starts)
+    trialsBackfill:function(after){
+      return user().then(function(u){
+        if(!u) return {error:'signin'};
+        return sdk.then(function(f){ var F=f.F, T=F.Timestamp, DAY=864e5, qs=[F.collection(f.db,'trials'),F.orderBy(F.documentId())];
+          if(after) qs.push(F.startAfter(after)); qs.push(F.limit(300));
+          return F.getDocs(F.query.apply(F,qs)).then(function(r){
+            var b=F.writeBatch(f.db), upd=0, last='';
+            r.forEach(function(d){ last=d.id; var x=d.data()||{}; if(typeof x.nameLower==='string'&&x.endAt) return; var st=ms(x.start); if(!st) return;
+              var end=ms(x.extendedTo)||(st+30*DAY); b.update(d.ref,{nameLower:String(x.name||'').toLowerCase(),endAt:T.fromMillis(end)}); upd++; });
+            var res={ok:true,scanned:r.size,updated:upd,next:r.size<300?'':last};
+            return upd?b.commit().then(function(){ return res; }):res;
           });
         });
       }).catch(function(e){ return {error:(e&&e.code==='permission-denied')?'denied':'offline'}; });
