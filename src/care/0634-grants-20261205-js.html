@@ -119,7 +119,7 @@
   }
   function subOf(email){ var f=null; (st.pall.rows||[]).forEach(function(r){ if(r.email===email&&r.status==='active') f=r; }); return f; }
   // what feeds the Free list: a typed email search, else Extended only, else everyone
-  function tmode(){ if(!st.fm) return 'none'; if(st.fm==='date') return st.df?'date':'none'; if(st.fm==='email') return st.tq.trim()?'search':'none'; return st.fm==='plan'?(st.sbo?'sub':(st.xo?'ext':'all')):'all'; }
+  function tmode(){ if(!st.fm) return 'none'; if(st.fm==='date') return st.df?'date':'none'; if(st.fm==='email') return st.tq.trim()?'search':'none'; return st.fm==='plan'?(st.sbo?'sub':(st.xo?'ext':(st.pl?'all':'none'))):'all'; }
   // "All users" in Trials leaves out people who hold a live grant (they are in Grants); a search for their email still finds them
   function noGrant(l){ return l.filter(function(r){ var g=grantOf(r.email); return !(g&&!/^_/.test(g.email)&&liveGrant(g)); }); }
   function shown(sec){ var l=allRows(sec); if(sec==='trials') l=byPlan(l); var all=(sec==='play'?st.pf:tmode())==='all'||(sec!=='play'&&tmode()==='date'); return all?l:l.slice(0,sec==='play'?st.pn:st.tn); }
