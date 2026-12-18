@@ -172,7 +172,7 @@
   function applyPlay(b){
     if(!b||b.available===false||b.error) return; var o=load(); if(o.sim) return;
     if(!BILL && isApp()){ BILL=true; s('ayuBase6-bill','1'); }
-    if(b.active){ if(o.mode!=='gift') o.mode='premium'; o.playExp=+b.expiry||0; o.src=o.mode==='gift'?o.src:'Google Play'; o.playSub=1; if(b.product) o.playSku=String(b.product); if(!o.playStart) o.playStart=Date.now(); }   // a gift already gives full access, so it stays; playSub: has had a Play subscription, so Manage plan stays reachable after it ends
+    if(b.active){ if(o.mode!=='gift') o.mode='premium'; o.playExp=+b.expiry||0; o.playRenew=!!b.renewing; o.src=o.mode==='gift'?o.src:'Google Play'; o.playSub=1; if(b.product) o.playSku=String(b.product); if(!o.playStart) o.playStart=Date.now(); }   // a gift already gives full access, so it stays; playSub: has had a Play subscription, so Manage plan stays reachable after it ends
     else if(o.mode==='premium'){ o.mode='trial'; o.playExp=0; }
     var sent=b.active?'a:'+(b.product||''):(o.playSub?'e':'');
     if(sent && o.subSent!==sent){   // tell the Admin list (an approximate record written by the phone)
@@ -353,7 +353,7 @@
     pf.innerHTML=MENU;
       +(k==='trial'&&enforce()?'<i class="bd">'+x.left+'d</i>':'')+((k==='premium'||k==='gift')?'<i class="bd">★</i>':'')+(k==='expired'&&enforce()?'<i class="bd bx">!</i>':'');
     if(card) buildCard();
-    syncNotices(); menuDot();
+    syncNotices(); syncSub(); menuDot();
   }
   // A dot at the top right of the menu button while Settings, Info, Legal or More from us has one waiting (not once seen or skipped)
   function menuDot(){ try{ var has=['info','settings','legal','othersites'].some(tabDot), e=pf.querySelector('.rd'); if(has&&!e) pf.insertAdjacentHTML('beforeend','<i class="rd"></i>'); else if(!has&&e) e.remove(); }catch(x){} }
@@ -368,6 +368,11 @@
   function badge(x){ var k=x.k; if(k==='web') return ['w','']; if(k==='gift' && (x.pv ? !x.end : !(+load().giftExp>0))) return ['l','\u2605 PREMIUM \u2605'];   // a gift with no end date: its own black and gold badge
     if(k==='premium'||k==='gift') return ['p','\u2605 PREMIUM \u2605']; if(k==='trial') return ['t','\u2605 TRIAL \u00b7 '+x.left+'d \u2605']; return ['f','\u2605 FREE \u2605']; }
   // The free-trial notices (7, 3 and 1 days before the end, and at the end) are set by the phone while a trial runs
+  // the end of a paid or gifted Premium is watched on the phone itself (notices 7 and 1 day before when it will not renew, a check with Google Play at the end)
+  function syncSub(){ try{ if(!window.ayuSubNotices) return; var x=rst(), o=load(), on=enforce()&&!pv&&!!o.signed, end=0, renew=false, src='play';
+    if(on&&x.k==='premium'&&o.playExp>0){ end=o.playExp; renew=!!o.playRenew; }
+    else if(on&&x.k==='gift'&&o.giftExp>0){ end=o.giftExp; src='gift'; }
+    window.ayuSubNotices(end,renew,src,end>0); }catch(e){} }
   function syncNotices(){ try{ if(!window.ayuTrialNotices) return; var x=rst(), o=load(), on=enforce()&&!pv&&x.k==='trial'&&!!o.signed; window.ayuTrialNotices(on?(o.trialEnd>0?o.trialEnd:(o.trialStart||0)+TRIAL*DAY):0,on); }catch(e){} }
   // "Valid till 31 Dec 2026 · 28 days left" for a trial or a gifted premium (a gift with no end date says Lifetime); nothing for a plan whose end the app does not know
   function validPill(x,o){
