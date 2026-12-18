@@ -2,7 +2,7 @@
 /* Admin: the people who have been given access (Firebase grants/{email}) — view, search, edit, add and remove, at the bottom of the Admin page.
    Used by the app, the phone browser (plan code, 0630) and the desktop website (0633). Talks to window.ayuAuth.grantsList / grantSave / grantDelete. */
 (function(){
-  function fresh(){ return {rows:null,busy:false,err:'',q:'',edit:'',draft:null,msg:'',sec:'trials',pl:'',gpl:'all',adj:null,adjBusy:false,pf:'search',pn:10,tn:10,tall:{rows:[],busy:false,more:true,err:''},pall:{rows:[],busy:false,more:true,err:''},dash:null,dbusy:false,derr:'',tq:'',dm:'start',df:'',dt:'',dall:{rows:[],busy:false,more:false,err:''},bf:null,nm:{},trows:null,tbusy:false,terr:'',fm:'',xo:false,sbo:false,xb:'',ext:null,extBusy:false,sel:{},ef:{plan:'trial',end:'',days:''},emsg:'',ebusy:false,pq:'',prows:null,pbusy:false,perr:''}; }
+  function fresh(){ return {rows:null,busy:false,err:'',q:'',edit:'',draft:null,msg:'',sec:'trials',pl:'',gpl:'all',adj:null,adjBusy:false,pf:'search',pn:10,tn:10,tall:{rows:[],busy:false,more:true,err:''},pall:{rows:[],busy:false,more:true,err:''},dash:null,dbusy:false,derr:'',tq:'',dm:'start',df:'',dt:'',dall:{rows:[],busy:false,more:false,err:''},nm:{},trows:null,tbusy:false,terr:'',fm:'',xo:false,sbo:false,xb:'',ext:null,extBusy:false,sel:{},ef:{plan:'trial',end:'',days:''},emsg:'',ebusy:false,pq:'',prows:null,pbusy:false,perr:''}; }
   var st=fresh(), host=null, me='', tmr={};
   function esc(t){ return String(t==null?'':t).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
   function fmtD(t){ return new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}); }
@@ -144,23 +144,6 @@
     setTimeout(function(){ fin({error:'offline'}); },12000);
     try{ a.trialsByDate({field:fld,from:r.from,to:r.to,n:PG,after:last?{t:(fld==='endAt'?last.endAt:last.start),id:last.uid}:null}).then(fin,function(){ fin({error:'offline'}); }); }catch(x){ fin({error:'offline'}); }
   }
-  // one time: gives older records the lower-case name and end date the searches use
-  function backfill(){
-    var a=api(); if(!a||!a.trialsBackfill||(st.bf&&st.bf.busy)) return;
-    st.bf={busy:true,scanned:0,updated:0,msg:''}; paint();
-    function step(after){
-      a.trialsBackfill(after).then(function(r){
-        if(!r||!r.ok){ st.bf.busy=false; st.bf.msg=errTxt(r&&r.error); paint(); return; }
-        st.bf.scanned+=r.scanned; st.bf.updated+=r.updated;
-        if(r.next){ paint(); step(r.next); } else { st.bf.busy=false; st.bf.msg='Done. '+st.bf.updated+' of '+st.bf.scanned+' records updated.'; paint(); }
-      },function(){ st.bf.busy=false; st.bf.msg=errTxt('offline'); paint(); });
-    }
-    step('');
-  }
-  function bfHtml(){
-    var b=st.bf;
-    return '<div class="du-bf"><button type="button" class="du-pl" data-a="bf"'+(b&&b.busy?' disabled':'')+'>'+(b&&b.busy?'Updating… '+b.scanned+' checked':'Update older records')+'</button>'+(b&&b.msg?'<small>'+esc(b.msg)+'</small>':'')+'</div>';
-  }
   function resHtml(sec){
     if(sec==='trials') return tRes();
     var all=st.pf==='all', o=st.pall, q=st.pq.trim();
@@ -243,10 +226,10 @@
     var sub=(st.xo&&ks.length)?'<div class="du-xs"><div class="du-xl">EXTENDED BY</div>'
       +radios([['','Anyone']].concat(ks.map(function(k){ return [k,k+' ('+adm[k]+')']; })),st.xb,'xb')+'</div>':'';
     var dt=st.fm==='date';
-    var body=!st.fm?'':em?'<input type="search" class="du-s" data-f="tq" placeholder="Name or email" value="'+esc(st.tq)+'" autocapitalize="off" autocomplete="off" aria-label="Search by name or email">'+bfHtml()
+    var body=!st.fm?'':em?'<input type="search" class="du-s" data-f="tq" placeholder="Name or email" value="'+esc(st.tq)+'" autocapitalize="off" autocomplete="off" aria-label="Search by name or email">'
       :dt?'<div class="du-fbyl du-fp"><span>DATE</span></div>'+radios([['start','Joined'],['endAt','Ends']],st.dm,'dm')
        +'<div class="du-fbyl du-fgap"><span>RANGE</span></div><div class="du-dr"><label><small>From</small><input type="date" data-f="df" value="'+esc(st.df)+'"></label><label><small>To</small><input type="date" data-f="dt" value="'+esc(st.dt)+'"></label></div>'
-       +'<small class="du-dn">Leave To empty for a single day.</small>'+bfHtml()
+       +'<small class="du-dn">Leave To empty for a single day.</small>'
       :'<div class="du-fbyl du-fp"><span>PLAN</span></div>'+radios([['all','All'],['free','Free'],['guest','Guest'],['premium','Premium'],['lifetime','Lifetime']],st.pl,'pl')
        +'<div class="du-fbyl du-fgap"><span>FILTER</span></div>'+cb('sbo',st.sbo,'Subscribed (Play)',st.dash?st.dash.subs:null)+cb('xo',st.xo,'Extended only',st.ext?n:null)+sub;
     return '<div class="du-fnd"><span>FIND USERS BY</span>'+radios([['plan','Plan'],['email','Email'],['date','Date']],st.fm,'fm')+'</div>'
@@ -370,7 +353,6 @@
     else if(a==='pl'){ st.pl=b.dataset.v; st.tn=PG; paint(); if(tmode()==='all') loadAll('trials'); }
     else if(a==='fm'){ var v=b.dataset.v; if(v===st.fm) v=''; st.fm=v; st.tn=PG; st.sel={}; if(v!=='plan'){ st.pl=''; st.sbo=false; st.xo=false; st.xb=''; } if(v!=='email'){ st.tq=''; st.trows=null; st.tbusy=false; st.terr=''; } if(v!=='date'){ st.df=''; st.dt=''; st.dall={rows:[],busy:false,more:false,err:''}; } paint(); if(tmode()==='all') loadAll('trials'); }
     else if(a==='dm'){ st.dm=b.dataset.v; st.sel={}; if(st.df) loadDate(false); else paint(); }
-    else if(a==='bf'){ backfill(); }
     else if(a==='sbo'){ st.sbo=!st.sbo; st.tn=PG; paint(); if(!st.sbo&&st.tq.trim()) find('trials'); }
     else if(a==='xo'){ st.xo=!st.xo; st.xb=''; st.tn=PG; if(st.xo&&st.ext===null) loadExt(); paint(); }
     else if(a==='xb'){ st.xb=b.dataset.v; st.tn=PG; paint(); }
