@@ -207,12 +207,16 @@
     return rh(rows.length+(((f==='all'&&st.tall.more)||(f==='date'&&st.dall.more))?'+':''),'ds-rf',false,false)+'<div class="du-nt"><button type="button" class="du-pl" data-a="sel-all">'+(allSel?'Unselect all':'Select all '+rows.length)+'</button></div>'
       +rows.map(trRow).join('')+(((f==='all'&&st.tall.busy)||(f==='date'&&st.dall.busy))?'<div class="gr-n">Loading…</div>':moreBtn(hasMore('trials')));
   }
+  function tStart(){
+    var ds={}, any=0; Object.keys(st.sel).forEach(function(k){ var r=st.sel[k]; if(r&&r.start>0){ ds[fmtD(r.start)]=1; any=1; } });
+    var ks=Object.keys(ds); return !any?'':ks.length===1?ks[0]:'Different dates';
+  }
   function tForm(){
     var n=Object.keys(st.sel).length; if(!n) return '';
     var f=st.ef;
     return '<div class="du-sl"><b>Selected ('+n+')</b><button type="button" data-a="sel-clear">Clear</button></div>'
       +'<div class="gr-ed du-fm"><label>Plan<select data-f="ep">'+[['trial','Trial (free)'],['premium','Premium'],['guest','Guest']].map(function(o){ return '<option value="'+o[0]+'"'+(f.plan===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select></label>'
-      +'<div class="gr-2">'+(f.plan==='trial'?'<label>Starts<input type="text" value="" placeholder="Their own" disabled></label>':'<label>Starts<input type="date" data-f="es" value="'+esc(f.start||'')+'"></label>')+'<label>Ends<input type="date" data-f="ee" value="'+esc(f.end)+'"></label></div>'
+      +'<div class="gr-2">'+(f.plan==='trial'?'<label>Starts<input type="text" value="'+esc(tStart())+'" placeholder="Their own" disabled></label>':'<label>Starts<input type="date" data-f="es" value="'+esc(f.start||'')+'"></label>')+'<label>Ends<input type="date" data-f="ee" value="'+esc(f.end)+'"></label></div>'
       +'<label>Days <small>(optional, counted from the start)</small><input type="number" min="1" max="36500" inputmode="numeric" data-f="ed" value="'+esc(f.days)+'"></label>'
       +(st.emsg?'<div class="gr-m">'+esc(st.emsg)+'</div>':'')
       +'<div class="gr-bt"><button type="button" class="gr-b pri" data-a="ext-save"'+(st.ebusy?' disabled':'')+'>'+(st.ebusy?'Saving…':'Save for '+n)+'</button></div></div>';
