@@ -2,9 +2,15 @@
 /* One-time "Set up Ayu Base6" sheet (Android app): the phone permissions and the cloud copy, in one place */
 #ayu-setup{position:fixed;inset:0;z-index:2147483100;background:rgba(15,23,42,.55);display:flex;align-items:flex-end;justify-content:center;font-family:inherit}
 #ayu-setup .su-card{width:100%;max-width:520px;max-height:94vh;overflow:auto;background:#fff;border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px));box-sizing:border-box;box-shadow:0 -8px 30px rgba(0,0,0,.25);color:#0f172a}
-#ayu-setup .su-h{font-size:19px;font-weight:800;margin:0 0 2px}
-#ayu-setup .su-s{font-size:13px;color:#475569;margin:0 0 12px}
-#ayu-setup .su-r{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid #e2e8f0}
+#ayu-setup .su-hd{display:flex;align-items:center;justify-content:center;gap:9px;width:max-content;max-width:100%;margin:0 auto 3px}
+#ayu-setup .su-hd svg,#ayu-setup .su-hd img{width:44px;height:auto;max-width:44px;flex:none;margin:0;display:block}
+#ayu-setup .su-w{font-size:21px;line-height:1.1;white-space:nowrap}
+#ayu-setup .su-w .a,#ayu-setup .su-w .b{font-family:'Baskerville Ayu',Georgia,serif;font-weight:700}
+#ayu-setup .su-w .a{color:#3a7fc4}
+#ayu-setup .su-w .b{color:#6cb33f}
+#ayu-setup .su-w .z{font-size:19px;font-weight:800;color:#0f172a}
+#ayu-setup .su-s{font-size:12px;color:#475569;margin:0 auto 12px;width:max-content;max-width:none;text-align:center;white-space:nowrap}
+#ayu-setup .su-r{display:flex;align-items:center;gap:10px;padding:9px 10px;margin:0 0 6px;border-radius:14px;background:color-mix(in srgb,var(--footer-accent,#4098bd) 11%,#fff)}
 #ayu-setup .su-n{flex:0 0 26px;height:26px;border-radius:50%;background:var(--footer-accent,#4098bd);color:#fff;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center}
 #ayu-setup .su-t{flex:1;min-width:0}
 #ayu-setup .su-t b{display:block;font-size:14px;font-weight:700}
@@ -16,7 +22,7 @@
 #ayu-setup .su-sw::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}
 #ayu-setup .su-sw[aria-checked="true"]{background:var(--footer-accent,#4098bd)}
 #ayu-setup .su-sw[aria-checked="true"]::after{left:23px}
-#ayu-setup .su-done{margin-top:12px;width:100%;border:0;border-radius:14px;background:var(--footer-accent,#4098bd);color:#fff;font:inherit;font-size:15px;font-weight:800;padding:12px;cursor:pointer}
+#ayu-setup .su-done{margin-top:10px;width:100%;border:0;border-radius:14px;background:var(--footer-accent,#4098bd);color:#fff;font:inherit;font-size:14px;font-weight:800;padding:8px;cursor:pointer}
 #ayu-setup .su-later{text-align:center;font-size:12px;color:#64748b;margin-top:8px}
 #ayu-setup .su-later svg{vertical-align:-4px;margin:0 2px}
 </style>
@@ -49,12 +55,18 @@
     }catch(e){}
     setTimeout(refresh,700); setTimeout(refresh,2500);
   }
+  function mark(){   // the same logo as the page header (it follows the festival look)
+    try{ var m=document.getElementById('app-logo-mark'); if(!m) return ''; var c=m.cloneNode(true); c.removeAttribute('id'); c.removeAttribute('class'); c.setAttribute('aria-hidden','true'); c.removeAttribute('style'); return c.outerHTML; }catch(e){ return ''; }
+  }
+  function fit(){   // the line under the title is never wider than the title
+    try{ var hd=el.querySelector('.su-hd'), sb=el.querySelector('.su-s'); if(!hd||!sb) return; var w=hd.getBoundingClientRect().width, f=12; sb.style.fontSize=f+'px'; while(sb.scrollWidth>w && f>8){ f-=.5; sb.style.fontSize=f+'px'; } }catch(e){}
+  }
   function paint(list){
-    var h='<div class="su-card"><p class="su-h">Set up Ayu Base6</p><p class="su-s">So your reminders ring on time.</p>', i=0;
+    var h='<div class="su-card"><div class="su-hd">'+mark()+'<span class="su-w"><span class="a">Ayu</span> <span class="b">Base6</span> <span class="z">Setup</span></span></div><p class="su-s">So your reminders ring on time.</p>', i=0;
     list.forEach(function(r){ i++; h+='<div class="su-r"><span class="su-n">'+i+'</span><div class="su-t"><b>'+r.t+'</b><small>'+r.d+'</small></div>'+(r.ok?'<span class="su-ok">'+TICK+'</span>':'<button type="button" class="su-go" data-a="'+r.id+'">Allow</button>')+'</div>'; });
-    if(cloudOn()) h+='<div class="su-r"><span class="su-n">'+(++i)+'</span><div class="su-t"><b>Save a copy to your account</b><small>Safe if you change phones.</small></div><button type="button" class="su-sw" role="switch" aria-label="Save a copy to your account" aria-checked="'+sw+'"></button></div>';
+    if(cloudOn()) h+='<div class="su-r"><span class="su-n">'+(++i)+'</span><div class="su-t"><b>Save a copy to Google</b><small>Safe if you change phones.</small></div><button type="button" class="su-sw" role="switch" aria-label="Save a copy to Google" aria-checked="'+sw+'"></button></div>';
     h+='<button type="button" class="su-done">Let’s go</button><div class="su-later">Change later: '+MENU+' › <b>Settings</b>.</div></div>';
-    el.innerHTML=h;
+    el.innerHTML=h; fit();
   }
   function refresh(){
     if(!el) return;
