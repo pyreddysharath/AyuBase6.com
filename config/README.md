@@ -32,8 +32,11 @@ The notice that says the plan **has ended and reminders are paused** is always s
 | Line | Default | Range | What it does |
 |---|---|---|---|
 | `banner` | `true` | true / false | The footer banner for a new Play version. Off: no banner (the App Update screen still works). |
-| `checkEveryHours` | `6` | 1 to 72 | How often the app looks for a new version when it opens or comes to the front. |
+| `checkEveryHours` | `1` | 1 to 72 | The app always looks for a new version each time it opens. This is the gap before it looks again when the person comes back to it from another app. |
 | `hideDays` | `7` | 1 to 30 | Days the banner stays hidden after the person taps its X (a newer version shows it again). |
+| `requiredCode` | `0` | 0 and up | Must-update. A Play version number (for example `95`). Anyone on an older build sees the update bar without the X until they update, even if they hid it before. `0` = nobody is forced. Set it back to `0` to switch it off (the app notices within a day). |
+| `requiredText` | `""` | up to 40 letters | The words on the must-update bar. Blank = "Update required". |
+| `requiredUntil` | `""` | date like `25-Dec-2026` | The must-update stops after this date. Blank = no end date: it lasts until the person updates or `requiredCode` is `0`. |
 
 ### `asks` (the questions the app asks about permissions)
 | Line | Default | What it does |
