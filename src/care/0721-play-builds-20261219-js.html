@@ -1,0 +1,55 @@
+<style id="play-builds-20261219">
+/* Info → App Update, admin accounts only: the "Admin view · Google Play" box below Check for update */
+html body #sec-app #au-play{box-sizing:border-box;margin:14px 0 6px;padding:12px 12px 10px;border-radius:16px;border:1.5px dashed color-mix(in srgb,var(--footer-accent,#4a9a2a) 55%,#fff);text-align:left}
+html body #sec-app #au-play .ap-h{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800;color:var(--footer-accent,#4a9a2a)}
+html body #sec-app #au-play .ap-chip{background:var(--footer-accent,#4a9a2a);color:#fff;border-radius:6px;padding:1px 7px;font-size:10.5px;font-weight:800}
+html body #sec-app #au-play .ap-r{display:flex;align-items:center;gap:8px;padding:9px 12px;margin-top:6px;border-radius:12px;background:color-mix(in srgb,var(--footer-accent,#4a9a2a) 12%,#fff)}
+html body #sec-app #au-play .ap-k{flex:1;min-width:0;font-weight:800;font-size:14px;color:#2f4f2a}
+html body #sec-app #au-play .ap-v{font-size:13px;color:#4b5563;white-space:nowrap}
+html body #sec-app #au-play .ap-v b{color:#14301a}
+</style>
+<script id="play-builds-20261219-js">
+(function(){
+  // Admin accounts only: which version is in Production and in Internal testing on Google Play.
+  // The numbers come from play/status.json in the app's GitHub repo (a GitHub job reads Google Play and writes it).
+  // Read at most once a day, only when an admin opens Info → App Update. Nothing is asked of Firebase.
+  if(!window.AYU_ANDROID) return;
+  var K='ayuPlayBuilds', TRY='ayuPlayBuildsTry', DAY=864e5, URL_='https://raw.githubusercontent.com/pyreddysharath/ayubase6-android/main/play/status.json';
+  function admin(){ try{ var o=JSON.parse(localStorage.getItem('ayuBase6-plan')||'{}'); return !!(o && o.signed && o.admin); }catch(e){ return false; } }
+  function cache(){ try{ return JSON.parse(localStorage.getItem(K)||'null')||{}; }catch(e){ return {}; } }
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function load(){
+    try{
+      var now=Date.now(), c=cache(), tr=+localStorage.getItem(TRY)||0;
+      if(now-(+c.at||0)<DAY || now-tr<3600e3) return;
+      localStorage.setItem(TRY,String(now));
+      fetch(URL_,{cache:'no-cache'}).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(j){
+        if(!j || typeof j!=='object' || Array.isArray(j)) return;
+        try{ localStorage.setItem(K,JSON.stringify({at:Date.now(),data:j})); }catch(e){}
+        paint();
+      }).catch(function(){});
+    }catch(e){}
+  }
+  function row(k,t){
+    var v=(t && t.code>0) ? 'Version <b>'+esc(t.name||'?')+'</b> &nbsp;·&nbsp; code <b>'+(t.code|0)+'</b>'+(t.rollout?' &nbsp;·&nbsp; '+(t.rollout|0)+'% rollout':'') : 'Not released';
+    return '<div class="ap-r"><div class="ap-k">'+k+'</div><div class="ap-v">'+v+'</div></div>';
+  }
+  function paint(){
+    var sec=document.getElementById('sec-app'), card=sec && sec.querySelector('.au-card'), box=document.getElementById('au-play');
+    var d=cache().data;
+    if(!card || !admin() || !d){ if(box) box.remove(); return; }
+    var html='<div class="ap-h"><span class="ap-chip">Admin view</span><span>Google Play</span></div>'+row('Production',d.production)+row('Internal testing',d.internal);
+    if(!box){ box=document.createElement('div'); box.id='au-play'; card.insertAdjacentElement('afterend',box); }
+    else if(box.previousElementSibling!==card) card.insertAdjacentElement('afterend',box);
+    if(box.__h!==html){ box.innerHTML=html; box.__h=html; }
+  }
+  setInterval(function(){
+    try{
+      var sec=document.getElementById('sec-app'), shown=!!(sec && sec.offsetParent!==null);
+      if(!shown){ return; }
+      if(admin()) load();
+      paint();
+    }catch(e){}
+  },1500);
+})();
+</script>
