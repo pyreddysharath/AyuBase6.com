@@ -1,0 +1,30 @@
+<script id="admin-menu-crown-20261220-js">
+(function(){
+  // Admin accounts, phone app and phone browser: while the menu is open its button is a gold tab with a black crown (like the website's Admin crown).
+  // Closed, and for everyone else, it stays the three lines.
+  var CROWN='<svg class="ayu-crn" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:26px;height:26px;display:block;color:#111"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></svg>';
+  function phone(){ try{ return !!window.AYU_ANDROID || window.matchMedia('(max-width:767px)').matches; }catch(e){ return false; } }
+  function admin(){
+    try{ var o=JSON.parse(localStorage.getItem('ayuBase6-plan')||'{}'); if(o && o.signed && o.admin) return true; }catch(e){}
+    try{ var w=window.ayuWebAcct && window.ayuWebAcct.adminInfo && window.ayuWebAcct.adminInfo(); if(w && w.admin) return true; }catch(e){}
+    return false;
+  }
+  var busy=false;
+  function sync(){
+    if(busy) return; busy=true;
+    try{
+      var pf=document.getElementById('ayu-pf'); if(!pf) return;
+      var want=phone() && !!document.getElementById('ayu-pfc') && admin(), has=!!pf.querySelector('.ayu-crn');
+      if(want && !has){ pf.innerHTML=CROWN; pf.style.setProperty('--ayu-c','#e8b422'); }
+      else if(!want && (has || pf.style.getPropertyValue('--ayu-c'))){
+        pf.style.removeProperty('--ayu-c');
+        if(has) pf.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
+      }
+    }catch(e){} finally{ busy=false; }
+  }
+  var mo=new MutationObserver(function(){ sync(); });
+  function start(){ var pf=document.getElementById('ayu-pf'); try{ mo.observe(document.body,{childList:true}); if(pf) mo.observe(pf,{childList:true}); }catch(e){} sync(); }
+  if(document.body) start(); else document.addEventListener('DOMContentLoaded',start);
+  setInterval(function(){ var pf=document.getElementById('ayu-pf'); if(pf && !pf.__crn){ pf.__crn=1; try{ mo.observe(pf,{childList:true}); }catch(e){} } sync(); },700);
+})();
+</script>
