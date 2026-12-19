@@ -1,0 +1,27 @@
+<style id="admin-row-cards-20261220">
+/* Admin lists (Users → All and Grants): every person is its own card; the cards alternate dark and light in the section's own colour, starting dark */
+html body #sec-admin .gr-r[data-zb],html body #sec-admin .du-rw[data-zb]{box-sizing:border-box;border:1.5px solid color-mix(in srgb,var(--footer-accent,#4a9a2a) 28%,#fff)!important;border-radius:16px!important;margin:0 0 10px!important;padding-left:14px!important;padding-right:12px!important;box-shadow:0 1px 3px rgba(0,0,0,.08)!important}
+html body #sec-admin .gr-r[data-zb="0"],html body #sec-admin .du-rw[data-zb="0"]{background:color-mix(in srgb,var(--footer-accent,#4a9a2a) 34%,#fff)!important}
+html body #sec-admin .gr-r[data-zb="1"],html body #sec-admin .du-rw[data-zb="1"]{background:color-mix(in srgb,var(--footer-accent,#4a9a2a) 18%,#fff)!important}
+</style>
+<script id="admin-row-cards-20261220-js">
+(function(){
+  // Numbers the person cards of each list 0,1,0,1… (the _readme / _template rows keep their own look and are not counted).
+  function tag(){
+    try{
+      var sec=document.getElementById('sec-admin'); if(!sec) return;
+      var lists=[]; sec.querySelectorAll('.gr-r,.du-rw').forEach(function(r){ var p=r.parentNode; if(lists.indexOf(p)<0) lists.push(p); });
+      lists.forEach(function(p){
+        var n=0; Array.prototype.forEach.call(p.children,function(r){
+          if(!r.classList || !(r.classList.contains('gr-r')||r.classList.contains('du-rw'))) return;
+          if(/^_/.test(r.getAttribute('data-e')||'')){ if(r.hasAttribute('data-zb')) r.removeAttribute('data-zb'); return; }
+          var v=String(n%2); if(r.getAttribute('data-zb')!==v) r.setAttribute('data-zb',v); n++;
+        });
+      });
+    }catch(e){}
+  }
+  var t=0; function soon(){ if(t) return; t=setTimeout(function(){ t=0; tag(); },60); }
+  try{ new MutationObserver(soon).observe(document.documentElement,{childList:true,subtree:true}); }catch(e){}
+  setInterval(tag,1500); tag();
+})();
+</script>
