@@ -45,11 +45,14 @@ html body #nt-sys .notif-off-ask:not(#x1){margin:0 0 10px}
       var ex=s.exactAlarm!==false;
       row('exact','Alarms &amp; reminders','Ring at the exact minute',ex?'ok':'no',ex?'Manage':'Turn on',function(){ N().openExact(); });
       row('fs','Full-screen alarms','Alarm opens over the lock screen',s.fullScreen===false?'no':'ok',s.fullScreen===false?'Turn on':'Manage',function(){ N().openFullScreen(); },typeof s.fullScreen!=='boolean');
-      var bt=s.batteryUnrestricted===true;
-      row('bg','Run in background','Open Battery and allow background use',bt?'ok':'ch',bt?'Manage':'Open',function(){ N().openAppSettings(); });
+      var bt=s.batteryUnrestricted===true || s.bgAllowed===true;   // the phone's own "Allow background usage" counts too
+      row('bg','Run in background',bt?'Allowed to run in the background':'Open Battery and allow background use',bt?'ok':(s.bgAllowed===false?'no':'ch'),bt?'Manage':'Open',function(){ N().openAppSettings(); });
     }).catch(function(){});
   }
   window.ayuSysRows=render;
+  // Whenever the System tab is on screen (any tap, however long after the page loaded), make sure the rows are there and up to date
+  var lastR=0;
+  document.addEventListener('click',function(){ setTimeout(function(){ var h=$('nt-sys'); if(!h || !h.getClientRects().length || Date.now()-lastR<400) return; lastR=Date.now(); render(); },250); },true);
   var w=setInterval(function(){
     if($('nt-sys') && window.ayuNt){ clearInterval(w);
       var t=window.ayuNt.tab; window.ayuNt.tab=function(x){ var r=t.apply(this,arguments); if(x==='system') render(); return r; };
