@@ -1,0 +1,91 @@
+<style id="setup-sheet-20261219">
+/* One-time "Set up Ayu Base6" sheet (Android app): the phone permissions and the cloud copy, in one place */
+#ayu-setup{position:fixed;inset:0;z-index:2147483100;background:rgba(15,23,42,.55);display:flex;align-items:flex-end;justify-content:center;font-family:inherit}
+#ayu-setup .su-card{width:100%;max-width:520px;max-height:94vh;overflow:auto;background:#fff;border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px));box-sizing:border-box;box-shadow:0 -8px 30px rgba(0,0,0,.25);color:#0f172a}
+#ayu-setup .su-h{font-size:19px;font-weight:800;margin:0 0 2px}
+#ayu-setup .su-s{font-size:13px;color:#475569;margin:0 0 12px}
+#ayu-setup .su-r{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid #e2e8f0}
+#ayu-setup .su-n{flex:0 0 26px;height:26px;border-radius:50%;background:var(--footer-accent,#4098bd);color:#fff;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center}
+#ayu-setup .su-t{flex:1;min-width:0}
+#ayu-setup .su-t b{display:block;font-size:14px;font-weight:700}
+#ayu-setup .su-t small{display:block;font-size:12px;color:#64748b;line-height:1.3}
+#ayu-setup .su-go{flex:none;border:0;border-radius:999px;background:var(--footer-accent,#4098bd);color:#fff;font:inherit;font-size:13px;font-weight:700;padding:7px 15px;cursor:pointer}
+#ayu-setup .su-ok{flex:none;display:flex;align-items:center;gap:6px;color:var(--footer-accent,#4098bd);font-size:13px;font-weight:800}
+#ayu-setup .su-ok i{width:24px;height:24px;border-radius:50%;background:var(--footer-accent,#4098bd);display:flex;align-items:center;justify-content:center}
+#ayu-setup .su-sw{flex:none;width:46px;height:26px;border-radius:13px;border:0;padding:0;background:#cbd5e1;position:relative;cursor:pointer}
+#ayu-setup .su-sw::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}
+#ayu-setup .su-sw[aria-checked="true"]{background:var(--footer-accent,#4098bd)}
+#ayu-setup .su-sw[aria-checked="true"]::after{left:23px}
+#ayu-setup .su-done{margin-top:12px;width:100%;border:0;border-radius:14px;background:var(--footer-accent,#4098bd);color:#fff;font:inherit;font-size:15px;font-weight:800;padding:12px;cursor:pointer}
+#ayu-setup .su-later{text-align:center;font-size:12px;color:#64748b;margin-top:8px}
+#ayu-setup .su-later svg{vertical-align:-4px;margin:0 2px}
+</style>
+<script id="setup-sheet-20261219-js">
+(function(){
+  var KEY='ayuSetupDone', el=null, poll=0, sw=true;
+  function N(){ return window.ayuNative; }
+  function app(){ var n=N(); return !!(n && n.native && typeof n.sysState==='function'); }
+  function get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+  function set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+  function signed(){ try{ var p=JSON.parse(get('ayuBase6-plan')||'{}')||{}; return !!(p.signed && !p.sim && p.email); }catch(e){ return false; } }
+  function cloudOn(){ try{ return !!(window.ayuCloud && window.ayuCloud.active && window.ayuCloud.active()); }catch(e){ return false; } }
+  function busyElsewhere(){ return document.documentElement.classList.contains('ayu-welcome-on') || !!document.querySelector('#tour-root.on, .ayu-upd-dlg'); }
+  function steps(s){
+    var a=[{id:'notif',t:'Notifications',d:'Show reminders and alarms',ok:s.notifications==='granted'},
+           {id:'exact',t:'Alarms &amp; reminders',d:'Ring on the exact minute',ok:s.exactAlarm!==false}];
+    if(typeof s.fullScreen==='boolean') a.push({id:'fs',t:'Full-screen alarms',d:'Show alarms on the lock screen',ok:s.fullScreen!==false});
+    a.push({id:'bg',t:'Run in background',d:'Keep reminders on time',ok:s.batteryUnrestricted===true || s.bgAllowed===true});
+    return a;
+  }
+  var TICK='<i><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i>Allowed';
+  var MENU='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="var(--footer-accent,#4098bd)" stroke-width="2.6" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
+  function act(id){
+    var n=N();
+    try{
+      if(id==='notif'){ if(typeof Notification!=='undefined' && Notification.permission==='default') Promise.resolve(typeof requestNotificationPermission==='function' ? requestNotificationPermission() : Notification.requestPermission()).catch(function(){}); else if(n.openNotifSettings) n.openNotifSettings(); }
+      else if(id==='exact') n.openExact();
+      else if(id==='fs') n.openFullScreen();
+      else if(id==='bg') n.openAppSettings();
+    }catch(e){}
+    setTimeout(refresh,700); setTimeout(refresh,2500);
+  }
+  function paint(list){
+    var h='<div class="su-card"><p class="su-h">Set up Ayu Base6</p><p class="su-s">So your reminders ring on time.</p>', i=0;
+    list.forEach(function(r){ i++; h+='<div class="su-r"><span class="su-n">'+i+'</span><div class="su-t"><b>'+r.t+'</b><small>'+r.d+'</small></div>'+(r.ok?'<span class="su-ok">'+TICK+'</span>':'<button type="button" class="su-go" data-a="'+r.id+'">Allow</button>')+'</div>'; });
+    if(cloudOn()) h+='<div class="su-r"><span class="su-n">'+(++i)+'</span><div class="su-t"><b>Save a copy to your account</b><small>Safe if you change phones.</small></div><button type="button" class="su-sw" role="switch" aria-label="Save a copy to your account" aria-checked="'+sw+'"></button></div>';
+    h+='<button type="button" class="su-done">Let’s go</button><div class="su-later">Change later: '+MENU+' › <b>Settings</b>.</div></div>';
+    el.innerHTML=h;
+  }
+  function refresh(){
+    if(!el) return;
+    N().sysState().then(function(s){ if(s && el) paint(steps(s)); }).catch(function(){});
+  }
+  function finish(){
+    try{ if(cloudOn()){ var c=get('ayuBase6-cloud-on'); if(c===null || (c==='1')!==sw){ if(typeof window.ayuCloud.setOn==='function') window.ayuCloud.setOn(sw); } } }catch(e){}
+    set(KEY,'1'); clearInterval(poll); poll=0; if(el){ el.remove(); el=null; }
+  }
+  function open(s){
+    sw=get('ayuBase6-cloud-on')!=='0';
+    el=document.createElement('div'); el.id='ayu-setup'; el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true'); el.setAttribute('aria-label','Set up Ayu Base6');
+    el.addEventListener('click',function(e){
+      var b=e.target.closest && e.target.closest('button'); if(!b) return;
+      if(b.classList.contains('su-go')) act(b.dataset.a);
+      else if(b.classList.contains('su-sw')){ sw=!sw; b.setAttribute('aria-checked',String(sw)); }
+      else if(b.classList.contains('su-done')) finish();
+    });
+    document.body.appendChild(el); paint(steps(s));
+    poll=setInterval(refresh,2000);
+  }
+  function check(){
+    if(el || get(KEY) || !app() || !signed() || !document.body || busyElsewhere()) return;
+    N().sysState().then(function(s){
+      if(!s || el || get(KEY) || busyElsewhere()) return;
+      var all=steps(s).every(function(r){ return r.ok; });
+      if(all && (!cloudOn() || get('ayuBase6-cloud-on')!==null)){ set(KEY,'1'); return; }   // nothing left to ask
+      open(s);
+    }).catch(function(){});
+  }
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden) refresh(); });
+  setInterval(check,2500); setTimeout(check,1500);
+})();
+</script>
