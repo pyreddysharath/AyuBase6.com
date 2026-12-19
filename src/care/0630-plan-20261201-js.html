@@ -337,7 +337,7 @@
       if(v!=='go') return;
       var clr=!!(document.getElementById('ayu-del-ck')||{}).checked, er=document.getElementById('ayu-del-err'), bt=a;
       dbusy=true; er.textContent=''; bt.disabled=true; bt.textContent='Deleting\u2026';
-      var run=(realOK() && window.ayuAuth.deleteAccount) ? window.ayuAuth.deleteAccount().catch(function(){ return {error:'offline'}; }) : Promise.resolve({error:'unavailable'});
+      var run=(realOK() && window.ayuAuth.deleteAccount) ? ((window.ayuDrive && window.ayuDrive.wipe) ? window.ayuDrive.wipe().catch(function(){}) : Promise.resolve()).then(function(){ return window.ayuAuth.deleteAccount(); }).catch(function(){ return {error:'offline'}; }) : Promise.resolve({error:'unavailable'});
       run.then(function(r){
         dbusy=false;
         if(r && r.error){ if(!dsh) return; er.textContent=DMSG[r.error]||DMSG.offline; bt.disabled=false; bt.textContent='Delete account'; return; }

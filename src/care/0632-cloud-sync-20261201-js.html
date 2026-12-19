@@ -5,13 +5,14 @@
      Phone and cloud are compared with "latest wins": the cloud copy carries the server's time; the phone remembers the version it last synced.
      Offline or failed: the data stays on the phone, an orange crossed cloud shows by the menu icon, and the save is retried. */
   var SK='ayuBase6-cloud', CK='ayuBase6-cloud-on', MSG='Offline. Not synced to cloud.', busy=false, tm=0, lastSync=0, S=null;
-  function A(){ return window.ayuAuth; }
+  function A(){ return window.ayuAuth; }   // sign-in, and (only for moving an old copy) the old Firebase cloud copy
+  function D(){ return window.ayuDrive; }  // the person's own Google Drive: where the data is saved now (0623)
   function native(){ return !!(window.ayuNative && window.ayuNative.native); }
   function acct(){
     if(!native()){ var w=window.ayuWebAcct && window.ayuWebAcct.get(); return w ? {signed:true,email:w.email,name:w.name} : {}; }   // the website: signed in with the website's own Google sign-in
     try{ return JSON.parse(localStorage.getItem('ayuBase6-plan')||'{}')||{}; }catch(e){ return {}; }
   }
-  function active(){ var p=acct(); return !!(A() && A().cloudSave && (native() || window.ayuWebAcct) && p.signed && !p.sim && p.email); }
+  function active(){ var p=acct(); return !!(A() && D() && (native() || window.ayuWebAcct) && p.signed && !p.sim && p.email); }
   function cget(){ try{ return localStorage.getItem(CK); }catch(e){ return null; } }
   function cput(v){ try{ if(v===null) localStorage.removeItem(CK); else localStorage.setItem(CK,v); }catch(e){} try{ document.dispatchEvent(new Event('ayu-cloud-change')); }catch(e){} }
   function wantOn(){ return cget()==='1'; }   // the person's choice: '1' on, '0' off, none = not asked yet
@@ -64,12 +65,55 @@
     busy=true;
     return pack(JSON.stringify(o)).then(function(p){
       if(p.data.length>900000){ toast('Too much data to sync to the cloud.'); throw new Error('big'); }
-      return tmo(A().cloudSave(p.data,p.enc),12000);
+      return tmo(D().cloudSave(p.data,p.enc),25000);
     }).then(function(r){
+      if(r&&r.error) need(r.error);
       if(!r||r.error||!r.ok) throw new Error('save');
+      needOff();
       S.h=h; S.c=r.updatedAt||Date.now(); S.ok=Date.now(); ok(); return true;
     }).catch(function(){ fail(); return false; }).then(function(v){ busy=false; return v; });
   }
+
+  // Drive first; a copy that an earlier version saved in Firebase is moved over once (and removed from Firebase)
+  function loadCloud(){
+    return tmo(D().cloudLoad(),25000).then(function(r){
+      if(!r||r.error||!r.ok||r.exists||load().mig) return r;
+      if(!A()||!A().cloudLoad){ S.mig=1; save(); return r; }
+      return tmo(A().cloudLoad(),12000).then(function(o){
+        if(!o||o.error||!o.ok) return r;   // cannot tell yet: try again next time
+        if(!o.exists){ S.mig=1; save(); return r; }
+        return tmo(D().cloudSave(o.data,o.enc,o.updatedAt||Date.now()),25000).then(function(w){
+          if(!w||!w.ok) return r;
+          S.mig=1; save();
+          try{ if(A().cloudDelete) A().cloudDelete(); }catch(e){}
+          return {ok:true,exists:true,data:o.data,enc:o.enc,updatedAt:o.updatedAt||w.updatedAt};
+        });
+      }).catch(function(){ return r; });
+    });
+  }
+  function prefLoad(){
+    return tmo(D().cloudPrefLoad(),20000).then(function(pr){
+      if(!pr||pr.error||!pr.ok||pr.exists||!A()||!A().cloudPrefLoad) return pr;
+      return tmo(A().cloudPrefLoad(),12000).then(function(o){   // an answer saved in Firebase earlier moves over
+        if(o&&o.ok&&o.exists){ try{ D().cloudPrefSave(o.on); }catch(e){} return o; }
+        return pr;
+      }).catch(function(){ return pr; });
+    });
+  }
+  // Drive needs the person's permission (the phone asks by itself; the website asks with one button)
+  var nb=null;
+  function need(e){
+    if(e!=='consent' || cget()==='0' || !window.ayuDriveAuth) return;
+    if(native() && cget()===null && !localStorage.getItem('ayuSetupDone')) return;   // the set-up sheet comes first
+    if(window.ayuDriveAuth.native){ if(!nb){ nb=1; Promise.resolve(window.ayuDriveAuth.ask()).catch(function(){}).then(function(){ nb=null; }); } return; }
+    if(window.ayuDriveAuth.granted && window.ayuDriveAuth.granted()){ window.ayuDriveAuth.soon(); return; }   // allowed before: renewed quietly on the next tap
+    if(nb) return;
+    nb=document.createElement('div'); nb.id='ayu-cbar'; nb.setAttribute('role','dialog');
+    nb.innerHTML='<b>Allow Google Drive?</b><span>Ayu Base6 saves your data in its own hidden folder in your Drive. Nothing else is touched.</span><div><button type="button" data-v="0">Not now</button><button type="button" data-v="1" class="y">Allow</button></div>';
+    nb.addEventListener('click',function(ev){ var b=ev.target.closest&&ev.target.closest('button'); if(!b) return; var go=b.dataset.v==='1'; needOff(); if(go) window.ayuDriveAuth.ask().then(function(){ sync(); },function(){}); });
+    document.body.appendChild(nb);
+  }
+  function needOff(){ if(nb && nb.remove){ nb.remove(); nb=null; } }
 
   function restore(r){
     return unpack(r).then(function(o){
@@ -93,17 +137,17 @@
     if(cget()==='0') return Promise.resolve();
     if(!navigator.onLine){ if(wantOn()&&(dirty()||S.f)) fail(); return Promise.resolve(); }
     busy=true; lastSync=Date.now();
-    return tmo(A().cloudLoad(),12000).then(function(r){
+    return loadCloud().then(function(r){
+      if(r&&r.error) need(r.error);
       if(!r||r.error||!r.ok) throw new Error('load');
-      busy=false;
+      needOff(); busy=false;
       if(!wantOn()) return askOrApply(r).then(function(go){ return go ? run(r) : null; });
       return run(r);
     }).catch(function(){ busy=false; if(wantOn() && (dirty()||S.f||!S.c)) fail(); });
   }
   // not answered on this phone yet: the account's saved answer decides; with none, a cloud copy means yes; otherwise ask once
   function askOrApply(r){
-    var rd=A().cloudPrefLoad ? tmo(A().cloudPrefLoad(),12000) : Promise.resolve(null);
-    return rd.then(function(pr){
+    return prefLoad().then(function(pr){
       if(!pr||pr.error||!pr.ok) return false;   // cannot tell yet: no question until the cloud answers
       if(pr.exists){ cput(pr.on?'1':'0'); return !!pr.on; }
       if(r.exists){ cput('1'); load(); S.pp=1; save(); pushPref(); return true; }
@@ -121,9 +165,9 @@
   // the one-time question, a bar across the bottom in the section's colour
   // the answer is also kept in the account (pref), so a reinstall does not ask again; retried until it is saved
   function pushPref(){
-    if(!active()||!navigator.onLine||!load().pp||!A().cloudPrefSave||cget()===null) return Promise.resolve();
+    if(!active()||!navigator.onLine||!load().pp||cget()===null) return Promise.resolve();
     var v=cget()==='1';
-    return tmo(A().cloudPrefSave(v),12000).then(function(r){ if(r&&r.ok&&(cget()==='1')===v){ S.pp=0; save(); } }).catch(function(){});
+    return tmo(D().cloudPrefSave(v),20000).then(function(r){ if(r&&r.ok&&(cget()==='1')===v){ S.pp=0; save(); } }).catch(function(){});
   }
   var bar=null;
   function ask(){
@@ -137,7 +181,7 @@
   }
   function setOn(on){
     cput(on?'1':'0'); load(); S.pp=1; save(); pushPref();
-    if(on){ S.f=0; save(); return sync(); }
+    if(on){ try{ if(window.ayuDriveAuth && window.ayuDriveAuth.reset) window.ayuDriveAuth.reset(); }catch(e){} S.f=0; save(); return sync(); }
     clearTimeout(tm); S.f=0; S.n=0; save(); badge(false); return Promise.resolve();
   }
 
@@ -169,7 +213,8 @@
     /* "Delete my cloud data": both cloud copies; the phone keeps its data and saving to the cloud is switched off */
     del:function(){
       if(!active()) return Promise.resolve(false);
-      return tmo(A().cloudDelete(),12000).then(function(r){ if(!r||r.error||!r.ok) return false; load(); S.c=0; S.h=''; S.f=0; S.ok=0; S.pp=0; save(); cput('0'); badge(false); return true; }).catch(function(){ return false; });
+      try{ if(A().cloudDelete) A().cloudDelete(); }catch(e){}   // an older copy in Firebase, if one is still there
+      return tmo(D().cloudDelete(),20000).then(function(r){ if(!r||r.error||!r.ok) return false; load(); S.c=0; S.h=''; S.f=0; S.ok=0; S.pp=0; save(); cput('0'); badge(false); return true; }).catch(function(){ return false; });
     }
   };
 })();

@@ -79,8 +79,8 @@ html.ayu-welcome-on #ayu-wb,html.ayu-welcome-on #ayu-wp{display:none}
     available:true,
     signIn:function(){
       return load().then(function(f){
-        var p=new f.A.GoogleAuthProvider(); p.setCustomParameters({prompt:'select_account'});
-        return f.A.signInWithPopup(f.auth,p);
+        var p=new f.A.GoogleAuthProvider(); p.addScope(DS); p.setCustomParameters({prompt:'select_account'});
+        return f.A.signInWithPopup(f.auth,p).then(function(r){ try{ var c=f.A.GoogleAuthProvider.credentialFromResult(r); if(c&&c.accessToken) setTok(c.accessToken); }catch(e){} return r; });
       }).then(function(r){ var o=remember(r.user); tell(); return {available:true,signed:true,name:o.name,email:o.email,photo:o.photo}; })
         .catch(function(e){
           var c=(e&&e.code)||'';
@@ -131,7 +131,8 @@ html.ayu-welcome-on #ayu-wb,html.ayu-welcome-on #ayu-wp{display:none}
       }).catch(function(){ return {error:'offline'}; });
     },
     deleteAccount:function(){
-      return user().then(function(u){
+      var wipe=(window.ayuDrive&&window.ayuDrive.wipe) ? window.ayuDrive.wipe().catch(function(){}) : Promise.resolve();
+      return wipe.then(function(){ return user(); }).then(function(u){
         if(!u) return {error:'signin'};
         return sdk.then(function(f){
           var d=function(n){ return f.F.deleteDoc(ref(f,u,n)); };
@@ -351,6 +352,24 @@ html.ayu-welcome-on #ayu-wb,html.ayu-welcome-on #ayu-wp{display:none}
     }
   };
   window.ayuAuth=API;
+  /* Google Drive access for the cloud copy (src/care/0623): the sign-in popup asks for the hidden app folder; the token lasts about an hour, then one quiet pop-up on the person's next tap renews it */
+  var DS='https://www.googleapis.com/auth/drive.appdata', TK='ayuDriveTok', GK='ayuDriveGranted', armed=false;
+  function tokGet(){ try{ var o=JSON.parse(sessionStorage.getItem(TK)||'null'); return (o&&o.exp>Date.now()+60000)?o.t:null; }catch(e){ return null; } }
+  function setTok(t){ try{ sessionStorage.setItem(TK,JSON.stringify({t:t,exp:Date.now()+3500*1000})); localStorage.setItem(GK,'1'); }catch(e){} }
+  function askTok(quiet){
+    return user().then(function(u){
+      if(!u) return {error:'signin'};
+      return sdk.then(function(f){
+        var p=new f.A.GoogleAuthProvider(); p.addScope(DS); p.setCustomParameters(quiet?{login_hint:u.email||'',prompt:'none'}:{login_hint:u.email||''});
+        return f.A.reauthenticateWithPopup(u,p).then(function(r){ var c=f.A.GoogleAuthProvider.credentialFromResult(r); if(c&&c.accessToken){ setTok(c.accessToken); return {ok:true}; } return {error:'consent'}; });
+      });
+    }).catch(function(){ return {error:'consent'}; });
+  }
+  window.ayuDriveAuth={ native:false,
+    granted:function(){ try{ return localStorage.getItem(GK)==='1'; }catch(e){ return false; } },
+    ask:function(){ return askTok(false).then(function(r){ if(!r.ok) throw new Error('no'); return r; }); },
+    soon:function(){ if(armed) return; armed=true; document.addEventListener('pointerdown',function(){ armed=false; askTok(true).then(function(r){ if(r.ok&&window.ayuCloud) window.ayuCloud.resume(); }); },{once:true,capture:true}); } };
+  (function w(){ if(window.ayuDrive&&window.ayuDrive.setToken) window.ayuDrive.setToken(function(){ return Promise.resolve(tokGet()); }); else setTimeout(w,300); })();
   /* Admin on the website: the owner's grants/{email} row (the same row the app reads: plan, start, expiry, days, admin). Read only, kept 6 hours, and only for a signed-in account. */
   var ADK='ayuWebAdmin', adBusy=null;
   function adCache(){ try{ var o=JSON.parse(localStorage.getItem(ADK)||'null'), a=acct(); return (o && a && o.email===a.email) ? o : null; }catch(e){ return null; } }

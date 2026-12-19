@@ -1,0 +1,105 @@
+<script id="drive-store-20261220-js">
+(function(){
+  /* The person's saved app data lives in THEIR Google Drive, in the hidden app folder (scope drive.appdata: only Ayu Base6 can see it, it is not in their normal Drive list).
+     Two small files: ayubase6-data.json (the data, same compact form as before) and ayubase6-pref.json (their answer to "save to the cloud?").
+     Same calls as the old Firebase cloud copy, so the cloud sync (0632) only changes where it saves.
+     The access token comes from the app (phone) or from the website's Google sign-in: window.ayuDrive.setToken(fn) where fn(force) gives a Promise of a token or null.
+     Nothing here asks Firebase for anything. */
+  var BASE='https://www.googleapis.com/drive/v3/files', UP='https://www.googleapis.com/upload/drive/v3/files', MAIN='ayubase6-data.json', PREF='ayubase6-pref.json';
+  var tokFn=null, ids={}, owner='';
+  function tmo(p,ms){ return Promise.race([p,new Promise(function(_,no){ setTimeout(function(){ no(new Error('timeout')); },ms); })]); }
+  function token(force){ if(!tokFn) return Promise.resolve(null); return Promise.resolve(tokFn(!!force)).catch(function(){ return null; }); }
+  function err(r){ return r.status===401 ? 'consent' : (r.status===403 ? 'consent' : (r.status===404 ? 'gone' : 'drive')); }
+  function call(url,opt,again){
+    return token(!!again).then(function(t){
+      if(!t) return {code:'consent'};
+      opt=opt||{}; opt.headers=Object.assign({},opt.headers||{},{Authorization:'Bearer '+t});
+      return tmo(fetch(url,opt),20000).then(function(r){
+        if(r.status===401 && !again) return call(url,opt,true);
+        return r.text().then(function(txt){
+          if(r.ok){ var j=null; try{ j=txt?JSON.parse(txt):null; }catch(e){ j=null; } return {ok:true,json:j,text:txt}; }
+          var reason=''; try{ reason=((JSON.parse(txt).error||{}).errors||[{}])[0].reason||''; }catch(e){}
+          return {code: (reason==='accessNotConfigured'||reason==='SERVICE_DISABLED') ? 'api' : err(r), status:r.status};
+        });
+      });
+    });
+  }
+  function ms(t){ var v=Date.parse(t||''); return isFinite(v)?v:Date.now(); }
+  function who(){ try{ var p=JSON.parse(localStorage.getItem('ayuBase6-plan')||'{}'); if(p&&p.email) return p.email; }catch(e){} try{ var w=window.ayuWebAcct&&window.ayuWebAcct.get(); return (w&&w.email)||''; }catch(e){} return ''; }
+  function reset(){ var o=who(); if(o!==owner){ owner=o; ids={}; } }
+  function find(name){
+    reset(); if(ids[name]) return Promise.resolve({ok:true,id:ids[name]});
+    return call(BASE+'?spaces=appDataFolder&pageSize=10&fields='+encodeURIComponent('files(id,name,modifiedTime)')+'&q='+encodeURIComponent("name='"+name+"'")).then(function(r){
+      if(!r.ok) return r;
+      var f=((r.json||{}).files||[]).sort(function(a,b){ return ms(b.modifiedTime)-ms(a.modifiedTime); })[0];
+      if(f){ ids[name]=f.id; return {ok:true,id:f.id,modified:ms(f.modifiedTime)}; }
+      return {ok:true,id:''};
+    });
+  }
+  function read(name){
+    return find(name).then(function(f){
+      if(!f.ok) return f; if(!f.id) return {ok:true,exists:false};
+      return call(BASE+'/'+f.id+'?alt=media&fields=id').then(function(r){
+        if(r.code==='gone'){ delete ids[name]; return {ok:true,exists:false}; }
+        if(!r.ok) return r;
+        var j=null; try{ j=JSON.parse(r.text); }catch(e){ return {code:'drive'}; }
+        return {ok:true,exists:true,body:j,modified:f.modified||0,id:f.id};
+      });
+    });
+  }
+  function write(name,obj){
+    return find(name).then(function(f){
+      if(!f.ok) return f;
+      var body=JSON.stringify(obj);
+      if(f.id) return call(UP+'/'+f.id+'?uploadType=media&fields=id,modifiedTime',{method:'PATCH',headers:{'Content-Type':'application/json'},body:body}).then(function(r){
+        if(r.code==='gone'){ delete ids[name]; return write(name,obj); } return r; });
+      var bd='ayu'+Math.random().toString(36).slice(2);
+      var mp='--'+bd+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify({name:name,parents:['appDataFolder']})+'\r\n--'+bd+'\r\nContent-Type: application/json\r\n\r\n'+body+'\r\n--'+bd+'--';
+      return call(UP+'?uploadType=multipart&fields=id,modifiedTime',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+bd},body:mp}).then(function(r){ if(r.ok&&r.json&&r.json.id) ids[name]=r.json.id; return r; });
+    });
+  }
+  function drop(name){
+    return find(name).then(function(f){
+      if(!f.ok) return f; if(!f.id) return {ok:true};
+      return call(BASE+'/'+f.id,{method:'DELETE'}).then(function(r){ delete ids[name]; return r.code==='gone' ? {ok:true} : r; });
+    });
+  }
+  function bad(r){ return {error: r.code==='consent' ? 'consent' : (r.code==='api' ? 'drive-off' : 'offline')}; }
+
+  var API={
+    available:true,
+    setToken:function(fn){ tokFn=fn; },
+    cloudLoad:function(){
+      return read(MAIN).then(function(r){
+        if(!r.ok) return bad(r); if(!r.exists) return {ok:true,exists:false};
+        var b=r.body||{}; if(typeof b.data!=='string') return {ok:true,exists:false};
+        return {ok:true,exists:true,data:b.data,enc:b.enc||'raw',updatedAt:(b.mig?ms(b.at):(r.modified||ms(b.at)))};   // a copy moved over from Firebase keeps its own time until the next save
+      }).catch(function(){ return {error:'offline'}; });
+    },
+    cloudSave:function(data,enc,movedAt){   // movedAt: the time of a copy moved from Firebase (kept as its time)
+      var body={v:1,data:data,enc:enc||'raw',at:new Date(movedAt>0?movedAt:Date.now()).toISOString()}; if(movedAt>0) body.mig=1;
+      return write(MAIN,body).then(function(r){
+        if(!r.ok) return bad(r);
+        return {ok:true,exists:true,data:data,enc:enc||'raw',updatedAt:movedAt>0?movedAt:ms((r.json||{}).modifiedTime)};
+      }).catch(function(){ return {error:'offline'}; });
+    },
+    cloudDelete:function(){
+      return drop(MAIN).then(function(r){ if(!r.ok) return bad(r); return write(PREF,{v:1,on:false}).then(function(w){ return w.ok?{ok:true}:bad(w); }); }).catch(function(){ return {error:'offline'}; });
+    },
+    cloudPrefLoad:function(){
+      return read(PREF).then(function(r){
+        if(!r.ok) return bad(r);
+        return (r.exists && r.body && typeof r.body.on==='boolean') ? {ok:true,exists:true,on:r.body.on} : {ok:true,exists:false};
+      }).catch(function(){ return {error:'offline'}; });
+    },
+    cloudPrefSave:function(on){
+      return write(PREF,{v:1,on:!!on}).then(function(r){ return r.ok?{ok:true}:bad(r); }).catch(function(){ return {error:'offline'}; });
+    },
+    /* everything Ayu Base6 keeps in the person's Drive (account deletion) */
+    wipe:function(){
+      return drop(MAIN).then(function(r){ if(!r.ok) return bad(r); return drop(PREF).then(function(w){ return w.ok?{ok:true}:bad(w); }); }).catch(function(){ return {error:'offline'}; });
+    }
+  };
+  window.ayuDrive=API;
+})();
+</script>

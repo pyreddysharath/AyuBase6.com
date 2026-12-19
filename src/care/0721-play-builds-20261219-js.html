@@ -21,7 +21,7 @@ html body #sec-app #au-play .ap-v b{color:#14301a}
   function load(){
     try{
       var now=Date.now(), c=cache(), tr=+localStorage.getItem(TRY)||0;
-      if(now-(+c.at||0)<DAY || now-tr<3600e3) return;
+      if(now-(+c.at||0)<DAY || now-tr<120e3) return;
       localStorage.setItem(TRY,String(now));
       fetch(URL_,{cache:'no-cache'}).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(j){
         if(!j || typeof j!=='object' || Array.isArray(j)) return;
@@ -37,15 +37,15 @@ html body #sec-app #au-play .ap-v b{color:#14301a}
   function paint(){
     var sec=document.getElementById('sec-app'), card=sec && sec.querySelector('.au-card'), box=document.getElementById('au-play');
     var d=cache().data;
-    if(!card || !admin() || !d){ if(box) box.remove(); return; }
-    var html='<div class="ap-h"><span class="ap-chip">Admin view</span><span>Google Play</span></div>'+row('Production',d.production)+row('Internal testing',d.internal);
+    if(!card || !admin()){ if(box) box.remove(); return; }
+    var html='<div class="ap-h"><span class="ap-chip">Admin view</span><span>Google Play</span></div>'+(d?row('Production',d.production)+row('Internal testing',d.internal):'<div class="ap-r"><div class="ap-k">Not loaded yet</div><div class="ap-v">Checking…</div></div>');
     if(!box){ box=document.createElement('div'); box.id='au-play'; card.insertAdjacentElement('afterend',box); }
     else if(box.previousElementSibling!==card) card.insertAdjacentElement('afterend',box);
     if(box.__h!==html){ box.innerHTML=html; box.__h=html; }
   }
   setInterval(function(){
     try{
-      var sec=document.getElementById('sec-app'), shown=!!(sec && sec.offsetParent!==null);
+      var sec=document.getElementById('sec-app'), shown=!!(sec && getComputedStyle(sec).display!=='none');
       if(!shown){ return; }
       if(admin()) load();
       paint();
