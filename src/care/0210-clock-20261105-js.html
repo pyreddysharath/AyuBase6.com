@@ -30,7 +30,7 @@
   function tReset(now){ T.run='idle'; T.round=0; T.endAt=0; T.ms=0; T.left=0; T.fired=0; T.v=now; }
   function tAdd(now,ms){ if(T.run==='running') T.endAt+=ms; else if(T.run==='paused') T.left+=ms; else return; T.v=now; }
   function tFire(now,keepV){
-    if(T.run!=='running' || now<T.endAt-1500) return false;
+    if(T.run!=='running' || now<T.endAt) return false;   // exactly at the end: the phone's alarm and notification use the same moment
     var n=times(), r=Math.max(1,T.round||1); T.fired=now; if(!keepV) T.v=now;
     if(n===0 || r<n){ var nx=T.endAt+len(); while(nx<=now) nx+=len(); T.round=r+1; T.endAt=nx; }
     else { T.run='idle'; T.round=0; T.endAt=0; T.ms=0; T.left=0; }
@@ -72,7 +72,7 @@
   function stopRing(){ clearTimeout(ringStop); try{ if(window.ayuTones) window.ayuTones.stop(); }catch(e){} try{ if(navigator.vibrate) navigator.vibrate(0); }catch(e){} var b=$('clk-ring'); if(b) b.remove(); }
 
   // ───── building the tabs and parts ─────
-  var PARTS=[['alarm','Alarm'],['timer','Timer'],['stopwatch','Stopwatch'],['world','World Clock']];
+  var PARTS=[['alarm','Alarm'],['stopwatch','Stopwatch'],['timer','Timer'],['world','World Clock']];
   var tab='alarm'; try{ var tb=localStorage.getItem(K_TAB); if(PARTS.some(function(p){ return p[0]===tb; })) tab=tb; }catch(e){}
   function showTab(t){
     tab=t; try{ localStorage.setItem(K_TAB,t); }catch(e){}
@@ -125,9 +125,9 @@
   }
 
   function infoMore(){
-    return '<strong>Timer</strong><ul><li>Tap the <b>time</b> to set it. <b>Repeat</b>: a number of <b>Times</b>, <b>For</b> a total time, or <b>Until I stop it</b> (24 hours at most).</li>'
+    return '<strong>Stopwatch</strong><ul><li><b>Start</b>, <b>Pause</b>, <b>Lap</b> and <b>Reset</b>; the fastest and slowest laps are marked.</li></ul>'
+      +'<strong>Timer</strong><ul><li>Tap the <b>time</b> to set it. <b>Repeat</b>: a number of <b>Times</b>, <b>For</b> a total time, or <b>Until I stop it</b> (24 hours at most).</li>'
       +'<li><b>Sound</b>'+(document.documentElement.classList.contains('ayu-can-vib')?' and <b>Vibrate</b>':'')+' for the alert; <b>Pause</b>, <b>+1 min</b> and <b>Reset</b> while it runs.</li></ul>'
-      +'<strong>Stopwatch</strong><ul><li><b>Start</b>, <b>Pause</b>, <b>Lap</b> and <b>Reset</b>; the fastest and slowest laps are marked.</li></ul>'
       +'<strong>World Clock</strong><ul><li>Up to '+MAX_CITIES+' cities, each with its time and how far ahead or behind you it is.</li></ul>'
       +(APP?'<p class="clk-i-note">A running timer, the stopwatch and (if you turn it on) World Clock also show on the lock screen.</p>'
            :'<p class="clk-i-note">The timer alerts only while Ayu Base6 is open; the Android app alerts with it closed.</p>');
@@ -146,7 +146,7 @@
     info.after(pills);
     pills.addEventListener('click',function(e){ var b=e.target.closest('button[data-p]'); if(b) showTab(b.dataset.p); });
     pills.addEventListener('keydown',function(e){ var d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0; if(!d) return; var i=PARTS.findIndex(function(p){ return p[0]===tab; }); var n=PARTS[(i+d+PARTS.length)%PARTS.length][0]; showTab(n); var b=pills.querySelector('[data-p="'+n+'"]'); if(b) b.focus(); e.preventDefault(); });
-    [['timer',partTimer()],['stopwatch',partStopwatch()],['world',partWorld()]].forEach(function(x){ var d=document.createElement('div'); d.className='clk-part'; d.dataset.part=x[0]; d.innerHTML=x[1]; card.appendChild(d); });
+    [['stopwatch',partStopwatch()],['timer',partTimer()],['world',partWorld()]].forEach(function(x){ var d=document.createElement('div'); d.className='clk-part'; d.dataset.part=x[0]; d.innerHTML=x[1]; card.appendChild(d); });
     wireTimer(); wireStopwatch(); wireWorld();
     var tbtn=document.querySelector('.ayu-rem-tabs button[data-t=alarm]'); if(tbtn){ tbtn.title='Clock'; tbtn.setAttribute('aria-label','Clock'); var s2=tbtn.querySelector('span'); if(s2) s2.textContent='Clock'; }
     built=true; showTab(tab); return true;
@@ -163,7 +163,7 @@
     q('clk-t-reset').addEventListener('click',function(){ act(tReset); });
     q('clk-t-add').addEventListener('click',function(){ act(function(n){ tAdd(n,60000); }); });
     function edit(){ if(T.run!=='idle') return; norm(); T.v=Date.now(); saveAll(); paintTimer(); }
-    function pick(cur,min,title,label,done){ var P=window.ayuDurationPicker; if(!P) return; P(Math.max(1,Math.round(cur/60000)),function(n){ done(n*60000); },{title:title,min:min,label:label}); }
+    function pick(cur,min,title,label,done){ var P=window.ayuDurationPicker; if(!P) return; P(Math.max(1,Math.round(cur/60000)),function(n){ done(n*60000); },{title:title,min:min,label:label}); try{ var ovs=document.querySelectorAll('.tp-overlay'); if(ovs.length) ovs[ovs.length-1].classList.add('clock-tp'); }catch(e){} }   // the pop-up takes the Clock colour
     // Timer: tap the time to choose hours, minutes and seconds
     function setLen(){ if(T.run!=='idle') return; openHMS(unset()?0:len(),function(ms){ T.ms=ms; T.left=ms; T.set=Date.now(); T.fired=0; edit(); }); }
     q('clk-t-big').addEventListener('click',setLen);
@@ -189,7 +189,7 @@
   // the time picker for the Timer: hours, minutes and seconds wheels
   function openHMS(ms,onOK){
     ms=Math.max(0,Math.round((+ms||0)/1000)); var v=[Math.floor(ms/3600)%24,Math.floor(ms%3600/60),ms%60], IH=40;
-    var ov=document.createElement('div'); ov.className='tp-overlay clk-hms-ov';
+    var ov=document.createElement('div'); ov.className='tp-overlay clk-hms-ov clock-tp';
     function col(k,n,lbl){ var h='<div class="clk-hms-c"><div class="clk-hms-h">'+lbl+'</div><div class="clk-hms-w" tabindex="0" role="spinbutton" aria-label="'+lbl+'" aria-valuemin="0" aria-valuemax="'+(n-1)+'" data-k="'+k+'"><div class="clk-hms-pad"></div>'; for(var i=0;i<n;i++) h+='<div class="clk-hms-i" data-v="'+i+'">'+(i<10?'0':'')+i+'</div>'; return h+'<div class="clk-hms-pad"></div></div></div>'; }
     ov.innerHTML='<div class="tp-dialog clk-hms" role="dialog" aria-modal="true" aria-label="Timer"><div class="tp-title">Timer</div><div class="clk-hms-cols"><div class="clk-hms-band" aria-hidden="true"></div>'+col(0,24,'Hours')+col(1,60,'Minutes')+col(2,60,'Seconds')+'</div><div class="duration-clock-preview clk-hms-p"></div><div class="tp-actions"><button type="button" class="tp-btn clk-hms-x">Cancel</button><button type="button" class="tp-btn tp-ok clk-hms-ok">OK</button></div></div>';
     document.body.appendChild(ov);
@@ -402,7 +402,7 @@
   // ───── ticking ─────
   function catchUp(){   // timer ends that passed while the page was not looking
     var now=Date.now(), rang=false;
-    while(T.run==='running' && now>=T.endAt-1500){
+    while(T.run==='running' && now>=T.endAt){
       var late=now-T.endAt>5000;
       if(!tFire(now,APP)) break;
       if(!APP && !late) rang=true;
