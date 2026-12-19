@@ -33,10 +33,13 @@
   // The days of a trial are counted with a clock that never goes back: the latest date this phone has shown is kept, and an earlier date (the clock set back) is ignored.
   // A jump forward of more than 90 days is not remembered, so a clock set far ahead by mistake does not end the trial.
   function nowT(){ var t=Date.now(), m=+g('ayuBase6-plan-seen')||0; if(m && t<m-300000) return m; if(!m || t-m<90*DAY) s('ayuBase6-plan-seen',String(t)); return t; }
+  // After the end date of a Google Play subscription Premium stays on for a grace (3 days; the config file can change it, 1 to 7): the phone may be offline and not know about a renewal yet
+  function graceMs(){ var d=3; try{ if(window.ayuCfg) d=window.ayuCfg.num('subscription.graceDays',3,1,7); }catch(e){} return d*DAY; }
+  function inGrace(o){ return o.mode==='premium' && +o.playExp>0 && nowT()>=o.playExp && nowT()<o.playExp+graceMs(); }
   function rst(){
     var o=load(); if(!o.signed) return {k:'guest'};
     if(o.mode==='web') return {k:'web'};
-    if(o.mode==='premium') return {k:'premium'};
+    if(o.mode==='premium'){ if(+o.playExp>0 && nowT()>=o.playExp+graceMs()) return {k:'expired',lapsed:1}; return {k:'premium'}; }   // the grace is over: it is not renewed
     if(o.mode==='gift') return {k:'gift'};
     if(o.mode==='expired') return {k:'expired'};
     if(o.mode==='guest'||o.mode==='free') return {k:'guest',signed:true};
@@ -45,7 +48,12 @@
   }
   function locked(){ var k=st().k; return on() && (k==='guest' || (enforce() && k==='expired')); }
   function esc(t){ return String(t).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
-  var API=window.ayuPlan={ on:on, state:st, locked:locked, paused:function(){ try{ return !!(BILL && isApp() && rst().k==='expired'); }catch(e){ return false; } } };
+  function subInfo(){   // what the footer banner shows: the grace after the end date, or the plan that has ended (null = nothing to show)
+    try{ if(!isApp() || !enforce() || pv) return null; var o=load(); if(!o.signed) return null; var x=rst(), now=nowT();
+      if(x.k==='premium' && inGrace(o)) return {phase:'grace',left:Math.max(1,Math.ceil((o.playExp+graceMs()-now)/DAY)),confirmed:!!o.graceEnded};
+      if(x.k==='expired') return {phase:'ended',paid:!!o.playSub};
+    }catch(e){} return null; }
+  var API=window.ayuPlan={ sub:subInfo, on:on, state:st, locked:locked, paused:function(){ try{ return !!(BILL && isApp() && rst().k==='expired'); }catch(e){ return false; } } };
 
   document.addEventListener('ayu-web-auth',function(){ if(wph()) changed(); });
   // ── guest sign-in banner (phone screens: the app and the website under 768px): one bar locked to the bottom, in the colour of the open section, changing when the tab changes.
@@ -172,8 +180,8 @@
   function applyPlay(b){
     if(!b||b.available===false||b.error) return; var o=load(); if(o.sim) return;
     if(!BILL && isApp()){ BILL=true; s('ayuBase6-bill','1'); }
-    if(b.active){ if(o.mode!=='gift') o.mode='premium'; o.playExp=+b.expiry||0; o.playRenew=!!b.renewing; o.src=o.mode==='gift'?o.src:'Google Play'; o.playSub=1; if(b.product) o.playSku=String(b.product); if(!o.playStart) o.playStart=Date.now(); }   // a gift already gives full access, so it stays; playSub: has had a Play subscription, so Manage plan stays reachable after it ends
-    else if(o.mode==='premium'){ o.mode='trial'; o.playExp=0; }
+    if(b.active){ o.graceEnded=0; if(o.mode!=='gift') o.mode='premium'; o.playExp=+b.expiry||0; o.playRenew=!!b.renewing; o.src=o.mode==='gift'?o.src:'Google Play'; o.playSub=1; if(b.product) o.playSku=String(b.product); if(!o.playStart) o.playStart=Date.now(); }   // a gift already gives full access, so it stays; playSub: has had a Play subscription, so Manage plan stays reachable after it ends
+    else if(o.mode==='premium'){ if(inGrace(o) || (+o.playExp>0 && nowT()<o.playExp)){ o.graceEnded=1; } else { o.mode='trial'; o.playExp=0; o.graceEnded=0; } }   // Google Play says it ended: Premium stays on for the grace after the end date
     var sent=b.active?'a:'+(b.product||''):(o.playSub?'e':'');
     if(sent && o.subSent!==sent){   // tell the Admin list (an approximate record written by the phone)
       try{ if(realOK() && window.ayuAuth && window.ayuAuth.subSave) window.ayuAuth.subSave({product:String(b.product||o.playSku||''),start:o.playStart||Date.now(),expiry:+b.expiry||0,renewing:!!b.renewing,active:!!b.active}).then(function(r){ if(r&&r.ok){ var q=load(); q.subSent=sent; save(q); } },function(){}); }catch(e){}
@@ -181,10 +189,14 @@
     save(o);
   }
   function playCheck(){ try{ if(window.ayuBilling){ s('ayuBase6-play-chk',String(Date.now())); return window.ayuBilling.state().then(applyPlay); } }catch(e){} }
-  document.addEventListener('visibilitychange',function(){ try{ if(!document.hidden && isApp() && load().signed && Date.now()-(+g('ayuBase6-play-chk')||0)>6*3600e3) playCheck(); }catch(e){} });   // about every 6 hours while the app is used
+  document.addEventListener('visibilitychange',function(){ try{ if(!document.hidden && isApp() && load().signed && Date.now()-(+g('ayuBase6-play-chk')||0)>6*3600e3) playCheck(); }catch(e){} });
+  // once the end date has passed, Google Play is asked again at least every half hour while the app is open (a renewal or the end becomes known at once)
+  setInterval(function(){ try{ if(!isApp() || document.hidden) return; var o=load(); if(o.signed && o.mode==='premium' && +o.playExp>0 && nowT()>=o.playExp && Date.now()-(+g('ayuBase6-play-chk')||0)>30*60e3) playCheck(); }catch(e){} },60000);   // about every 6 hours while the app is used
   function subscribe(){
     try{ if(realOK()&&window.ayuBilling){ window.ayuBilling.buy().then(function(b){ if(b&&b.available!==false){ if(b.error&&b.error!=='cancelled') toast('Could not open Google Play. Please try again in a moment.'); applyPlay(b); } }).catch(function(){}); } }catch(e){}   // no Play subscription set up yet: nothing happens (no free premium)
   }
+  API.subscribe=function(){ subscribe(); };
+  API.resync=function(){ syncSub(); };
   API.refresh=function(force){ if(wph()) return (window.ayuWebAcct && window.ayuWebAcct.refreshAdmin) ? window.ayuWebAcct.refreshAdmin(!!force).then(function(){ changed(); },function(){}) : Promise.resolve(); if(!on()||!realOK()||wph()) return Promise.resolve(); try{ return window.ayuAuth.state().then(function(r){ applyAuth(r); return playCheck(); }).catch(function(){}); }catch(e){ return Promise.resolve(); } };
   API.set=function(kind,left){
     var o=load(); o.signed=true; o.sim=1; o.name=o.name||'Test user'; o.email=o.email||'test.user@gmail.com';
@@ -260,9 +272,10 @@
   }
   function markGuest(){
     var g=on() && locked() && st().k==='guest', h=document.documentElement;
+    var ro=g || (on() && locked() && st().k==='expired');   // a plan that has ended: the tabs open to look, but nothing can be added or changed (like a guest, without the sign-in bar)
     gban(function(){ return g; },function(){ API.signIn(); });
     if(h.classList.contains('ayu-glock')!==g) h.classList.toggle('ayu-glock',g);
-    guestInert(g);
+    guestInert(ro);
     if(!g) return;
     Object.keys(GN).forEach(function(id){ var p=document.getElementById(id); if(!p || (p.firstElementChild && p.firstElementChild.classList.contains('ayu-gbar'))) return;
       var b=document.createElement('div'); b.className='ayu-gbar'; b.innerHTML=GL+'<span>Sign in to use '+GN[id]+'</span><button type="button">Continue with Google</button>';
@@ -270,7 +283,7 @@
       p.insertBefore(b,p.firstChild); });
   }
   ['click','input','change'].forEach(function(ev){ document.addEventListener(ev,function(e){
-    if(!on() || !locked() || st().k!=='guest') return; var t=e.target, c=t && t.closest && t.closest('#activity-panel :is(.card,.body-age-section,.activity-type-section),#nutrition-panel .card');
+    if(!on() || !locked() || (st().k!=='guest' && st().k!=='expired')) return; var t=e.target, c=t && t.closest && t.closest('#activity-panel :is(.card,.body-age-section,.activity-type-section),#nutrition-panel .card');
     if(c){ e.preventDefault(); e.stopPropagation(); if(ev==='click') deny(c); }
   },true); });
   setInterval(function(){ mark(); markAdd(); markGuest(); },600);
@@ -278,6 +291,7 @@
   // ── the short message when a lock is tapped: a bar at the bottom in the colour of the section ──
   var lm=null, lmt=0;
   function deny(el){
+    if(st().k==='expired'){ if(typeof window.ayuSubPulse==='function') window.ayuSubPulse(); else sheet(); return; }   // the footer banner says what to do: it pulses once
     if(st().k!=='guest'){ sheet(); return; }
     /* a guest: nothing happens, the sign-in bar at the bottom is already showing */
   }

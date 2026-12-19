@@ -1,0 +1,32 @@
+<script id="app-config-20261219-js">
+(function(){
+  // The small switch panel: config/app-config.json on GitHub (see config/README.md). Android app only, at most once a day, never anything about payment.
+  // Offline, or no copy yet, or a broken file: the last saved copy is used, and without one the built-in defaults (they are what the app did before).
+  var K='ayuCfg', TRY='ayuCfgTry', URL_='https://raw.githubusercontent.com/pyreddysharath/AyuBase6.com/main/config/app-config.json', DAY=864e5;
+  function isApp(){ try{ var C=window.Capacitor; return !!(C && (typeof C.isNativePlatform==='function' ? C.isNativePlatform() : C.platform==='android')); }catch(e){ return false; } }
+  var memo=null;
+  function cache(){ if(memo) return memo; try{ memo=JSON.parse(localStorage.getItem(K)||'null')||{}; }catch(e){ memo={}; } return memo; }
+  function dig(o,path){ var p=String(path).split('.'); for(var i=0;i<p.length;i++){ if(!o || typeof o!=='object') return undefined; o=o[p[i]]; } return o; }
+  function get(path,def){ var v=dig(cache().data,path); return v===undefined ? def : v; }
+  function on(path,def){ var v=get(path,def); return typeof v==='boolean' ? v : def; }
+  function num(path,def,min,max){ var v=get(path,def); if(typeof v!=='number' || !isFinite(v)) return def; return Math.max(min,Math.min(max,v)); }
+  function load(force){
+    try{
+      if(!isApp()) return;
+      var now=Date.now(), at=+cache().at||0, tr=+localStorage.getItem(TRY)||0;
+      if(!force && (now-at<DAY || now-tr<3600e3)) return;
+      localStorage.setItem(TRY,String(now));
+      fetch(URL_,{cache:'no-cache'}).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(j){
+        if(!j || typeof j!=='object' || Array.isArray(j)) return;
+        memo={at:Date.now(),data:j}; try{ localStorage.setItem(K,JSON.stringify(memo)); }catch(e){}
+        try{ document.dispatchEvent(new Event('ayu-cfg')); }catch(e){}
+        try{ if(window.ayuPlan && window.ayuPlan.resync) window.ayuPlan.resync(); }catch(e){}   // the phone's own notices use the same numbers
+      }).catch(function(){});
+    }catch(e){}
+  }
+  window.ayuCfg={ get:get, on:on, num:num, load:load };
+  setTimeout(function(){ try{ if(cache().data && window.ayuPlan && window.ayuPlan.resync) window.ayuPlan.resync(); }catch(e){} },3000);   // the saved copy reaches the phone's own notices after a start
+  setTimeout(load,6000);
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden) setTimeout(load,1500); });
+})();
+</script>
