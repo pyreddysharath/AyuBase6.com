@@ -7,7 +7,12 @@
   function get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   function set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
   function sig(){ try{ return window.ayuBackupSig ? window.ayuBackupSig() : ''; }catch(e){ return ''; } }
+  // The reminder: only when something real was entered AND the cloud copy is not already keeping it safe (a new, empty app, or a working cloud copy, shows no dot)
+  function real(v){ if(v===null||v===undefined||v===false||v===''||v===0) return false; if(typeof v==='object'){ for(var k in v){ if(real(v[k])) return true; } return false; } return true; }
+  function hasData(){ try{ var G=window.ayuBackupGroups||[]; for(var i=0;i<G.length;i++) for(var j=0;j<G[i].keys.length;j++){ var v=get(G[i].keys[j]); if(v===null) continue; var x; try{ x=JSON.parse(v); }catch(e){ x=v; } if(real(x)) return true; } }catch(e){} return false; }
+  function cloudKeeps(){ try{ var C=window.ayuCloud; if(!C || !C.active() || !C.on()) return false; var st=C.status(); return !st.f && st.last>0; }catch(e){ return false; } }
   function due(){
+    if(!hasData() || cloudKeeps()) return false;
     try{ var g=window.ayuGBackup; if(window.AYU_ANDROID && g && g.enabled()) return !!g.warn(); }catch(e){}
     try{ return !!(window.ayuChangedGroups && window.ayuChangedGroups().length); }catch(e){ return false; }
   }
