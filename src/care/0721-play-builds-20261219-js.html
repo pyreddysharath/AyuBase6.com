@@ -1,12 +1,22 @@
 <style id="play-builds-20261219">
-/* Info → App Update, admin accounts only: the "Admin view · Google Play" box below Check for update */
-html body #sec-app #au-play{box-sizing:border-box;margin:14px 0 6px;padding:12px 12px 10px;border-radius:16px;border:1.5px dashed color-mix(in srgb,var(--footer-accent,#4a9a2a) 55%,#fff);text-align:left}
-html body #sec-app #au-play .ap-h{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800;color:var(--footer-accent,#4a9a2a)}
-html body #sec-app #au-play .ap-chip{background:var(--footer-accent,#4a9a2a);color:#fff;border-radius:6px;padding:1px 7px;font-size:10.5px;font-weight:800}
-html body #sec-app #au-play .ap-r{display:flex;align-items:center;gap:8px;padding:9px 12px;margin-top:6px;border-radius:12px;background:color-mix(in srgb,var(--footer-accent,#4a9a2a) 12%,#fff)}
-html body #sec-app #au-play .ap-k{flex:1;min-width:0;font-weight:800;font-size:14px;color:#2f4f2a}
-html body #sec-app #au-play .ap-v{font-size:13px;color:#4b5563;white-space:nowrap}
-html body #sec-app #au-play .ap-v b{color:#14301a}
+/* Info → App Update, admin accounts only: the "Admin view · Google Play" section below Check for update (gold and black, the same in every section) */
+html body #sec-app #au-play{box-sizing:border-box;margin:50px 0 8px;text-align:left}
+html body #sec-app #au-play .ap-top{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+html body #sec-app #au-play .ap-top i{flex:1;height:1.5px;background:#e8b422;opacity:.6}
+html body #sec-app #au-play .ap-chip{display:flex;align-items:center;gap:6px;background:#e8b422;color:#111;border-radius:999px;padding:4px 12px;font-weight:800;font-size:12px;letter-spacing:.4px}
+html body #sec-app #au-play .ap-chip svg{width:16px;height:16px}
+html body #sec-app #au-play .ap-box{border-radius:18px;background:#e8b422;padding:12px 14px;color:#111}
+html body #sec-app #au-play .ap-t{text-align:center;font-weight:800;font-size:16px}
+html body #sec-app #au-play .ap-sep{height:1.5px;margin:8px 0;background:linear-gradient(90deg,rgba(17,17,17,0),rgba(17,17,17,.38),rgba(17,17,17,0))}
+html body #sec-app #au-play .ap-r{display:flex;align-items:center;padding:8px 6px}
+html body #sec-app #au-play .ap-k{flex:1;min-width:0;font-weight:800;font-size:14px;white-space:nowrap}
+html body #sec-app #au-play .ap-v{font-size:13px;text-align:right;line-height:1.35}
+html body #sec-app #au-play .ap-f{display:flex;align-items:center;padding:0 2px}
+html body #sec-app #au-play .ap-tm{flex:1;min-width:0;font-size:12.5px}
+html body #sec-app #au-play .ap-rf{box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:34px;height:34px;padding:0;border:0;border-radius:50%;background:#f6d56a;color:#111;cursor:pointer;-webkit-tap-highlight-color:transparent}
+html body #sec-app #au-play .ap-rf svg{width:18px;height:18px}
+html body #sec-app #au-play .ap-rf.sp svg{animation:ap-spin .8s linear infinite}
+@keyframes ap-spin{to{transform:rotate(360deg)}}
 </style>
 <script id="play-builds-20261219-js">
 (function(){
@@ -18,28 +28,46 @@ html body #sec-app #au-play .ap-v b{color:#14301a}
   function admin(){ try{ var o=JSON.parse(localStorage.getItem('ayuBase6-plan')||'{}'); return !!(o && o.signed && o.admin); }catch(e){ return false; } }
   function cache(){ try{ return JSON.parse(localStorage.getItem(K)||'null')||{}; }catch(e){ return {}; } }
   function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  var RF='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>';
+  var CR='<svg viewBox="0 0 24 24"><path d="M3 18h18l1.5-10-5 4-4.5-7-4.5 7-5-4z" fill="currentColor"/></svg>';
+  var busy=false, bad=false;
+  function get(){
+    // reads the file: once a day by itself while an admin has this screen open, and whenever the refresh icon is tapped
+    if(busy) return Promise.resolve();
+    busy=true; bad=false; paint();
+    return fetch(URL_,{cache:'no-cache'}).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(j){
+      if(!j || typeof j!=='object' || Array.isArray(j)) throw 0;
+      try{ localStorage.setItem(K,JSON.stringify({at:Date.now(),data:j})); }catch(e){}
+    }).catch(function(){ bad=true; }).then(function(){ busy=false; paint(); });
+  }
   function load(){
     try{
       var now=Date.now(), c=cache(), tr=+localStorage.getItem(TRY)||0;
       if(now-(+c.at||0)<DAY || now-tr<120e3) return;
-      localStorage.setItem(TRY,String(now));
-      fetch(URL_,{cache:'no-cache'}).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(j){
-        if(!j || typeof j!=='object' || Array.isArray(j)) return;
-        try{ localStorage.setItem(K,JSON.stringify({at:Date.now(),data:j})); }catch(e){}
-        paint();
-      }).catch(function(){});
+      localStorage.setItem(TRY,String(now)); get();
     }catch(e){}
   }
+  function two(n){ return (n<10?'0':'')+n; }
+  function when(iso){   // when the Play numbers last changed: "today, 0:47", "yesterday, 18:47", "12 Dec, 9:05"
+    var d=new Date(iso); if(isNaN(d)) return '';
+    var t=d.getHours()+':'+two(d.getMinutes()), n=new Date(), s0=new Date(n.getFullYear(),n.getMonth(),n.getDate()).getTime(), d0=new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime(), days=Math.round((s0-d0)/864e5);
+    if(days<=0) return 'today, '+t; if(days===1) return 'yesterday, '+t;
+    return d.getDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()]+', '+t;
+  }
   function row(k,t){
-    var v=(t && t.code>0) ? 'Version <b>'+esc(t.name||'?')+'</b> &nbsp;·&nbsp; code <b>'+(t.code|0)+'</b>'+(t.rollout?' &nbsp;·&nbsp; '+(t.rollout|0)+'% rollout':'') : 'Not released';
+    var v=(t && t.code>0) ? 'Version <b>'+esc(t.name||'?')+'</b><br>code <b>'+(t.code|0)+'</b>'+(t.rollout?'<br>'+(t.rollout|0)+'% rollout':'') : 'Not released';
     return '<div class="ap-r"><div class="ap-k">'+k+'</div><div class="ap-v">'+v+'</div></div>';
   }
   function paint(){
     var sec=document.getElementById('sec-app'), card=sec && sec.querySelector('.au-card'), box=document.getElementById('au-play');
     var d=cache().data;
     if(!card || !admin()){ if(box) box.remove(); return; }
-    var html='<div class="ap-h"><span class="ap-chip">Admin view</span><span>Google Play</span></div>'+(d?row('Production',d.production)+row('Internal testing',d.internal):'<div class="ap-r"><div class="ap-k">Not loaded yet</div><div class="ap-v">Checking…</div></div>');
-    if(!box){ box=document.createElement('div'); box.id='au-play'; card.insertAdjacentElement('afterend',box); }
+    var tm=busy?'Checking…':(bad?'Could not refresh':(d&&d.checked?'Updated '+when(d.checked):(d?'':'Not loaded yet')));
+    var html='<div class="ap-top"><i></i><span class="ap-chip">'+CR+'ADMIN VIEW</span><i></i></div><div class="ap-box"><div class="ap-t">Google Play</div><div class="ap-sep"></div>'
+      +(d?row('Production',d.production)+row('Internal testing',d.internal):'<div class="ap-r"><div class="ap-k">Not loaded yet</div></div>')
+      +'<div class="ap-sep"></div><div class="ap-f"><span class="ap-tm">'+tm+'</span><button type="button" class="ap-rf'+(busy?' sp':'')+'" aria-label="Refresh">'+RF+'</button></div></div>';
+    if(!box){ box=document.createElement('div'); box.id='au-play'; card.insertAdjacentElement('afterend',box);
+      box.addEventListener('click',function(e){ if(e.target.closest && e.target.closest('.ap-rf')) get(); }); }
     else if(box.previousElementSibling!==card) card.insertAdjacentElement('afterend',box);
     if(box.__h!==html){ box.innerHTML=html; box.__h=html; }
   }
