@@ -1,0 +1,24 @@
+<script id="breaks-fade-20261219-js">
+(function(){
+  // Breaks: when a card's text changes (switched on or off), the new text fades in softly instead of snapping. It only draws an effect on the
+  // text that has just changed: it never changes the card, the switch or any setting, and it does nothing if the browser can't animate.
+  var t0=Date.now(), seenAt=new WeakMap(), lastTxt=new WeakMap();
+  function go(){
+    var host=document.getElementById('alerts-panel'); if(!host) return false;
+    [].forEach.call(host.querySelectorAll('.alert-card-hdr .nx'),function(e){ lastTxt.set(e,(e.textContent||'').replace(/\s+/g,' ').trim()); });
+    new MutationObserver(function(ms){
+      var quiet=Date.now()-t0<3000, done=[];   // no effect while the page is starting
+      ms.forEach(function(m){
+        var n=m.target.nodeType===1?m.target:m.target.parentElement; if(!n||!n.closest) return;
+        var nx=n.closest('.alert-card-hdr .nx'); if(!nx||done.indexOf(nx)>-1) return; done.push(nx);
+        var tx=(nx.textContent||'').replace(/\s+/g,' ').trim(), prev=lastTxt.get(nx); lastTxt.set(nx,tx);
+        if(quiet||prev===undefined||prev===tx||!tx) return;   // only when the words really changed
+        var now=Date.now(); if(now-(seenAt.get(nx)||0)<250) return; seenAt.set(nx,now);
+        try{ nx.animate([{opacity:0,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:200,easing:'ease-out'}); }catch(e){}
+      });
+    }).observe(host,{childList:true,characterData:true,subtree:true});
+    return true;
+  }
+  var n=0, iv=setInterval(function(){ if(go()||++n>80) clearInterval(iv); },250);
+})();
+</script>
