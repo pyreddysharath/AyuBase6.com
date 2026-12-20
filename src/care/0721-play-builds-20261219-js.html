@@ -71,7 +71,7 @@ html body #sec-app #au-play .ap-rf.sp svg{animation:ap-spin .8s linear infinite}
   function paint(){
     var sec=document.getElementById('sec-app'), card=sec && sec.querySelector('.au-card'), box=document.getElementById('au-play');
     var d=cache().data;
-    if(!card || !admin()){ if(box) box.remove(); return; }
+    if(!card || !admin()){ if(box) box.remove(); unlift(); return; }
     var tm=busy?'Checking…':(bad?'Could not refresh':(d&&d.checked?'Updated '+when(d.checked):(d?'':'Not loaded yet')));
     var html='<div class="ap-top"><i></i><span class="ap-chip">'+CR+'ADMIN VIEW</span><i></i></div><div class="ap-box"><div class="ap-t">Google Play</div><div class="ap-sep"></div>'
       +(d?row('Production',d.production)+row('Internal testing',d.internal):'<div class="ap-r"><div class="ap-k">Not loaded yet</div></div>')+mine()
@@ -84,25 +84,37 @@ html body #sec-app #au-play .ap-rf.sp svg{animation:ap-spin .8s linear infinite}
   }
   // The faint logo is part of the footer's background, so it sits at a fixed place in the card
   // whatever the text size. Put the admin box right under it (not a fixed gap under the content).
-  var WM={r:925/420,b:.587};
+  var WM={r:925/420,b:.587,t:.381};
   (function(){ try{ var u=getComputedStyle(document.documentElement).getPropertyValue('--ayu-wm2').trim().replace(/^url\(["']?|["']?\)$/g,''); if(u){ var im=new Image(); im.onload=function(){ if(im.naturalWidth) WM.r=im.naturalHeight/im.naturalWidth; }; im.src=u; } }catch(e){} })();
   function anchor(box){
     try{
       var f=document.querySelector('.app-footer'); if(!f||!box) return;
       var cs=getComputedStyle(f), fr=f.getBoundingClientRect(); if(!fr.height||cs.backgroundImage==='none') return;
+      if(f.dataset.apPos===undefined) f.dataset.apPos='';
+      if(f.dataset.apPos){ f.style.removeProperty('background-position'); f.dataset.apPos=''; cs=getComputedStyle(f); }
       var W=parseFloat(cs.backgroundSize); if(!(W>0)) W=f.clientWidth; var H=W*WM.r;
       var py=cs.backgroundPositionY, oy=/%/.test(py)?parseFloat(py)/100*(f.clientHeight-H):(parseFloat(py)||0);
+      // the logo must not hide behind the update button: lower it (up to 26px) when the button reaches into it
+      var card=document.querySelector('#sec-app .au-card'), shift=0;
+      if(card){ var lt=fr.top+oy+H*WM.t, cb=card.getBoundingClientRect().bottom; shift=Math.max(0,Math.min(26,Math.round(cb+6-lt))); }
+      if(shift>0){ f.style.setProperty('background-position',cs.backgroundPositionX+' '+(oy+shift)+'px','important'); f.dataset.apPos='1'; oy+=shift; }
       var want=fr.top+oy+H*WM.b+14;
       box.style.marginTop='0px';
       var m=Math.round(want-box.getBoundingClientRect().top);
       box.style.marginTop=Math.max(24,Math.min(m,400))+'px';
     }catch(e){}
   }
+  function unlift(){ try{ var f=document.querySelector('.app-footer'); if(f && f.dataset.apPos){ f.style.removeProperty('background-position'); f.dataset.apPos=''; } }catch(e){} }
   window.addEventListener('resize',function(){ anchor(document.getElementById('au-play')); });
+  // when a new version shows up for this phone, read the Play numbers again once
+  var lastNew='';
+  window.addEventListener('ayu-update-info',function(){ try{
+    if(!admin()) return; var u=window.ayuNative&&window.ayuNative.update, L=u&&u.latest; var k=L?String(L.code||L.name||'1'):''; if(!k||k===lastNew) return; lastNew=k; get();
+  }catch(e){} });
   setInterval(function(){
     try{
       var sec=document.getElementById('sec-app'), shown=!!(sec && getComputedStyle(sec).display!=='none');
-      if(!shown){ return; }
+      if(!shown){ unlift(); return; }
       if(admin()) load();
       paint();
     }catch(e){}
