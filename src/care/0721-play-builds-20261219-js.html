@@ -25,7 +25,7 @@ html body #sec-app #au-play .ap-rf.sp svg{animation:ap-spin .8s linear infinite}
 (function(){
   // Admin accounts only: which version is in Production and in Internal testing on Google Play.
   // The numbers come from config/play-status.json in the website's GitHub repo (a GitHub job reads Google Play and writes it).
-  // The file is read only: (1) once on the first open after the app has been updated, (2) when no copy is saved yet, (3) when the refresh icon is tapped. Nothing is asked of Firebase.
+  // The file is read only: (1) once on the first open after the app has been updated, (4) after every finished update check, (2) when no copy is saved yet, (3) when the refresh icon is tapped. Nothing is asked of Firebase.
   if(!window.AYU_ANDROID) return;
   var K='ayuPlayBuilds', TRY='ayuPlayBuildsTry', SEEN='ayuPlayBuildsApp', URL_='https://raw.githubusercontent.com/pyreddysharath/AyuBase6.com/main/config/play-status.json';
   function admin(){ try{ var o=JSON.parse(localStorage.getItem('ayuBase6-plan')||'{}'); return !!(o && o.signed && o.admin); }catch(e){ return false; } }
@@ -33,11 +33,12 @@ html body #sec-app #au-play .ap-rf.sp svg{animation:ap-spin .8s linear infinite}
   function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
   var RF='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>';
   var CR='<svg viewBox="0 0 24 24"><path d="M3 18h18l1.5-10-5 4-4.5-7-4.5 7-5-4z" fill="currentColor"/></svg>';
-  var busy=false, bad=false;
-  function get(){
-    // reads the file (the 3 triggers are in load() and the refresh icon)
+  var busy=false, bad=false, lastGet=0;
+  function get(o){
+    // reads the file. Checking for an app update and reading the Play numbers go together: a get() also asks for an update check (unless it came from one)
     if(busy) return Promise.resolve();
-    busy=true; bad=false; paint();
+    busy=true; bad=false; lastGet=Date.now(); paint();
+    if(!(o&&o.fromUpdate)){ try{ var n=window.ayuNative; if(n&&typeof n.updateCheck==='function') n.updateCheck(!!(o&&o.loud)); }catch(e){} }
     return fetch(URL_,{cache:'no-cache'}).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(j){
       if(!j || typeof j!=='object' || Array.isArray(j)) throw 0;
       try{ localStorage.setItem(K,JSON.stringify({at:Date.now(),data:j})); }catch(e){}
@@ -77,7 +78,7 @@ html body #sec-app #au-play .ap-rf.sp svg{animation:ap-spin .8s linear infinite}
       +(d?row('Production',d.production)+row('Internal testing',d.internal):'<div class="ap-r"><div class="ap-k">Not loaded yet</div></div>')+mine()
       +'<div class="ap-sep"></div><div class="ap-f"><span class="ap-tm">'+tm+'</span><button type="button" class="ap-rf'+(busy?' sp':'')+'" aria-label="Refresh">'+RF+'</button></div></div>';
     if(!box){ box=document.createElement('div'); box.id='au-play'; card.insertAdjacentElement('afterend',box);
-      box.addEventListener('click',function(e){ if(e.target.closest && e.target.closest('.ap-rf')) get(); }); }
+      box.addEventListener('click',function(e){ if(e.target.closest && e.target.closest('.ap-rf')) get({loud:true}); }); }
     else if(box.previousElementSibling!==card) card.insertAdjacentElement('afterend',box);
     if(box.__h!==html){ box.innerHTML=html; box.__h=html; }
     anchor(box);
@@ -98,7 +99,7 @@ html body #sec-app #au-play .ap-rf.sp svg{animation:ap-spin .8s linear infinite}
       var card=document.querySelector('#sec-app .au-card'), shift=0;
       if(card){ var lt=fr.top+oy+H*WM.t, cb=card.getBoundingClientRect().bottom; shift=Math.max(0,Math.min(26,Math.round(cb+6-lt))); }
       if(shift>0){ f.style.setProperty('background-position',cs.backgroundPositionX+' '+(oy+shift)+'px','important'); f.dataset.apPos='1'; oy+=shift; }
-      var want=fr.top+oy+H*WM.b+16;
+      var want=fr.top+oy+H*WM.b+4;
       box.style.marginTop='0px';
       var m=Math.round(want-box.getBoundingClientRect().top);
       box.style.marginTop=Math.max(24,Math.min(m,400))+'px';
@@ -106,10 +107,11 @@ html body #sec-app #au-play .ap-rf.sp svg{animation:ap-spin .8s linear infinite}
   }
   function unlift(){ try{ var f=document.querySelector('.app-footer'); if(f && f.dataset.apPos){ f.style.removeProperty('background-position'); f.dataset.apPos=''; } }catch(e){} }
   window.addEventListener('resize',function(){ anchor(document.getElementById('au-play')); });
-  // when a new version shows up for this phone, read the Play numbers again once
-  var lastNew='';
+  // every finished update check (the Check for update button, or one the app runs by itself) also reads the Play numbers again
+  var lastChk=0;
   window.addEventListener('ayu-update-info',function(){ try{
-    if(!admin()) return; var u=window.ayuNative&&window.ayuNative.update, L=u&&u.latest; var k=L?String(L.code||L.name||'1'):''; if(!k||k===lastNew) return; lastNew=k; get();
+    if(!admin()) return; var u=window.ayuNative&&window.ayuNative.update; if(!u||!u.checkedAt||u.phase==='checking'||u.checkedAt===lastChk) return;
+    lastChk=u.checkedAt; if(Date.now()-lastGet>10e3) get({fromUpdate:true});
   }catch(e){} });
   setInterval(function(){
     try{
