@@ -80,7 +80,25 @@ html body #sec-app #au-play .ap-rf.sp svg{animation:ap-spin .8s linear infinite}
       box.addEventListener('click',function(e){ if(e.target.closest && e.target.closest('.ap-rf')) get(); }); }
     else if(box.previousElementSibling!==card) card.insertAdjacentElement('afterend',box);
     if(box.__h!==html){ box.innerHTML=html; box.__h=html; }
+    anchor(box);
   }
+  // The faint logo is part of the footer's background, so it sits at a fixed place in the card
+  // whatever the text size. Put the admin box right under it (not a fixed gap under the content).
+  var WM={r:925/420,b:.587};
+  (function(){ try{ var u=getComputedStyle(document.documentElement).getPropertyValue('--ayu-wm2').trim().replace(/^url\(["']?|["']?\)$/g,''); if(u){ var im=new Image(); im.onload=function(){ if(im.naturalWidth) WM.r=im.naturalHeight/im.naturalWidth; }; im.src=u; } }catch(e){} })();
+  function anchor(box){
+    try{
+      var f=document.querySelector('.app-footer'); if(!f||!box) return;
+      var cs=getComputedStyle(f), fr=f.getBoundingClientRect(); if(!fr.height||cs.backgroundImage==='none') return;
+      var W=parseFloat(cs.backgroundSize); if(!(W>0)) W=f.clientWidth; var H=W*WM.r;
+      var py=cs.backgroundPositionY, oy=/%/.test(py)?parseFloat(py)/100*(f.clientHeight-H):(parseFloat(py)||0);
+      var want=fr.top+oy+H*WM.b+14;
+      box.style.marginTop='0px';
+      var m=Math.round(want-box.getBoundingClientRect().top);
+      box.style.marginTop=Math.max(24,Math.min(m,400))+'px';
+    }catch(e){}
+  }
+  window.addEventListener('resize',function(){ anchor(document.getElementById('au-play')); });
   setInterval(function(){
     try{
       var sec=document.getElementById('sec-app'), shown=!!(sec && getComputedStyle(sec).display!=='none');
