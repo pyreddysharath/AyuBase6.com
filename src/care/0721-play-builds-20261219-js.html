@@ -64,13 +64,17 @@ html body #sec-app #au-play .ap-rf.sp svg{animation:ap-spin .8s linear infinite}
     var v=(t && t.code>0) ? '<i>Version <b>'+esc(t.name||'?')+'</b></i> · <i>code <b>'+(t.code|0)+'</b></i>'+(t.rollout?' · <i>'+(t.rollout|0)+'% rollout</i>':'') : 'Not released';
     return '<div class="ap-r"><div class="ap-k">'+k+'</div><div class="ap-v">'+v+'</div></div>';
   }
+  function mine(){   // this phone's own version (the app tells the page); shown as the last row
+    var c=+window.AYU_APP_CODE||0; if(c<1) return '';
+    return row('Current version',{code:c,name:window.AYU_APP_NAME||''});
+  }
   function paint(){
     var sec=document.getElementById('sec-app'), card=sec && sec.querySelector('.au-card'), box=document.getElementById('au-play');
     var d=cache().data;
     if(!card || !admin()){ if(box) box.remove(); return; }
     var tm=busy?'Checking…':(bad?'Could not refresh':(d&&d.checked?'Updated '+when(d.checked):(d?'':'Not loaded yet')));
     var html='<div class="ap-top"><i></i><span class="ap-chip">'+CR+'ADMIN VIEW</span><i></i></div><div class="ap-box"><div class="ap-t">Google Play</div><div class="ap-sep"></div>'
-      +(d?row('Production',d.production)+row('Internal testing',d.internal):'<div class="ap-r"><div class="ap-k">Not loaded yet</div></div>')
+      +(d?row('Production',d.production)+row('Internal testing',d.internal):'<div class="ap-r"><div class="ap-k">Not loaded yet</div></div>')+mine()
       +'<div class="ap-sep"></div><div class="ap-f"><span class="ap-tm">'+tm+'</span><button type="button" class="ap-rf'+(busy?' sp':'')+'" aria-label="Refresh">'+RF+'</button></div></div>';
     if(!box){ box=document.createElement('div'); box.id='au-play'; card.insertAdjacentElement('afterend',box);
       box.addEventListener('click',function(e){ if(e.target.closest && e.target.closest('.ap-rf')) get(); }); }
