@@ -10306,7 +10306,9 @@ function fbSystem(){
     else if(/Windows/.test(ua)) os = 'Windows'; else if(/Mac OS X/.test(ua)) os = 'macOS'; else if(/CrOS/.test(ua)) os = 'ChromeOS'; else if(/Linux/.test(ua)) os = 'Linux';
     if(isApp){
       const u = window.ayuNative && window.ayuNative.update, v = u && u.mine && u.mine.name;
-      return 'App' + (v ? ' ' + v : '') + (os ? ' \u00b7 ' + os : '');
+      const ro = String(window.AYU_OS || '').trim(), md = String(window.AYU_DEVICE_MODEL || '').trim();   // the real Android version and phone model, told by the app
+      if(ro) os = 'Android ' + ro.split('.')[0];
+      return 'App' + (v ? ' ' + v : '') + (os ? ' \u00b7 ' + os : '') + (md ? ' \u00b7 ' + md : '');
     }
     let b = '';
     const pick = (re, name) => { const x = re.exec(ua); if(x){ b = name + ' ' + x[1].split('.')[0]; return true; } return false; };
