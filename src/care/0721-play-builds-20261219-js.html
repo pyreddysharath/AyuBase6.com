@@ -16,6 +16,7 @@ html body #sec-app #au-play .ap-dash{width:34px;height:2px;margin:5px auto 7px;b
 html body #sec-app #au-play .ap-k{flex:0 0 auto;padding-right:10px;font-weight:800;font-size:12px;white-space:nowrap}
 html body #sec-app #au-play .ap-v{flex:1 1 0;min-width:0;font-size:11px;text-align:right;line-height:1.35}
 html body #sec-app #au-play .ap-v i{font-style:normal;white-space:nowrap}
+html body #sec-app #au-play .ap-n{font-size:10px;margin-top:2px;line-height:1.3;color:color-mix(in srgb,var(--footer-accent,#4f9e30) 72%,#000)}
 html body #sec-app #au-play .ap-f{display:flex;align-items:center;padding:0 2px}
 html body #sec-app #au-play .ap-tm{flex:1;min-width:0;font-size:10px;color:color-mix(in srgb,var(--footer-accent,#4f9e30) 72%,#000)}
 html body #sec-app #au-play .ap-rf{box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:24px;height:24px;padding:0;border:0;border-radius:50%;background:color-mix(in srgb,var(--footer-accent,#4f9e30) 82%,#000);color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -66,24 +67,24 @@ html body #sec-app #au-play .ap-rf.sp svg{animation:ap-spin .8s linear infinite}
     if(days<=0) return 'today, '+t; if(days===1) return 'yesterday, '+t;
     return d.getDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()]+', '+t;
   }
-  function row(k,t){
+  function row(k,t,note){
     var v=(t && t.code>0) ? '<i>v<b>'+esc(t.name||'?')+'</b></i> · <i>code <b>'+(t.code|0)+'</b></i>'+(t.rollout?' · <i>'+(t.rollout|0)+'% rollout</i>':'') : 'Not released';
-    return '<div class="ap-r"><div class="ap-k">'+k+'</div><div class="ap-v">'+v+'</div></div>';
+    return '<div class="ap-r"><div class="ap-k">'+k+'</div><div class="ap-v">'+v+(note?'<div class="ap-n">'+note+'</div>':'')+'</div></div>';
+  }
+  function notYet(t){   // a small line under Internal testing while this phone cannot download that version yet (nothing is shown once it can)
+    try{
+      var g=window.AYU_PLAY_DIAG, app=+window.AYU_APP_CODE||0;
+      if(!t || !(t.code>0) || !g) return '';
+      if(app>0 && t.code<=app) return '';                    // this phone already has it
+      if(!g.ok) return 'Can’t reach Google Play'+(g.err?' ('+esc(g.err)+')':'');
+      if(g.avail && g.code>=t.code) return '';               // Google Play offers it: Update & restart is on
+      if(g.ua===2 && !g.avail) return 'Update found, but not allowed';
+      return 'Not available to download yet';
+    }catch(e){ return ''; }
   }
   function mine(){   // this phone's own version (the app tells the page); shown as the first row
     var c=+window.AYU_APP_CODE||0; if(c<1) return '';
     return row('Current version',{code:c,name:window.AYU_APP_NAME||''});
-  }
-  function playOffer(){   // what Google Play told this phone at the last update check (admin box only)
-    var g=window.AYU_PLAY_DIAG, v;
-    if(!g) v='Not checked yet';
-    else if(!g.ok) v='Cannot reach Google Play'+(g.err?' ('+esc(g.err)+')':'');
-    else if(g.avail) v='Code '+(g.code|0)+' · update ready';
-    else if(g.ua===2) v='Update found, but not allowed';
-    else if(g.ua===3) v='Update in progress';
-    else if(g.ua===1) v='Nothing newer';
-    else v='Unknown';
-    return '<div class="ap-r"><div class="ap-k">Play offers</div><div class="ap-v">'+v+'</div></div>';
   }
   function paint(){
     var sec=document.getElementById('sec-app'), card=sec && sec.querySelector('.au-card'), box=document.getElementById('au-play');
@@ -91,7 +92,7 @@ html body #sec-app #au-play .ap-rf.sp svg{animation:ap-spin .8s linear infinite}
     if(!card || !admin()){ if(box) box.remove(); unlift(); return; }
     var tm=busy?'Checking…':(bad?'Could not refresh':(d&&d.checked?'Updated '+when(d.checked):(d?'':'Not loaded yet')));
     var html='<div class="ap-top"><i></i><span class="ap-chip">'+CR+'GOOGLE PLAY</span><i></i></div><div class="ap-box">'
-      +(function(m){ return m+(m&&d?'<div class="ap-dash"></div>':''); })(mine())+(d?row('Production',d.production)+row('Internal testing',d.internal)+playOffer():'<div class="ap-r"><div class="ap-k">Not loaded yet</div></div>')
+      +(function(m){ return m+(m&&d?'<div class="ap-dash"></div>':''); })(mine())+(d?row('Production',d.production)+row('Internal testing',d.internal,notYet(d.internal)):'<div class="ap-r"><div class="ap-k">Not loaded yet</div></div>')
       +'<div class="ap-sep"></div><div class="ap-f"><span class="ap-tm">'+tm+'</span><button type="button" class="ap-rf'+(busy?' sp':'')+'" aria-label="Refresh">'+RF+'</button></div></div>';
     if(!box){ box=document.createElement('div'); box.id='au-play'; card.insertAdjacentElement('afterend',box);
       box.addEventListener('click',function(e){ if(e.target.closest && e.target.closest('.ap-rf')) get({loud:true}); }); }
