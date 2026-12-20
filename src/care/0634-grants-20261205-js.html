@@ -98,6 +98,8 @@
       return '<button type="button" role="radio" aria-checked="'+on+'" class="du-rd'+(on?' on':'')+'" data-a="'+(act||'tf')+'" data-v="'+esc(o[0])+'"><i></i><span>'+esc(o[1])+'</span></button>'; }).join('')+'</div>';
   }
   function rh(n,act,spin,ing){ return '<div class="du-rh"><span class="du-rt">Users</span>'+(n==null?'':'<span class="du-rc">'+n+'</span>')+'<span class="du-sp"></span>'+(ing?'<small class="gr-ing">Refreshing…</small>':'')+'<button type="button" class="gr-rf'+(spin?' spin':'')+'" data-a="'+act+'" aria-label="Reload the list" title="Reload">\u21bb</button></div>'; }
+  // the count beside Users: the records shown now of all records (the All total from the Dashboard); before that total is known, the old count (with + when more can be loaded)
+  function cnt(n,more){ var t=st.dash&&st.dash.trials; return (t==null||isNaN(Number(t)))?n+(more?'+':''):n+' of '+num(t); }
   function hd(t){ return '<div class="du-hd">'+t+'</div>'; }
   function moreBtn(more){ return more?'<button type="button" class="du-more" data-a="more">Show '+PG+' more</button>':''; }
   function playRow(r){
@@ -209,7 +211,7 @@
     else if(st.ext===null) return '<div class="gr-n">Loading…</div>';
     if(!rows.length) return '<div class="gr-n">'+(st.pl&&st.pl!=='all'?'No match in this plan. Try All.':'No match.')+'</div>';
     var pick0=rows.filter(function(r){ return !paid(r); }), allSel=pick0.length>0&&pick0.every(function(r){ return st.sel[r.uid]; });
-    return rh(rows.length+(((f==='all'&&st.tall.more)||(f==='date'&&st.dall.more))?'+':''),'ds-rf',false,false)+(pick0.length?'<button type="button" role="checkbox" aria-checked="'+allSel+'" class="du-sa" data-a="sel-all"><span class="du-ck'+(allSel?' on':'')+'" aria-hidden="true">'+(allSel?'\u2713':'')+'</span><b>Select all</b><small>'+(function(){ var c=pick0.filter(function(r){ return st.sel[r.uid]; }).length; return c?c+' selected':'None selected'; })()+'</small></button>':'')
+    return rh(cnt(rows.length,((f==='all'&&st.tall.more)||(f==='date'&&st.dall.more))),'ds-rf',false,false)+(pick0.length?'<button type="button" role="checkbox" aria-checked="'+allSel+'" class="du-sa" data-a="sel-all"><span class="du-ck'+(allSel?' on':'')+'" aria-hidden="true">'+(allSel?'\u2713':'')+'</span><b>Select all</b><small>'+(function(){ var c=pick0.filter(function(r){ return st.sel[r.uid]; }).length; return c?c+' selected':'None selected'; })()+'</small></button>':'')
       +rows.map(trRow).join('')+(((f==='all'&&st.tall.busy)||(f==='date'&&st.dall.busy))?'<div class="gr-n">Loading…</div>':moreBtn(hasMore('trials')));
   }
   var PLN={trial:'Free',premium:'Premium',guest:'Guest'};
