@@ -118,6 +118,8 @@
   function restore(r){
     return unpack(r).then(function(o){
       var cur=snap();
+      // the Drive copy holds the same data as this phone: only note its time, do not reload the page
+      if(hash(o)===hash(cur)){ S.h=hash(cur); S.c=r.updatedAt; S.seen=S.h; ok(); return r; }
       if(!empty(cur)&&!S.c){ try{ localStorage.setItem('ayuBase6-cloud-local',JSON.stringify(cur)); }catch(e){} }   // safety copy of what this phone had
       keys().forEach(function(k){ try{ if(o[k]!==undefined) localStorage.setItem(k,o[k]); else localStorage.removeItem(k); }catch(e){} });
       S.h=hash(snap()); S.c=r.updatedAt; S.seen=S.h; ok();
