@@ -80,14 +80,15 @@
     else { cls='busy'; txt='Checking for a new version…'; b='Checking…'; dis=true; }
     if(L && (u.error==='download'||u.error==='install')){ b='Download'; alt=false; }
     if(bg && !L){ if(Date.now()<(window.AYU_SILENT_CHECK||0)){ b='Check for update'; dis=false; } else { b='Checking…'; dis=true; } }   // a check started from the admin box refresh runs silently: this button stays as it is
-    line.className='au-line '+cls; line.textContent=txt; note.textContent=nt;
+    if(pct>=0){ if(b==='Downloading…') b='Downloading… '+pct+'%'; txt=''; ic=false; }   // while downloading, the button shows the progress; the line under the version stays empty
+    line.className='au-line '+cls; line.textContent=txt||'\u00a0'; note.textContent=nt;
     if(ic){ line.textContent=''; var si=document.createElement('span'); si.className='au-ic'; si.innerHTML='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 11l5 5 5-5M5 20h14"/></svg>'; var tx=document.createElement('span'); tx.className='au-tx'; tx.appendChild(document.createTextNode(txt)); if(sub){ var sm=document.createElement('small'); sm.textContent=sub; tx.appendChild(sm); } line.appendChild(si); line.appendChild(tx); }
-    btn.textContent=b; btn.disabled=dis; btn.classList.toggle('alt',alt); btn.classList.toggle('ck',b==='Check for update'||b==='Checking…');
+    btn.textContent=b; btn.classList.toggle('dl',pct>=0); btn.style.background=pct>=0?'linear-gradient(90deg,color-mix(in srgb,var(--footer-accent,#4f9e30) 64%,#000) '+pct+'%,var(--footer-accent,#4f9e30) '+pct+'%)':''; btn.disabled=dis; btn.classList.toggle('alt',alt); btn.classList.toggle('ck',b==='Check for update'||b==='Checking…');
     try{   // the phone's model and Android version (the app tells the page), under the version
       var sy=$('au-sys'), md=String(window.AYU_DEVICE_MODEL||'').trim(), os=String(window.AYU_OS||'').trim();
       if(sy){ sy.hidden=!(md||os); $('au-mdl').textContent=md||'–'; $('au-mdl').title=md; $('au-os').textContent=os?'Android '+os:'–'; }
     }catch(e){}
-    $('au-barrow').hidden=pct<0; $('au-x').hidden=!(window.ayuNative && window.ayuNative.updateCancel); if(pct>=0) bar.firstChild.style.width=pct+'%';
+    $('au-barrow').hidden=pct<0; $('au-barrow').classList.toggle('dl',pct>=0); $('au-x').textContent=pct>=0?'Cancel download':'×'; $('au-x').hidden=!(window.ayuNative && window.ayuNative.updateCancel); if(pct>=0) bar.firstChild.style.width=pct+'%';
     window.ayuAppDotsPaint();
   }
   window.addEventListener('ayu-update-info',paint);
