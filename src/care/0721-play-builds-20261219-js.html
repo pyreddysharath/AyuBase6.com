@@ -12,7 +12,7 @@ html body #sec-app #au-play .ap-box{border-radius:16px;margin-top:-2px;backgroun
 html body #sec-app #au-play .ap-t{text-align:center;font-weight:800;font-size:15px;color:var(--footer-accent,#4f9e30)}
 html body #sec-app #au-play .ap-sep{height:1.5px;margin:3px 0;background:linear-gradient(90deg,rgba(0,0,0,0),color-mix(in srgb,var(--footer-accent,#4f9e30) 75%,transparent),rgba(0,0,0,0))}
 html body #sec-app #au-play .ap-r{display:flex;align-items:center;padding:5px 6px}
-html body #sec-app #au-play .ap-r+.ap-r{border-top:1px solid color-mix(in srgb,var(--footer-accent,#4f9e30) 28%,transparent)}
+html body #sec-app #au-play .ap-dash{width:34px;height:2px;margin:5px auto 7px;border-radius:2px;background:linear-gradient(90deg,rgba(0,0,0,0),color-mix(in srgb,var(--footer-accent,#4f9e30) 55%,transparent),rgba(0,0,0,0))}
 html body #sec-app #au-play .ap-k{flex:0 0 auto;padding-right:10px;font-weight:800;font-size:12px;white-space:nowrap}
 html body #sec-app #au-play .ap-v{flex:1 1 0;min-width:0;font-size:11px;text-align:right;line-height:1.35}
 html body #sec-app #au-play .ap-v i{font-style:normal;white-space:nowrap}
@@ -67,7 +67,7 @@ html body #sec-app #au-play .ap-rf.sp svg{animation:ap-spin .8s linear infinite}
     var v=(t && t.code>0) ? '<i>v<b>'+esc(t.name||'?')+'</b></i> · <i>code <b>'+(t.code|0)+'</b></i>'+(t.rollout?' · <i>'+(t.rollout|0)+'% rollout</i>':'') : 'Not released';
     return '<div class="ap-r"><div class="ap-k">'+k+'</div><div class="ap-v">'+v+'</div></div>';
   }
-  function mine(){   // this phone's own version (the app tells the page); shown as the last row
+  function mine(){   // this phone's own version (the app tells the page); shown as the first row
     var c=+window.AYU_APP_CODE||0; if(c<1) return '';
     return row('Current version',{code:c,name:window.AYU_APP_NAME||''});
   }
@@ -77,7 +77,7 @@ html body #sec-app #au-play .ap-rf.sp svg{animation:ap-spin .8s linear infinite}
     if(!card || !admin()){ if(box) box.remove(); unlift(); return; }
     var tm=busy?'Checking…':(bad?'Could not refresh':(d&&d.checked?'Updated '+when(d.checked):(d?'':'Not loaded yet')));
     var html='<div class="ap-top"><i></i><span class="ap-chip">'+CR+'GOOGLE PLAY</span><i></i></div><div class="ap-box">'
-      +(d?row('Production',d.production)+row('Internal testing',d.internal):'<div class="ap-r"><div class="ap-k">Not loaded yet</div></div>')+mine()
+      +(function(m){ return m+(m&&d?'<div class="ap-dash"></div>':''); })(mine())+(d?row('Production',d.production)+row('Internal testing',d.internal):'<div class="ap-r"><div class="ap-k">Not loaded yet</div></div>')
       +'<div class="ap-sep"></div><div class="ap-f"><span class="ap-tm">'+tm+'</span><button type="button" class="ap-rf'+(busy?' sp':'')+'" aria-label="Refresh">'+RF+'</button></div></div>';
     if(!box){ box=document.createElement('div'); box.id='au-play'; card.insertAdjacentElement('afterend',box);
       box.addEventListener('click',function(e){ if(e.target.closest && e.target.closest('.ap-rf')) get({loud:true}); }); }
