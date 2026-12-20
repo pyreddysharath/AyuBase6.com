@@ -3,8 +3,8 @@
 (function(){
   function $(i){ return document.getElementById(i); }
   function plan(){ return document.documentElement.classList.contains('ayu-plan'); }
-  var INFO=['appupd','announcements','help'], APP=!!window.AYU_ANDROID, going=false;
-  var LB={appupd:APP?'App Update':'Download App',announcements:'Announcements',help:'Feedback'};
+  var INFO=['about','appupd','announcements','help'], APP=!!window.AYU_ANDROID, going=false;
+  var LB={about:'About',appupd:APP?'Updates':'Download App',announcements:'News',help:'Feedback'};
   var INFOSVG='<circle cx="12" cy="12" r="9"/><path d="M12 8h.01"/><path d="M11 12h1v4h1"/>', SCALES='<path d="M7 20h10"/><path d="M6 6l6-1l6 1"/><path d="M12 3v17"/><path d="M9 12l-3-6l-3 6a3 3 0 0 0 6 0"/><path d="M21 12l-3-6l-3 6a3 3 0 0 0 6 0"/>';
   function ic(inner){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+inner+'</svg>'; }
   function icons(){
@@ -22,7 +22,8 @@
     d.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('[data-i]'); if(b && b.dataset.i!==cur) go(b.dataset.i); });
     host.insertBefore(d,host.firstChild);
   }
-  function mark(on){ var h=$('tab-help'); ['appupd','announcements'].forEach(function(x){ var t=$('tab-'+x); if(t) t.classList.remove('active'); }); if(h) h.classList.toggle('active',on); }
+  function firstTab(){ var a=$('tab-announcements'), u=$('tab-appupd'); if(u&&(u.classList.contains('ayu-upd')||u.classList.contains('has-upd'))) return 'appupd'; if(a&&a.classList.contains('has-ann')) return 'announcements'; return 'about'; }   // Info opens where something is new, else on About
+  function mark(on){ var h=$('tab-help'); ['about','appupd','announcements'].forEach(function(x){ var t=$('tab-'+x); if(t) t.classList.remove('active'); }); if(h) h.classList.toggle('active',on); }
   var orig=window.showFooterSection;
   function go(x){
     going=true;
@@ -35,7 +36,7 @@
       if(id==='feedback') return go('help');
       if(INFO.indexOf(id)<0) return orig.apply(this,arguments);
       if(id==='help' && anyOpen()){ try{ closeAllFooterSections(); }catch(e){} rm(); mark(false); return; }
-      return go(id==='help'?'appupd':id);
+      return go(id==='help'?firstTab():id);
     };
   }
   function dot(){
