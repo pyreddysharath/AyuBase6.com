@@ -40,6 +40,7 @@
       if(u.phase==='ready'){ if(n.updateRestart) n.updateRestart(); return; }
       if(u.phase==='downloading' || u.phase==='checking') return;
       if(u.latest){ n.updateStart(); return; }
+      hold=Date.now()+1500; paint(); setTimeout(paint,1550);   // a tapped check shows Checking… for at least 1.5 s here too
       n.updateCheck(true); return;
     }
     if(u.phase==='allow' || u.phase==='installing'){ if(n.updateInstall) n.updateInstall(); return; }
@@ -52,7 +53,7 @@
     if(!$('au-ver')) return;
     var u=U()||{}, mine=u.mine, L=u.latest, ph=u.phase||'', btn=$('au-btn'), line=$('au-line'), note=$('au-note'), bar=$('au-bar');
     var bg=ph==='checking' && !!u.checkedAt; if(bg) ph='';   // a new check runs in the background: the last result stays, only the button says Checking…
-    if(Date.now()<hold && u.store!=='play' && ph!=='downloading' && ph!=='allow' && ph!=='installing'){ ph='checking'; bg=false; L=null; }
+    if(Date.now()<hold && ph!=='downloading' && ph!=='allow' && ph!=='installing' && ph!=='ready'){ ph='checking'; bg=false; L=null; }
     var wv=+(window.ayuNative && window.ayuNative.wwwVersion)||0;   // the version the screens were packed in: shown only when it is not the app's
     $('au-ver').textContent='Version'+(mine&&mine.name?' '+mine.name:'')+(wv && mine && mine.code && wv!==mine.code && u.store!=='play' ? ' (screens from 0.1.'+wv+')' : '');
     var cls='', txt='', b='Check for update', alt=true, dis=false, nt='', pct=-1, ic=false, sub='';

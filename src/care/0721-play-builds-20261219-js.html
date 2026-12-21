@@ -47,12 +47,13 @@ html body #sec-app #au-play .ap-rf.sp svg{animation:ap-spin .8s linear infinite}
     busy=true; bad=false; lastGet=Date.now(); paint();
     if(!(o&&o.fromUpdate)){ try{ var n=window.ayuNative; if(n&&typeof n.updateCheck==='function'){ window.AYU_SILENT_CHECK=Date.now()+15000; n.updateCheck(!!(o&&o.loud)); } }catch(e){} }
     // the file is tiny: if it has not come in 5 seconds the spinner stops and the saved numbers stay ("Could not refresh")
+    var t0=Date.now(), minMs=(o&&o.loud)?1500:0;   // a tapped refresh keeps spinning for at least 1.5 s, so it feels like it really reads
     var ac=window.AbortController?new AbortController():null;
     var late=new Promise(function(_,no){ setTimeout(function(){ try{ if(ac) ac.abort(); }catch(e){} no(0); },5000); });
     return Promise.race([fetch(URL_,{cache:'no-cache',signal:ac?ac.signal:undefined}).then(function(r){ if(!r.ok) throw 0; return r.json(); }),late]).then(function(j){
       if(!j || typeof j!=='object' || Array.isArray(j)) throw 0;
       try{ localStorage.setItem(K,JSON.stringify({at:Date.now(),data:j})); }catch(e){}
-    }).catch(function(){ bad=true; }).then(function(){ busy=false; paint(); });
+    }).catch(function(){ bad=true; }).then(function(){ var w=Math.max(0,minMs-(Date.now()-t0)); setTimeout(function(){ busy=false; paint(); },w); });
   }
   function load(){
     try{
