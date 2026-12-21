@@ -11,16 +11,15 @@ html body #sec-app #au-play .ap-chip svg{width:16px;height:16px;color:#f2c230}
 html body #sec-app #au-play .ap-box{border-radius:16px;margin-top:-2px;background:color-mix(in srgb,var(--footer-accent,#4f9e30) 30%,#fff);border:1.5px solid color-mix(in srgb,var(--footer-accent,#4f9e30) 70%,transparent);padding:6px 12px;color:color-mix(in srgb,var(--footer-accent,#4f9e30) 28%,#0a1219)}
 html body #sec-app #au-play .ap-t{text-align:center;font-weight:800;font-size:15px;color:var(--footer-accent,#4f9e30)}
 html body #sec-app #au-play .ap-sep{height:1.5px;margin:3px 0;background:linear-gradient(90deg,rgba(0,0,0,0),color-mix(in srgb,var(--footer-accent,#4f9e30) 75%,transparent),rgba(0,0,0,0))}
-html body #sec-app #au-play .ap-r{display:flex;align-items:center;padding:5px 6px}
-html body #sec-app #au-play .ap-dash{width:auto;height:1.5px;margin:12px 6px 6px;border-radius:2px;background:linear-gradient(90deg,rgba(0,0,0,0),color-mix(in srgb,var(--footer-accent,#4f9e30) 55%,transparent),rgba(0,0,0,0))}
+html body #sec-app #au-play .ap-r{display:flex;flex-direction:column;align-items:center;text-align:center;padding:5px 6px}
+html body #sec-app #au-play .ap-r+.ap-r{margin-top:12px}
+html body #sec-app #au-play .ap-r:first-child{padding-top:9px}
 html body #sec-app #au-play .ap-v.ap-warn i,html body #sec-app #au-play .ap-v.ap-warn b{color:#9a5b00}
-html body #sec-app #au-play .ap-k{flex:0 0 auto;padding-right:10px;font-weight:800;font-size:12px;white-space:nowrap}
-html body #sec-app #au-play .ap-v{flex:1 1 0;min-width:0;font-size:11px;text-align:right;line-height:1.35}
+html body #sec-app #au-play .ap-k{flex:0 0 auto;padding:2px 13px;border-radius:99px;background:var(--footer-accent,#4f9e30);color:#fff;font-weight:800;font-size:10.5px;white-space:nowrap}
+html body #sec-app #au-play .ap-v{flex:none;min-width:0;max-width:100%;font-size:13.5px;margin-top:4px;text-align:center;line-height:1.35}
 html body #sec-app #au-play .ap-v i{font-style:normal;white-space:nowrap}
-html body #sec-app #au-play .ap-n{display:flex;justify-content:flex-end;font-size:9.5px;white-space:nowrap;margin-top:2px;line-height:1.3;color:color-mix(in srgb,var(--footer-accent,#4f9e30) 72%,#000)}
+html body #sec-app #au-play .ap-n{display:flex;justify-content:center;font-size:9.5px;white-space:nowrap;margin-top:2px;line-height:1.3;color:color-mix(in srgb,var(--footer-accent,#4f9e30) 72%,#000)}
 html body #sec-app #au-play .ap-n.ap-w{margin-top:1px;font-weight:700;color:#b36a00}
-html body #sec-app #au-play .ap-r:has(.ap-n){align-items:flex-start}
-html body #sec-app #au-play .ap-r:has(.ap-n) .ap-k{line-height:1.35}
 html body #sec-app #au-play .ap-f{display:flex;align-items:center;padding:0 2px}
 html body #sec-app #au-play .ap-tm{flex:1;min-width:0;font-size:10px;color:color-mix(in srgb,var(--footer-accent,#4f9e30) 72%,#000)}
 html body #sec-app #au-play .ap-rf{box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:24px;height:24px;padding:0;border:0;border-radius:50%;background:color-mix(in srgb,var(--footer-accent,#4f9e30) 82%,#000);color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -93,7 +92,7 @@ html body #sec-app #au-play .ap-rf.sp svg{animation:ap-spin .8s linear infinite}
   }
   function mine(){   // this phone's own version (the app tells the page); shown as the first row
     var c=+window.AYU_APP_CODE||0; if(c<1) return '';
-    var at=+window.AYU_APP_TIME||0; return row('Current version',{code:c,name:window.AYU_APP_NAME||''},'',at>0?'Installed on '+stamp(at):'');
+    var at=+window.AYU_APP_TIME||0; return row('Current',{code:c,name:window.AYU_APP_NAME||''},'',at>0?'Installed on '+stamp(at):'');
   }
   function paint(){
     var sec=document.getElementById('sec-app'), card=sec && sec.querySelector('.au-card'), box=document.getElementById('au-play');
@@ -101,7 +100,7 @@ html body #sec-app #au-play .ap-rf.sp svg{animation:ap-spin .8s linear infinite}
     if(!card || !admin()){ if(box) box.remove(); unlift(); return; }
     var tm=busy?'Checking…':(bad?'Could not refresh':(d&&d.checked?'Updated '+when(d.checked):(d?'':'Not loaded yet')));
     var html='<div class="ap-top"><i></i><span class="ap-chip">'+CR+'GOOGLE PLAY</span><i></i></div><div class="ap-box">'
-      +(function(m){ return m+(m&&d?'<div class="ap-dash"></div>':''); })(mine())+(d?row('Production',d.production,'',d.production&&d.production.since?'Published on '+stamp(d.production.since):'')+'<div class="ap-dash"></div>'+(function(ny){ return row('Internal testing',d.internal,ny==='Update not available yet'?'':ny,d.internal&&d.internal.since?'Published on '+stamp(d.internal.since):'',!!ny); })(notYet(d.internal)):'<div class="ap-r"><div class="ap-k">Not loaded yet</div></div>')
+      +(function(m){ return m; })(mine())+(d?row('Production',d.production,'',d.production&&d.production.since?'Published on '+stamp(d.production.since):'')+(function(ny){ return row('Internal testing',d.internal,ny==='Update not available yet'?'':ny,d.internal&&d.internal.since?'Published on '+stamp(d.internal.since):'',!!ny); })(notYet(d.internal)):'<div class="ap-r"><div class="ap-k">Not loaded yet</div></div>')
       +'<div class="ap-sep"></div><div class="ap-f"><span class="ap-tm">'+tm+'</span><button type="button" class="ap-rf'+(busy?' sp':'')+'" aria-label="Refresh">'+RF+'</button></div></div>';
     if(!box){ box=document.createElement('div'); box.id='au-play'; card.insertAdjacentElement('afterend',box);
       box.addEventListener('click',function(e){ if(e.target.closest && e.target.closest('.ap-rf')) get({loud:true}); }); }
