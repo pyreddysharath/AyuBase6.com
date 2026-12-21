@@ -13,6 +13,12 @@
   // ───────── the start of the day: 24 hours ─────────
   function slider(){ return $('wake-time-slider'); }
   function wake(){ var el=slider(); var v=el?Number(el.value):Number(localStorage.getItem('ayuBase6WakeUpTime')); return (v>=0 && v<1440) ? v : 390; }
+  // The same wake-up time was picked again and confirmed: the alarm is armed again for today (a "Dismiss" / "Start my day" earlier no longer skips it), and the label is repainted
+  function wakeRepicked(){
+    try{ document.dispatchEvent(new Event('ayu-wake-repick')); }catch(e){}
+    try{ var n=window.ayuNative; if(n && n.rearmWake){ n.rearmWake().then(function(){ if(n.sync) n.sync(); }); } else if(n && n.sync) n.sync(); }catch(e){}
+    try{ document.dispatchEvent(new Event('ayu-alarm-changed')); }catch(e){}
+  }
   function setWake(v){
     var el=slider(); if(!el) return;
     var step=+el.step||15; v=((Math.round(v/step)*step)%1440+1440)%1440;
@@ -172,7 +178,7 @@
           if(endsEl) endsEl.classList.toggle('ayu-clk-on',on);
           cbtn.innerHTML=on?BARI:CKI; cbtn.setAttribute('aria-pressed',String(on));
           cbtn.setAttribute('aria-label',on?'Back to the bar':'Set the wake-up time on the clock');
-          if(on) pickTime(wake(),1,'var(--rout-2,#48b51a)',function(v){ setWake(v); },hostEl);
+          if(on) pickTime(wake(),1,'var(--rout-2,#48b51a)',function(v){ var same=(Math.round(v)===Math.round(wake())); setWake(v); if(same) wakeRepicked(); },hostEl);
         };
         cbtn.addEventListener('click',function(){ setClk(hostEl.style.display==='none'); });
         setClk(false);

@@ -24,7 +24,7 @@
     var host=$('wake-zone-label'), el=$('wake-shift-note'), n=shiftNow(), a=actualNow();
     if(!host || (!n && !a)){ if(el) el.remove(); return; }
     var al=wakeMin(), t=a ? +a.min : al+n, guess=a ? !!a.guess : true;
-    if(t===al || nowMin()<t){ if(el) el.remove(); return; }
+    if((guess && t===al) || nowMin()<t){ if(el) el.remove(); return; }   // a real "Start my day" / Stop is always shown, even at the wake-up minute
     var sun='<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><g stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></g></svg>';
     var h='<div class="wsn-t">'+sun+'<span>'+(guess ? 'You were up around '+clk(t) : 'You woke up at '+clk(t))+'</span></div>';
     if(!el){ el=document.createElement('div'); el.id='wake-shift-note'; el.setAttribute('role','status'); var cd=$('start-my-day-card'); if(cd) cd.appendChild(el); else host.after(el); }
@@ -47,6 +47,7 @@
   shiftNote();
   // Changing the Wake-up time (the slider, the clock, Reset) starts afresh: today's "You woke up at" / shift are cleared, so an old time does not stay beside a new wake-up time
   var lastW=null; function wakeSeen(){ if(lastW===null && $('wake-time-slider')) lastW=wakeMin(); } setTimeout(wakeSeen,2500);
+  document.addEventListener('ayu-wake-repick',function(){ if(J(KA) || J(KS)){ S(KS,null); S(KA,{day:ymd(),undone:1,ts:Date.now()}); shiftChanged(); } });
   document.addEventListener('change',function(e){
     if(!e.target || e.target.id!=='wake-time-slider') return;
     var w=wakeMin(); if(lastW===null){ lastW=w; return; } if(w===lastW) return; lastW=w;
