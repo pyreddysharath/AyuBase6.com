@@ -1,6 +1,16 @@
 <style id="setup-tab-20261221">
 /* Settings → Setup: the phone permissions and the Google Drive switch, drawn exactly like the first-time Setup sheet */
-#sec-setup{padding:4px 2px 10px}
+#sec-setup{padding:10px 8px 14px;background:#fff;border-radius:16px}
+#sec-setup .su-r{background:#ecf3e7}
+#sec-setup .su-pills{display:flex;gap:8px;margin:2px 2px 14px}
+#sec-setup .su-pills button{flex:1 1 0;border:0;border-radius:999px;padding:7px 8px;font:inherit;font-size:13px;font-weight:800;cursor:pointer;background:color-mix(in srgb,var(--footer-accent,#4f9e30) 16%,#fff);color:color-mix(in srgb,var(--footer-accent,#4f9e30) 75%,#000)}
+#sec-setup .su-pills button.on{background:var(--footer-accent,#4f9e30);color:#fff}
+#sec-setup .su-ttl{display:flex;align-items:center;gap:8px;margin:2px 4px 10px;font-weight:800;font-size:15px;color:color-mix(in srgb,var(--footer-accent,#4f9e30) 70%,#000)}
+#sec-setup .su-ttl[hidden],#sec-setup #su-fest[hidden],#sec-setup #su-perm[hidden],#sec-setup #su-look[hidden]{display:none}
+#sec-setup .su-ttl.su-bar:before{content:"";width:4px;height:18px;border-radius:2px;background:var(--footer-accent,#4f9e30)}
+#sec-setup #su-look .su-ttl:not(:first-child){margin-top:16px}
+html body #sec-setup #sec-taborder{display:block !important}
+html body #sec-settings .footer-subtabs #subtab-taborder:not(#sx0):not(#sx1):not(#sx2):not(#sx3):not(#sx4):not(#sx5):not(#sx6):not(#sx7):not(#sx8):not(#sx9):not(#sx10):not(#sx11){display:none !important}
 #sec-setup .su-s{margin-left:auto;margin-right:auto}
 #sec-setup .su-t b{color:#0f172a}
 
@@ -35,8 +45,14 @@
     tabs.insertBefore(b,n.nextSibling);   // order: Notifications, Setup, Backup, Tab, Cookies, Reset
     var d=document.createElement('div'); d.className='footer-sub'; d.id='sec-setup'; d.style.display='none';
     set.insertBefore(d,$('sec-data')||sn);
-    d.innerHTML='<div id="su-root"></div>';
+    d.innerHTML='<div class="su-pills" role="tablist"><button type="button" role="tab" data-su="perm" class="on" aria-selected="true">Permissions</button><button type="button" role="tab" data-su="look" aria-selected="false">App look</button></div>'
+      +'<div id="su-perm"><div class="su-ttl su-bar">Permissions</div><div id="su-root"></div></div>'
+      +'<div id="su-look" hidden><div class="su-ttl" id="su-fest-t" hidden>Festival</div><div id="su-fest" hidden></div><div class="su-ttl">Tabs</div><div id="su-tabs"></div></div>';
     d.addEventListener('click',function(e){
+      var pl=e.target.closest && e.target.closest('[data-su]');
+      if(pl){ var m=pl.dataset.su; [].forEach.call(d.querySelectorAll('.su-pills button'),function(q){ var on=q.dataset.su===m; q.classList.toggle('on',on); q.setAttribute('aria-selected',String(on)); }); $('su-perm').hidden=m!=='perm'; $('su-look').hidden=m!=='look'; if(m==='look'){ look(); } return; }
+      var fs=e.target.closest && e.target.closest('.su-fsw');
+      if(fs){ var on=fs.getAttribute('aria-checked')!=='true'; fs.setAttribute('aria-checked',String(on)); try{ N().festIconSet({on:on}); }catch(er){} return; }
       var x=e.target.closest && e.target.closest('[data-a],.su-sw'); if(!x) return;
       if(x.classList.contains('su-sw')){ var c=C(); if(c && c.setOn){ c.setOn(!(c.on&&c.on())); setTimeout(render,100); } return; }
       var pg={notif:'notif',exact:'exact',fs:'fs',bg:'battery'}[x.dataset.a];
@@ -48,6 +64,21 @@
     var i=FOOTER_SUBS.settings.indexOf('notifications'); if(FOOTER_SUBS.settings.indexOf('setup')<0) FOOTER_SUBS.settings.splice(i+1,0,'setup');
     built=true; return true;
   }
+  // App look: the festival app icon switch (app only) and the Tabs section (position and order of the tabs)
+  function look(){
+    try{
+      var t=$('sec-taborder'), host=$('su-tabs');
+      if(t && host && t.parentNode!==host){ host.appendChild(t); }
+      if(window.ayuTabOrderRender) window.ayuTabOrderRender();
+      var fe=$('su-fest'), ft=$('su-fest-t');
+      if(app() && N().festIconGet && fe && !fe.firstChild){
+        N().festIconGet().then(function(r){ var on=!(r && r.on===false);
+          fe.innerHTML='<div class="su-r su-fest"><div class="su-t"><b>Festival app icon</b><small>Show the festival icon on festival days.</small></div><button type="button" class="su-sw su-fsw" role="switch" aria-label="Festival app icon" aria-checked="'+on+'"></button></div>';
+          fe.hidden=false; ft.hidden=false; });
+      }
+    }catch(e){}
+  }
+  var mt=setInterval(function(){ var t=$('sec-taborder'), host=$('su-tabs'); if(!t||!host) return; clearInterval(mt); host.appendChild(t); try{ var i=FOOTER_SUBS.settings.indexOf('taborder'); if(i>=0) FOOTER_SUBS.settings.splice(i,1); }catch(e){} },500); setTimeout(function(){ clearInterval(mt); },20000);
   function visible(){ var d=$('sec-setup'); return !!(d && d.getClientRects().length); }
   function fit(root){   // the line under the title is never wider than the title
     try{ var hd=root.querySelector('.su-hd'), sb=root.querySelector('.su-s'); if(!hd||!sb) return; var w=hd.getBoundingClientRect().width, f=12; sb.style.fontSize=f+'px'; while(sb.scrollWidth>w && f>8){ f-=.5; sb.style.fontSize=f+'px'; } }catch(e){}
@@ -75,6 +106,6 @@
   document.addEventListener('ayu-cloud-change',function(){ last=null; setTimeout(render,50); });
   document.addEventListener('visibilitychange',function(){ if(!document.hidden) setTimeout(render,500); });
   // the website: the browser's notification button (it used to be the Permissions tab under Notifications) sits in this tab
-  var mv=setInterval(function(){ var sys=$('nt-sys'), d=$('sec-setup'); if(!sys || !d) return; clearInterval(mv); if(!app() && sys.parentNode!==d){ d.insertBefore(sys,d.firstChild); sys.style.display='block'; } },700); setTimeout(function(){ clearInterval(mv); },20000);
+  var mv=setInterval(function(){ var sys=$('nt-sys'), d=$('sec-setup'); if(!sys || !d) return; clearInterval(mv); if(!app() && sys.parentNode!==d){ var pm=$('su-perm'); pm.insertBefore(sys,$('su-root')); sys.style.display='block'; } },700); setTimeout(function(){ clearInterval(mv); },20000);
 })();
 </script>
