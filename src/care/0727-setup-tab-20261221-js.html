@@ -28,7 +28,11 @@
     d.addEventListener('click',function(e){
       var x=e.target.closest && e.target.closest('[data-a],.su-sw'); if(!x) return;
       if(x.classList.contains('su-sw')){ var c=C(); if(c && c.setOn){ c.setOn(!(c.on&&c.on())); setTimeout(render,100); } return; }
-      try{ K().act(x.dataset.a); }catch(er){} setTimeout(render,700);
+      var pg={notif:'notif',exact:'exact',fs:'fs',bg:'battery'}[x.dataset.a];
+      try{
+        if(x.classList.contains('su-ok') && pg && N() && typeof N().openPermission==='function' && window.AYU_PERM_PAGES!==false){ N().openPermission(pg); }   // allowed: open that item's own Android page
+        else K().act(x.dataset.a);
+      }catch(er){} setTimeout(render,700);
     });
     var i=FOOTER_SUBS.settings.indexOf('notifications'); if(FOOTER_SUBS.settings.indexOf('setup')<0) FOOTER_SUBS.settings.splice(i+1,0,'setup');
     built=true; return true;
