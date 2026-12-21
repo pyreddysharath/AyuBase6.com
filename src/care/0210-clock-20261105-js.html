@@ -238,11 +238,10 @@
     if(run==='idle' && T.fired && +T.fired>=(+T.set||0) && +T.ms>0){ T.ms=0; T.left=0; sv(K_T,T); }
     big.textContent = run==='running' ? hms(T.endAt-now) : run==='paused' ? hms(T.left) : (unset() ? hms(0) : hms(len()));
     big.classList.toggle('clk-set',run==='idle'); big.setAttribute('aria-disabled',String(run!=='idle')); big.title=run==='idle'?'Tap to set the timer':'';
-    var cap=$('clk-t-cap'), rt=roundTxt(), up=run==='idle' && T.fired && now-T.fired<10*60000;
-    cap.classList.toggle('up',!!up);
+    var cap=$('clk-t-cap'), rt=roundTxt();
+    cap.classList.remove('up');
     cap.textContent = run==='running' ? [rt, times()!==1?'every '+lenTxt(len()):'' ].filter(Boolean).join(' · ') || 'Running'
       : run==='paused' ? 'Paused'+(rt?' · '+rt:'')
-      : up ? 'Time’s up at '+clockTxt(new Date(T.fired))
       : unset() ? 'Tap the time to set the timer'
       : (times()===1 ? 'Alerts once' : T.rep==='stop' ? 'Every '+lenTxt(len())+' until you stop it\nStops by itself after 24 hours' : T.rep==='for' ? 'Every '+lenTxt(len())+' for '+lenTxt(forMs())+' ('+times()+' times)' : 'Every '+lenTxt(len())+', '+times()+' times');
     $('clk-t-start').hidden=run!=='idle'; $('clk-t-pause').hidden=run!=='running'; $('clk-t-resume').hidden=run!=='paused';
