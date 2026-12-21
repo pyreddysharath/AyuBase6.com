@@ -1,0 +1,65 @@
+<style id="setup-tab-20261221">
+/* Settings → Setup: the phone permissions and the Google Drive switch, drawn exactly like the first-time Setup sheet */
+#sec-setup{padding:4px 2px 10px}
+#sec-setup .su-s{margin-left:auto;margin-right:auto}
+#sec-setup .su-t b{color:#0f172a}
+#sec-setup .su-ok[data-a]{cursor:pointer}
+#sec-setup .su-go,#sec-setup .su-sw{-webkit-tap-highlight-color:transparent}
+#sec-setup .su-hd{margin-top:4px}
+</style>
+<script id="setup-tab-20261221-js">
+(function(){
+  function $(i){ return document.getElementById(i); }
+  function N(){ return window.ayuNative; }
+  function app(){ var n=N(); return !!(n && n.native && typeof n.sysState==='function'); }
+  function K(){ return window.ayuSetupKit; }
+  function C(){ return window.ayuCloud; }
+  var built=false, last=null, busy=false;
+  function build(){
+    if(built) return true;
+    var set=$('sec-settings'), tabs=set && set.querySelector(':scope > .footer-subtabs'), n=$('subtab-notifications'), sn=$('sec-notifications');
+    if(!set || !tabs || !n || !sn || typeof FOOTER_SUBS==='undefined' || !$('subtab-data')) return false;
+    var b=document.createElement('button'); b.type='button'; b.className='footer-subtab'; b.id='subtab-setup'; b.setAttribute('role','tab'); b.setAttribute('aria-selected','false'); b.innerHTML='Setup<i class="fs-dot"></i>';
+    b.addEventListener('click',function(){ showFooterSub('settings','setup'); setTimeout(render,50); });
+    tabs.insertBefore(b,n.nextSibling);   // order: Notifications, Setup, Backup, Tab, Cookies, Reset
+    var d=document.createElement('div'); d.className='footer-sub'; d.id='sec-setup'; d.style.display='none';
+    set.insertBefore(d,$('sec-data')||sn);
+    d.innerHTML='<div id="su-root"></div>';
+    d.addEventListener('click',function(e){
+      var x=e.target.closest && e.target.closest('[data-a],.su-sw'); if(!x) return;
+      if(x.classList.contains('su-sw')){ var c=C(); if(c && c.setOn){ c.setOn(!(c.on&&c.on())); setTimeout(render,100); } return; }
+      try{ K().act(x.dataset.a); }catch(er){} setTimeout(render,700);
+    });
+    var i=FOOTER_SUBS.settings.indexOf('notifications'); if(FOOTER_SUBS.settings.indexOf('setup')<0) FOOTER_SUBS.settings.splice(i+1,0,'setup');
+    built=true; return true;
+  }
+  function visible(){ var d=$('sec-setup'); return !!(d && d.getClientRects().length); }
+  function fit(root){   // the line under the title is never wider than the title
+    try{ var hd=root.querySelector('.su-hd'), sb=root.querySelector('.su-s'); if(!hd||!sb) return; var w=hd.getBoundingClientRect().width, f=12; sb.style.fontSize=f+'px'; while(sb.scrollWidth>w && f>8){ f-=.5; sb.style.fontSize=f+'px'; } }catch(e){}
+  }
+  function paint(list){
+    var root=$('su-root'); if(!root || !K()) return;
+    var k=K(), i=0, h='<div class="su-hd">'+k.mark()+'<span class="su-w"><span class="a">Ayu</span> <span class="b">Base6</span> <span class="z">Setup</span></span></div><p class="su-s">So your reminders ring on time.</p>';
+    (list||[]).forEach(function(r){ i++; h+='<div class="su-r"><span class="su-n">'+i+'</span><div class="su-t"><b>'+r.t+'</b><small>'+r.d+'</small></div>'+(r.ok?'<span class="su-ok" data-a="'+r.id+'">'+k.TICK+'</span>':'<button type="button" class="su-go" data-a="'+r.id+'">Allow</button>')+'</div>'; });
+    var c=C(), cloud=false; try{ cloud=!!(c && c.active && c.active()); }catch(e){}
+    if(cloud){ var on=false; try{ on=!!c.on(); }catch(e){}
+      h+='<div class="su-r"><span class="su-n">'+(++i)+'</span><div class="su-t"><b>Save a copy to your Google Drive</b><small>Safe if you change phones.</small></div><button type="button" class="su-sw" role="switch" aria-label="Save a copy to Google" aria-checked="'+on+'"></button></div>'; }
+    if(h!==last){ last=h; root.innerHTML=h; fit(root); }
+  }
+  function dot(list){ var d=$('subtab-setup'), x=d && d.querySelector('.fs-dot'); if(!x) return; var on=!!(list && list.some(function(r){ return !r.ok; })); if(x.classList.contains('on')!==on) x.classList.toggle('on',on); }
+  function render(){
+    if(!build() || !K()) return;
+    if(!app()){ paint([]); return; }
+    if(busy) return; busy=true;
+    N().sysState().then(function(s){ busy=false; if(!s) return; var list=K().steps(s); dot(list); paint(list); }).catch(function(){ busy=false; });
+  }
+  window.ayuSetupTab=render;
+  var w=setInterval(function(){ if(build()){ clearInterval(w); render(); } },400); setTimeout(function(){ clearInterval(w); },20000);
+  setInterval(function(){ if(visible()) render(); },2000);
+  setInterval(function(){ if(app() && !visible()) render(); },20000);   // keeps the dot on the tab right
+  document.addEventListener('ayu-cloud-change',function(){ last=null; setTimeout(render,50); });
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden) setTimeout(render,500); });
+  // the website: the browser's notification button (it used to be the Permissions tab under Notifications) sits in this tab
+  var mv=setInterval(function(){ var sys=$('nt-sys'), d=$('sec-setup'); if(!sys || !d) return; clearInterval(mv); if(!app() && sys.parentNode!==d){ d.insertBefore(sys,d.firstChild); sys.style.display='block'; } },700); setTimeout(function(){ clearInterval(mv); },20000);
+})();
+</script>
