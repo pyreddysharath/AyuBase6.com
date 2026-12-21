@@ -545,15 +545,20 @@
   var curSec='';
   // the app title moves into the panel while it is open (the panel covers the header)
   // The launch screen's logo (lotus, name, "Life Basics"), very faint, as the background of the menu and its pages (one picture, made once from the launch screen)
+  function defWm(){   // the normal (default) faint logo, as a background picture: the lotus and the name
+    var lt=document.querySelector('#ayu-welcome .aw-lt'), wm=document.querySelector('#ayu-welcome .aw-wm'), vb, inner, img='';
+    if(lt&&wm&&wm.getAttribute('src')){ vb=lt.getAttribute('viewBox'); inner=lt.innerHTML; img='<image href="'+wm.getAttribute('src')+'" x="30" y="114" width="240" height="76.5"/>'; }
+    else { lt=document.querySelector('#app-logo-wrap svg'); if(!lt) return null; vb=lt.getAttribute('viewBox'); inner=lt.innerHTML; }
+    if(!vb) return null;
+    return function(op){ return 'url("data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 196"><g opacity="'+op+'"><svg x="62" y="0" width="176" height="104" viewBox="'+vb+'">'+inner+'</svg>'+img+'</g></svg>')+'")'; };
+  }
   function setWm(){
     try{
-      if(window.ayuOccBgData){ var f0=document.documentElement; f0.style.setProperty('--ayu-wm1','url("'+window.ayuOccBgData+'")'); f0.style.setProperty('--ayu-wm2','url("'+window.ayuOccBgData+'")'); f0.classList.add('ayu-occ-wm'); setWm.ok=true; return; }   // during a festival: the faint festival picture
+      if(window.ayuOccBgData){ var f0=document.documentElement; f0.style.setProperty('--ayu-wm1','url("'+window.ayuOccBgData+'")'); f0.style.setProperty('--ayu-wm2','url("'+window.ayuOccBgData+'")'); f0.classList.add('ayu-occ-wm'); setWm.ok=true;
+        try{ var dm=defWm(); if(dm) f0.style.setProperty('--ayu-wm-def',dm('.13')); }catch(e){}   // the About page keeps the normal logo and name even during a festival
+        return; }   // during a festival: the faint festival picture
       if(setWm.ok) return;
-      var lt=document.querySelector('#ayu-welcome .aw-lt'), wm=document.querySelector('#ayu-welcome .aw-wm'), vb, inner, img='';
-      if(lt&&wm&&wm.getAttribute('src')){ vb=lt.getAttribute('viewBox'); inner=lt.innerHTML; img='<image href="'+wm.getAttribute('src')+'" x="30" y="114" width="240" height="76.5"/>'; }
-      else { lt=document.querySelector('#app-logo-wrap svg'); if(!lt) return; vb=lt.getAttribute('viewBox'); inner=lt.innerHTML; }
-      if(!vb) return;
-      function mk(op){ return 'url("data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 196"><g opacity="'+op+'"><svg x="62" y="0" width="176" height="104" viewBox="'+vb+'">'+inner+'</svg>'+img+'</g></svg>')+'")'; }
+      var mk=defWm(); if(!mk) return;
       var st=document.documentElement.style; st.setProperty('--ayu-wm1',mk('1')); st.setProperty('--ayu-wm2',mk('.13')); setWm.ok=true;
     }catch(e){}
   }
