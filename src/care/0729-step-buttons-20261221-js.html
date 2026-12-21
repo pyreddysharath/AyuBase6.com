@@ -1,0 +1,41 @@
+<style id="step-buttons-20261221">
+/* Age, height, weight and the Vitals sliders: a small – and + at each end (one tap = one step; press and hold repeats) */
+html body .ay-stp:not(#sb1):not(#sb2):not(#sb3):not(#sb4):not(#sb5):not(#sb6):not(#sb7):not(#sb8):not(#sb9):not(#sb10):not(#sb11):not(#sb12):not(#sb13):not(#sb14):not(#sb15):not(#sb16):not(#sb17):not(#sb18):not(#sb19):not(#sb20):not(#sb21):not(#sb22):not(#sb23):not(#sb24):not(#sb25):not(#sb26):not(#sb27):not(#sb28):not(#sb29):not(#sb30):not(#sb31):not(#sb32):not(#sb33):not(#sb34):not(#sb35):not(#sb36):not(#sb37):not(#sb38):not(#sb39):not(#sb40){flex:none !important;width:24px !important;height:24px !important;min-height:0 !important;min-width:0 !important;padding:0 !important;margin:0 !important;border-radius:50% !important;border:1.5px solid var(--pc,var(--bc,var(--footer-accent,#4098bd))) !important;background:var(--pct,var(--bt,#fff)) !important;color:var(--pc,var(--bc,var(--footer-accent,#4098bd))) !important;font:800 17px/1 system-ui,sans-serif !important;display:grid !important;place-items:center !important;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none}
+html body .ay-stp:active{transform:scale(.9)}
+html body .ay-sw{display:flex !important;align-items:center !important;gap:8px !important;width:100% !important}
+html body .ay-sw input[type=range]{flex:1 !important;min-width:0 !important;width:auto !important}
+html body .ayu-sl-row.ay-has{gap:7px !important}
+</style>
+<script id="step-buttons-20261221-js">
+(function(){
+  var IDS=['body-age-slider','food-age-slider','height-slider','weight-slider','calc-height-slider','calc-weight-slider','tracker-slider-main','tracker-slider-h'];
+  function mk(sl,dir){
+    var b=document.createElement('button'); b.type='button'; b.className='ay-stp'; b.textContent=dir<0?'\u2212':'+'; b.setAttribute('aria-label',dir<0?'Less':'More'); b.tabIndex=-1;
+    function step(){
+      if(sl.disabled) return;
+      var st=parseFloat(sl.step); if(!(st>0)) st=1;
+      var mn=parseFloat(sl.min), mx=parseFloat(sl.max); if(isNaN(mn)) mn=0; if(isNaN(mx)) mx=100;
+      var v=parseFloat(sl.value)||0, n=Math.max(mn,Math.min(mx,Math.round((v+dir*st)*1000)/1000));
+      if(n===v) return; sl.value=String(n);
+      sl.dispatchEvent(new Event('input',{bubbles:true})); 
+    }
+    function done(){ try{ sl.dispatchEvent(new Event('change',{bubbles:true})); }catch(e){} }
+    var t=0,r=0,held=false;
+    function stop(){ clearTimeout(t); clearInterval(r); if(held){ held=false; done(); } }
+    b.addEventListener('pointerdown',function(e){ e.preventDefault(); held=true; step(); t=setTimeout(function(){ r=setInterval(step,70); },420); });
+    ['pointerup','pointerleave','pointercancel'].forEach(function(ev){ b.addEventListener(ev,stop); });
+    b.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); step(); done(); } });
+    return b;
+  }
+  function attach(){
+    IDS.forEach(function(id){
+      var sl=document.getElementById(id); if(!sl || sl.dataset.stp) return;
+      var p=sl.parentNode; if(!p) return; sl.dataset.stp='1';
+      var m=mk(sl,-1), a=mk(sl,1);
+      if(p.classList.contains('ayu-sl-row')){ p.classList.add('ay-has'); p.insertBefore(m,sl); sl.after(a); }
+      else { var w=document.createElement('div'); w.className='ay-sw'; p.insertBefore(w,sl); w.appendChild(m); w.appendChild(sl); w.appendChild(a); }
+    });
+  }
+  attach(); setInterval(attach,1500);
+})();
+</script>
