@@ -12,7 +12,8 @@ html body #sec-app #au-play .ap-box{border-radius:16px;margin-top:-2px;backgroun
 html body #sec-app #au-play .ap-t{text-align:center;font-weight:800;font-size:15px;color:var(--footer-accent,#4f9e30)}
 html body #sec-app #au-play .ap-sep{height:1.5px;margin:3px 0;background:linear-gradient(90deg,rgba(0,0,0,0),color-mix(in srgb,var(--footer-accent,#4f9e30) 75%,transparent),rgba(0,0,0,0))}
 html body #sec-app #au-play .ap-r{display:flex;align-items:center;padding:5px 6px}
-html body #sec-app #au-play .ap-dash{width:34px;height:2px;margin:5px auto 7px;border-radius:2px;background:linear-gradient(90deg,rgba(0,0,0,0),color-mix(in srgb,var(--footer-accent,#4f9e30) 55%,transparent),rgba(0,0,0,0))}
+html body #sec-app #au-play .ap-dash{width:auto;height:1.5px;margin:12px 6px 6px;border-radius:2px;background:linear-gradient(90deg,rgba(0,0,0,0),color-mix(in srgb,var(--footer-accent,#4f9e30) 55%,transparent),rgba(0,0,0,0))}
+html body #sec-app #au-play .ap-v.ap-warn i,html body #sec-app #au-play .ap-v.ap-warn b{color:#9a5b00}
 html body #sec-app #au-play .ap-k{flex:0 0 auto;padding-right:10px;font-weight:800;font-size:12px;white-space:nowrap}
 html body #sec-app #au-play .ap-v{flex:1 1 0;min-width:0;font-size:11px;text-align:right;line-height:1.35}
 html body #sec-app #au-play .ap-v i{font-style:normal;white-space:nowrap}
@@ -74,9 +75,9 @@ html body #sec-app #au-play .ap-rf.sp svg{animation:ap-spin .8s linear infinite}
     var d=new Date(x); if(!x || isNaN(d)) return '';
     return d.getDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()]+' '+d.getFullYear()+', '+two(d.getHours())+':'+two(d.getMinutes());
   }
-  function row(k,t,note,when){
+  function row(k,t,note,when,warn){
     var v=(t && t.code>0) ? '<i>v<b>'+esc(t.name||'?')+'</b></i> · <i>code <b>'+(t.code|0)+'</b></i>'+(t.rollout?' · <i>'+(t.rollout|0)+'% rollout</i>':'') : 'Not released';
-    return '<div class="ap-r"><div class="ap-k">'+k+'</div><div class="ap-v">'+v+(when?'<div class="ap-n">'+when+'</div>':'')+(note?'<div class="ap-n ap-w">'+note+'</div>':'')+'</div></div>';
+    return '<div class="ap-r"><div class="ap-k">'+k+'</div><div class="ap-v'+(warn?' ap-warn':'')+'">'+v+(when?'<div class="ap-n">'+when+'</div>':'')+(note?'<div class="ap-n ap-w">'+note+'</div>':'')+'</div></div>';
   }
   function notYet(t){   // a small line under Internal testing while this phone cannot download that version yet (nothing is shown once it can)
     try{
@@ -99,7 +100,7 @@ html body #sec-app #au-play .ap-rf.sp svg{animation:ap-spin .8s linear infinite}
     if(!card || !admin()){ if(box) box.remove(); unlift(); return; }
     var tm=busy?'Checking…':(bad?'Could not refresh':(d&&d.checked?'Updated '+when(d.checked):(d?'':'Not loaded yet')));
     var html='<div class="ap-top"><i></i><span class="ap-chip">'+CR+'GOOGLE PLAY</span><i></i></div><div class="ap-box">'
-      +(function(m){ return m+(m&&d?'<div class="ap-dash"></div>':''); })(mine())+(d?row('Production',d.production,'',d.production&&d.production.since?'Published on '+stamp(d.production.since):'')+row('Internal testing',d.internal,notYet(d.internal),d.internal&&d.internal.since?'Published on '+stamp(d.internal.since):''):'<div class="ap-r"><div class="ap-k">Not loaded yet</div></div>')
+      +(function(m){ return m+(m&&d?'<div class="ap-dash"></div>':''); })(mine())+(d?row('Production',d.production,'',d.production&&d.production.since?'Published on '+stamp(d.production.since):'')+'<div class="ap-dash"></div>'+(function(ny){ return row('Internal testing',d.internal,ny==='Update not available yet'?'':ny,d.internal&&d.internal.since?'Published on '+stamp(d.internal.since):'',!!ny); })(notYet(d.internal)):'<div class="ap-r"><div class="ap-k">Not loaded yet</div></div>')
       +'<div class="ap-sep"></div><div class="ap-f"><span class="ap-tm">'+tm+'</span><button type="button" class="ap-rf'+(busy?' sp':'')+'" aria-label="Refresh">'+RF+'</button></div></div>';
     if(!box){ box=document.createElement('div'); box.id='au-play'; card.insertAdjacentElement('afterend',box);
       box.addEventListener('click',function(e){ if(e.target.closest && e.target.closest('.ap-rf')) get({loud:true}); }); }
@@ -124,7 +125,7 @@ html body #sec-app #au-play .ap-rf.sp svg{animation:ap-spin .8s linear infinite}
       var card=document.querySelector('#sec-app .au-card'), shift=0;
       if(card){ var lt=fr.top+oy+H*WM.t, cb=card.getBoundingClientRect().bottom; shift=Math.max(0,Math.min(26,Math.round(cb+6-lt))); }
       if(shift>0){ f.style.setProperty('background-position',cs.backgroundPositionX+' '+(oy+shift)+'px','important'); f.dataset.apPos='1'; oy+=shift; }
-      var want=fr.top+oy+H*WM.b+4;
+      var want=fr.top+oy+H*WM.b-8;
       try{ box.style.setProperty('--ap-bg',cs.backgroundColor); }catch(e){}
       box.style.marginTop='0px';
       var m=Math.round(want-box.getBoundingClientRect().top);
