@@ -70,12 +70,12 @@
   }
   var PROF_TXT=PLAN ? '<b>Menu</b>: tap the three lines at the top right'+(ISAPP?' for your account (plan, days left and Sign out), and':' to sign in with Google and to find')+' Settings, Legal, Info, More from us and this tour.' : '<b>At the bottom</b>: Settings, Info, Legal and More from us.';
   if(PLAN) STEPS.push({tab:null,sel:'#ayu-pf',idx:0,c:FC,kind:'tab',html:'<p>'+PROF_TXT+'</p>'});
-  ficon('settings','<b>Settings</b>: notifications, setup, backup, tab, cookies and reset.');
+  ficon('settings','<b>Settings</b>: notifications, setup, backup, cookies and reset.');
   fsec('settings','notifications','<b>Notifications</b> has three tabs: <b>App</b> lists every reminder and alarm with its own switch, and <b>Turn all off</b> / <b>Turn all on</b> at the bottom; <b>Test</b> is a quick check if notifications don\'t arrive; <b>Help</b> has answers to common problems.');
-  fsec('settings','setup',ISAPP ? '<b>Setup</b> is the first-time checklist in one place: allow notifications, exact alarms, full-screen alarms and background use so your reminders ring on time'+'. A tick means it is allowed; tap <b>Allow</b> to turn on what is missing. The <b>Google Drive</b> switch keeps a copy of your data safe if you change phones.' : '<b>Setup</b>: allow notifications in your browser, and switch on the <b>Google Drive</b> copy so your data is safe if you change device.');
+  fsec('settings','setup',ISAPP ? '<b>Setup</b> is the first-time checklist in one place: allow notifications, exact alarms, full-screen alarms and background use so your reminders ring on time'+'. Under <b>Permissions</b>, a tick means it is allowed; tap <b>Allow</b> to turn on what is missing (tap a tick to open that setting). The <b>Google Drive</b> switch keeps a copy of your data safe if you change phones.' : '<b>Setup</b>: allow notifications in your browser, and switch on the <b>Google Drive</b> copy so your data is safe if you change device.'); STEPS[STEPS.length-1].pill='perm';
   fsec('settings','data','<b>Backup</b>: save your data to a file and restore it later or on another device.'+(ISAPP?' Switch on <b>Save a copy in the cloud</b> and the app keeps your data in your Google account by itself.':' Signed in with Google, you can also keep a copy in the cloud.')+' <b>Delete my data</b> clears it. If your plan ends, the tabs stay open to read and this page stays open to back up.');
   fsec('settings','cookies','<b>Cookies</b>: choose which cookies you allow.');
-  fsec('settings','taborder','<b>Tab</b>: choose where the main tabs sit on a phone (Top or Bottom) and their order. Press and hold a tab, then tap or drop it on the place you want.');
+  fsec('settings','setup','<b>App look</b> (inside Setup): '+(ISAPP?'the <b>Festival icon</b> switch changes the home-screen icon on festival days; ':'')+'choose where the main tabs sit on a phone (<b>Top</b> or <b>Bottom</b>) and their order. Press and hold a tab, then tap or drop it on the place you want.'); STEPS[STEPS.length-1].pill='look';
   fsec('settings','resetall','<b>Reset</b>: <b>Reset all settings</b> puts every setting back to its default and keeps your records. <b>Erase all data on this device</b> is a factory reset. Both let you choose which sections.');
   ficon('help','<b>Info</b>: About, alerts, feedback and '+(ISAPP?'the app version':'download the app')+'.');
   ficon('about','<b>About</b>, the first tab under <b>Info</b>: what Ayu Base6 does, how it works and how your data is kept.');
@@ -225,7 +225,8 @@
       if(s0.tab){ try{ if(typeof currentActiveTab==='undefined'||currentActiveTab!==s0.tab){ switchTab(s0.tab); window.scrollTo(0,0); } if(s0.tab==='routines' && window.ayuCareView) window.ayuCareView(s0.care||'checks'); if(s0.tab==='alerts' && window.ayuClockTab) window.ayuClockTab('alarm'); }catch(e){} }
       try{ if(typeof closeAllFooterSections==='function') closeAllFooterSections(); }catch(e){}
       if(PLAN && window.ayuPlan && ayuPlan.menu){ try{ if(s0.menu==='card') ayuPlan.menu(''); else if(s0.menu) ayuPlan.menu(s0.menu,s0.sub); else if(ayuPlan.menuClose) ayuPlan.menuClose(); }catch(e){} }   // the app and a phone's browser: open the menu, and the page under its icon
-      else if(s0.foot){ try{ showFooterSection(s0.foot); if(s0.sub) showFooterSub(s0.foot,s0.sub); }catch(e){} }   // a footer part: open it
+      else if(s0.foot){ try{ showFooterSection(s0.foot); if(s0.sub) showFooterSub(s0.foot,s0.sub); }catch(e){} }
+      if(s0.pill){ var pl=function(){ try{ var lb=document.querySelector('#sec-setup .su-pills [data-su='+s0.pill+']'); if(lb && !lb.classList.contains('on')) lb.click(); }catch(e){} }; setTimeout(pl,150); setTimeout(pl,700); }
       if(s0.kind==='tab'||visible(target(s0))) break;
       i+=dir;
     }
