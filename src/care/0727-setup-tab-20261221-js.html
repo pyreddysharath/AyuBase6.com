@@ -3,9 +3,20 @@
 #sec-setup{padding:4px 2px 10px}
 #sec-setup .su-s{margin-left:auto;margin-right:auto}
 #sec-setup .su-t b{color:#0f172a}
-#sec-setup .su-ok[data-a]{cursor:pointer}
+
 #sec-setup .su-go,#sec-setup .su-sw{-webkit-tap-highlight-color:transparent}
 #sec-setup .su-hd{margin-top:4px}
+#sec-setup .su-r{padding:7px 9px;margin:0 0 5px;gap:9px}
+#sec-setup .su-t b{font-size:13.5px;line-height:1.2}
+#sec-setup .su-t small{font-size:11.5px;line-height:1.25}
+#sec-setup .su-c{flex:none;width:92px;display:flex;flex-direction:column;align-items:stretch;gap:4px}
+#sec-setup .su-c .su-ok{justify-content:center;font-size:12px;gap:5px;cursor:default}
+#sec-setup .su-c .su-ok i{width:18px;height:18px}
+#sec-setup .su-c .su-ok i svg{width:12px;height:12px}
+#sec-setup .su-c .su-no{text-align:center;font-size:11.5px;font-weight:800;color:#c2760a}
+#sec-setup .su-c button{font:inherit;font-size:12px;font-weight:700;border-radius:999px;padding:3px 0;cursor:pointer;width:100%}
+#sec-setup .su-c .su-mg{background:transparent;color:var(--footer-accent,#4098bd);border:1.5px solid var(--footer-accent,#4098bd)}
+#sec-setup .su-c .su-go{border:0;padding:5px 0}
 </style>
 <script id="setup-tab-20261221-js">
 (function(){
@@ -30,7 +41,7 @@
       if(x.classList.contains('su-sw')){ var c=C(); if(c && c.setOn){ c.setOn(!(c.on&&c.on())); setTimeout(render,100); } return; }
       var pg={notif:'notif',exact:'exact',fs:'fs',bg:'battery'}[x.dataset.a];
       try{
-        if(x.classList.contains('su-ok') && pg && N() && typeof N().openPermission==='function' && window.AYU_PERM_PAGES!==false){ N().openPermission(pg); }   // allowed: open that item's own Android page
+        if(x.classList.contains("su-mg") && pg && N() && typeof N().openPermission==='function' && window.AYU_PERM_PAGES!==false){ N().openPermission(pg); }   // allowed: open that item's own Android page
         else K().act(x.dataset.a);
       }catch(er){} setTimeout(render,700);
     });
@@ -43,12 +54,12 @@
   }
   function paint(list){
     var root=$('su-root'); if(!root || !K()) return;
-    var k=K(), i=0, h='<div class="su-hd">'+k.mark()+'<span class="su-w"><span class="a">Ayu</span> <span class="b">Base6</span> <span class="z">Setup</span></span></div><p class="su-s">So your reminders ring on time.</p>';
-    (list||[]).forEach(function(r){ i++; h+='<div class="su-r"><span class="su-n">'+i+'</span><div class="su-t"><b>'+r.t+'</b><small>'+r.d+'</small></div>'+(r.ok?'<span class="su-ok" data-a="'+r.id+'">'+k.TICK+'</span>':'<button type="button" class="su-go" data-a="'+r.id+'">Allow</button>')+'</div>'; });
+    var k=K(), i=0, h='';
+    (list||[]).forEach(function(r){ i++; h+='<div class="su-r"><span class="su-n">'+i+'</span><div class="su-t"><b>'+r.t+'</b><small>'+r.d+'</small></div>'+(r.ok?'<div class="su-c"><span class="su-ok">'+k.TICK+'</span><button type="button" class="su-mg" data-a="'+r.id+'">Manage</button></div>':'<div class="su-c"><span class="su-no">Not allowed</span><button type="button" class="su-go" data-a="'+r.id+'">Allow now</button></div>')+'</div>'; });
     var c=C(), cloud=false; try{ cloud=!!(c && c.active && c.active()); }catch(e){}
     if(cloud){ var on=false; try{ on=!!c.on(); }catch(e){}
-      h+='<div class="su-r"><span class="su-n">'+(++i)+'</span><div class="su-t"><b>Save a copy to your Google Drive</b><small>Safe if you change phones.</small></div><button type="button" class="su-sw" role="switch" aria-label="Save a copy to Google" aria-checked="'+on+'"></button></div>'; }
-    if(h!==last){ last=h; root.innerHTML=h; fit(root); }
+      h+='<div class="su-r"><span class="su-n">'+(++i)+'</span><div class="su-t"><b>Save to Google Drive</b><small>Safe if you change phones.</small></div><button type="button" class="su-sw" role="switch" aria-label="Save a copy to Google" aria-checked="'+on+'"></button></div>'; }
+    if(h!==last){ last=h; root.innerHTML=h; }
   }
   function dot(list){ var d=$('subtab-setup'), x=d && d.querySelector('.fs-dot'); if(!x) return; var on=!!(list && list.some(function(r){ return !r.ok; })); if(x.classList.contains('on')!==on) x.classList.toggle('on',on); }
   function render(){
