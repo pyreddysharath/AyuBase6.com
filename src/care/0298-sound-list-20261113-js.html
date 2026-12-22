@@ -4,7 +4,7 @@
   var GC={};   // every group in the colour of its section
   function accent(sel){ try{ var el=document.createElement('i'); el.style.color='var(--footer-accent,#0d7338)'; document.body.appendChild(el); var c=getComputedStyle(el).color; el.remove(); if(c && !/rgba?\(0, 0, 0(, 0)?\)|transparent/.test(c)) return c; }catch(e){} return '#0d7338'; }   // the open section's colour
   function mark(){ document.querySelectorAll(SEL).forEach(function(s){ if(!s.classList.contains('ayu-own-list')) s.classList.add('ayu-own-list'); }); }
-  function close(){ var d=document.getElementById('ayu-snd'); if(d) d.remove(); stopRowSound(); }
+  function close(){ var d=document.getElementById('ayu-snd'); if(d){ try{ window.removeEventListener('resize',d._rz); }catch(e){} d.remove(); } stopRowSound(); }
   // the small play button on every row of the list: plays that sound, tap again to stop (it also stops by itself after 4 s, when another row is played, or when the list closes)
   var rowTimer=null, rowBtn=null;
   var PL_I='<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M7.5 4.5v15l12-7.5z"/></svg>', ST_I='<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
@@ -28,21 +28,28 @@
     close();
     if(typeof window.ayuSoundUnify==='function') window.ayuSoundUnify(sel);   // names, groups and order are put right when it opens
     var ac=accent(sel), d=document.createElement('div'); d.id='ayu-snd'; d.setAttribute('role','dialog'); d.setAttribute('aria-label','Sound'); d.style.setProperty('--as-c',ac);
-    var h='<div class="as-box"><div class="as-hd"><span>Sound</span><button type="button" class="as-x" aria-label="Close">×</button></div><div class="as-list">';
+    var h='<div class="as-box"><div class="as-list" role="listbox">';
     function opt(o,g){ if(/^(none|silent)$/i.test(o.value)) return ''; var dv=o.value.replace(/"/g,'&quot;'); return '<div class="as-r" style="--g:'+g+'"><button type="button" class="as-o'+(o.value===sel.value?' on':'')+'" data-v="'+dv+'"><i></i><span>'+o.textContent.replace(/</g,'&lt;')+'</span></button>'+(o.value==='upload'?'':'<button type="button" class="as-pl" data-p="'+dv+'" aria-label="Play this sound" title="Play"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M7.5 4.5v15l12-7.5z"/></svg></button>')+'</div>'; }
     [].forEach.call(sel.children,function(c){
       if(c.tagName==='OPTGROUP'){ var g=GC[String(c.label).toLowerCase()]||ac; h+='<div class="as-g" style="--g:'+g+'">'+c.label+'</div>'; [].forEach.call(c.children,function(o){ h+=opt(o,g); }); }
       else if(c.tagName==='OPTION') h+=opt(c, ac);
     });
     d.innerHTML=h+'</div></div>'; document.body.appendChild(d);
-    var on=d.querySelector('.as-o.on'); if(on) on.scrollIntoView({block:'center'});
+    // right under the field (above it when there is no room below), as wide as the field but never narrower than 230px
+    var bx=d.querySelector('.as-box'), fr=sel.getBoundingClientRect(), vw=document.documentElement.clientWidth, vh=window.innerHeight;
+    var bw=Math.min(Math.max(fr.width,230),vw-16), bl=Math.max(8,Math.min(fr.left,vw-8-bw)); if(fr.left+bw>vw-8) bl=Math.max(8,Math.min(fr.right-bw,vw-8-bw));
+    var below=vh-fr.bottom-10, above=fr.top-10, up=below<200 && above>below, mh=Math.max(120,Math.min(340,up?above:below));
+    bx.style.width=bw+'px'; bx.style.left=bl+'px'; bx.style.maxHeight=mh+'px';
+    if(up){ bx.style.bottom=(vh-fr.top+4)+'px'; } else { bx.style.top=(fr.bottom+4)+'px'; }
+    var on=d.querySelector('.as-o.on'), ls=d.querySelector('.as-list'); if(on && ls){ ls.scrollTop=Math.max(0,on.offsetTop-ls.clientHeight/2+20); }
+    d._rz=function(){ close(); }; window.addEventListener('resize',d._rz,{once:true});
     d.addEventListener('click',function(e){
       e.stopPropagation();
       var pb=e.target.closest('.as-pl');
       if(pb){ ayuPlayRowSound(sel,pb.dataset.p,pb); return; }
       var b=e.target.closest('.as-o');
       if(b){ var v=b.dataset.v; close(); if(sel.value!==v){ sel.value=v; sel.dispatchEvent(new Event('change',{bubbles:true})); } return; }
-      if(e.target===d || e.target.closest('.as-x')) close();
+      if(e.target===d) close();
     });
   }
   // the lists cannot be tapped themselves (so the phone's pop-up never opens): a tap on their place opens the app's list

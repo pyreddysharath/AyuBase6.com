@@ -4,7 +4,7 @@
   // Groups: System (the phone's own sounds, app only), App (Ayu Base6's sounds), Your own. Each group A to Z; "No sound" and "Silent" last.
   var SEL='select[id$="-sound"]:not(#eye-ex-count):not(#eye-ex-days), select[id$="-tone"], select[name="sound"], #chk-sound';
   var NAMES={rise:'Rising Chime',alarm:'Classic Alarm',bell:'Soft Bell',chime:'Chime',marimba:'Marimba Pop',xylophone:'Xylophone',ping:'Ping',bubble:'Bubble',drop:'Water Drop',drum:'Drum',footsteps:'Footsteps',splash:'Splash'};
-  var GL={'phone':'System','system':'System','ayubase6 tones':'App','app':'App','your own':'Your own'}, GO={'System':0,'App':1,'Your own':2};
+  var GL={'phone':'System','system':'System','ayubase6 tones':'App','app':'App','your own':'Your own'}, GO={'App':0,'System':1,'Your own':2};
   function last(o){ return /^(none|silent|upload)$/i.test(o.value) || /^(silent|upload a sound)/i.test(o.textContent.trim()); }
   function key(o){ return o.textContent.trim().toLowerCase(); }
   function sortIn(parent){
@@ -29,7 +29,7 @@
     }
     var gs=[].filter.call(s.children,function(c){ return c.tagName==='OPTGROUP'; });
     var want=gs.slice().sort(function(a,b){ return (GO[a.label]==null?9:GO[a.label])-(GO[b.label]==null?9:GO[b.label]); });
-    if(!want.every(function(g,i){ return g===gs[i]; })){ var first=s.querySelector(':scope > optgroup'); want.forEach(function(g){ s.insertBefore(g,first); }); ch=true; }
+    if(!want.every(function(g,i){ return g===gs[i]; })){ var after=gs[gs.length-1].nextSibling; want.forEach(function(g){ s.insertBefore(g,after); }); ch=true; }
     if(sortIn(s)) ch=true;
     gs.forEach(function(g){ if(sortIn(g)) ch=true; });
     var tail=[].filter.call(s.children,function(c){ return c.tagName==='OPTION'; });   // No sound / Silent stay after the groups
