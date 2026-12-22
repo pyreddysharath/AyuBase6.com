@@ -1,12 +1,12 @@
 <style id="ayu-about-brand-20261222">
 html body #sec-about .ab-brand{display:flex;flex-direction:column;align-items:center;margin:2px auto 16px;text-align:center}
 html body #sec-about .ab-brand .ab-row{display:flex;align-items:center;justify-content:center;gap:8px}
-html body #sec-about .ab-brand .ab-row>svg{width:73px;height:auto;display:block;flex:none;overflow:visible;background:none}
+html body #sec-about .ab-brand .ab-row>svg{width:var(--ab-mw,73px);height:auto;display:block;flex:none;overflow:visible;background:none}
 html body #sec-about .ab-brand .ab-row>svg *{animation:none !important}
-html body #sec-about .ab-brand .ab-nm{font-family:'Montserrat Ayu',Montserrat,sans-serif;font-weight:700;font-size:30.4px;line-height:1;letter-spacing:-.256px;white-space:nowrap}
+html body #sec-about .ab-brand .ab-nm{font-family:'Montserrat Ayu',Montserrat,sans-serif;font-weight:700;font-size:var(--ab-fs,30.4px);line-height:1;letter-spacing:var(--ab-ls,-.256px);white-space:nowrap}
 html body #sec-about .ab-brand .ab-a{color:#3272ab;font-style:normal}
 html body #sec-about .ab-brand .ab-b{color:#6db33f;font-style:italic;font-weight:800;margin-left:.28em}
-@media (min-width:701px){html body #sec-about .ab-brand .ab-row>svg{width:68px}html body #sec-about .ab-brand .ab-nm{font-size:28px;letter-spacing:-.56px}}
+
 html body #sec-about .ab-brand .ab-tg{margin-top:10px;font-family:'Montserrat Ayu',Montserrat,sans-serif;font-weight:700;font-size:12.5px;letter-spacing:.42em;padding-left:.42em;white-space:nowrap}
 html body #sec-about .ab-brand .ab-l{color:#3272ab;font-style:normal}
 html body #sec-about .ab-brand .ab-s{color:#6db33f;font-style:italic}
@@ -22,9 +22,15 @@ html body #sec-about .ab-brand .ab-s{color:#6db33f;font-style:italic}
     var ids={}; [].forEach.call(c.querySelectorAll('[id]'),function(e){ var n='abb'+e.id; ids[e.id]=n; e.id=n; });
     var h=c.outerHTML; Object.keys(ids).forEach(function(k){ h=h.split('url(#'+k+')').join('url(#'+ids[k]+')'); });
     var d=document.createElement('div'); d.className='ab-brand'; d.innerHTML='<div class="ab-row">'+h+'<span class="ab-nm"><span class="ab-a">Ayu</span><span class="ab-b">Base6</span></span></div><div class="ab-tg"><span class="ab-l">LIFE</span> <span class="ab-s">BASICS</span></div>';
-    sec.insertBefore(d,sec.firstChild); done=true;
+    sec.insertBefore(d,sec.firstChild); done=true; sync(); sync();
   }
-  function go(){ build(); if(!done&&++tries<40) setTimeout(go,250); }
+  function sync(){   // the name and logo follow the header's live size, so both always match on every screen
+    try{ var a=document.getElementById('logo-heal'), mk=document.getElementById('app-logo-mark'), r=document.querySelector('#sec-about .ab-brand'); if(!a||!r) return;
+      var c=getComputedStyle(a), fs=parseFloat(c.fontSize); if(fs>0){ r.style.setProperty('--ab-fs',fs+'px'); r.style.setProperty('--ab-ls',c.letterSpacing); }
+      var w=mk&&mk.getBoundingClientRect().width; if(w>20) r.style.setProperty('--ab-mw',w+'px'); }catch(e){}
+  }
+  window.addEventListener('resize',function(){ sync(); }); setInterval(sync,1500);
+  function go(){ sync(); build(); if(!done&&++tries<40) setTimeout(go,250); }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',go); else go();
 })();
 </script>
