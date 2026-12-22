@@ -1,10 +1,14 @@
 <script id="breaks-notif-head-20261222-js">
 (function(){
-  // Adds the "Notifications" heading to every Health Breaks card. It is only drawn while the card is open (see the CSS piece) and is hidden from screen readers, so nothing else on the card changes.
+  // Adds the "Notifications" heading right after the header of every Health Breaks card (after the info note when there is one). It is only drawn while the card is open (see the CSS piece) and is hidden from screen readers, so nothing else on the card changes.
   function tick(){ try{
     var cs=document.querySelectorAll('#alerts-panel .ayu-rem-group .alert-card');
-    for(var i=0;i<cs.length;i++){ var c=cs[i], w=c.querySelector(':scope > .alert-card-hdr > .nx-wrap'); if(!w||w.querySelector(':scope > .hdr-ntitle')) continue;
-      var d=document.createElement('div'); d.className='hdr-ntitle'; d.setAttribute('aria-hidden','true'); d.innerHTML='<i></i><b>Notifications</b>'; w.appendChild(d); c.classList.add('ayu-hasnt'); }
+    for(var i=0;i<cs.length;i++){ var c=cs[i], h=c.querySelector(':scope > .alert-card-hdr'); if(!h||!h.querySelector(':scope > .nx-wrap')) continue;
+      var d=c.querySelector(':scope > .hdr-ntitle');
+      if(!d){ d=document.createElement('div'); d.className='hdr-ntitle'; d.setAttribute('aria-hidden','true'); d.innerHTML='<i></i><b>Notifications</b>'; c.classList.add('ayu-hasnt'); }
+      var at=c.querySelector(':scope > .ayu-desc')||h;
+      if(d.previousElementSibling!==at||d.parentNode!==c) at.parentNode.insertBefore(d,at.nextSibling);
+    }
   }catch(e){} }
   tick(); setInterval(tick,1000);
   var q=0; function soon(){ if(q) return; q=requestAnimationFrame(function(){ q=0; tick(); }); }
