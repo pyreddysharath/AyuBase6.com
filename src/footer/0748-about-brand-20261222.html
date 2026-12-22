@@ -3,11 +3,12 @@ html body #sec-about .ab-brand{display:flex;flex-direction:column;align-items:ce
 html body #sec-about .ab-brand .ab-row{display:flex;align-items:center;justify-content:center;gap:8px}
 html body #sec-about .ab-brand .ab-row>svg{width:var(--ab-mw,73px);height:auto;display:block;flex:none;overflow:visible;background:none}
 html body #sec-about .ab-brand .ab-row>svg *{animation:none !important}
-html body #sec-about .ab-brand .ab-nm{font-family:'Montserrat Ayu',Montserrat,sans-serif;font-weight:700;font-size:var(--ab-fs,30.4px);line-height:1;letter-spacing:var(--ab-ls,-.256px);white-space:nowrap}
+html body #sec-about .ab-brand .ab-nm{font-family:'Montserrat Ayu',Montserrat,sans-serif;font-weight:700;font-size:var(--ab-fs,24px);line-height:1;letter-spacing:-.0084em;white-space:nowrap}
 html body #sec-about .ab-brand .ab-a{color:#3272ab;font-style:normal}
 html body #sec-about .ab-brand .ab-b{color:#6db33f;font-style:italic;font-weight:800;margin-left:.28em}
 
-html body #sec-about .ab-brand .ab-tg{margin-top:10px;font-family:'Montserrat Ayu',Montserrat,sans-serif;font-weight:700;font-size:12.5px;letter-spacing:.42em;padding-left:.42em;white-space:nowrap}
+html body #sec-about .ab-brand .ab-tx{display:flex;flex-direction:column;align-items:center}
+html body #sec-about .ab-brand .ab-tg{margin-top:3px;font-family:'Montserrat Ayu',Montserrat,sans-serif;font-weight:700;font-size:calc(var(--ab-fs,24px)*.36);line-height:1;letter-spacing:.34em;padding-left:.34em;white-space:nowrap;text-align:center}
 html body #sec-about .ab-brand .ab-l{color:#3272ab;font-style:normal}
 html body #sec-about .ab-brand .ab-s{color:#6db33f;font-style:italic}
 </style>
@@ -21,15 +22,17 @@ html body #sec-about .ab-brand .ab-s{color:#6db33f;font-style:italic}
     var c=m.cloneNode(true); c.removeAttribute('id'); c.removeAttribute('class'); c.removeAttribute('style'); c.setAttribute('aria-hidden','true'); c.setAttribute('focusable','false');
     var ids={}; [].forEach.call(c.querySelectorAll('[id]'),function(e){ var n='abb'+e.id; ids[e.id]=n; e.id=n; });
     var h=c.outerHTML; Object.keys(ids).forEach(function(k){ h=h.split('url(#'+k+')').join('url(#'+ids[k]+')'); });
-    var d=document.createElement('div'); d.className='ab-brand'; d.innerHTML='<div class="ab-row">'+h+'<span class="ab-nm"><span class="ab-a">Ayu</span><span class="ab-b">Base6</span></span></div><div class="ab-tg"><span class="ab-l">LIFE</span> <span class="ab-s">BASICS</span></div>';
+    var d=document.createElement('div'); d.className='ab-brand'; d.innerHTML='<div class="ab-row">'+h+'<div class="ab-tx"><span class="ab-nm"><span class="ab-a">Ayu</span><span class="ab-b">Base6</span></span><div class="ab-tg"><span class="ab-l">LIFE</span> <span class="ab-s">BASICS</span></div></div></div>';
     sec.insertBefore(d,sec.firstChild); done=true; sync(); sync();
   }
-  function sync(){   // the name and logo follow the header's live size, so both always match on every screen
-    try{ var a=document.getElementById('logo-heal'), mk=document.getElementById('app-logo-mark'), r=document.querySelector('#sec-about .ab-brand'); if(!a||!r) return;
-      var c=getComputedStyle(a), fs=parseFloat(c.fontSize); if(fs>0){ r.style.setProperty('--ab-fs',fs+'px'); r.style.setProperty('--ab-ls',c.letterSpacing); }
-      var w=mk&&mk.getBoundingClientRect().width; if(w>20) r.style.setProperty('--ab-mw',w+'px'); }catch(e){}
+  function sync(){   // the logo and name are sized to match what the header actually shows, on every screen
+    try{ var hd=document.getElementById('app-logo'), mk=document.getElementById('app-logo-mark'), r=document.querySelector('#sec-about .ab-brand'); if(!hd||!r) return;
+      var w=mk&&mk.getBoundingClientRect().width; if(w>20) r.style.setProperty('--ab-mw',w+'px');
+      var nm=r.querySelector('.ab-nm'); if(!nm||!nm.offsetWidth) return;
+      var hw=hd.getBoundingClientRect().width, nw=nm.getBoundingClientRect().width; if(!(hw>20&&nw>20)) return;
+      var ratio=hw/nw; if(Math.abs(ratio-1)>.008){ var cur=parseFloat(getComputedStyle(nm).fontSize)||24; r.style.setProperty('--ab-fs',(cur*ratio).toFixed(2)+'px'); } }catch(e){}
   }
-  window.addEventListener('resize',function(){ sync(); }); setInterval(sync,1500);
+  window.addEventListener('resize',function(){ sync(); }); document.addEventListener('click',function(){ setTimeout(sync,60); setTimeout(sync,400); },true); setInterval(sync,1200);
   function go(){ sync(); build(); if(!done&&++tries<40) setTimeout(go,250); }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',go); else go();
 })();
