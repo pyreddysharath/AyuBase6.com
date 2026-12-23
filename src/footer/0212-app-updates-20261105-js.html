@@ -52,7 +52,7 @@
   function paint(){
     if(!$('au-ver')) return;
     var u=U()||{}, mine=u.mine, L=u.latest, ph=u.phase||'', btn=$('au-btn'), line=$('au-line'), note=$('au-note'), bar=$('au-bar');
-    var bg=ph==='checking' && !!u.checkedAt; if(bg) ph='';   // a new check runs in the background: the last result stays, only the button says Checking…
+    var L0=L, bg=ph==='checking' && !!u.checkedAt; if(bg) ph='';   // a new check runs in the background: the last result stays, only the button says Checking…
     if(Date.now()<hold && ph!=='downloading' && ph!=='allow' && ph!=='installing' && ph!=='ready'){ ph='checking'; bg=false; L=null; }
     var wv=+(window.ayuNative && window.ayuNative.wwwVersion)||0;   // the version the screens were packed in: shown only when it is not the app's
     $('au-ver').textContent='Version'+(mine&&mine.name?' '+mine.name:'')+(wv && mine && mine.code && wv!==mine.code && u.store!=='play' ? ' (screens from 0.1.'+wv+')' : '');
@@ -80,6 +80,13 @@
     else if(u.checkedAt){ cls='ok'; txt='✓ Up to date'; nt='Last checked '+when(u.checkedAt); }
     else { cls='busy'; txt='Checking for a new version…'; b='Checking…'; dis=true; }
     if(L && (u.error==='download'||u.error==='install')){ b='Download'; alt=false; }
+    if(cls==='busy' && /^Checking/.test(txt) && u.checkedAt){   // a new check never replaces the last result: only the button says Checking…
+      if(L0){ cls='new'; txt='Update available'; ic=true; }
+      else if(u.error==='offline'){ cls='err'; txt='You’re offline. Connect to the internet and try again.'; }
+      else if(u.error==='failed'){ cls='err'; txt='Couldn’t check for updates right now. Please try again later.'; }
+      else { cls='ok'; txt='✓ Up to date'; }
+      if(u.store!=='play' && !L0) nt='Last checked '+when(u.checkedAt);
+    }
     if(bg && !L){ if(Date.now()<(window.AYU_SILENT_CHECK||0)){ b='Check for update'; dis=false; } else { b='Checking…'; dis=true; } }   // a check started from the admin box refresh runs silently: this button stays as it is
     if(pct>=0){ if(b==='Downloading…') b='Downloading… '+pct+'%'; txt=''; ic=false; }   // while downloading, the button shows the progress; the line under the version stays empty
     if(pct<0){ if(line.offsetHeight) line.dataset.h=line.offsetHeight; line.style.minHeight=''; }   // while downloading the line keeps the height it had, so nothing below it moves
