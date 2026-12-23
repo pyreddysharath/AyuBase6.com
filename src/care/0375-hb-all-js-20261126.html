@@ -6,9 +6,9 @@
   function cards(){ return [].slice.call(document.querySelectorAll('#alerts-panel .ayu-rem-group .alert-card:not(#reminder-hours-card)')).filter(function(c){ return c.querySelector('.alert-enabled-toggle input'); }); }
   function paint(){
     var b=document.getElementById('ayu-hb-all'); if(!b) return;
-    var en=cards().filter(on), open=en.some(function(c){ return !c.classList.contains('collapsed'); });
+    var en=cards(), open=en.some(function(c){ return !c.classList.contains('collapsed'); });
     b.disabled=!en.length; b.dataset.mode=open?'collapse':'expand';
-    var txt=open?'Collapse all':'Expand all'; b.innerHTML=open?UP:DOWN; b.setAttribute('aria-label',txt+' sections that are on'); b.title=txt;
+    var txt=open?'Collapse all':'Expand all'; b.innerHTML=open?UP:DOWN; b.setAttribute('aria-label',txt+' sections'); b.title=txt;
   }
   function install(){
     var g=document.querySelector('#alerts-panel .ayu-rem-group'); if(!g||document.getElementById('ayu-hb-all')) { paint(); return; }
@@ -16,7 +16,7 @@
     var b=document.createElement('button'); b.type='button'; b.id='ayu-hb-all'; b.className='ayu-hb-allbtn';
     b.addEventListener('click',function(){
       var collapse=b.dataset.mode==='collapse';
-      cards().filter(on).forEach(function(c){ if(c.classList.contains('collapsed')===collapse) return; var h=c.querySelector('.alert-card-hdr'); if(h) h.click(); });
+      cards().forEach(function(c){ if(c.classList.contains('collapsed')===collapse) return; var h=c.querySelector('.alert-card-hdr'); if(h) h.click(); });
       setTimeout(paint,0);
     });
     bar.appendChild(b); g.insertBefore(bar,g.firstChild); paint();
