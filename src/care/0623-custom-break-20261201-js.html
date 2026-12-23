@@ -159,6 +159,8 @@
   function remove(card,x){
     var idx=list.indexOf(x); list.splice(idx,1); save();
     var bar=document.createElement('div'); bar.className='cb-undo'; bar.setAttribute('role','status'); bar.innerHTML='<span>'+esc(x.name)+' deleted</span><button type="button">Undo</button>';
+    var dark=true; try{ var m=(getComputedStyle(card).backgroundColor||'').match(/[\d.]+/g)||[]; dark=(+m[0]*299+ +m[1]*587+ +m[2]*114)/1000<170; }catch(e){}
+    bar.className='cb-undo '+(dark?'cb-undo-dark':'cb-undo-light');
     card.replaceWith(bar);
     var t=setTimeout(function(){ bar.remove(); render(); },5000);
     bar.querySelector('button').addEventListener('click',function(){ clearTimeout(t); list.splice(Math.min(idx,list.length),0,x); save(); render(); });
