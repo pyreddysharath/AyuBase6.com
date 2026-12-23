@@ -65,6 +65,7 @@
       +'<span class="ayu-cl-cap"><label class="alert-enabled-toggle"><input type="checkbox" class="cb-on" aria-label="Enable '+esc(c.name)+'"></label><button type="button" class="ayu-bell cb-bell" aria-pressed="false" aria-label="'+esc(c.name)+': off, tap to turn on">'+bellSvg()+'</button></span>'
       +'<button type="button" class="alert-card-chev" aria-label="Expand or collapse" aria-expanded="true" tabindex="-1">'+CHEV+'</button></div>'
       +'<div class="ayu-desc">'+info+'</div>'
+      +'<div class="alert-row cb-namerow"><div class="alert-row-lbl dotted-lbl">Name</div><input type="text" class="cb-nmf" maxlength="40" readonly aria-label="Break name" autocomplete="off"><button type="button" class="cb-nedit" aria-label="Edit name" title="Edit name"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 00-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button></div><div class="cb-nbtns" hidden><button type="button" class="cb-save cb-nsave">Save</button><button type="button" class="cb-cancel cb-ncancel">Cancel</button></div>'
       +(N ? '<div class="per-reminder-schedule" aria-label="'+esc(c.name)+' schedule"><div class="per-reminder-schedule-times"><span class="per-reminder-from">From</span><button type="button" class="eye-ex-time-item cb-from" data-time="start" aria-label="Start time"></button><span>to</span><button type="button" class="eye-ex-time-item cb-to" data-time="end" aria-label="End time"></button></div></div>'
         : '<div class="per-reminder-schedule cb-times-wrap" aria-label="'+esc(c.name)+' times"><div class="per-reminder-schedule-times cb-times"></div></div>')
       +'<div class="otd-row ayu-hb-days cb-days" role="group"><div class="otd-title">On these days</div><div class="day-chips" role="group" aria-label="On these days">'+ORDER.map(function(d){ return '<button type="button" class="day-chip" data-d="'+d+'" aria-label="'+DN[d]+'" aria-pressed="false">'+DL[d]+'</button>'; }).join('')+'</div>'
@@ -73,7 +74,7 @@
       +'<div class="alert-row alert-sound-line"><div class="alert-row-lbl dotted-lbl">Sound</div><div class="alert-sound-row"><select class="alert-sound-select ayu-own-list ayu-sf cb-sound" aria-label="Sound">'+tones()+'</select><span class="ayu-spill"><button type="button" class="alert-icon-btn ayu-spb cb-play" title="Preview sound" aria-label="Preview sound">'+playSvg()+'</button><button type="button" class="alert-icon-btn ayu-spb ayu-spm cb-mute" title="Mute" data-m="0" aria-label="Mute">'+muteSvg()+'</button></span></div></div>'
       +(N ? '<div class="alert-row ayu-vib-line ayu-vib-only"><div class="alert-row-lbl dotted-lbl">Vibrate</div><label class="master-switch" title="Vibrate"><input type="checkbox" class="cb-vib" aria-label="Vibrate"></label></div>' : '')
       +'<div class="alert-preview-row cb-prev-row"><button type="button" class="alert-preview-btn ayu-prev-btn cb-prev">Preview notification</button><span class="ayu-prev-msg" hidden></span></div>'
-      +'<div class="cb-acts"><button type="button" class="cb-rename">Rename</button><button type="button" class="cb-del">Delete this break</button></div>';
+      +'<div class="cb-acts"><button type="button" class="cb-del" aria-label="Delete this break" title="Delete this break"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button></div>';
   }
   function paint(card,c){
     card.classList.toggle('alert-disabled',!c.on); card.classList.toggle('ayu-sub-off',!c.on);
@@ -86,7 +87,7 @@
     var q=daysQuick(c); card.querySelectorAll('.day-quick button').forEach(function(d){ var o=d.dataset.q===q; d.classList.toggle('on',o); d.setAttribute('aria-pressed',String(o)); });
     var s=$('.cb-sound',card); if(s.value!==c.sound) s.value=c.sound||'xylophone';
     var m=$('.cb-mute',card); m.dataset.m=c.muted?'1':'0'; m.setAttribute('aria-pressed',String(!!c.muted)); m.title=c.muted?'Unmute':'Mute';
-    var nm=$('.section-title-text',card); if(nm && !c.draft && nm.textContent!==c.name) nm.textContent=c.name;
+    var nm=$('.section-title-text',card); if(nm && !c.draft && nm.textContent!==c.name) nm.textContent=c.name; var nf=$('.cb-nmf',card); if(nf && !card.classList.contains('cb-nedit-on') && nf.value!==c.name) nf.value=c.name;
   }
   function get(id){ return list.filter(function(x){ return x.id===id; })[0]; }
   function build(c){
@@ -110,7 +111,9 @@
       if(e.target.closest('.cb-play')){ if(typeof playAlertPreset==='function') playAlertPreset(x.sound||'xylophone'); return; }
       if(e.target.closest('.cb-mute')){ x.muted=!x.muted; save(); paint(card,x); return; }
       if(e.target.closest('.cb-prev')){ preview(card,x); return; }
-      if(e.target.closest('.cb-rename')){ rename(card,x); return; }
+      if(e.target.closest('.cb-nedit')){ nameEdit(card,true); return; }
+      if(e.target.closest('.cb-ncancel')){ nameEdit(card,false); return; }
+      if(e.target.closest('.cb-nsave')){ nameSave(card,x); return; }
       if(e.target.closest('.cb-del')){ remove(card,x); return; }
     });
     function every(){ var x=get(c.id); if(!x) return; var n=Math.max(1,Math.min(999,Math.round(+$('.cb-ev',card).value)||1)), m=Math.min(1440,n*(+$('.cb-eu',card).value||1)); x.every=m; save(); paint(card,x); }
@@ -118,6 +121,9 @@
       $('.cb-ev',card).addEventListener('change',every); $('.cb-eu',card).addEventListener('change',every);
       $('.cb-vib',card).addEventListener('change',function(e){ var x=get(c.id); if(x) setVib(x,e.target.checked); });
     }
+    var nfi=$('.cb-nmf',card);
+    nfi.addEventListener('keydown',function(e){ e.stopPropagation(); var x=get(c.id); if(!x) return; if(e.key==='Enter'){ e.preventDefault(); nameSave(card,x); } else if(e.key==='Escape'){ nameEdit(card,false); } });
+    nfi.addEventListener('input',function(){ nfi.classList.remove('cb-bad'); });
     $('.cb-sound',card).addEventListener('change',function(e){ var x=get(c.id); if(!x) return; x.sound=e.target.value; save(); if(typeof playAlertPreset==='function') playAlertPreset(x.sound); });
     paint(card,c); return card;
   }
@@ -130,6 +136,16 @@
       if(typeof showNudgeNotification==='function') showNudgeNotification(x.name,'Time for your break.',{key:'cbprev',theme:'reminders'});
       if(!x.muted && typeof playAlertPreset==='function') playAlertPreset(x.sound||'xylophone');
     }catch(e){}
+  }
+  function nameEdit(card,on){
+    var f=$('.cb-nmf',card), b=$('.cb-nbtns',card), pe=$('.cb-nedit',card), x=get(card.dataset.cb);
+    card.classList.toggle('cb-nedit-on',on); f.readOnly=!on; b.hidden=!on; pe.hidden=on;
+    if(on){ f.focus(); f.select(); } else if(x){ f.value=x.name; }
+  }
+  function nameSave(card,x){
+    var f=$('.cb-nmf',card), v=f.value.trim(); if(!v){ f.classList.add('cb-bad'); f.focus(); return; }
+    f.classList.remove('cb-bad'); x.name=v.slice(0,40); save(); nameEdit(card,false); paint(card,x);
+    var bt=$('.ayu-desc-btn',card), bl=$('.cb-bell',card); if(bt){ bt.setAttribute('aria-label','About '+x.name); bt.title='About '+x.name; }
   }
   function rename(card,x){
     var h=$('.section-title-text',card); if(!h || $('.cb-nm',card)) return;
