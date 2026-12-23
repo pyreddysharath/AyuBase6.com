@@ -707,17 +707,17 @@
     var mr=$('custom-reminders-card'); if(!mr || $('rem-alarm-card')) return;
     var wrap=document.createElement('div'); wrap.id='rem-alarm-card'; wrap.className='alert-card';
     wrap.innerHTML='<div class="alert-card-hdr"><h2><span class="section-title-text">Alarm</span></h2></div>'
-      +(APP?'<div class="ayu-tap-row" id="rem-tap-row"><span class="ayu-tap-l">Phone time tap opens</span><span class="ayu-seg" role="radiogroup" aria-label="Tapping the phone’s time opens"><button type="button" role="radio" data-v="clock">Phone clock</button><button type="button" role="radio" data-v="app">Ayu Base6</button></span></div>':'')
+      +(APP?'<div class="ayu-tap-row" id="rem-tap-row"><div class="ayu-tap-t"><b>Tapping the phone time opens</b><small id="rem-tap-sub"></small></div><button type="button" role="switch" class="ayu-tap-sw" id="rem-tap-sw" aria-label="Tapping the phone time opens the Ayu Base6 clock" aria-checked="false"></button></div>':'')
       +'<div id="rem-alarm-list" class="ayu-list"></div>'
       +'<div class="ayu-add-row"><button type="button" class="ayu-add-btn" id="rem-alarm-add"><span class="ayu-add-plus" aria-hidden="true">+</span><span>Add an alarm</span></button>'
       +'<button type="button" class="calc-info-btn rout-info-btn ayu-al-ibtn" id="rem-al-ibtn" title="About alarms" aria-label="About alarms" aria-expanded="false">i</button></div>'
       +'<div class="calc-task ayu-al-info" id="rem-al-info" hidden>'+infoHtml('rem')+'</div>';
     mr.parentNode.insertBefore(wrap, mr);
     try{ var l0=remList(), l1=l0.filter(function(x){ return !x.draft; }); if(l1.length!==l0.length) remSave(l1); }catch(e){}   // a new alarm never saved
-    (function(){ var row=$('rem-tap-row'); if(!row) return;
+    (function(){ var row=$('rem-tap-row'); if(!row) return; var sw=$('rem-tap-sw'), sub=$('rem-tap-sub');
       function cur(){ try{ return localStorage.getItem('ayuAlarmTap')==='app' ? 'app' : 'clock'; }catch(e){ return 'clock'; } }
-      function paint(){ var v=cur(); row.querySelectorAll('button').forEach(function(b){ var on=b.dataset.v===v; b.classList.toggle('on',on); b.setAttribute('aria-checked',String(on)); }); }
-      row.querySelectorAll('button').forEach(function(b){ b.addEventListener('click',function(){ try{ localStorage.setItem('ayuAlarmTap',b.dataset.v); }catch(e){} paint(); changed(); }); });
+      function paint(){ var on=cur()==='app'; sw.setAttribute('aria-checked',String(on)); sub.textContent=on ? 'Ayu Base6 clock' : 'Phone clock'; }
+      sw.addEventListener('click',function(){ try{ localStorage.setItem('ayuAlarmTap',cur()==='app'?'clock':'app'); }catch(e){} paint(); changed(); });
       paint(); })();
     $('rem-al-ibtn').addEventListener('click',function(){ var i=$('rem-al-info'); i.hidden=!i.hidden; this.setAttribute('aria-expanded',String(!i.hidden)); });
     $('rem-alarm-add').addEventListener('click',function(){
