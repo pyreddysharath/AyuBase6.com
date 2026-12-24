@@ -2,6 +2,7 @@
 #ayu-msgb{position:fixed;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top,0px));z-index:2147483000;max-width:520px;margin:0 auto;background:#fff;border:1.5px solid color-mix(in srgb,var(--footer-accent,#2a649a) 45%,#fff);border-left:6px solid color-mix(in srgb,var(--footer-accent,#2a649a) 80%,#000);border-radius:14px;padding:11px 12px;box-shadow:0 6px 18px rgba(0,0,0,.2);font-family:system-ui,sans-serif}
 #ayu-msgb .mb-h{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
 #ayu-msgb .mb-t{font:800 14.5px/1.3 system-ui,sans-serif;color:color-mix(in srgb,var(--footer-accent,#2a649a) 80%,#000)}
+#ayu-msgb .mb-l{display:inline-block;margin-top:8px;font:800 13px system-ui,sans-serif;color:color-mix(in srgb,var(--footer-accent,#2a649a) 80%,#000);text-decoration:underline}
 #ayu-msgb .mb-x{flex:none;border:0;background:none;padding:2px 6px;font:800 20px/1 system-ui,sans-serif;color:#5b6f82;cursor:pointer}
 #ayu-msgb .mb-b{margin-top:4px;font:600 13px/1.4 system-ui,sans-serif;color:#12365a;white-space:pre-wrap;word-break:break-word}
 </style>
@@ -19,6 +20,9 @@
   // how often to check comes from the file's settings (Admin > GitHub), saved here; 60 minutes until the first read, never under 15
   function every(){ var m=+ls(CK); return (m>=15&&m<=1440?m:60)*6e4; }
   function due(){ return Date.now()-(+ls(DK)||0)>=every()-1000; }
+  // a link must be https (or a page of this site); the button text is plain text
+  function cleanLink(l){ if(!l||typeof l!=='object') return null; var u=typeof l.url==='string'?l.url.trim():''; if(!(/^https:\/\//i.test(u))) return null; return {text:String(l.text||'Details').slice(0,40)||'Details',url:u.slice(0,500)}; }
+  function isPhone(){ try{ return typeof NUDGE_IS_PHONE!=='undefined'?!!NUDGE_IS_PHONE:/Android|iPhone|Mobile/i.test(navigator.userAgent); }catch(e){ return false; } }
   function esc(t){ return String(t==null?'':t).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
   function inWin(m,now){ return (!m.from||m.from<=now)&&(!m.until||m.until>=now); }
   function prune(){ var now=Date.now(), a=store(), b=a.filter(function(m){ return !(m.until>0&&m.until<now); }); if(b.length!==a.length) save(b); return b; }
@@ -27,7 +31,7 @@
     var now=Date.now();
     return store().filter(function(m){ return inWin(m,now); }).sort(function(a,b){ return (b.from||0)-(a.from||0); }).map(function(m){
       var d=new Date(m.from||now);
-      return {id:'msg-'+m.id,date:('0'+d.getDate()).slice(-2)+'-'+MONN[d.getMonth()]+'-'+d.getFullYear(),dateMs:m.from||now,title:m.title||'',message:m.body||'',icon:'i',iconKind:'char',level:'info',link:null,expires:m.until||null,banner:false,tab:true,repair:false};
+      return {id:'msg-'+m.id,date:('0'+d.getDate()).slice(-2)+'-'+MONN[d.getMonth()]+'-'+d.getFullYear(),dateMs:m.from||now,title:m.title||'',message:m.body||'',icon:'i',iconKind:'char',level:'info',link:m.link||null,expires:m.until||null,banner:false,tab:true,repair:false};
     });
   };
   function tellTab(){ try{ if(window.ayuAnnRefresh) window.ayuAnnRefresh(); }catch(e){} }
@@ -39,7 +43,7 @@
       var from=r.from>0?r.from:(r.at>0?r.at:now), until=r.until>0?r.until:0;
       if(until&&until<now) return;
       if(have[r.id]){ if(shown) have[r.id].shown=1; return; }
-      var m={id:r.id,title:r.title||'',body:r.body||'',from:from,until:until,shown:(shown||from<now-3*864e5)?1:0}; a.push(m); have[r.id]=m;   // an old message (over 3 days) goes to the Announcements tab only, no banner
+      var m={id:r.id,title:r.title||'',body:r.body||'',from:from,until:until,link:cleanLink(r.link),shown:(shown||r.popup===false||from<now-3*864e5)?1:0}; a.push(m); have[r.id]=m;   // an old message (over 3 days) goes to the Announcements tab only, no banner
     });
     save(a);
   }
@@ -50,7 +54,8 @@
     var all=store(); all.forEach(function(x){ if(x.id===m.id) x.shown=1; }); save(all);   // one banner per message, ever
     var d=document.createElement('div'); d.id='ayu-msgb'; d.setAttribute('role','status');
     d.innerHTML='<div class="mb-h"><div class="mb-t">'+esc(m.title||m.body)+'</div><button type="button" class="mb-x" aria-label="Dismiss">\u00d7</button></div>'
-      +(m.title&&m.body?'<div class="mb-b">'+esc(m.body)+'</div>':'');
+      +(m.title&&m.body?'<div class="mb-b">'+esc(m.body)+'</div>':'')
+      +(m.link?'<a class="mb-l" href="'+esc(m.link.url)+'" target="_blank" rel="noopener">'+esc(m.link.text)+'</a>':'');
     d.querySelector('.mb-x').addEventListener('click',function(){ d.remove(); setTimeout(show,200); });
     document.body.appendChild(d);
   }
@@ -80,7 +85,8 @@
         all.forEach(function(m){
           if(!m||!m.id||!(m.title||m.body)) return;
           var to=m.to, mine=to==='all'||(Array.isArray(to)&&me&&to.indexOf(me)>=0); if(!mine) return;
-          var f=Date.parse(m.start); rows.push({id:m.id,title:m.title||'',body:m.body||'',from:f>0?f:0,until:0,at:f>0?f:0});
+          var au=m.audience; if((au==='phone'&&!isPhone())||(au==='desktop'&&isPhone())) return;
+          var f=Date.parse(m.start), ex=Date.parse(m.expires); rows.push({id:m.id,title:m.title||'',body:m.body||'',from:f>0?f:0,until:ex>0?ex:0,at:f>0?f:0,link:m.link,popup:m.popup!==false});
         });
         return rows;
       });
