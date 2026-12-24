@@ -31,13 +31,22 @@ html body #sec-admin .ms-c .ms-ru{margin-top:8px}
 html body #sec-admin .ms-c.f{border-color:color-mix(in srgb,var(--footer-accent,#2a649a) 55%,#fff);background:#f4f9fd}
 #ms-toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:2147483001;display:flex;gap:14px;align-items:center;max-width:calc(100% - 24px);background:#1f2d3a;color:#fff;padding:11px 16px;border-radius:12px;font:700 13px system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.3)}
 #ms-toast button{border:0;background:none;color:#8fd3ff;font:800 13px system-ui,sans-serif;cursor:pointer;padding:0}
+html body #sec-admin .ms-new:not(#q1){display:block;width:100%;box-sizing:border-box;margin:10px 0 4px;border:0;border-radius:12px;background:color-mix(in srgb,var(--footer-accent,#2a649a) 80%,#000);color:#fff;padding:11px 16px;font:800 14.5px system-ui,sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.2);cursor:pointer}
+html body #sec-admin .ms-fh{display:flex;align-items:center;justify-content:space-between}
+html body #sec-admin .ms-x:not(#q1){border:0;background:none;color:inherit;font:800 22px/1 system-ui,sans-serif;padding:0 4px;cursor:pointer}
+html body #sec-admin .ms-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+html body #sec-admin .ms-chip:not(#q1){border:1.5px solid color-mix(in srgb,var(--footer-accent,#2a649a) 45%,#fff);border-radius:99px;background:#fff;padding:4px 12px;font:800 12px system-ui,sans-serif;color:color-mix(in srgb,var(--footer-accent,#2a649a) 80%,#000);cursor:pointer}
+html body #sec-admin .ms-chip.on:not(#q1){background:color-mix(in srgb,var(--footer-accent,#2a649a) 80%,#000);border-color:transparent;color:#fff}
+html body #sec-admin .ms-yh{margin:14px 2px 2px;font:800 15px system-ui,sans-serif;color:color-mix(in srgb,var(--footer-accent,#2a649a) 80%,#000)}
+html body #sec-admin .ms-mh:not(#q1){display:flex;width:100%;box-sizing:border-box;align-items:center;justify-content:space-between;margin:6px 0 2px;border:0;border-bottom:1.5px solid #dbe6ef;border-radius:0;background:none;padding:6px 2px;font:800 13px system-ui,sans-serif;color:#12365a;cursor:pointer}
+html body #sec-admin .ms-mh span{font:700 12px system-ui,sans-serif;color:#5b6f82}
 </style>
 <script id="messages-ui-20261217-js">
 /* Admin > Messages: write a message and send it to everyone or chosen people. It is written to config/messages.json on GitHub (people are listed by a scrambled email, not the address); phones read that file every hour. */
 (function(){
   function iso(plus){ var d=new Date(); d.setDate(d.getDate()+plus); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
   function tmr8(){ var d=new Date(); d.setDate(d.getDate()+1); return iso(1)+'T08:00'; }
-  function fresh(){ return {mode:'search',q:'',rows:[],busy:false,err:'',more:false,sel:{},allOn:true,off:{},total:null,title:'',body:'',when:'now',at:tmr8(),sending:false,msg:'',bad:false,sent:null,sbusy:false,serr:'',sopen:{},ssel:false,schk:{},gone:{},pend:null,tokIn:''}; }
+  function fresh(){ return {mode:'search',q:'',rows:[],busy:false,err:'',more:false,sel:{},allOn:true,off:{},total:null,title:'',body:'',when:'now',at:tmr8(),sending:false,msg:'',bad:false,compose:false,sq:'',sf:'all',emh:'',mopen:{},sent:null,sbusy:false,serr:'',sopen:{},ssel:false,schk:{},gone:{},pend:null,tokIn:''}; }
   var st=fresh(), host=null, tmr=0, seq=0, PG=10;
   function esc(t){ return String(t==null?'':t).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
   function fmtD(t){ return new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}); }
@@ -84,7 +93,9 @@ html body #sec-admin .ms-c.f{border-color:color-mix(in srgb,var(--footer-accent,
   function canSend(){ return !st.sending && !!tok() && (st.mode==='everyone'||count()>0) && !!(st.title.trim()||st.body.trim()) && (st.when==='now'||(!!st.at&&Date.parse(st.at)>Date.now())); }
   function paint(){
     if(!host) return; var n=count();
-    host.innerHTML='<div class="du-hd">TO</div><div class="du-rg" role="radiogroup">'+radio('everyone','Everyone',st.mode==='everyone')+radio('search','Search by email',st.mode==='search')+radio('all','Show all users',st.mode==='all')+'</div>'
+    var tk=tok()?'':'<div class="ms-tk"><b>Connect GitHub</b><small>Paste a GitHub token that can edit this site\'s files (Contents: read and write). It stays on this device.</small><input type="password" class="ms-in" data-f="tokIn" autocomplete="off" placeholder="GitHub token" value="'+esc(st.tokIn)+'"><button type="button" class="s" data-a="tok">Connect</button></div>';
+    if(!st.compose){ host.innerHTML=tk+'<button type="button" class="ms-new" data-a="newm">+ New message</button>'+(st.msg?'<div class="ms-msg'+(st.bad?' e':'')+'">'+esc(st.msg)+'</div>':'')+'<div id="ms-sent"></div>'; paintSent(); return; }
+    host.innerHTML='<div class="du-hd ms-fh">NEW MESSAGE<button type="button" class="ms-x" data-a="closem" aria-label="Close">\u00d7</button></div><div class="du-hd" style="margin-top:10px">TO</div><div class="du-rg" role="radiogroup">'+radio('everyone','Everyone',st.mode==='everyone')+radio('search','Search by email',st.mode==='search')+radio('all','Show all users',st.mode==='all')+'</div>'
       +(st.mode==='search'?'<input type="search" class="du-s" data-f="q" placeholder="User email" value="'+esc(st.q)+'" autocapitalize="off" autocomplete="off" aria-label="Search">':'')
       +(st.mode==='everyone'?'':'<div class="ms-bar" id="ms-bar"></div>')
       +'<div class="ms-sum" id="ms-sum"></div>'+(st.mode==='everyone'?'':'<div class="du-res" id="ms-list">'+list()+'</div>')
@@ -94,7 +105,7 @@ html body #sec-admin .ms-c.f{border-color:color-mix(in srgb,var(--footer-accent,
       +'<label class="ms-l">Send</label><div class="du-rg ms-w" role="radiogroup">'+wr('now','Now',st.when==='now')+wr('later','Later',st.when==='later')+'</div>'
       +(st.when==='later'?'<input type="datetime-local" class="ms-in" data-f="at" value="'+esc(st.at)+'">':'')
       +'<button type="button" class="ms-send" id="ms-send" data-a="send"></button><div class="ms-msg'+(st.bad?' e':'')+'" id="ms-msg">'+esc(st.msg)+'</div>'
-      +(tok()?'':'<div class="ms-tk"><b>Connect GitHub</b><small>Paste a GitHub token that can edit this site\'s files (Contents: read and write). It stays on this device.</small><input type="password" class="ms-in" data-f="tokIn" autocomplete="off" placeholder="GitHub token" value="'+esc(st.tokIn)+'"><button type="button" class="s" data-a="tok">Connect</button></div>')
+      +tk
       +'<div id="ms-sent"></div>';
     sum(); paintSent();
   }
@@ -147,26 +158,59 @@ html body #sec-admin .ms-c.f{border-color:color-mix(in srgb,var(--footer-accent,
     }).then(function(r){
       st.sending=false; st.sent=r.l;
       st.msg=(r.later?'Scheduled for ':'Sent to ')+(r.later?fmtDT(Date.parse(st.at)):(r.w.to==='all'?'everyone.':r.w.n+(r.w.n===1?' person.':' people.')));
-      st.bad=false; st.title=''; st.body=''; st.when='now'; st.at=tmr8(); st.sel={}; st.off={}; st.allOn=(st.mode==='all'); paint();
+      st.bad=false; st.title=''; st.body=''; st.when='now'; st.at=tmr8(); st.sel={}; st.off={}; st.allOn=(st.mode==='all'); st.compose=false; paint();
     },function(e){ st.sending=false; st.msg=typeof e==='string'?errTxt(e):ghErr(e); st.bad=true; if(e&&(e.code===401||e.code===403)) setTok(''); paint(); });
   }
   // ---- Sent list: loads only when the refresh icon is tapped
   function vis(){ return (st.sent||[]).filter(function(m){ return !st.gone[m.id]; }).sort(function(a,b){ return Date.parse(b.start||0)-Date.parse(a.start||0); }); }
+  function mkey(t){ var d=new Date(t); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2); }
+  function mname(k){ var a=k.split('-'); return new Date(+a[0],+a[1]-1,1).toLocaleString('en-GB',{month:'long'}); }
+  // the list after the filter chips and the search box (a full email finds what was sent to that person)
+  function shown(){
+    var q=st.sq.trim().toLowerCase(), now=Date.now();
+    return vis().filter(function(m){
+      var t=Date.parse(m.start||0), arr=Array.isArray(m.to);
+      if(st.sf==='all'){} else if(st.sf==='every'){ if(m.to!=='all') return false; } else if(st.sf==='some'){ if(!arr) return false; } else if(st.sf==='later'){ if(!(t>now)) return false; }
+      if(!q) return true;
+      if(st.emh) return arr&&m.to.indexOf(st.emh)>=0;
+      return ((m.title||'')+' '+(m.body||'')).toLowerCase().indexOf(q)>=0;
+    });
+  }
+  function card(m){
+    var t=Date.parse(m.start||0), later=t>Date.now(), op=!!st.sopen[m.id], on=!!st.schk[m.id], who=m.to==='all'?'everyone':((m.count||(m.to&&m.to.length)||0)+((m.count||1)===1?' person':' people'));
+    return '<div class="ms-c'+(op?' o':'')+(on?' f':'')+'" data-a="scard" data-i="'+esc(m.id)+'">'+(st.ssel?'<button type="button" class="du-ck'+(on?' on':'')+'" aria-pressed="'+on+'" aria-label="Select">'+(on?'\u2713':'')+'</button>':'')
+      +'<div class="ct"><b>'+esc(m.title||m.body)+'</b><em>'+(later?'Scheduled for ':'Sent ')+esc(fmtDT(t))+' \u00b7 To '+esc(who)+'</em>'+(m.title&&m.body?'<p>'+esc(m.body)+'</p>':'')
+      +(op&&!st.ssel?'<button type="button" class="ms-ru" data-a="reuse" data-i="'+esc(m.id)+'">Reuse</button>':'')+'</div></div>';
+  }
+  // year, then month, newest first; the current month is open, older months are folded (a search or filter opens every month that has a match)
+  function paintList(){
+    var h=host&&host.querySelector('#ms-sl'); if(!h) return;
+    if(st.sbusy){ h.innerHTML='<div class="gr-n">Loading…</div>'; return; }
+    if(st.sent==null){ h.innerHTML=st.serr?'<div class="gr-e">'+esc(st.serr)+'</div>':''; return; }
+    var l=shown().sort(function(a,b){ return Date.parse(b.start||0)-Date.parse(a.start||0); }), o=(st.serr?'<div class="gr-e">'+esc(st.serr)+'</div>':'');
+    if(!l.length){ h.innerHTML=o+'<div class="gr-n">'+(vis().length?'No match.':'No messages sent.')+'</div>'; return; }
+    var cur=mkey(Date.now()), filt=!!(st.sq.trim()||st.sf!=='all'), groups={}, order=[];
+    l.forEach(function(m){ var k=mkey(Date.parse(m.start||0)); if(!groups[k]){ groups[k]=[]; order.push(k); } groups[k].push(m); });
+    var yr='';
+    order.forEach(function(k){
+      var y=k.slice(0,4); if(y!==yr){ yr=y; o+='<div class="ms-yh">'+y+'</div>'; }
+      var open=st.mopen[k]!==undefined?st.mopen[k]:(filt||k===cur);
+      o+='<button type="button" class="ms-mh" data-a="mon" data-k="'+k+'" aria-expanded="'+open+'">'+esc(mname(k))+'<span>'+groups[k].length+(groups[k].length===1?' message':' messages')+' \u00b7 '+(open?'\u25b4':'\u25be')+'</span></button>';
+      if(open) o+=groups[k].map(card).join('');
+    });
+    h.innerHTML=o;
+  }
   function paintSent(){
     var h=host&&host.querySelector('#ms-sent'); if(!h) return; var l=vis(), n=Object.keys(st.schk).filter(function(k){ return st.schk[k]; }).length;
     var o='<div class="du-hd" style="margin-top:22px;display:flex;align-items:center;justify-content:space-between">SENT<span class="ms-sa">'+(l.length?(st.ssel?'<button type="button" data-a="sx">Cancel</button>':'<button type="button" data-a="ssel">Select</button>'):'')+'<button type="button" class="ms-rf" data-a="sref" aria-label="Refresh sent messages">\u21bb</button></span></div>';
-    if(st.serr) o+='<div class="gr-e">'+esc(st.serr)+'</div>';
-    if(st.sbusy) o+='<div class="gr-n">Loading…</div>';
-    else if(st.sent&&!l.length&&!st.serr) o+='<div class="gr-n">No messages sent.</div>';
+    if(st.sent&&st.sent.length){
+      o+='<input type="search" class="ms-in" data-f="sq" placeholder="Search title, message or a full email" value="'+esc(st.sq)+'" autocapitalize="off" autocomplete="off" aria-label="Search sent messages">'
+        +'<div class="ms-chips">'+[['all','All'],['every','Everyone'],['some','Selected people'],['later','Scheduled']].map(function(c){ return '<button type="button" class="ms-chip'+(st.sf===c[0]?' on':'')+'" data-a="chip" data-v="'+c[0]+'">'+c[1]+'</button>'; }).join('')+'</div>';
+    }
     if(st.ssel) o+='<div class="ms-sb"><span>'+n+' selected</span><button type="button" data-a="sall">Select all</button><button type="button" class="d" data-a="sdel"'+(n?'':' disabled')+'>Delete</button></div>';
-    o+=l.map(function(m){
-      var t=Date.parse(m.start||0), later=t>Date.now(), op=!!st.sopen[m.id], on=!!st.schk[m.id], who=m.to==='all'?'everyone':((m.count||(m.to&&m.to.length)||0)+((m.count||1)===1?' person':' people'));
-      return '<div class="ms-c'+(op?' o':'')+(on?' f':'')+'" data-a="scard" data-i="'+esc(m.id)+'">'+(st.ssel?'<button type="button" class="du-ck'+(on?' on':'')+'" aria-pressed="'+on+'" aria-label="Select">'+(on?'\u2713':'')+'</button>':'')
-        +'<div class="ct"><b>'+esc(m.title||m.body)+'</b><em>'+(later?'Scheduled for ':'Sent ')+esc(fmtDT(t))+' \u00b7 To '+esc(who)+'</em>'+(m.title&&m.body?'<p>'+esc(m.body)+'</p>':'')
-        +(op&&!st.ssel?'<button type="button" class="ms-ru" data-a="reuse" data-i="'+esc(m.id)+'">Reuse</button>':'')+'</div></div>';
-    }).join('');
+    o+='<div id="ms-sl"></div>';
     if(tok()) o+='<div style="margin-top:12px;text-align:center"><button type="button" class="ms-ru" data-a="tokx">GitHub connected \u00b7 Disconnect</button></div>';
-    h.innerHTML=o;
+    h.innerHTML=o; paintList();
   }
   function sref(){
     if(!tok()){ st.serr='Connect GitHub first.'; paintSent(); return; }
@@ -193,15 +237,19 @@ html body #sec-admin .ms-c.f{border-color:color-mix(in srgb,var(--footer-accent,
   function flush(){ if(st.pend) commit(); }
   function click(e){
     var b=e.target.closest&&e.target.closest('[data-a]'); if(!b||!host.contains(b)) return; var a=b.dataset.a;
+    if(a==='newm'){ st.compose=true; st.msg=''; st.bad=false; paint(); if(st.mode==='all'){ total(); if(!st.rows.length&&!st.busy) page(); } return; }
+    if(a==='closem'){ st.compose=false; st.msg=''; paint(); return; }
+    if(a==='chip'){ st.sf=b.dataset.v; paintSent(); return; }
+    if(a==='mon'){ var mk=b.dataset.k, cur=mkey(Date.now()), was=st.mopen[mk]!==undefined?st.mopen[mk]:(!!(st.sq.trim()||st.sf!=='all')||mk===cur); st.mopen[mk]=!was; paintList(); return; }
     if(a==='when'){ st.when=b.dataset.v; paint(); return; }
     if(a==='tok'){ var tv=(st.tokIn||'').trim(); if(!tv) return; setTok(tv); st.tokIn=''; st.msg=''; paint(); return; }
     if(a==='tokx'){ setTok(''); paint(); return; }
     if(a==='sref'){ sref(); return; }
     if(a==='ssel'){ st.ssel=true; st.schk={}; paintSent(); return; }
     if(a==='sx'){ st.ssel=false; st.schk={}; paintSent(); return; }
-    if(a==='sall'){ var al=vis(), all=al.every(function(m){ return st.schk[m.id]; }); st.schk={}; if(!all) al.forEach(function(m){ st.schk[m.id]=true; }); paintSent(); return; }
+    if(a==='sall'){ var al=shown(), all=al.every(function(m){ return st.schk[m.id]; }); st.schk={}; if(!all) al.forEach(function(m){ st.schk[m.id]=true; }); paintSent(); return; }
     if(a==='sdel'){ del(); return; }
-    if(a==='reuse'){ var m=(st.sent||[]).filter(function(x){ return x.id===b.dataset.i; })[0]; if(m){ st.title=m.title||''; st.body=m.body||''; st.when='now'; paint(); host.scrollIntoView&&host.scrollIntoView({block:'start'}); } return; }
+    if(a==='reuse'){ var m=(st.sent||[]).filter(function(x){ return x.id===b.dataset.i; })[0]; if(m){ st.title=m.title||''; st.body=m.body||''; st.when='now'; st.compose=true; paint(); host.scrollIntoView&&host.scrollIntoView({block:'start'}); } return; }
     if(a==='scard'){ var id=b.dataset.i; if(st.ssel) st.schk[id]=!st.schk[id]; else st.sopen[id]=!st.sopen[id]; paintSent(); return; }
     if(a==='mode'){ var v=b.dataset.v; if(v===st.mode) return; st.mode=v; st.rows=[]; st.err=''; st.more=false; st.busy=false; seq++; st.sel={}; st.off={}; st.allOn=(v==='all'); if(v==='all'){ st.more=true; total(); paint(); page(); } else { paint(); } return; }
     if(a==='pick'){ var em=b.dataset.e; if(st.mode==='all'&&st.allOn) st.off[em]=!st.off[em]; else st.sel[em]=!st.sel[em]; var ck=b.querySelector('.du-ck'), on=isOn(em); if(ck){ ck.className='du-ck'+(on?' on':''); ck.textContent=on?'\u2713':''; ck.setAttribute('aria-pressed',on); } sum(); return; }
@@ -216,10 +264,11 @@ html body #sec-admin .ms-c.f{border-color:color-mix(in srgb,var(--footer-accent,
     st[f]=e.target.value;
     if(f==='q'){ clearTimeout(tmr); tmr=setTimeout(find,350); return; }
     if(f==='tokIn') return;
+    if(f==='sq'){ var v=e.target.value.trim().toLowerCase(); st.emh=''; if(/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)){ hash(v).then(function(hh){ if(st.sq.trim().toLowerCase()===v){ st.emh=hh; paintList(); } }); } paintList(); return; }
     sum();
   }
   window.ayuMsgUI={
-    mount:function(el){ if(!el) return; flush(); host=el; el.addEventListener('click',click); el.addEventListener('input',input); paint(); if(st.mode==='all'){ total(); if(!st.rows.length&&!st.busy) page(); } },
+    mount:function(el){ if(!el) return; flush(); host=el; el.addEventListener('click',click); el.addEventListener('input',input); paint(); if(st.compose&&st.mode==='all'){ total(); if(!st.rows.length&&!st.busy) page(); } },
     reset:function(){ flush(); st=fresh(); }
   };
 })();
