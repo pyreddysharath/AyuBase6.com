@@ -10,15 +10,27 @@ html body #sec-admin .cf-save:not(#q1){display:block;min-width:120px;margin:16px
 html body #sec-admin .cf-save:disabled{opacity:.45;box-shadow:none;cursor:default}
 html body #sec-admin .cf-msg{margin-top:8px;text-align:center;font:700 13px system-ui,sans-serif;color:#2f6a1f}
 html body #sec-admin .cf-msg.e{color:#b3261e}
+html body #sec-admin .cf-i:not(#q1){flex:none;width:26px;height:26px;border:1.5px solid #fff;border-radius:50%;background:rgba(255,255,255,.2);color:#fff;font:800 14px/1 Georgia,serif;font-style:italic;cursor:pointer;padding:0}
+html body #sec-admin .cf-info{margin:8px 0;padding:10px 12px 10px 14px;border:1.5px solid #dbe6ef;border-radius:12px;background:#f6fafd;font:600 12.5px/1.45 system-ui,sans-serif;color:#2b4660}
+html body #sec-admin .cf-info b{display:block;margin:8px 0 2px;font:800 12.5px system-ui,sans-serif;color:#12365a}
+html body #sec-admin .cf-info b:first-child{margin-top:0}
+html body #sec-admin .cf-info ol{margin:0;padding-left:18px}
+html body #sec-admin .cf-info li{margin:2px 0}
+html body #sec-admin .cf-btns{display:flex;gap:8px;justify-content:flex-end;margin:8px 0}
+html body #sec-admin .cf-btns button:not(#q1){border:1.5px solid color-mix(in srgb,var(--footer-accent,#2a649a) 55%,#fff);border-radius:9px;background:#fff;padding:6px 14px;font:800 12.5px system-ui,sans-serif;color:color-mix(in srgb,var(--footer-accent,#2a649a) 80%,#000);cursor:pointer}
+html body #sec-admin .cf-btns button.d:not(#q1){border-color:#b3261e;color:#b3261e}
+html body #sec-admin .cf-btns button.p:not(#q1){border:0;background:color-mix(in srgb,var(--footer-accent,#2a649a) 80%,#000);color:#fff}
+html body #sec-admin .cf-tin{display:block;width:100%;box-sizing:border-box;margin:8px 0 0;border:1.5px solid color-mix(in srgb,var(--footer-accent,#2a649a) 40%,#fff);border-radius:10px;background:#fff;padding:9px 11px;font:600 14px system-ui,sans-serif;color:#12365a}
 </style>
 <script id="admin-config-20261224-js">
-/* Admin > Config: the schedule every phone and the website follow, kept in the "settings" part of config/messages.json on GitHub:
+/* Admin > GitHub: the schedule every phone and the website follow, kept in the "settings" part of config/messages.json on GitHub:
    how often messages and banners are checked, and the hours when a notification has sound (outside them it is silent).
-   Loads only when the refresh icon is tapped. Saving needs the GitHub token connected in Admin > Messages. */
+   Loads only when the refresh icon is tapped. This tab also holds the GitHub token (kept on this device only) that Messages and Save use:
+   connect, replace or remove it here; the i button explains how to make one. */
 (function(){
   var DEF={everyMinutes:60,soundFrom:9,soundTo:21};
   var EV=[[15,'15 minutes'],[30,'30 minutes'],[60,'1 hour'],[120,'2 hours'],[240,'4 hours']];
-  var st={v:{everyMinutes:60,soundFrom:9,soundTo:21},busy:false,msg:'',bad:false,loaded:false}, host=null;
+  var st={v:{everyMinutes:60,soundFrom:9,soundTo:21},busy:false,msg:'',bad:false,loaded:false,info:false,replace:false,tokIn:'',tmsg:'',tbad:false,tbusy:false}, host=null;
   function esc(t){ return String(t==null?'':t).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
   function F(){ return window.ayuMsgFile; }
   function hr(h){ return (h%12||12)+(h<12?' am':' pm'); }
@@ -33,18 +45,49 @@ html body #sec-admin .cf-msg.e{color:#b3261e}
     var v=st.v, e=v.everyMinutes>=60&&v.everyMinutes%60===0?(v.everyMinutes/60===1?'every hour':'every '+(v.everyMinutes/60)+' hours'):'every '+v.everyMinutes+' minutes';
     return 'Phones and the website check '+e+', day and night. Notifications have sound from '+hr(v.soundFrom)+' to '+hr(v.soundTo)+' and are silent the rest of the day.';
   }
+  var STEPS='<b>Make the token on GitHub</b><ol>'
+    +'<li>Sign in to GitHub as pyreddysharath. Tap your profile picture, then Settings, then Developer settings, then Personal access tokens, then Fine-grained tokens.</li>'
+    +'<li>Tap Generate new token. Name it Ayu Base6 messages and choose the longest expiration offered.</li>'
+    +'<li>Under Repository access choose Only select repositories, then pick AyuBase6.com.</li>'
+    +'<li>Under Repository permissions set Contents to Read and write. Leave the rest as No access.</li>'
+    +'<li>Tap Generate token and copy it now: GitHub shows it only once. It starts with github_pat_.</li></ol>'
+    +'<b>Add it here</b><ol>'
+    +'<li>Paste the token in the box below and tap Connect.</li>'
+    +'<li>To use a new token, tap Replace token. To stop using one, tap Remove.</li>'
+    +'<li>The token stays on this device only. Each device or browser needs its own. When it expires, Messages asks you to connect again.</li></ol>';
+  function tokBlock(){
+    var t=F()&&F().tok(), h='';
+    if(t&&!st.replace){
+      h+='<div class="cf-r"><div><b>Token saved</b><small>Ending \u2026'+esc(t.slice(-4))+' \u00b7 on this device only</small></div></div>'
+        +'<div class="cf-btns"><button type="button" data-a="tkr">Replace token</button><button type="button" class="d" data-a="tkx">Remove</button></div>';
+    } else {
+      h+='<input type="password" class="cf-tin" data-f="tokIn" autocomplete="off" autocapitalize="off" placeholder="Paste the GitHub token" value="'+esc(st.tokIn)+'">'
+        +'<div class="cf-btns">'+(t?'<button type="button" data-a="tkc">Cancel</button>':'')+'<button type="button" class="p" data-a="tks"'+(st.tbusy?' disabled':'')+'>'+(st.tbusy?'Checking\u2026':(t?'Save token':'Connect'))+'</button></div>';
+    }
+    return h+(st.tmsg?'<div class="cf-msg'+(st.tbad?' e':'')+'">'+esc(st.tmsg)+'</div>':'');
+  }
   function paint(){
     if(!host) return; var has=!!(F()&&F().tok());
-    host.innerHTML='<div class="du-hd cf-hd">SCHEDULE<button type="button" class="cf-rf" data-a="cfr" aria-label="Load the current settings">\u21bb</button></div>'
+    host.innerHTML='<div class="du-hd cf-hd">GITHUB<button type="button" class="cf-i" data-a="cfi" aria-expanded="'+st.info+'" aria-label="How to make and add the token">i</button></div>'
+      +(st.info?'<div class="cf-info">'+STEPS+'</div>':'')+tokBlock()
+      +'<div class="du-hd cf-hd" style="margin-top:20px">SCHEDULE<button type="button" class="cf-rf" data-a="cfr" aria-label="Load the current settings">\u21bb</button></div>'
       +'<div class="cf-r"><div><b>Check every</b><small>Messages and banners</small></div><select class="cf-s" data-k="everyMinutes">'+evOpts(st.v.everyMinutes)+'</select></div>'
       +'<div class="cf-r"><div><b>Sound from</b><small>Notifications before this are silent</small></div><select class="cf-s" data-k="soundFrom">'+hours(st.v.soundFrom)+'</select></div>'
       +'<div class="cf-r"><div><b>Sound until</b><small>Notifications after this are silent</small></div><select class="cf-s" data-k="soundTo">'+hours(st.v.soundTo)+'</select></div>'
       +'<div class="cf-sum" id="cf-sum">'+esc(summary())+'</div>'
       +'<button type="button" class="cf-save" data-a="cfs"'+((!has||st.busy)?' disabled':'')+'>'+(st.busy?'Saving\u2026':'Save')+'</button>'
-      +'<div class="cf-msg'+(st.bad?' e':'')+'">'+esc(!has&&!st.msg?'Connect GitHub in Admin \u203a Messages first.':st.msg)+'</div>';
+      +'<div class="cf-msg'+(st.bad?' e':'')+'">'+esc(!has&&!st.msg?'Connect GitHub above first.':st.msg)+'</div>';
+  }
+  // connect or replace: the new token is tried against the file first and kept only if GitHub accepts it
+  function saveTok(){
+    var v=(st.tokIn||'').trim(); if(!v||!F()||st.tbusy) return;
+    var old=F().tok(); st.tbusy=true; st.tmsg=''; st.tbad=false; paint();
+    F().setTok(v);
+    F().read().then(function(){ st.tbusy=false; st.tokIn=''; st.replace=false; st.tmsg='Token saved.'; paint(); },function(e){
+      F().setTok(old||''); st.tbusy=false; st.tmsg=(e&&(e.code===401||e.code===403||e.code===404))?'GitHub did not accept that token.':F().err(e); st.tbad=true; paint(); });
   }
   function load(){
-    if(!F()||!F().tok()){ st.msg='Connect GitHub in Admin \u203a Messages first.'; st.bad=true; paint(); return; }
+    if(!F()||!F().tok()){ st.msg='Connect GitHub above first.'; st.bad=true; paint(); return; }
     st.busy=true; st.msg=''; st.bad=false; paint();
     F().read().then(function(f){ st.busy=false; st.v=clean(f.settings); st.loaded=true; st.msg='Loaded.'; paint(); },function(e){ st.busy=false; st.msg=F().err(e); st.bad=true; if(e&&(e.code===401||e.code===403)) F().setTok(''); paint(); });
   }
@@ -57,7 +100,11 @@ html body #sec-admin .cf-msg.e{color:#b3261e}
   window.ayuCfgUI={
     mount:function(el){
       if(!el) return; host=el; paint();
-      el.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('[data-a]'); if(!b) return; if(b.dataset.a==='cfr') load(); else if(b.dataset.a==='cfs') save(); });
+      el.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('[data-a]'); if(!b) return; var a=b.dataset.a;
+        if(a==='cfr') load(); else if(a==='cfs') save(); else if(a==='cfi'){ st.info=!st.info; paint(); }
+        else if(a==='tkr'){ st.replace=true; st.tokIn=''; st.tmsg=''; paint(); } else if(a==='tkc'){ st.replace=false; st.tokIn=''; st.tmsg=''; paint(); }
+        else if(a==='tkx'){ F().setTok(''); st.replace=false; st.tokIn=''; st.tmsg='Token removed.'; st.tbad=false; paint(); } else if(a==='tks') saveTok(); });
+      el.addEventListener('input',function(e){ if(e.target&&e.target.dataset&&e.target.dataset.f==='tokIn') st.tokIn=e.target.value; });
       el.addEventListener('change',function(e){ var k=e.target&&e.target.dataset&&e.target.dataset.k; if(!k) return; st.v[k]=+e.target.value; var s=el.querySelector('#cf-sum'); if(s) s.textContent=summary(); });
     }
   };

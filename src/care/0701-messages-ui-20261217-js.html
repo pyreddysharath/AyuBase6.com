@@ -46,7 +46,7 @@ html body #sec-admin .ms-mh span{font:700 12px system-ui,sans-serif;color:#5b6f8
 (function(){
   function iso(plus){ var d=new Date(); d.setDate(d.getDate()+plus); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
   function tmr8(){ var d=new Date(); d.setDate(d.getDate()+1); return iso(1)+'T08:00'; }
-  function fresh(){ return {mode:'search',q:'',rows:[],busy:false,err:'',more:false,sel:{},allOn:true,off:{},total:null,title:'',body:'',when:'now',at:tmr8(),sending:false,msg:'',bad:false,compose:false,sq:'',sf:'all',emh:'',mopen:{},sent:null,sbusy:false,serr:'',sopen:{},ssel:false,schk:{},gone:{},pend:null,tokIn:''}; }
+  function fresh(){ return {mode:'search',q:'',rows:[],busy:false,err:'',more:false,sel:{},allOn:true,off:{},total:null,title:'',body:'',when:'now',at:tmr8(),sending:false,msg:'',bad:false,compose:false,sq:'',sf:'all',emh:'',mopen:{},sent:null,sbusy:false,serr:'',sopen:{},ssel:false,schk:{},gone:{},pend:null}; }
   var st=fresh(), host=null, tmr=0, seq=0, PG=10;
   function esc(t){ return String(t==null?'':t).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
   function fmtD(t){ return new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}); }
@@ -63,10 +63,10 @@ html body #sec-admin .ms-mh span{font:700 12px system-ui,sans-serif;color:#5b6f8
   function readF(){ return ghf('GET').then(function(j){ var t='', l=[], se=null; try{ t=decodeURIComponent(escape(atob(String(j.content||'').replace(/\s/g,'')))); }catch(e){} try{ var o=JSON.parse(t||'{}'); l=Array.isArray(o.messages)?o.messages:[]; se=(o.settings&&typeof o.settings==='object')?o.settings:null; }catch(e){} return {sha:j.sha,list:l,settings:se}; }); }
   function writeF(list,sha,se){ var o={}; if(se) o.settings=se; o.messages=list; var txt=JSON.stringify(o,null,1)+'\n'; return ghf('PUT',{message:'Admin messages',content:btoa(unescape(encodeURIComponent(txt))),sha:sha,branch:'main'}); }
   function edit(fn,tries){ tries=tries||0; return readF().then(function(f){ var l=fn(f.list.slice()); return writeF(l,f.sha,f.settings).then(function(){ return l; }); }).catch(function(e){ if(e&&(e.code===409||e.code===422)&&tries<2) return edit(fn,tries+1); throw e; }); }
-  // the schedule settings (Admin > Config) live in the same file; a message edit keeps them
+  // the schedule settings (Admin > GitHub) live in the same file; a message edit keeps them
   function editSettings(fn,tries){ tries=tries||0; return readF().then(function(f){ var se=fn(f.settings||{}); return writeF(f.list,f.sha,se).then(function(){ return se; }); }).catch(function(e){ if(e&&(e.code===409||e.code===422)&&tries<2) return editSettings(fn,tries+1); throw e; }); }
   window.ayuMsgFile={tok:tok,setTok:setTok,read:readF,editSettings:editSettings,err:function(e){ return ghErr(e); }};
-  function ghErr(e){ var c=e&&e.code; return (c===401||c===403||c===404)?'GitHub did not accept the token. Connect it again.':'No connection. Try again.'; }
+  function ghErr(e){ var c=e&&e.code; return (c===401||c===403||c===404)?'GitHub did not accept the token. Connect it again in Admin \u203a GitHub.':'No connection. Try again.'; }
   function hash(em){ return crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(em).trim().toLowerCase())).then(function(b){ var a=new Uint8Array(b), t=''; for(var i=0;i<8;i++) t+=('0'+a[i].toString(16)).slice(-2); return t; }); }
   function isoLocal(t){ var d=new Date(t), o=-d.getTimezoneOffset(), g=o<0?'-':'+'; o=Math.abs(o); function p(n){ return ('0'+n).slice(-2); }
     return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes())+':00'+g+p(Math.floor(o/60))+':'+p(o%60); }
@@ -93,7 +93,7 @@ html body #sec-admin .ms-mh span{font:700 12px system-ui,sans-serif;color:#5b6f8
   function canSend(){ return !st.sending && !!tok() && (st.mode==='everyone'||count()>0) && !!(st.title.trim()||st.body.trim()) && (st.when==='now'||(!!st.at&&Date.parse(st.at)>Date.now())); }
   function paint(){
     if(!host) return; var n=count();
-    var tk=tok()?'':'<div class="ms-tk"><b>Connect GitHub</b><small>Paste a GitHub token that can edit this site\'s files (Contents: read and write). It stays on this device.</small><input type="password" class="ms-in" data-f="tokIn" autocomplete="off" placeholder="GitHub token" value="'+esc(st.tokIn)+'"><button type="button" class="s" data-a="tok">Connect</button></div>';
+    var tk=tok()?'':'<div class="ms-tk"><b>GitHub not connected</b><small>Connect it in Admin \u203a GitHub to send messages.</small></div>';
     if(!st.compose){ host.innerHTML=tk+'<button type="button" class="ms-new" data-a="newm">+ New message</button>'+(st.msg?'<div class="ms-msg'+(st.bad?' e':'')+'">'+esc(st.msg)+'</div>':'')+'<div id="ms-sent"></div>'; paintSent(); return; }
     host.innerHTML='<div class="du-hd ms-fh">NEW MESSAGE<button type="button" class="ms-x" data-a="closem" aria-label="Close">\u00d7</button></div><div class="du-hd" style="margin-top:10px">TO</div><div class="du-rg" role="radiogroup">'+radio('everyone','Everyone',st.mode==='everyone')+radio('search','Search by email',st.mode==='search')+radio('all','Show all users',st.mode==='all')+'</div>'
       +(st.mode==='search'?'<input type="search" class="du-s" data-f="q" placeholder="User email" value="'+esc(st.q)+'" autocapitalize="off" autocomplete="off" aria-label="Search">':'')
@@ -209,11 +209,10 @@ html body #sec-admin .ms-mh span{font:700 12px system-ui,sans-serif;color:#5b6f8
     }
     if(st.ssel) o+='<div class="ms-sb"><span>'+n+' selected</span><button type="button" data-a="sall">Select all</button><button type="button" class="d" data-a="sdel"'+(n?'':' disabled')+'>Delete</button></div>';
     o+='<div id="ms-sl"></div>';
-    if(tok()) o+='<div style="margin-top:12px;text-align:center"><button type="button" class="ms-ru" data-a="tokx">GitHub connected \u00b7 Disconnect</button></div>';
     h.innerHTML=o; paintList();
   }
   function sref(){
-    if(!tok()){ st.serr='Connect GitHub first.'; paintSent(); return; }
+    if(!tok()){ st.serr='Connect GitHub in Admin \u203a GitHub first.'; paintSent(); return; }
     flush(); st.sbusy=true; st.serr=''; paintSent();
     readF().then(function(f){ st.sbusy=false; st.sent=f.list; paintSent(); },function(e){ st.sbusy=false; st.serr=ghErr(e); if(e&&(e.code===401||e.code===403)) setTok(''); paintSent(); });
   }
@@ -242,8 +241,6 @@ html body #sec-admin .ms-mh span{font:700 12px system-ui,sans-serif;color:#5b6f8
     if(a==='chip'){ st.sf=b.dataset.v; paintSent(); return; }
     if(a==='mon'){ var mk=b.dataset.k, cur=mkey(Date.now()), was=st.mopen[mk]!==undefined?st.mopen[mk]:(!!(st.sq.trim()||st.sf!=='all')||mk===cur); st.mopen[mk]=!was; paintList(); return; }
     if(a==='when'){ st.when=b.dataset.v; paint(); return; }
-    if(a==='tok'){ var tv=(st.tokIn||'').trim(); if(!tv) return; setTok(tv); st.tokIn=''; st.msg=''; paint(); return; }
-    if(a==='tokx'){ setTok(''); paint(); return; }
     if(a==='sref'){ sref(); return; }
     if(a==='ssel'){ st.ssel=true; st.schk={}; paintSent(); return; }
     if(a==='sx'){ st.ssel=false; st.schk={}; paintSent(); return; }
@@ -263,7 +260,6 @@ html body #sec-admin .ms-mh span{font:700 12px system-ui,sans-serif;color:#5b6f8
     var f=e.target&&e.target.dataset&&e.target.dataset.f; if(!f) return;
     st[f]=e.target.value;
     if(f==='q'){ clearTimeout(tmr); tmr=setTimeout(find,350); return; }
-    if(f==='tokIn') return;
     if(f==='sq'){ var v=e.target.value.trim().toLowerCase(); st.emh=''; if(/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)){ hash(v).then(function(hh){ if(st.sq.trim().toLowerCase()===v){ st.emh=hh; paintList(); } }); } paintList(); return; }
     sum();
   }
