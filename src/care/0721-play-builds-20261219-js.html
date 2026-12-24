@@ -37,7 +37,7 @@ html body #sec-app #au-play .ap-tm:not(#pw1):not(#pw2):not(#pw3):not(#pw4):not(#
   // The numbers come from config/play-status.json in the website's GitHub repo (a GitHub job reads Google Play and writes it).
   // The file is read only: (1) once on the first open after the app has been updated, (4) after every finished update check, (2) when no copy is saved yet, (3) when the refresh icon is tapped. Nothing is asked of Firebase.
   if(!window.AYU_ANDROID) return;
-  var K='ayuPlayBuilds', TRY='ayuPlayBuildsTry', SEEN='ayuPlayBuildsApp', URL_='https://raw.githubusercontent.com/pyreddysharath/AyuBase6.com/main/config/play-status.json';
+  var K='ayuPlayBuilds', TRY='ayuPlayBuildsTry', SEEN='ayuPlayBuildsApp', URL_='https://raw.githubusercontent.com/pyreddysharath/AyuBase6.com/main/config/play-status.json'; var API_='https://api.github.com/repos/pyreddysharath/AyuBase6.com/contents/config/play-status.json';
   function admin(){ try{ var o=JSON.parse(localStorage.getItem('ayuBase6-plan')||'{}'); return !!(o && o.signed && o.admin); }catch(e){ return false; } }
   function cache(){ try{ return JSON.parse(localStorage.getItem(K)||'null')||{}; }catch(e){ return {}; } }
   function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
@@ -53,7 +53,11 @@ html body #sec-app #au-play .ap-tm:not(#pw1):not(#pw2):not(#pw3):not(#pw4):not(#
     var t0=Date.now(), minMs=(o&&o.loud)?1500:0;   // a tapped refresh keeps spinning for at least 1.5 s, so it feels like it really reads
     var ac=window.AbortController?new AbortController():null;
     var late=new Promise(function(_,no){ setTimeout(function(){ try{ if(ac) ac.abort(); }catch(e){} no(0); },5000); });
-    return Promise.race([fetch(URL_+'?t='+Date.now(),{cache:'no-store',signal:ac?ac.signal:undefined}).then(function(r){ if(!r.ok) throw 0; return r.json(); }),late]).then(function(j){
+    // GitHub's file address (raw.githubusercontent.com) keeps an old copy for a few minutes whatever is asked, so the numbers are read from GitHub's own API first (always the newest commit), and from the file address only when the API does not answer
+    var sg=ac?ac.signal:undefined, tt=Date.now();
+    var viaApi=fetch(API_+'?ref=main&t='+tt,{cache:'no-store',signal:sg}).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(o){ if(!o || !o.content) throw 0; return JSON.parse(atob(String(o.content).replace(/\s/g,''))); });
+    var viaRaw=function(){ return fetch(URL_+'?t='+tt,{cache:'no-store',signal:sg}).then(function(r){ if(!r.ok) throw 0; return r.json(); }); };
+    return Promise.race([viaApi.catch(viaRaw),late]).then(function(j){
       if(!j || typeof j!=='object' || Array.isArray(j)) throw 0;
       try{ localStorage.setItem(K,JSON.stringify({at:Date.now(),data:j})); }catch(e){}
     }).catch(function(){ bad=true; }).then(function(){ var w=Math.max(0,minMs-(Date.now()-t0)); setTimeout(function(){ busy=false; paint(); },w); });
