@@ -1,10 +1,12 @@
 <style id="messages-banner-20261217">
-#ayu-msgb{position:fixed;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top,0px));z-index:2147483000;max-width:520px;margin:0 auto;background:#fff;border:1.5px solid color-mix(in srgb,var(--footer-accent,#2a649a) 45%,#fff);border-left:6px solid color-mix(in srgb,var(--footer-accent,#2a649a) 80%,#000);border-radius:14px;padding:11px 12px;box-shadow:0 6px 18px rgba(0,0,0,.2);font-family:system-ui,sans-serif}
-#ayu-msgb .mb-h{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
-#ayu-msgb .mb-t{font:800 14.5px/1.3 system-ui,sans-serif;color:color-mix(in srgb,var(--footer-accent,#2a649a) 80%,#000)}
-#ayu-msgb .mb-l{display:inline-block;margin-top:8px;font:800 13px system-ui,sans-serif;color:color-mix(in srgb,var(--footer-accent,#2a649a) 80%,#000);text-decoration:underline}
-#ayu-msgb .mb-x{flex:none;border:0;background:none;padding:2px 6px;font:800 20px/1 system-ui,sans-serif;color:#5b6f82;cursor:pointer}
-#ayu-msgb .mb-b{margin-top:4px;font:600 13px/1.4 system-ui,sans-serif;color:#12365a;white-space:pre-wrap;word-break:break-word}
+/* A message from an admin: a banner at the bottom, as wide as the page like the update banner. Title on top with the close X, "Read message" at the bottom right. */
+#ayu-msgb{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:2147483000;max-width:520px;margin:0 auto;box-sizing:border-box;overflow:hidden;padding:12px 12px 12px 14px;border-radius:16px;border:2px solid var(--footer-accent,#4f9e30);background:linear-gradient(100deg,#e9f5e1 0%,#d5ecc6 100%);box-shadow:0 4px 14px rgba(0,0,0,.2);font-family:inherit}
+#ayu-msgb::before{content:"";position:absolute;right:-4px;top:50%;width:120px;height:90px;transform:translateY(-50%) rotate(-8deg);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 90'%3E%3Cpath fill='%234f9e30' d='M14 10h66a10 10 0 0 1 10 10v28a10 10 0 0 1-10 10H46L26 74V58h-12A10 10 0 0 1 4 48V20A10 10 0 0 1 14 10z'/%3E%3Cpath d='M96 34h12a10 10 0 0 1 10 10v22a10 10 0 0 1-10 10h-4v14l-16-14H62' fill='none' stroke='%234f9e30' stroke-width='5' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat center/contain;opacity:.17;pointer-events:none}
+#ayu-msgb .mb-h{position:relative;display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+#ayu-msgb .mb-t{font:inherit;font-weight:800;font-size:15px;line-height:1.3;color:color-mix(in srgb,var(--footer-accent,#4f9e30) 62%,#000);overflow-wrap:anywhere}
+#ayu-msgb .mb-x{flex:none;margin:-4px -4px 0 0;border:0;background:none;padding:2px 6px;font:800 22px/1 system-ui,sans-serif;color:color-mix(in srgb,var(--footer-accent,#4f9e30) 62%,#000);cursor:pointer}
+#ayu-msgb .mb-f{position:relative;display:flex;justify-content:flex-end;margin-top:10px}
+#ayu-msgb .mb-l{border:0;border-radius:999px;background:var(--footer-accent,#4f9e30);color:#fff;padding:8px 16px;font:inherit;font-weight:800;font-size:13px;cursor:pointer}
 </style>
 <script id="messages-banner-20261217-js">
 /* Messages from an admin (config/messages.json on GitHub, no Firebase): checked every hour, day and night, while the page is open. Each message shows once as a banner, is kept in the
@@ -54,17 +56,22 @@
     var all=store(); all.forEach(function(x){ if(x.id===m.id) x.shown=1; }); save(all);   // one banner per message, ever
     var d=document.createElement('div'); d.id='ayu-msgb'; d.setAttribute('role','status');
     d.innerHTML='<div class="mb-h"><div class="mb-t">'+esc(m.title||m.body)+'</div><button type="button" class="mb-x" aria-label="Dismiss">\u00d7</button></div>'
-      +(m.title&&m.body?'<div class="mb-b">'+esc(m.body)+'</div>':'')
-      +(m.link?'<a class="mb-l" href="'+esc(m.link.url)+'" target="_blank" rel="noopener">'+esc(m.link.text)+'</a>':'');
+      +'<div class="mb-f"><button type="button" class="mb-l">Read message</button></div>';   // only the title here; the whole message (and its link) is in the Alerts tab under Info
     d.querySelector('.mb-x').addEventListener('click',function(){ d.remove(); setTimeout(show,200); });
+    d.querySelector('.mb-l').addEventListener('click',function(){ d.remove(); try{ if(window.ayuPlan&&typeof ayuPlan.menu==='function') ayuPlan.menu('announcements'); else if(typeof showFooterSection==='function') showFooterSection('announcements'); }catch(e){} });
     document.body.appendChild(d);
+    // sit just above any bar that is fixed to the bottom of the screen (the sign-in bar, the tab bar); looked at again while the banner is up
+    function place(){ if(!d.isConnected){ clearInterval(iv); return; } try{ var off=0, vh=window.innerHeight; document.querySelectorAll('body *').forEach(function(e){ if(e===d||d.contains(e)) return; var cs=getComputedStyle(e); if(cs.position!=='fixed'||cs.display==='none'||cs.visibility==='hidden'||cs.opacity==='0') return; var r=e.getBoundingClientRect(); if(r.height<24||r.width<vh*.3||r.bottom<vh-6||r.top<vh*.5) return; off=Math.max(off,vh-r.top); }); d.style.bottom=off?(off+10)+'px':''; }catch(e){} }
+    var iv=setInterval(place,1500); place();
   }
   // the Android app may already have shown today's messages as a notification while it was closed: take those over, no banner for them
+  // opening the Alerts tab = the messages are read: no banner for any of them any more
+  window.ayuMsgSeen=function(){ try{ var all=store(); all.forEach(function(x){ x.shown=1; }); save(all); }catch(e){} var c=document.getElementById('ayu-msgb'); if(c) c.remove(); };
   function fromNative(){
     var a=window.ayuAuth; if(!a||!a.msgNative) return Promise.resolve();
     return a.msgNative().then(function(n){
       if(!n||!n.ok) return;
-      ingest(n.rows||[],true);
+      ingest(n.rows||[],false);   // the notification may have been skipped: the banner still shows once (opening the Alerts tab clears it)
       if(n.day&&n.day===today()) ls(DK,String(Date.now()));
       if(a.msgNativeClear) a.msgNativeClear();
     },function(){});
