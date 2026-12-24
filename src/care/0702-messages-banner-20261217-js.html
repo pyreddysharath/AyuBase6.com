@@ -6,7 +6,7 @@
 #ayu-msgb .mb-b{margin-top:4px;font:600 13px/1.4 system-ui,sans-serif;color:#12365a;white-space:pre-wrap;word-break:break-word}
 </style>
 <script id="messages-banner-20261217-js">
-/* Messages from an admin (config/messages.json on GitHub, no Firebase): checked every hour from 10:00 while the page is open. Each message shows once as a banner, is kept in the
+/* Messages from an admin (config/messages.json on GitHub, no Firebase): checked every hour, day and night, while the page is open. Each message shows once as a banner, is kept in the
    Announcements tab from its start date to its end date (decided by this device's clock, so it also disappears offline),
    and the Android app shows it as a notification instead when the app is closed at the hourly check (then no banner when the app opens). */
 (function(){
@@ -16,7 +16,7 @@
   function store(){ try{ var a=JSON.parse(ls(SK)||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
   function save(a){ ls(SK,JSON.stringify(a.slice(-50))); }
   function today(){ var d=new Date(); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); }
-  function due(){ return new Date().getHours()>=H && Date.now()-(+ls(DK)||0)>=EVERY-1000; }
+  function due(){ return Date.now()-(+ls(DK)||0)>=EVERY-1000; }
   function esc(t){ return String(t==null?'':t).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
   function inWin(m,now){ return (!m.from||m.from<=now)&&(!m.until||m.until>=now); }
   function prune(){ var now=Date.now(), a=store(), b=a.filter(function(m){ return !(m.until>0&&m.until<now); }); if(b.length!==a.length) save(b); return b; }
@@ -98,11 +98,9 @@
       },function(){ busy=false; });
     }).catch(function(){ busy=false; });
   }
-  // from 10:00 check every hour while the page is open; before 10:00 wait for it
+  // check every hour while the page is open
   function tick(){
-    clearTimeout(tmr); var d=new Date(), wait;
-    if(d.getHours()<H) wait=new Date(d.getFullYear(),d.getMonth(),d.getDate(),H,0,5).getTime()-Date.now();
-    else wait=EVERY-(Date.now()-(+ls(DK)||0))+3000;
+    clearTimeout(tmr); var wait=EVERY-(Date.now()-(+ls(DK)||0))+3000;
     tmr=setTimeout(function(){ check(false).then(tick); },Math.max(60000,wait));
     check(false);
   }

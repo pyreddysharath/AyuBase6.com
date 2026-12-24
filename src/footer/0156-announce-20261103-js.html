@@ -90,21 +90,23 @@
   function apply(list){ msgs=list; renderBanner(); renderList(); dots(); runRepairs(); }
   window.ayuAnnRefresh=function(){ renderList(); dots(); };
   // Check when the app opens or comes to the front, and again every hour, but only if the last good check was an hour ago or more.
-  // every hour from 10:00 local time (the first run with nothing saved yet checks at once)
+  // every hour, day and night (the first run with nothing saved yet checks at once)
   function dayKey(){ var d=new Date(); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); }
   function check(force){
     var last=+ls(K_LAST)||0;
-    if(!force && last && (Date.now()-last<EVERY-1000 || new Date().getHours()<10)) return Promise.resolve();
+    if(!force && last && Date.now()-last<EVERY-1000) return Promise.resolve();
     return fetch(URL_,{cache:'no-cache'}).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(j){
       ls(K_LAST,String(Date.now())); ls('ayuAnnDay',dayKey()); var list=clean(j); ls(K_CACHE,JSON.stringify(j)); apply(list);
     }).catch(function(){ /* offline or no file: keep what was seen last */ });
   }
-  window.ayuAnnOpen=function(){ check(true).then(function(){ var ids=tabList().map(function(m){ return m.id; }); ls(K_READ,JSON.stringify(arr(K_READ).concat(ids).slice(-100))); markSeen(ids); dots(); }); renderList(); var ids=tabList().map(function(m){ return m.id; }); ls(K_READ,JSON.stringify(arr(K_READ).concat(ids).slice(-100))); markSeen(ids); dots(); };
+  // opening the Announcements tab (also what tapping a notification does) clears the banners: the banner and the message card go away
+  function dismissBanners(){ var dd=arr(K_DISM); msgs.forEach(function(x){ if(x.banner&&dd.indexOf(x.id)<0) dd.push(x.id); }); ls(K_DISM,JSON.stringify(dd.slice(-50))); renderBanner(); var mb=document.getElementById('ayu-msgb'); if(mb) mb.remove(); }
+  window.ayuAnnOpen=function(){ dismissBanners(); check(true).then(function(){ dismissBanners(); var ids=tabList().map(function(m){ return m.id; }); ls(K_READ,JSON.stringify(arr(K_READ).concat(ids).slice(-100))); markSeen(ids); dots(); }); renderList(); var ids=tabList().map(function(m){ return m.id; }); ls(K_READ,JSON.stringify(arr(K_READ).concat(ids).slice(-100))); markSeen(ids); dots(); };
   try{ var cached=JSON.parse(ls(K_CACHE)||'null'); if(cached) msgs=clean(cached); }catch(e){}
   function start(){ renderBanner(); renderList(); dots(); check(false); }
   if(document.readyState==='complete') setTimeout(start,800); else window.addEventListener('load',function(){ setTimeout(start,800); });
   document.addEventListener('visibilitychange',function(){ if(!document.hidden){ check(false); renderBanner(); } });
-  (function hourly(){ var d=new Date(), t=d.getHours()<10?new Date(d.getFullYear(),d.getMonth(),d.getDate(),10,0,5).getTime()-Date.now():EVERY-(Date.now()-(+ls(K_LAST)||0))+3000; setTimeout(function(){ if(!document.hidden) check(false); hourly(); },Math.max(60000,t)); })();   // from 10:00 check every hour while the page is open
+  (function hourly(){ var t=EVERY-(Date.now()-(+ls(K_LAST)||0))+3000; setTimeout(function(){ if(!document.hidden) check(false); hourly(); },Math.max(60000,t)); })();   // check every hour while the page is open
   window.ayuAnnCheck=check;
 })();
 </script>
