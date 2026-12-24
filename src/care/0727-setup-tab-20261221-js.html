@@ -5,7 +5,7 @@
 #sec-setup .su-pills button{flex:1 1 0;border:0;border-radius:999px;padding:7px 8px;font:inherit;font-size:13px;font-weight:800;cursor:pointer;background:color-mix(in srgb,var(--footer-accent,#4f9e30) 16%,#fff);color:color-mix(in srgb,var(--footer-accent,#4f9e30) 75%,#000)}
 #sec-setup .su-pills button.on{background:var(--footer-accent,#4f9e30);color:#fff}
 #sec-setup .su-ttl{display:flex;align-items:center;gap:8px;margin:2px 4px 10px;font-weight:800;font-size:15px;color:color-mix(in srgb,var(--footer-accent,#4f9e30) 70%,#000)}
-#sec-setup .su-ttl[hidden],#sec-setup #su-fest[hidden],#sec-setup #su-perm[hidden],#sec-setup #su-look[hidden]{display:none}
+#sec-setup .su-ttl[hidden],#sec-setup #su-perm[hidden],#sec-setup #su-look[hidden]{display:none}
 #sec-setup .su-ttl:after{content:"";flex:1 1 auto;height:2px;border-radius:2px;background:linear-gradient(to right,var(--footer-accent,#4f9e30),transparent)}
 #sec-setup .su-mg{cursor:pointer}
 #sec-setup .su-ttl.su-bar:before{content:"";width:4px;height:18px;border-radius:2px;background:var(--footer-accent,#4f9e30)}
@@ -37,12 +37,10 @@ html body #sec-settings .footer-subtabs #subtab-taborder:not(#sx0):not(#sx1):not
     set.insertBefore(d,$('sec-data')||sn);
     d.innerHTML='<div class="su-pills" role="tablist"><button type="button" role="tab" data-su="look" class="on" aria-selected="true">App look</button><button type="button" role="tab" data-su="perm" aria-selected="false">Permissions</button></div>'
       +'<div id="su-perm" hidden><div id="su-root"></div></div>'
-      +'<div id="su-look"><div id="su-fest" hidden></div><div id="su-tabs"></div></div>';
+      +'<div id="su-look"><div id="su-tabs"></div></div>';
     d.addEventListener('click',function(e){
       var pl=e.target.closest && e.target.closest('[data-su]');
       if(pl){ var m=pl.dataset.su; [].forEach.call(d.querySelectorAll('.su-pills button'),function(q){ var on=q.dataset.su===m; q.classList.toggle('on',on); q.setAttribute('aria-selected',String(on)); }); $('su-perm').hidden=m!=='perm'; $('su-look').hidden=m!=='look'; if(m==='look'){ look(); } return; }
-      var dk=e.target.closest && e.target.closest('.su-dsw');
-      if(dk){ var don=dk.getAttribute('aria-checked')!=='true'; dk.setAttribute('aria-checked',String(don)); try{ N().darkIconSet({dark:don}); }catch(er){} return; }
       var x=e.target.closest && e.target.closest('[data-a],.su-sw'); if(!x) return;
       if(x.classList.contains('su-sw')){ var c=C(); if(c && c.setOn){ c.setOn(!(c.on&&c.on())); setTimeout(render,100); } return; }
       var pg={notif:'notif',exact:'exact',fs:'fs',bg:'battery'}[x.dataset.a];
@@ -60,12 +58,6 @@ html body #sec-settings .footer-subtabs #subtab-taborder:not(#sx0):not(#sx1):not
       var t=$('sec-taborder'), host=$('su-tabs');
       if(t && host && t.parentNode!==host){ host.appendChild(t); }
       if(window.ayuTabOrderRender) window.ayuTabOrderRender();
-      var fe=$('su-fest');
-      if(app() && N().darkIconGet && fe && !fe.firstChild){
-        N().darkIconGet().then(function(r){
-          fe.innerHTML='<div class="su-r su-fest"><div class="su-t"><b>Dark-plate launcher</b><small>Turn on if your launcher puts every icon on a dark plate.</small></div><button type="button" class="su-sw su-dsw" role="switch" aria-label="Dark-plate launcher icon" aria-checked="'+!!(r&&r.dark)+'"></button></div>';
-          fe.hidden=false; });
-      }
     }catch(e){}
   }
   var mt=setInterval(function(){ var t=$('sec-taborder'), host=$('su-tabs'); if(!t||!host) return; clearInterval(mt); host.appendChild(t); try{ var i=FOOTER_SUBS.settings.indexOf('taborder'); if(i>=0) FOOTER_SUBS.settings.splice(i,1); }catch(e){} },500); setTimeout(function(){ clearInterval(mt); },20000);
