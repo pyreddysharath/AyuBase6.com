@@ -53,7 +53,7 @@ html body #sec-app #au-play .ap-tm:not(#pw1):not(#pw2):not(#pw3):not(#pw4):not(#
     var t0=Date.now(), minMs=(o&&o.loud)?1500:0;   // a tapped refresh keeps spinning for at least 1.5 s, so it feels like it really reads
     var ac=window.AbortController?new AbortController():null;
     var late=new Promise(function(_,no){ setTimeout(function(){ try{ if(ac) ac.abort(); }catch(e){} no(0); },5000); });
-    return Promise.race([fetch(URL_,{cache:'no-cache',signal:ac?ac.signal:undefined}).then(function(r){ if(!r.ok) throw 0; return r.json(); }),late]).then(function(j){
+    return Promise.race([fetch(URL_+'?t='+Date.now(),{cache:'no-store',signal:ac?ac.signal:undefined}).then(function(r){ if(!r.ok) throw 0; return r.json(); }),late]).then(function(j){
       if(!j || typeof j!=='object' || Array.isArray(j)) throw 0;
       try{ localStorage.setItem(K,JSON.stringify({at:Date.now(),data:j})); }catch(e){}
     }).catch(function(){ bad=true; }).then(function(){ var w=Math.max(0,minMs-(Date.now()-t0)); setTimeout(function(){ busy=false; paint(); },w); });
