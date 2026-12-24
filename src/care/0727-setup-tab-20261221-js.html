@@ -35,9 +35,9 @@ html body #sec-settings .footer-subtabs #subtab-taborder:not(#sx0):not(#sx1):not
     tabs.insertBefore(b,n.nextSibling);   // order: Notifications, Setup, Backup, Tab, Cookies, Reset
     var d=document.createElement('div'); d.className='footer-sub'; d.id='sec-setup'; d.style.display='none';
     set.insertBefore(d,$('sec-data')||sn);
-    d.innerHTML='<div class="su-pills" role="tablist"><button type="button" role="tab" data-su="look" aria-selected="false">App look</button><button type="button" role="tab" data-su="perm" class="on" aria-selected="true">Permissions</button></div>'
-      +'<div id="su-perm"><div id="su-root"></div></div>'
-      +'<div id="su-look" hidden><div id="su-fest" hidden></div><div id="su-tabs"></div></div>';
+    d.innerHTML='<div class="su-pills" role="tablist"><button type="button" role="tab" data-su="look" class="on" aria-selected="true">App look</button><button type="button" role="tab" data-su="perm" aria-selected="false">Permissions</button></div>'
+      +'<div id="su-perm" hidden><div id="su-root"></div></div>'
+      +'<div id="su-look"><div id="su-fest" hidden></div><div id="su-tabs"></div></div>';
     d.addEventListener('click',function(e){
       var pl=e.target.closest && e.target.closest('[data-su]');
       if(pl){ var m=pl.dataset.su; [].forEach.call(d.querySelectorAll('.su-pills button'),function(q){ var on=q.dataset.su===m; q.classList.toggle('on',on); q.setAttribute('aria-selected',String(on)); }); $('su-perm').hidden=m!=='perm'; $('su-look').hidden=m!=='look'; if(m==='look'){ look(); } return; }
@@ -52,7 +52,7 @@ html body #sec-settings .footer-subtabs #subtab-taborder:not(#sx0):not(#sx1):not
       }catch(er){} setTimeout(render,700);
     });
     var i=FOOTER_SUBS.settings.indexOf('notifications'); if(FOOTER_SUBS.settings.indexOf('setup')<0) FOOTER_SUBS.settings.splice(i+1,0,'setup');
-    built=true; return true;
+    built=true; try{ look(); }catch(e){} return true;
   }
   // App look: the festival app icon switch (app only) and the Tabs section (position and order of the tabs)
   function look(){
