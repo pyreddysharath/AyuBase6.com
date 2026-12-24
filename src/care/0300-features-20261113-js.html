@@ -299,7 +299,12 @@
     });
   }
   var snap=null;
-  function setEditing(on){ if(on && !editing){ try{ snap=localStorage.getItem(KE); }catch(e){ snap=null; } } editing=!!on; var l=list(); if(!l) return; l.classList.toggle('ayu-editing',editing); var b=l.querySelector('.ayu-cl-edit'); if(b) b.setAttribute('aria-pressed',String(editing)); if(editing) decorate(); else closeForm(); }
+  function setEditing(on){ if(on && !editing){ try{ snap=localStorage.getItem(KE); }catch(e){ snap=null; } } editing=!!on; var l=list(); if(!l) return; l.classList.toggle('ayu-editing',editing); var b=l.querySelector('.ayu-cl-edit'); if(b) b.setAttribute('aria-pressed',String(editing)); if(editing){ decorate(); idleReset(); } else { closeForm(); idleStop(); } }
+  // Edit mode ends by itself after 10 seconds without any action (not while an activity is being changed)
+  var idleT=0;
+  function idleStop(){ clearTimeout(idleT); idleT=0; }
+  function idleReset(){ idleStop(); if(!editing) return; idleT=setTimeout(function(){ if(!editing) return; var l=list(); if(l && l.querySelector('.ayu-act-form')){ idleReset(); return; } setEditing(false); },10000); }
+  ['pointerdown','touchstart','keydown','input'].forEach(function(ev){ document.addEventListener(ev,function(){ if(editing) idleReset(); },true); });
   function editBtn(){
     var l=list(), h=l && l.querySelector('.ayu-cl-hdr'); if(!h || h.querySelector('.ayu-cl-edit')) return !!h;
     var b=document.createElement('button'); b.type='button'; b.className='ayu-cl-edit'; b.title='Edit the checklist'; b.setAttribute('aria-label','Edit the checklist: change, add or remove activities'); b.setAttribute('aria-pressed','false'); b.innerHTML=PEN;
