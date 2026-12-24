@@ -33,6 +33,13 @@ html body #sec-admin .ms-c .ms-ru{margin-top:8px}
 html body #sec-admin .ms-c.f{border-color:color-mix(in srgb,var(--footer-accent,#2a649a) 55%,#fff);background:#f4f9fd}
 #ms-toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:2147483001;display:flex;gap:14px;align-items:center;max-width:calc(100% - 24px);background:#1f2d3a;color:#fff;padding:11px 16px;border-radius:12px;font:700 13px system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.3)}
 #ms-toast button{border:0;background:none;color:#8fd3ff;font:800 13px system-ui,sans-serif;cursor:pointer;padding:0}
+html body #sec-admin .ms-sh{display:flex;align-items:center;gap:8px;margin:26px 0 10px}
+html body #sec-admin .ms-hb{flex:none;width:4px;height:18px;border-radius:2px;background:var(--footer-accent,#4f9e30)}
+html body #sec-admin .ms-sf:not(#q1){display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;padding:0;font:inherit;font-size:.95rem;font-weight:800;color:var(--footer-accent,#4f9e30);cursor:pointer}
+html body #sec-admin .ms-sf b{font-weight:800}
+html body #sec-admin .ms-cv{transition:transform .2s;transform:rotate(-90deg)}
+html body #sec-admin .ms-cv.o{transform:none}
+html body #sec-admin .ms-sa{margin-left:auto}
 html body #sec-admin .ms-new:not(#q1){display:block;width:100%;box-sizing:border-box;margin:10px 0 4px;border:0;border-radius:12px;background:color-mix(in srgb,var(--footer-accent,#2a649a) 80%,#000);color:#fff;padding:11px 16px;font:800 14.5px system-ui,sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.2);cursor:pointer}
 html body #sec-admin .ms-fh{display:flex;align-items:center;justify-content:space-between}
 html body #sec-admin .ms-x:not(#q1){border:0;background:none;color:inherit;font:800 22px/1 system-ui,sans-serif;padding:0 4px;cursor:pointer}
@@ -48,7 +55,7 @@ html body #sec-admin .ms-mh span{font:700 12px system-ui,sans-serif;color:#5b6f8
 (function(){
   function iso(plus){ var d=new Date(); d.setDate(d.getDate()+plus); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
   function tmr8(){ var d=new Date(); d.setDate(d.getDate()+1); return iso(1)+'T08:00'; }
-  function fresh(){ return {mode:'search',q:'',rows:[],busy:false,err:'',more:false,sel:{},allOn:true,off:{},total:null,title:'',body:'',when:'now',at:tmr8(),exp:'',ltx:'',lurl:'',aud:'all',tabo:false,more:false,sending:false,msg:'',bad:false,compose:false,sq:'',sf:'all',emh:'',mopen:{},sent:null,sbusy:false,serr:'',sopen:{},ssel:false,schk:{},gone:{},pend:null}; }
+  function fresh(){ return {mode:'search',q:'',rows:[],busy:false,err:'',more:false,sel:{},allOn:true,off:{},total:null,title:'',body:'',when:'now',at:tmr8(),exp:'',ltx:'',lurl:'',aud:'all',tabo:false,more:false,sending:false,msg:'',bad:false,compose:false,sq:'',sf:'all',emh:'',mopen:{},sent:null,sbusy:false,sfold:false,serr:'',sopen:{},ssel:false,schk:{},gone:{},pend:null}; }
   var st=fresh(), host=null, tmr=0, seq=0, PG=10;
   function esc(t){ return String(t==null?'':t).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
   function fmtD(t){ return new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}); }
@@ -218,7 +225,8 @@ html body #sec-admin .ms-mh span{font:700 12px system-ui,sans-serif;color:#5b6f8
   }
   function paintSent(){
     var h=host&&host.querySelector('#ms-sent'); if(!h) return; var l=vis(), n=Object.keys(st.schk).filter(function(k){ return st.schk[k]; }).length;
-    var o='<div class="du-hd" style="margin-top:22px;display:flex;align-items:center;justify-content:space-between">SENT<span class="ms-sa">'+(l.length?(st.ssel?'<button type="button" data-a="sx">Cancel</button>':'<button type="button" data-a="ssel">Select</button>'):'')+'<button type="button" class="ms-rf" data-a="sref" aria-label="Refresh sent messages">\u21bb</button></span></div>';
+    var o='<div class="ms-sh"><i class="ms-hb"></i><button type="button" class="ms-sf" data-a="sfold" aria-expanded="'+!st.sfold+'"><b>Sent</b><svg class="ms-cv'+(st.sfold?'':' o')+'" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><span class="ms-sa">'+(l.length?(st.ssel?'<button type="button" data-a="sx">Cancel</button>':'<button type="button" data-a="ssel">Select</button>'):'')+'<button type="button" class="ms-rf" data-a="sref" aria-label="Refresh sent messages">\u21bb</button></span></div>';
+    if(st.sfold){ h.innerHTML=o; return; }
     if(st.sent&&st.sent.length){
       o+='<input type="search" class="ms-in" data-f="sq" placeholder="Search title, message or a full email" value="'+esc(st.sq)+'" autocapitalize="off" autocomplete="off" aria-label="Search sent messages">'
         +'<div class="ms-chips">'+[['all','All'],['every','Everyone'],['some','Selected people'],['later','Scheduled']].map(function(c){ return '<button type="button" class="ms-chip'+(st.sf===c[0]?' on':'')+'" data-a="chip" data-v="'+c[0]+'">'+c[1]+'</button>'; }).join('')+'</div>';
@@ -253,6 +261,7 @@ html body #sec-admin .ms-mh span{font:700 12px system-ui,sans-serif;color:#5b6f8
   function click(e){
     var b=e.target.closest&&e.target.closest('[data-a]'); if(!b||!host.contains(b)) return; var a=b.dataset.a;
     if(a==='newm'){ st.compose=true; st.msg=''; st.bad=false; paint(); if(st.mode==='all'){ total(); if(!st.rows.length&&!st.busy) page(); } return; }
+    if(a==='sfold'){ st.sfold=!st.sfold; paintSent(); return; }
     if(a==='closem'){ st.compose=false; st.msg=''; paint(); return; }
     if(a==='chip'){ st.sf=b.dataset.v; paintSent(); return; }
     if(a==='mon'){ var mk=b.dataset.k, cur=mkey(Date.now()), was=st.mopen[mk]!==undefined?st.mopen[mk]:(!!(st.sq.trim()||st.sf!=='all')||mk===cur); st.mopen[mk]=!was; paintList(); return; }
