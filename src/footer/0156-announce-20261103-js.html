@@ -4,7 +4,8 @@
   var MON=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'], MONN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   function parseD(t){ var a=/^(\d{1,2})[-\/ ]([A-Za-z]{3})[A-Za-z]*[-\/ ,]*(\d{4})$/.exec(t||''), y,mo,d; if(a){ d=+a[1]; mo=MON.indexOf(a[2].toLowerCase()); y=+a[3]; } else if((a=/^(\d{4})-(\d{2})-(\d{2})$/.exec(t||''))){ y=+a[1]; mo=+a[2]-1; d=+a[3]; } else return null; if(mo<0||mo>11||d<1||d>31) return null; var r=new Date(y,mo,d); return r.getMonth()===mo?r:null; }
   function fmtD(r){ return ('0'+r.getDate()).slice(-2)+'-'+MONN[r.getMonth()]+'-'+r.getFullYear(); }
-  var URL_='config/announcements.json', K_LAST='ayuAnnLast', K_CACHE='ayuAnnCache', K_DISM='ayuAnnDismissed', K_READ='ayuAnnRead', EVERY=60*60*1000;
+  var URL_='config/announcements.json', K_LAST='ayuAnnLast', K_CACHE='ayuAnnCache', K_DISM='ayuAnnDismissed', K_READ='ayuAnnRead';
+  function EVERY(){ var m=0; try{ m=+localStorage.getItem('ayuBase6-msg-cfg'); }catch(e){} return (m>=15&&m<=1440?m:60)*6e4; }   // set from the file's settings (Admin > Config)
   var msgs=[];
   function ls(k,v){ try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v); }catch(e){} return null; }
   function arr(k){ try{ var a=JSON.parse(ls(k)||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
@@ -94,7 +95,7 @@
   function dayKey(){ var d=new Date(); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); }
   function check(force){
     var last=+ls(K_LAST)||0;
-    if(!force && last && Date.now()-last<EVERY-1000) return Promise.resolve();
+    if(!force && last && Date.now()-last<EVERY()-1000) return Promise.resolve();
     return fetch(URL_,{cache:'no-cache'}).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(j){
       ls(K_LAST,String(Date.now())); ls('ayuAnnDay',dayKey()); var list=clean(j); ls(K_CACHE,JSON.stringify(j)); apply(list);
     }).catch(function(){ /* offline or no file: keep what was seen last */ });
@@ -106,7 +107,7 @@
   function start(){ renderBanner(); renderList(); dots(); check(false); }
   if(document.readyState==='complete') setTimeout(start,800); else window.addEventListener('load',function(){ setTimeout(start,800); });
   document.addEventListener('visibilitychange',function(){ if(!document.hidden){ check(false); renderBanner(); } });
-  (function hourly(){ var t=EVERY-(Date.now()-(+ls(K_LAST)||0))+3000; setTimeout(function(){ if(!document.hidden) check(false); hourly(); },Math.max(60000,t)); })();   // check every hour while the page is open
+  (function hourly(){ var t=EVERY()-(Date.now()-(+ls(K_LAST)||0))+3000; setTimeout(function(){ if(!document.hidden) check(false); hourly(); },Math.max(60000,t)); })();   // check every hour while the page is open
   window.ayuAnnCheck=check;
 })();
 </script>

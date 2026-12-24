@@ -10,13 +10,15 @@
    Announcements tab from its start date to its end date (decided by this device's clock, so it also disappears offline),
    and the Android app shows it as a notification instead when the app is closed at the hourly check (then no banner when the app opens). */
 (function(){
-  var SK='ayuBase6-msgs', DK='ayuBase6-msg-ts', H=10, EVERY=36e5, URLF='https://raw.githubusercontent.com/pyreddysharath/AyuBase6.com/main/config/messages.json', busy=false, tmr=0;
+  var SK='ayuBase6-msgs', DK='ayuBase6-msg-ts', CK='ayuBase6-msg-cfg', URLF='https://raw.githubusercontent.com/pyreddysharath/AyuBase6.com/main/config/messages.json', busy=false, tmr=0;
   var MONN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   function ls(k,v){ try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v); }catch(e){} return null; }
   function store(){ try{ var a=JSON.parse(ls(SK)||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
   function save(a){ ls(SK,JSON.stringify(a.slice(-50))); }
   function today(){ var d=new Date(); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); }
-  function due(){ return Date.now()-(+ls(DK)||0)>=EVERY-1000; }
+  // how often to check comes from the file's settings (Admin > Config), saved here; 60 minutes until the first read, never under 15
+  function every(){ var m=+ls(CK); return (m>=15&&m<=1440?m:60)*6e4; }
+  function due(){ return Date.now()-(+ls(DK)||0)>=every()-1000; }
   function esc(t){ return String(t==null?'':t).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
   function inWin(m,now){ return (!m.from||m.from<=now)&&(!m.until||m.until>=now); }
   function prune(){ var now=Date.now(), a=store(), b=a.filter(function(m){ return !(m.until>0&&m.until<now); }); if(b.length!==a.length) save(b); return b; }
@@ -72,6 +74,7 @@
   function fetchRows(){
     return fetch(URLF+'?t='+Math.floor(Date.now()/300000),{cache:'no-store'}).then(function(r){ if(!r.ok) throw new Error('http'); return r.json(); }).then(function(o){
       var all=(o&&Array.isArray(o.messages))?o.messages:[];
+      try{ var em=Math.round(+(o&&o.settings&&o.settings.everyMinutes)); if(em>=15&&em<=1440) ls(CK,String(em)); else ls(CK,'60'); }catch(e){}
       return myEmail().then(function(em){ return em?hash(em):''; }).then(function(me){
         var rows=[];
         all.forEach(function(m){
@@ -100,7 +103,7 @@
   }
   // check every hour while the page is open
   function tick(){
-    clearTimeout(tmr); var wait=EVERY-(Date.now()-(+ls(DK)||0))+3000;
+    clearTimeout(tmr); var wait=every()-(Date.now()-(+ls(DK)||0))+3000;
     tmr=setTimeout(function(){ check(false).then(tick); },Math.max(60000,wait));
     check(false);
   }

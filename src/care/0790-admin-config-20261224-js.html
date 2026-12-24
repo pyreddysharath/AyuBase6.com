@@ -1,0 +1,65 @@
+<style id="admin-config-20261224">
+html body #sec-admin .cf-r{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:10px 0}
+html body #sec-admin .cf-r b{font:800 13px system-ui,sans-serif;color:#12365a}
+html body #sec-admin .cf-r small{display:block;margin-top:2px;font:600 11.5px/1.35 system-ui,sans-serif;color:#5b6f82}
+html body #sec-admin .cf-s:not(#q1){flex:none;width:122px;box-sizing:border-box;border:1.5px solid color-mix(in srgb,var(--footer-accent,#2a649a) 40%,#fff);border-radius:10px;background:#fff;padding:8px 10px;font:700 13.5px system-ui,sans-serif;color:#12365a}
+html body #sec-admin .cf-sum{margin:12px 2px;font:800 12.5px/1.4 system-ui,sans-serif;color:color-mix(in srgb,var(--footer-accent,#2a649a) 80%,#000)}
+html body #sec-admin .cf-hd{display:flex;align-items:center;justify-content:space-between}
+html body #sec-admin .cf-rf:not(#q1){border:1.5px solid color-mix(in srgb,var(--footer-accent,#2a649a) 55%,#fff);border-radius:9px;background:#fff;padding:3px 9px;font:800 16px/1 system-ui,sans-serif;color:color-mix(in srgb,var(--footer-accent,#2a649a) 80%,#000);cursor:pointer}
+html body #sec-admin .cf-save:not(#q1){display:block;min-width:120px;margin:16px auto 0;border:0;border-radius:12px;background:color-mix(in srgb,var(--footer-accent,#2a649a) 80%,#000);color:#fff;padding:9px 34px;font:800 14px system-ui,sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.25);cursor:pointer}
+html body #sec-admin .cf-save:disabled{opacity:.45;box-shadow:none;cursor:default}
+html body #sec-admin .cf-msg{margin-top:8px;text-align:center;font:700 13px system-ui,sans-serif;color:#2f6a1f}
+html body #sec-admin .cf-msg.e{color:#b3261e}
+</style>
+<script id="admin-config-20261224-js">
+/* Admin > Config: the schedule every phone and the website follow, kept in the "settings" part of config/messages.json on GitHub:
+   how often messages and banners are checked, and the hours when a notification has sound (outside them it is silent).
+   Loads only when the refresh icon is tapped. Saving needs the GitHub token connected in Admin > Messages. */
+(function(){
+  var DEF={everyMinutes:60,soundFrom:9,soundTo:21};
+  var EV=[[15,'15 minutes'],[30,'30 minutes'],[60,'1 hour'],[120,'2 hours'],[240,'4 hours']];
+  var st={v:{everyMinutes:60,soundFrom:9,soundTo:21},busy:false,msg:'',bad:false,loaded:false}, host=null;
+  function esc(t){ return String(t==null?'':t).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function F(){ return window.ayuMsgFile; }
+  function hr(h){ return (h%12||12)+(h<12?' am':' pm'); }
+  function clean(o){
+    o=o||{}; var e=Math.round(+o.everyMinutes), a=Math.round(+o.soundFrom), b=Math.round(+o.soundTo);
+    return {everyMinutes:(e>=15&&e<=1440)?e:DEF.everyMinutes,soundFrom:(a>=0&&a<=23)?a:DEF.soundFrom,soundTo:(b>=0&&b<=23)?b:DEF.soundTo};
+  }
+  function opts(list,cur){ return list.map(function(x){ return '<option value="'+x[0]+'"'+(x[0]===cur?' selected':'')+'>'+esc(x[1])+'</option>'; }).join(''); }
+  function hours(cur){ var l=[]; for(var h=0;h<24;h++) l.push([h,hr(h)]); return opts(l,cur); }
+  function evOpts(cur){ var l=EV.slice(); if(!l.some(function(x){ return x[0]===cur; })) l.push([cur,cur+' minutes']); return opts(l,cur); }
+  function summary(){
+    var v=st.v, e=v.everyMinutes>=60&&v.everyMinutes%60===0?(v.everyMinutes/60===1?'every hour':'every '+(v.everyMinutes/60)+' hours'):'every '+v.everyMinutes+' minutes';
+    return 'Phones and the website check '+e+', day and night. Notifications have sound from '+hr(v.soundFrom)+' to '+hr(v.soundTo)+' and are silent the rest of the day.';
+  }
+  function paint(){
+    if(!host) return; var has=!!(F()&&F().tok());
+    host.innerHTML='<div class="du-hd cf-hd">SCHEDULE<button type="button" class="cf-rf" data-a="cfr" aria-label="Load the current settings">\u21bb</button></div>'
+      +'<div class="cf-r"><div><b>Check every</b><small>Messages and banners</small></div><select class="cf-s" data-k="everyMinutes">'+evOpts(st.v.everyMinutes)+'</select></div>'
+      +'<div class="cf-r"><div><b>Sound from</b><small>Notifications before this are silent</small></div><select class="cf-s" data-k="soundFrom">'+hours(st.v.soundFrom)+'</select></div>'
+      +'<div class="cf-r"><div><b>Sound until</b><small>Notifications after this are silent</small></div><select class="cf-s" data-k="soundTo">'+hours(st.v.soundTo)+'</select></div>'
+      +'<div class="cf-sum" id="cf-sum">'+esc(summary())+'</div>'
+      +'<button type="button" class="cf-save" data-a="cfs"'+((!has||st.busy)?' disabled':'')+'>'+(st.busy?'Saving\u2026':'Save')+'</button>'
+      +'<div class="cf-msg'+(st.bad?' e':'')+'">'+esc(!has&&!st.msg?'Connect GitHub in Admin \u203a Messages first.':st.msg)+'</div>';
+  }
+  function load(){
+    if(!F()||!F().tok()){ st.msg='Connect GitHub in Admin \u203a Messages first.'; st.bad=true; paint(); return; }
+    st.busy=true; st.msg=''; st.bad=false; paint();
+    F().read().then(function(f){ st.busy=false; st.v=clean(f.settings); st.loaded=true; st.msg='Loaded.'; paint(); },function(e){ st.busy=false; st.msg=F().err(e); st.bad=true; if(e&&(e.code===401||e.code===403)) F().setTok(''); paint(); });
+  }
+  function save(){
+    if(!F()||!F().tok()||st.busy) return; st.busy=true; st.msg=''; st.bad=false; paint();
+    var v=clean(st.v);
+    F().editSettings(function(old){ var o={}; Object.keys(old||{}).forEach(function(k){ o[k]=old[k]; }); o.everyMinutes=v.everyMinutes; o.soundFrom=v.soundFrom; o.soundTo=v.soundTo; return o; })
+      .then(function(){ st.busy=false; st.msg='Saved. Phones and the website follow it from their next check.'; paint(); },function(e){ st.busy=false; st.msg=F().err(e); st.bad=true; if(e&&(e.code===401||e.code===403)) F().setTok(''); paint(); });
+  }
+  window.ayuCfgUI={
+    mount:function(el){
+      if(!el) return; host=el; paint();
+      el.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('[data-a]'); if(!b) return; if(b.dataset.a==='cfr') load(); else if(b.dataset.a==='cfs') save(); });
+      el.addEventListener('change',function(e){ var k=e.target&&e.target.dataset&&e.target.dataset.k; if(!k) return; st.v[k]=+e.target.value; var s=el.querySelector('#cf-sum'); if(s) s.textContent=summary(); });
+    }
+  };
+})();
+</script>

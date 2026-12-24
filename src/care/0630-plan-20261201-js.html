@@ -466,11 +466,11 @@
     return '<div class="pfc-pvw"><span class="pfc-pvt">Preview</span>'+pvBadges(selCode())+validPill(st(),load())+'</div>';
   }
   function tabStrip(on){
-    return '<div class="ayu-tabs" role="tablist">'+[['acct','Account'],['pv','Preview'],['gr','Users'],['ms','Messages']].map(function(t){ return '<button type="button" role="tab" data-t="'+t[0]+'" class="'+(t[0]===on?'on':'')+'" aria-selected="'+(t[0]===on)+'">'+t[1]+'</button>'; }).join('')+'</div>';
+    return '<div class="ayu-tabs" role="tablist">'+[['acct','Account'],['pv','Preview'],['gr','Users'],['ms','Messages'],['cf','Config']].map(function(t){ return '<button type="button" role="tab" data-t="'+t[0]+'" class="'+(t[0]===on?'on':'')+'" aria-selected="'+(t[0]===on)+'">'+t[1]+'</button>'; }).join('')+'</div>';
   }
   function goTab(t){
     if(t==='acct'){ if(curSec){ rmStrip(); try{ if(typeof closeAllFooterSections==='function') closeAllFooterSections(); }catch(e){} curSec=''; document.documentElement.classList.remove('ayu-fp2'); buildCard(); } return; }
-    adminTab=t==='pv'?'pv':t==='ms'?'ms':'gr';
+    adminTab=t==='pv'?'pv':t==='ms'?'ms':t==='cf'?'cf':'gr';
     if(curSec==='admin') renderAdmin(); else openSec('admin');
   }
   function renderAdmin(){
@@ -479,6 +479,11 @@
     if(adminTab==='gr'){
       b.innerHTML=tabStrip('gr')+realPanel()+'<div class="gr-wrap" id="ayu-gr"></div>';
       try{ if(window.ayuGrantsUI) ayuGrantsUI.mount(document.getElementById('ayu-gr'), load().email); }catch(e){}
+      return;
+    }
+    if(adminTab==='cf'){
+      b.innerHTML=tabStrip('cf')+realPanel()+'<div class="gr-wrap" id="ayu-cf"></div>';
+      try{ if(window.ayuCfgUI) ayuCfgUI.mount(document.getElementById('ayu-cf')); }catch(e){}
       return;
     }
     if(adminTab==='ms'){
