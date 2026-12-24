@@ -29,6 +29,9 @@ html body #sec-admin .cf-ok{display:flex;flex-direction:column;align-items:cente
 html body #sec-admin .cf-ok .cf-ck{display:flex;align-items:center;gap:7px;font:inherit;font-size:.95rem;font-weight:800;color:var(--cf-d)}
 html body #sec-admin .cf-ok .cf-ck i{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:var(--cf-a);color:#fff;font:800 12px/1 system-ui,sans-serif;font-style:normal}
 html body #sec-admin .cf-ok small{font:inherit;font-size:.78rem;font-weight:600;color:color-mix(in srgb,var(--cf-d) 70%,#fff)}
+html body #sec-admin .cf-v{flex:none;box-sizing:border-box;border:1.5px solid color-mix(in srgb,var(--cf-a) 35%,#fff);border-radius:8px;background:color-mix(in srgb,var(--cf-a) 7%,#fff);padding:3px 9px;font:inherit;font-size:.84rem;font-weight:800;color:var(--cf-d)}
+html body #sec-admin .cf-v.cf-d{background:#fff;border-color:color-mix(in srgb,var(--cf-a) 55%,#fff);min-width:128px}
+html body #sec-admin .cf-v.w{border-color:#b3261e;color:#b3261e}
 html body #sec-admin .cf-btns{display:flex;gap:8px;justify-content:center;margin:6px 0}
 html body #sec-admin .cf-btns button:not(#q1){border:1.5px solid color-mix(in srgb,var(--cf-a) 55%,#fff);border-radius:8px;background:#fff;padding:4px 12px;font:inherit;font-size:.82rem;font-weight:800;color:var(--cf-d);cursor:pointer}
 html body #sec-admin .cf-btns button.d:not(#q1){border-color:#b3261e;color:#b3261e}
@@ -53,6 +56,7 @@ html body #sec-admin .cf-tin{display:block;width:100%;box-sizing:border-box;marg
     if(!(bm>=0&&bm<=1439)) bm=(b>=0&&b<=23)?b*60:DEF.soundToMin;
     return {everyMinutes:(e>=15&&e<=1440)?e:DEF.everyMinutes,soundFrom:Math.floor(am/60),soundTo:Math.floor(bm/60),soundFromMin:am,soundToMin:bm};
   }
+  function fmtD(d){ var x=new Date(d+'T00:00:00'); return isNaN(x)?d:x.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}).replace(/ /g,'-'); }
   function dur(m){ var h=Math.floor(m/60), n=m%60; return (h?h+' hr':'')+(h&&n?' ':'')+(n?n+' min':''); }
   function summary(){
     var v=st.v, e=v.everyMinutes===60?'every hour':'every '+dur(v.everyMinutes);
@@ -77,7 +81,11 @@ html body #sec-admin .cf-tin{display:block;width:100%;box-sizing:border-box;marg
   function tokBlock(){
     var t=F()&&F().tok(), h='';
     if(t&&!st.replace){
-      h+='<div class="cf-ok"><div class="cf-ck"><i>\u2713</i>Token saved</div><small>Ending \u2026'+esc(t.slice(-4))+'</small></div>'
+      var ex=F().exp&&F().exp(), left=ex?Math.ceil((Date.parse(ex.date+'T23:59:59')-Date.now())/864e5):null, warn=left!=null&&left<=14;
+      h+='<div class="cf-ok"><div class="cf-ck"><i>\u2713</i>Token saved</div></div>'
+        +'<div class="cf-r"><b>Token ending</b><span class="cf-v">\u2026'+esc(t.slice(-4))+'</span></div>'
+        +'<div class="cf-r"><b>Expires on</b>'+(ex&&ex.auto?'<span class="cf-v'+(warn?' w':'')+'">'+esc(fmtD(ex.date))+'</span>':'<input type="date" class="cf-v cf-d'+(warn?' w':'')+'" data-f="exp" value="'+esc(ex?ex.date:'')+'" aria-label="Expires on">')+'</div>'
+        +(warn?'<div class="cf-msg e">'+(left<0?'This token has expired. Replace it.':'Expires in '+left+(left===1?' day':' days')+'. Replace it soon.')+'</div>':'')
         +'<div class="cf-btns"><button type="button" data-a="tkr">Replace token</button><button type="button" class="d" data-a="tkx">Remove</button></div>';
     } else {
       h+='<input type="password" class="cf-tin" data-f="tokIn" autocomplete="off" autocapitalize="off" placeholder="Paste the GitHub token" value="'+esc(st.tokIn)+'">'
@@ -104,10 +112,10 @@ html body #sec-admin .cf-tin{display:block;width:100%;box-sizing:border-box;marg
   // connect or replace: the new token is tried against the file first and kept only if GitHub accepts it
   function saveTok(){
     var v=(st.tokIn||'').trim(); if(!v||!F()||st.tbusy) return;
-    var old=F().tok(); st.tbusy=true; st.tmsg=''; st.tbad=false; paint();
-    F().setTok(v);
+    var old=F().tok(), oldExp=F().exp&&F().exp(); st.tbusy=true; st.tmsg=''; st.tbad=false; paint();
+    F().setTok(v); F().setExp(''); // a new token has its own end date
     F().read().then(function(){ st.tbusy=false; st.tokIn=''; st.replace=false; st.tmsg='Token saved.'; paint(); },function(e){
-      F().setTok(old||''); st.tbusy=false; st.tmsg=(e&&(e.code===401||e.code===403||e.code===404))?'GitHub did not accept that token.':F().err(e); st.tbad=true; paint(); });
+      F().setTok(old||''); if(oldExp) F().setExp(oldExp.date); st.tbusy=false; st.tmsg=(e&&(e.code===401||e.code===403||e.code===404))?'GitHub did not accept that token.':F().err(e); st.tbad=true; paint(); });
   }
   function load(){
     if(!F()||!F().tok()){ st.msg='Connect a token first.'; st.bad=true; paint(); return; }
@@ -130,6 +138,7 @@ html body #sec-admin .cf-tin{display:block;width:100%;box-sizing:border-box;marg
         else if(a==='tkr'){ st.replace=true; st.tokIn=''; st.tmsg=''; paint(); } else if(a==='tkc'){ st.replace=false; st.tokIn=''; st.tmsg=''; paint(); }
         else if(a==='tkx'){ F().setTok(''); st.replace=false; st.tokIn=''; st.tmsg='Token removed.'; st.tbad=false; paint(); } else if(a==='tks') saveTok(); });
       el.addEventListener('input',function(e){ if(e.target&&e.target.dataset&&e.target.dataset.f==='tokIn') st.tokIn=e.target.value; });
+      el.addEventListener('change',function(e){ if(e.target&&e.target.dataset&&e.target.dataset.f==='exp'){ F().setExp(e.target.value); paint(); } });
     }
   };
 })();
