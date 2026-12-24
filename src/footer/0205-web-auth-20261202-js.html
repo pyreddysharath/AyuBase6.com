@@ -216,25 +216,6 @@ html.ayu-welcome-on #ayu-wb,html.ayu-welcome-on #ayu-wp{display:none}
         });
       }).catch(function(e){ return {error:(e&&e.code==='permission-denied')?'denied':'offline'}; });
     },
-    // messages from an admin to chosen people (messages/{id}): the person's own list, and the admin's send
-    myMessages:function(){
-      return user().then(function(u){
-        if(!u||!u.email) return {error:'signin'};
-        return sdk.then(function(f){ var F=f.F;
-          return F.getDocs(F.query(F.collection(f.db,'messages'),F.where('to','array-contains',String(u.email).toLowerCase()),F.limit(20))).then(function(r){ var rows=[]; r.forEach(function(d){ var x=d.data()||{}; rows.push({id:d.id,title:x.title||'',body:x.body||'',from:ms(x.from),until:ms(x.until),at:ms(x.at)}); }); return {ok:true,rows:rows}; });
-        });
-      }).catch(function(e){ return {error:(e&&e.code==='permission-denied')?'denied':'offline'}; });
-    },
-    messageSend:function(o){
-      var list=((o&&o.emails)||[]).map(function(x){ return String(x||'').trim().toLowerCase(); }).filter(Boolean);
-      return user().then(function(u){
-        if(!u||!u.email||!list.length) return {error:'signin'};
-        return sdk.then(function(f){ var F=f.F, T=F.Timestamp, jobs=[];
-          for(var i=0;i<list.length;i+=400){ var m={to:list.slice(i,i+400),title:o.title||'',body:o.body||'',at:F.serverTimestamp(),by:u.email.toLowerCase()}; if(o.from>0) m.from=T.fromMillis(o.from); if(o.until>0) m.until=T.fromMillis(o.until); jobs.push(F.addDoc(F.collection(f.db,'messages'),m)); }
-          return Promise.all(jobs).then(function(){ return {ok:true}; });
-        });
-      }).catch(function(e){ return {error:(e&&e.code==='permission-denied')?'denied':'offline'}; });
-    },
     // the trial records of people who hold a grant, so the Dashboard can leave them out of the free-trial numbers
     trialsByEmails:function(list){
       list=(list||[]).map(function(x){ return String(x||'').toLowerCase(); }).filter(Boolean); if(!list.length) return Promise.resolve({ok:true,rows:[]});

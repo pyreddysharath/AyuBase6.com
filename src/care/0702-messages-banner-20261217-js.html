@@ -6,16 +6,17 @@
 #ayu-msgb .mb-b{margin-top:4px;font:600 13px/1.4 system-ui,sans-serif;color:#12365a;white-space:pre-wrap;word-break:break-word}
 </style>
 <script id="messages-banner-20261217-js">
-/* Messages from an admin: checked once a day (at or after 10:00 local time). Each message shows once as a banner, is kept in the
+/* Messages from an admin (config/messages.json on GitHub, no Firebase): checked every hour from 10:00 while the page is open. Each message shows once as a banner, is kept in the
    Announcements tab from its start date to its end date (decided by this device's clock, so it also disappears offline),
-   and the Android app shows it as a notification instead when the app is closed at 10:00 (then no banner when the app opens). */
+   and the Android app shows it as a notification instead when the app is closed at the hourly check (then no banner when the app opens). */
 (function(){
-  var SK='ayuBase6-msgs', DK='ayuBase6-msg-day', H=10, busy=false, tmr=0;
+  var SK='ayuBase6-msgs', DK='ayuBase6-msg-ts', H=10, EVERY=36e5, URLF='https://raw.githubusercontent.com/pyreddysharath/AyuBase6.com/main/config/messages.json', busy=false, tmr=0;
   var MONN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   function ls(k,v){ try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v); }catch(e){} return null; }
   function store(){ try{ var a=JSON.parse(ls(SK)||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
   function save(a){ ls(SK,JSON.stringify(a.slice(-50))); }
   function today(){ var d=new Date(); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); }
+  function due(){ return new Date().getHours()>=H && Date.now()-(+ls(DK)||0)>=EVERY-1000; }
   function esc(t){ return String(t==null?'':t).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
   function inWin(m,now){ return (!m.from||m.from<=now)&&(!m.until||m.until>=now); }
   function prune(){ var now=Date.now(), a=store(), b=a.filter(function(m){ return !(m.until>0&&m.until<now); }); if(b.length!==a.length) save(b); return b; }
@@ -36,7 +37,7 @@
       var from=r.from>0?r.from:(r.at>0?r.at:now), until=r.until>0?r.until:0;
       if(until&&until<now) return;
       if(have[r.id]){ if(shown) have[r.id].shown=1; return; }
-      var m={id:r.id,title:r.title||'',body:r.body||'',from:from,until:until,shown:shown?1:0}; a.push(m); have[r.id]=m;
+      var m={id:r.id,title:r.title||'',body:r.body||'',from:from,until:until,shown:(shown||from<now-3*864e5)?1:0}; a.push(m); have[r.id]=m;   // an old message (over 3 days) goes to the Announcements tab only, no banner
     });
     save(a);
   }
@@ -57,26 +58,52 @@
     return a.msgNative().then(function(n){
       if(!n||!n.ok) return;
       ingest(n.rows||[],true);
-      if(n.day&&n.day===today()) ls(DK,today());
+      if(n.day&&n.day===today()) ls(DK,String(Date.now()));
       if(a.msgNativeClear) a.msgNativeClear();
     },function(){});
   }
+  function myEmail(){
+    try{ var w=window.ayuWebAcct&&window.ayuWebAcct.get&&window.ayuWebAcct.get(); if(w&&w.email) return Promise.resolve(w.email); }catch(e){}
+    try{ if(window.ayuAuth&&window.ayuAuth.state) return window.ayuAuth.state().then(function(r){ return (r&&r.signed&&r.email)||''; },function(){ return ''; }); }catch(e){}
+    return Promise.resolve('');
+  }
+  // first 16 hex characters of SHA-256 of the lower-case email: how the admin lists a person in the file
+  function hash(em){ return crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(em).trim().toLowerCase())).then(function(b){ var a=new Uint8Array(b), t=''; for(var i=0;i<8;i++) t+=('0'+a[i].toString(16)).slice(-2); return t; }); }
+  function fetchRows(){
+    return fetch(URLF+'?t='+Math.floor(Date.now()/300000),{cache:'no-store'}).then(function(r){ if(!r.ok) throw new Error('http'); return r.json(); }).then(function(o){
+      var all=(o&&Array.isArray(o.messages))?o.messages:[];
+      return myEmail().then(function(em){ return em?hash(em):''; }).then(function(me){
+        var rows=[];
+        all.forEach(function(m){
+          if(!m||!m.id||!(m.title||m.body)) return;
+          var to=m.to, mine=to==='all'||(Array.isArray(to)&&me&&to.indexOf(me)>=0); if(!mine) return;
+          var f=Date.parse(m.start); rows.push({id:m.id,title:m.title||'',body:m.body||'',from:f>0?f:0,until:0,at:f>0?f:0});
+        });
+        return rows;
+      });
+    });
+  }
   function check(force){
-    var a=window.ayuAuth; if(!a||!a.myMessages||busy) return Promise.resolve();
+    if(busy) return Promise.resolve();
     busy=true;
     return fromNative().then(function(){
-      if(!force&&(ls(DK)===today()||new Date().getHours()<H)){ busy=false; show(); tellTab(); return; }
-      return a.myMessages().then(function(r){
+      if(!force&&!due()){ busy=false; show(); tellTab(); return; }
+      return fetchRows().then(function(rows){
         busy=false;
-        if(r&&r.rows){ ingest(r.rows,false); ls(DK,today()); }
+        var keep={}; rows.forEach(function(r){ keep[r.id]=1; });
+        var now=Date.now(), a=store(), b=a.filter(function(m){ return !(m.from>now&&!m.shown&&!keep[m.id]); });   // a not-yet-started message that the admin deleted
+        if(b.length!==a.length) save(b);
+        ingest(rows,false); ls(DK,String(Date.now()));
         show(); tellTab();
       },function(){ busy=false; });
     }).catch(function(){ busy=false; });
   }
-  // open at 10:00 -> check then; opened later in the day -> check now (once a day)
+  // from 10:00 check every hour while the page is open; before 10:00 wait for it
   function tick(){
-    clearTimeout(tmr); var d=new Date();
-    if(d.getHours()<H){ var at=new Date(d.getFullYear(),d.getMonth(),d.getDate(),H,0,5).getTime()-Date.now(); tmr=setTimeout(function(){ check(false).then(tick); },Math.max(1000,at)); }
+    clearTimeout(tmr); var d=new Date(), wait;
+    if(d.getHours()<H) wait=new Date(d.getFullYear(),d.getMonth(),d.getDate(),H,0,5).getTime()-Date.now();
+    else wait=EVERY-(Date.now()-(+ls(DK)||0))+3000;
+    tmr=setTimeout(function(){ check(false).then(tick); },Math.max(60000,wait));
     check(false);
   }
   window.ayuMsgBanner={check:check};
