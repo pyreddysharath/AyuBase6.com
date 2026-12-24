@@ -466,11 +466,11 @@
     return '<div class="pfc-pvw"><span class="pfc-pvt">Preview</span>'+pvBadges(selCode())+validPill(st(),load())+'</div>';
   }
   function tabStrip(on){
-    return '<div class="ayu-tabs" role="tablist">'+[['acct','Account'],['pv','Preview'],['gr','Users'],['ms','Messages'],['cf','Config']].map(function(t){ return '<button type="button" role="tab" data-t="'+t[0]+'" class="'+(t[0]===on?'on':'')+'" aria-selected="'+(t[0]===on)+'">'+t[1]+'</button>'; }).join('')+'</div>';
+    return '<div class="ayu-tabs" role="tablist">'+[['acct','Account'],['gr','Users'],['ms','Messages'],['cf','Config']].map(function(t){ return '<button type="button" role="tab" data-t="'+t[0]+'" class="'+(t[0]===on?'on':'')+'" aria-selected="'+(t[0]===on)+'">'+t[1]+'</button>'; }).join('')+'</div>';
   }
   function goTab(t){
     if(t==='acct'){ if(curSec){ rmStrip(); try{ if(typeof closeAllFooterSections==='function') closeAllFooterSections(); }catch(e){} curSec=''; document.documentElement.classList.remove('ayu-fp2'); buildCard(); } return; }
-    adminTab=t==='pv'?'pv':t==='ms'?'ms':t==='cf'?'cf':'gr';
+    adminTab=t==='ms'?'ms':t==='cf'?'cf':'gr';
     if(curSec==='admin') renderAdmin(); else openSec('admin');
   }
   function renderAdmin(){
@@ -492,7 +492,7 @@
       return;
     }
     var o=load(), ph=(o.photo&&/^https:\/\//.test(o.photo))?'<img src="'+esc(o.photo)+'" alt="" referrerpolicy="no-referrer" onerror="this.remove()">':'', ring=rc==='guest'?'#6b7b8c':rc==='free'?'#1f7fa8':rc==='trial'?'#2e9d6b':'#f2b134';
-    b.innerHTML=tabStrip('pv')+realPanel()+pvBlock(true)
+    b.innerHTML=tabStrip('acct')+realPanel()+pvBlock(true)
       +'<div class="ayu-ad-h">Preview a plan</div>'
       +'<div class="ayu-ad-st">'+PVS.map(function(c){ var on=selCode()===c[0];
           return '<button type="button" data-p="'+c[0]+'" class="'+(on?'on':'')+'" style="--c:'+c[3]+'"><i>'+c[2]+'</i><span>'+c[1]+'</span></button>'; }).join('')+'</div>'
@@ -506,6 +506,7 @@
     }).join('');
     var x=st(), signed=!!load().signed && !(x.pv && x.k==='guest' && !x.signed);
     setWm(); var pb0=planBlock(), mg=''; pb0=pb0.replace(/<button[^>]*data-a="manage"[^>]*>[\s\S]*?<\/button>/,function(m){ mg=m; return ''; });
+    if(admin()) mg+='<button type="button" class="pfc-pvgo" data-a="pvgo">Preview a plan</button>';   // the plan preview lives under Account
     var soB=signed?'<button type="button" class="pfc-so" data-a="out">'+POWER+'<span>Sign out</span></button>':'';
     var tipN=''; try{ tipN=String(localStorage.getItem('ayu-tip-now')||'').trim(); }catch(e){}
     var thB=tipN?'<p class="pfc-th">\u201C'+esc(tipN)+'\u201D</p>':'';
@@ -544,6 +545,7 @@
       else if(a==='manage'){ try{ var sk=load().playSku; window.open('https://play.google.com/store/account/subscriptions'+(sk?'?sku='+encodeURIComponent(sk)+'&package=com.ayubase6.app':''),'_blank'); }catch(e){} }
       else if(a==='how'){ closeCard(); if(window.ayuTourOpen) ayuTourOpen(); }
       else if(a==='del'){ delSheet(); }
+      else if(a==='pvgo'){ adminTab='pv'; openSec('admin'); }
     });
   }
   // a footer part opens right below the icon row, inside the same floating panel
