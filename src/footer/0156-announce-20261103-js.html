@@ -22,9 +22,17 @@
       if(m.title){ var t=document.createElement('span'); t.className='ann-t'; t.textContent=m.title; tx.appendChild(t); }
       var mm=document.createElement('span'); mm.className='ann-m'; mm.textContent=m.message; tx.appendChild(mm);
       var l=linkEl(m); if(l){ tx.appendChild(document.createElement('br')); tx.appendChild(l); }
-      li.appendChild(iconEl()); li.appendChild(tx); ul.appendChild(li);
+      li.appendChild(iconEl()); li.appendChild(tx);
+      var mid=/^msg-/.test(m.id)?m.id.slice(4):'';
+      if(mid){ var x=document.createElement('button'); x.type='button'; x.className='ann-del'; x.setAttribute('aria-label','Delete message'); x.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>'; x.addEventListener('click',function(){ delMsg(mid); }); li.appendChild(x); }
+      ul.appendChild(li);
     });
   }
+  // delete a message: gone at once, 5 seconds to bring it back
+  var undoT=0, undoM=null;
+  function toast(on){ var t=document.getElementById('ann-toast'); if(!on){ if(t) t.remove(); return; } if(!t){ t=document.createElement('div'); t.id='ann-toast'; t.setAttribute('role','status'); t.addEventListener('click',function(e){ if(e.target.closest('button')) undo(); }); document.body.appendChild(t); } t.innerHTML='<span>Message deleted</span><button type="button">UNDO</button>'; }
+  function delMsg(id){ if(!window.ayuMsgDelete) return; clearTimeout(undoT); undoM=ayuMsgDelete(id); toast(true); undoT=setTimeout(function(){ undoM=null; toast(false); },5000); renderList(); dots(); }
+  function undo(){ clearTimeout(undoT); if(undoM&&window.ayuMsgRestore) ayuMsgRestore(undoM); undoM=null; toast(false); renderList(); dots(); }
   function dots(){ var u=unread(); var d=document.getElementById('tab-announcements'); if(d) d.classList.toggle('has-ann',u); window.__ayuAnnUnread=u; try{ if(window.__ayuHelpDot) window.__ayuHelpDot(); }catch(e){} }
   window.ayuAnnRefresh=function(){ renderList(); dots(); };
   // opening the Announcements tab (also what tapping a notification does) marks everything read and clears the message card

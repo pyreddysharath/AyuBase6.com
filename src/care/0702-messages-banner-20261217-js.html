@@ -18,6 +18,11 @@
   function ls(k,v){ try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v); }catch(e){} return null; }
   function store(){ try{ var a=JSON.parse(ls(SK)||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
   function save(a){ ls(SK,JSON.stringify(a.slice(-50))); }
+  // a message the person deleted from the Alerts tab: kept off the list even when the file or the phone hands it over again
+  var DL='ayuBase6-msgdel';
+  function dels(){ try{ var a=JSON.parse(ls(DL)||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
+  window.ayuMsgDelete=function(id){ var a=store(), m=a.filter(function(x){ return x.id===id; })[0]; save(a.filter(function(x){ return x.id!==id; })); ls(DL,JSON.stringify(dels().filter(function(x){ return x!==id; }).concat(id).slice(-300))); var c=document.getElementById('ayu-msgb'); if(c&&c.dataset.id===id) c.remove(); return m||null; };
+  window.ayuMsgRestore=function(m){ if(!m||!m.id) return; var a=store().filter(function(x){ return x.id!==m.id; }); a.push(m); save(a); ls(DL,JSON.stringify(dels().filter(function(x){ return x!==m.id; }))); };
   function today(){ var d=new Date(); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); }
   // how often to check comes from the file's settings (Admin > GitHub), saved here; 60 minutes until the first read, never under 15
   function every(){ var m=+ls(CK); return (m>=15&&m<=1440?m:60)*6e4; }
@@ -40,8 +45,9 @@
   function ingest(rows,shown){
     var a=store(), have={}, now=Date.now();
     a.forEach(function(m){ have[m.id]=m; });
+    var gone=dels();
     (rows||[]).forEach(function(r){
-      if(!r||!r.id||!(r.title||r.body)) return;
+      if(!r||!r.id||!(r.title||r.body)||gone.indexOf(r.id)>=0) return;
       var from=r.from>0?r.from:(r.at>0?r.at:now), until=r.until>0?r.until:0;
       if(until&&until<now) return;
       if(have[r.id]){ if(shown) have[r.id].shown=1; return; }

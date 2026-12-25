@@ -29,7 +29,24 @@ html body #sec-admin .ms-c b{display:block;font:800 13.5px/1.3 system-ui,sans-se
 html body #sec-admin .ms-c em{display:block;margin-top:2px;font:700 11.5px system-ui,sans-serif;font-style:normal;color:#5b6f82}
 html body #sec-admin .ms-c p{margin:5px 0 0;font:600 12.5px/1.4 system-ui,sans-serif;color:#2b4660;white-space:pre-wrap;word-break:break-word;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 html body #sec-admin .ms-c.o p{display:block;-webkit-line-clamp:unset}
-html body #sec-admin .ms-c .ms-oa{display:flex;gap:8px;margin-top:8px}
+html body #sec-admin .ms-c .ms-oa{display:flex;gap:8px}
+html body #sec-admin .ms-c .ms-ru:not(#q1){border:0;border-radius:13px;background:var(--footer-accent,#4f9e30);color:#fff;height:26px;padding:0 14px;box-shadow:0 2px 5px rgba(0,0,0,.18)}
+html body #sec-admin .ms-c .ms-id{display:block;margin-top:2px;font:700 10.5px ui-monospace,Menlo,monospace;color:#7a8fa1;word-break:break-all}
+html body #sec-admin .ms-ed{margin-top:8px;padding-top:6px;border-top:1px dashed color-mix(in srgb,var(--footer-accent,#4f9e30) 40%,#fff);cursor:default}
+html body #sec-admin .ms-ed .ef{display:grid;grid-template-columns:76px 1fr;gap:6px;align-items:center;margin:7px 0}
+html body #sec-admin .ms-ed .ef>b{display:block;margin:0;font:800 12px system-ui,sans-serif;color:#12365a}
+html body #sec-admin .ms-ed .ef .ms-in{padding:5px 9px;border-radius:8px;font-size:13px}
+html body #sec-admin .ms-ed .ef>*{min-width:0}
+html body #sec-admin .ms-ed input[type=datetime-local].ms-in{font-size:12.5px;padding:5px 6px;max-width:100%}
+html body #sec-admin .ms-ed input[type=checkbox]{accent-color:var(--footer-accent,#4f9e30)}
+html body #sec-admin .ms-ed .ef .ro{font:700 13px system-ui,sans-serif;color:#2b4660}
+html body #sec-admin .ms-ed .ef .ms-chips{margin:0}
+html body #sec-admin .ms-ed textarea.ms-in{min-height:64px}
+html body #sec-admin .ms-ed .ms-tk2{display:flex;gap:7px;align-items:center;margin:7px 0;font:700 12.5px system-ui,sans-serif;color:#12365a}
+html body #sec-admin .ms-ed .ms-ef{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px}
+html body #sec-admin .ms-ed .ms-st{font:800 12px system-ui,sans-serif;color:#2f6a1f}
+html body #sec-admin .ms-ed .ms-st.e{color:#b3261e}
+html body #sec-admin .ms-ed small{display:block;margin-top:6px;font:600 11.5px/1.35 system-ui,sans-serif;color:#5b6f82}
 html body #sec-admin .ms-c.f{border-color:color-mix(in srgb,var(--footer-accent,#2a649a) 55%,#fff);background:#f4f9fd}
 #ms-toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:2147483001;display:flex;gap:14px;align-items:center;max-width:calc(100% - 24px);background:#1f2d3a;color:#fff;padding:11px 16px;border-radius:12px;font:700 13px system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.3)}
 #ms-toast button{border:0;background:none;color:#8fd3ff;font:800 13px system-ui,sans-serif;cursor:pointer;padding:0}
@@ -199,11 +216,29 @@ html body #sec-admin .ms-mh span{font:700 12px system-ui,sans-serif;color:#5b6f8
       return ((m.title||'')+' '+(m.body||'')).toLowerCase().indexOf(q)>=0;
     });
   }
+  function localIn(t){ var d=new Date(t); if(isNaN(d)) return ''; function p(n){ return ('0'+n).slice(-2); } return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes()); }
+  function whoTxt(m){ return m.to==='all'?'Everyone':((m.count||(m.to&&m.to.length)||0)+((m.count||1)===1?' person':' people')); }
+  function ed(m){
+    var aud=m.audience||'all', t=Date.parse(m.start||0), l=m.link||{};
+    return '<div class="ms-ed" data-i="'+esc(m.id)+'">'
+      +'<div class="ef"><b>Title</b><input type="text" class="ms-in" data-ef="title" maxlength="120" value="'+esc(m.title||'')+'" autocomplete="off"></div>'
+      +'<div class="ef"><b>Message</b><textarea class="ms-in" data-ef="body" maxlength="1000">'+esc(m.body||'')+'</textarea></div>'
+      +'<div class="ef"><b>Show on</b><input type="datetime-local" class="ms-in" data-ef="start" value="'+esc(localIn(t))+'"></div>'
+      +'<div class="ef"><b>Ends on</b><input type="datetime-local" class="ms-in" data-ef="exp" value="'+esc(m.expires?localIn(Date.parse(m.expires)):'')+'"></div>'
+      +'<div class="ef"><b>Devices</b><div class="ms-chips">'+[['all','All'],['phone','Phones'],['desktop','Desktop']].map(function(c){ return '<button type="button" class="ms-chip'+(aud===c[0]?' on':'')+'" data-a="eaud" data-v="'+c[0]+'">'+c[1]+'</button>'; }).join('')+'</div></div>'
+      +'<div class="ef"><b>Link text</b><input type="text" class="ms-in" data-ef="ltx" maxlength="40" placeholder="Button text" value="'+esc(l.text||'')+'" autocomplete="off"></div>'
+      +'<div class="ef"><b>Link</b><input type="url" class="ms-in" data-ef="lurl" maxlength="500" placeholder="https://" value="'+esc(l.url||'')+'" autocapitalize="off" autocomplete="off"></div>'
+      +'<div class="ef"><b>Show to</b><span class="ro">'+esc(whoTxt(m))+'</span></div>'
+      +'<label class="ms-tk2"><input type="checkbox" data-ef="tabo"'+(m.popup===false?' checked':'')+'> Tab only, no pop-up</label>'
+      +'<div class="ms-ef"><span class="ms-st" data-st></span><span class="ms-oa"><button type="button" class="ms-ru" data-a="reuse" data-i="'+esc(m.id)+'">Reuse</button><button type="button" class="ms-ru" data-a="odel" data-i="'+esc(m.id)+'">Delete</button></span></div>'
+      +(t<=Date.now()?'<small>Already sent: phones that got it keep the old text. Reuse shows it again as a new message.</small>':'')
+      +'</div>';
+  }
   function card(m){
-    var t=Date.parse(m.start||0), later=t>Date.now(), op=!!st.sopen[m.id], on=!!st.schk[m.id], who=m.to==='all'?'everyone':((m.count||(m.to&&m.to.length)||0)+((m.count||1)===1?' person':' people'));
+    var t=Date.parse(m.start||0), later=t>Date.now(), op=!!st.sopen[m.id]&&!st.ssel, on=!!st.schk[m.id];
     return '<div class="ms-c'+(op?' o':'')+(on?' f':'')+'" data-a="scard" data-i="'+esc(m.id)+'">'+(st.ssel?'<button type="button" class="du-ck'+(on?' on':'')+'" aria-pressed="'+on+'" aria-label="Select">'+(on?'\u2713':'')+'</button>':'')
-      +'<div class="ct"><b>'+esc(m.title||m.body)+'</b><em>'+(later?'Scheduled for ':'Sent ')+esc(fmtDT(t))+' \u00b7 To '+esc(who)+'</em>'+(m.title&&m.body?'<p>'+esc(m.body)+'</p>':'')
-      +(op&&!st.ssel?'<div class="ms-oa"><button type="button" class="ms-ru" data-a="reuse" data-i="'+esc(m.id)+'">Reuse</button><button type="button" class="ms-ru" data-a="odel" data-i="'+esc(m.id)+'">Delete</button></div>':'')+'</div></div>';
+      +'<div class="ct"><b>'+esc(m.title||m.body)+'</b><em>'+(later?'Scheduled for ':'Sent ')+esc(fmtDT(t))+' \u00b7 To '+esc(whoTxt(m).toLowerCase())+'</em><span class="ms-id">ID '+esc(m.id)+'</span>'
+      +(op?ed(m):(m.title&&m.body?'<p>'+esc(m.body)+'</p>':''))+'</div></div>';
   }
   // year, then month, newest first; the current month is open, older months are folded (a search or filter opens every month that has a match)
   function paintList(){
@@ -211,7 +246,7 @@ html body #sec-admin .ms-mh span{font:700 12px system-ui,sans-serif;color:#5b6f8
     if(st.sbusy){ h.innerHTML='<div class="gr-n">Loading…</div>'; return; }
     if(st.sent==null){ h.innerHTML=st.serr?'<div class="gr-e">'+esc(st.serr)+'</div>':''; return; }
     var l=shown().sort(function(a,b){ return Date.parse(b.start||0)-Date.parse(a.start||0); }), o=(st.serr?'<div class="gr-e">'+esc(st.serr)+'</div>':'');
-    if(!l.length){ h.innerHTML=o+'<div class="gr-n">'+(vis().length?'No match.':'No messages sent.')+'</div>'; return; }
+    if(!l.length){ h.innerHTML=o+'<div class="gr-n">'+(vis().length?'No match.':'No messages yet.')+'</div>'; return; }
     var cur=mkey(Date.now()), filt=!!(st.sq.trim()||st.sf!=='all'), groups={}, order=[];
     l.forEach(function(m){ var k=mkey(Date.parse(m.start||0)); if(!groups[k]){ groups[k]=[]; order.push(k); } groups[k].push(m); });
     var yr='';
@@ -225,7 +260,7 @@ html body #sec-admin .ms-mh span{font:700 12px system-ui,sans-serif;color:#5b6f8
   }
   function paintSent(){
     var h=host&&host.querySelector('#ms-sent'); if(!h) return; var l=vis(), n=Object.keys(st.schk).filter(function(k){ return st.schk[k]; }).length;
-    var o='<div class="ms-sh"><i class="ms-hb"></i><button type="button" class="ms-sf" data-a="sfold" aria-expanded="'+!st.sfold+'"><b>Sent</b><svg class="ms-cv'+(st.sfold?'':' o')+'" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><span class="ms-sa">'+(l.length?(st.ssel?'<button type="button" data-a="sx">Cancel</button>':'<button type="button" data-a="ssel">Select</button>'):'')+'<button type="button" class="ms-rf" data-a="sref" aria-label="Refresh sent messages">\u21bb</button></span></div>';
+    var o='<div class="ms-sh"><i class="ms-hb"></i><button type="button" class="ms-sf" data-a="sfold" aria-expanded="'+!st.sfold+'"><b>Messages</b><svg class="ms-cv'+(st.sfold?'':' o')+'" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><span class="ms-sa">'+(l.length?(st.ssel?'<button type="button" data-a="sx">Cancel</button>':'<button type="button" data-a="ssel">Select</button>'):'')+'<button type="button" class="ms-rf" data-a="sref" aria-label="Refresh messages">\u21bb</button></span></div>';
     if(st.sfold){ h.innerHTML=o; return; }
     if(st.sent&&st.sent.length){
       o+='<input type="search" class="ms-in" data-f="sq" placeholder="Search title, message or a full email" value="'+esc(st.sq)+'" autocapitalize="off" autocomplete="off" aria-label="Search sent messages">'
@@ -258,8 +293,34 @@ html body #sec-admin .ms-mh span{font:700 12px system-ui,sans-serif;color:#5b6f8
       function(e){ p.ids.forEach(function(i){ delete st.gone[i]; }); st.serr=ghErr(e); paintSent(); });
   }
   function flush(){ if(st.pend) commit(); }
+  // edit a message in place: saved to the file when a field is left (no Save button); the Messages list is the file itself
+  var edBusy={}, edAgain={};
+  function edStatus(c,t,bad){ var x=c&&c.querySelector('[data-st]'); if(x){ x.textContent=t; x.className='ms-st'+(bad?' e':''); } }
+  function edVal(c,k){ var x=c.querySelector('[data-ef="'+k+'"]'); return x?(x.type==='checkbox'?x.checked:x.value):''; }
+  function saveEd(c){
+    var id=c.dataset.i; if(!id) return;
+    if(edBusy[id]){ edAgain[id]=true; return; }
+    if(!tok()){ edStatus(c,'Connect GitHub in Admin \u203a GitHub first.',true); return; }
+    var title=edVal(c,'title').trim(), body=edVal(c,'body').trim(), sv=edVal(c,'start'), ev=edVal(c,'exp'), lu=edVal(c,'lurl').trim(), lt=edVal(c,'ltx').trim();
+    var st0=Date.parse(sv), ex=ev?Date.parse(ev):0, aud=(c.querySelector('[data-a="eaud"].on')||{dataset:{v:'all'}}).dataset.v, tabo=!!edVal(c,'tabo');
+    if(!title){ edStatus(c,'The title is needed.',true); return; }
+    if(!(st0>0)){ edStatus(c,'Choose when to show it.',true); return; }
+    if(ev&&!(ex>st0)){ edStatus(c,'The end must be after the start.',true); return; }
+    if(lu&&!/^https:\/\/[^\s]+$/i.test(lu)){ edStatus(c,'The link must start with https://',true); return; }
+    var patch=function(m){ m.title=title; m.body=body; m.start=isoLocal(st0); if(ex>0) m.expires=isoLocal(ex); else delete m.expires; if(aud!=='all') m.audience=aud; else delete m.audience; if(tabo) m.popup=false; else delete m.popup; if(lu) m.link={text:(lt||'Details').slice(0,40),url:lu}; else delete m.link; };
+    edBusy[id]=true; edAgain[id]=false; edStatus(c,'Saving\u2026');
+    var found=true;
+    edit(function(l){ var m=l.filter(function(x){ return x.id===id; })[0]; if(!m){ found=false; return l; } patch(m); return l; }).then(function(l){
+      edBusy[id]=false; st.sent=l;
+      if(!found){ edStatus(c,'This message is no longer in the file.',true); return; }
+      if(edAgain[id]) { saveEd(c); return; }
+      edStatus(c,'\u2713 Saved'); var cd=c.closest('.ms-c'), h=cd&&cd.querySelector('.ct>b'); if(h) h.textContent=title; var em=cd&&cd.querySelector('.ct>em'); if(em) em.textContent=(st0>Date.now()?'Scheduled for ':'Sent ')+fmtDT(st0)+' \u00b7 To '+whoTxt(l.filter(function(x){ return x.id===id; })[0]||{}).toLowerCase();
+    },function(e){ edBusy[id]=false; edStatus(c,ghErr(e),true); if(e&&(e.code===401||e.code===403)) setTok(''); });
+  }
   function click(e){
     var b=e.target.closest&&e.target.closest('[data-a]'); if(!b||!host.contains(b)) return; var a=b.dataset.a;
+    if(a==='scard'&&e.target.closest('.ms-ed')) return;
+    if(a==='eaud'){ var ec=b.closest('.ms-ed'); if(ec){ [].forEach.call(ec.querySelectorAll('[data-a="eaud"]'),function(x){ x.classList.toggle('on',x===b); }); saveEd(ec); } return; }
     if(a==='newm'){ st.compose=true; st.msg=''; st.bad=false; paint(); if(st.mode==='all'){ total(); if(!st.rows.length&&!st.busy) page(); } return; }
     if(a==='sfold'){ st.sfold=!st.sfold; paintSent(); return; }
     if(a==='closem'){ st.compose=false; st.msg=''; paint(); return; }
@@ -284,6 +345,7 @@ html body #sec-admin .ms-mh span{font:700 12px system-ui,sans-serif;color:#5b6f8
     if(a==='tabo'){ st.tabo=!!b.checked; return; }
     if(a==='send'){ send(); return; }
   }
+  function change(e){ var t=e.target, c=t&&t.closest&&t.closest('.ms-ed'); if(c&&t.dataset&&t.dataset.ef) saveEd(c); }
   function input(e){
     var f=e.target&&e.target.dataset&&e.target.dataset.f; if(!f) return;
     st[f]=e.target.value;
@@ -292,7 +354,7 @@ html body #sec-admin .ms-mh span{font:700 12px system-ui,sans-serif;color:#5b6f8
     sum();
   }
   window.ayuMsgUI={
-    mount:function(el){ if(!el) return; flush(); host=el; el.addEventListener('click',click); el.addEventListener('input',input); paint(); if(st.compose&&st.mode==='all'){ total(); if(!st.rows.length&&!st.busy) page(); } },
+    mount:function(el){ if(!el) return; flush(); host=el; el.addEventListener('click',click); el.addEventListener('input',input); el.addEventListener('change',change); paint(); if(st.compose&&st.mode==='all'){ total(); if(!st.rows.length&&!st.busy) page(); } },
     reset:function(){ flush(); st=fresh(); }
   };
 })();
