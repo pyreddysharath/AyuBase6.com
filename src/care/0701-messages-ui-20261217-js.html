@@ -166,7 +166,7 @@ html body #sec-admin .ms-mh span{font:700 12px system-ui,sans-serif;color:#5b6f8
   function fr(l,c,ta){ return '<div class="ms-fr'+(ta?' ta':'')+'"><b>'+l+'</b>'+c+'</div>'; }
   function paint(){
     if(!host) return; var n=count();
-    var tk=tok()?'':'<div class="ms-tk"><b>GitHub not connected</b><small>Connect it in Admin \u203a GitHub to send messages.</small></div>';
+    var tk=tok()?'':'<button type="button" class="ms-tk" data-a="gotogh"><i></i>GitHub not connected \u00b7 <u>Connect</u></button>';
     if(!st.compose){ host.innerHTML=tk+'<div class="ms-top"><button type="button" class="ms-new" data-a="newm">+ New message</button></div>'+(st.msg?'<div class="ms-msg'+(st.bad?' e':'')+'">'+esc(st.msg)+'</div>':'')+'<div id="ms-sent"></div>'; paintSent(); return; }
     host.innerHTML='<div class="cf-box ms-nm"><div class="cf-h"><h4>New message</h4><button type="button" class="ms-x" data-a="closem" aria-label="Close">\u00d7</button></div>'
       +fr('To',seg('mode',st.mode,[['everyone','Everyone'],['search','By email'],['all','All users']]))
@@ -224,6 +224,21 @@ html body #sec-admin .ms-mh span{font:700 12px system-ui,sans-serif;color:#5b6f8
     }
     return go('');
   }
+  // the people a message went to: the file holds only scrambled ids, so the list of people is read (only when asked) and matched, 50 at a time, until all are found
+  function findPeople(ids){
+    var a=api(), want={}, left=0, out=[], n=0; ids.forEach(function(h){ if(!want[h]){ want[h]=1; left++; } });
+    function go(after){
+      return a.trialsPage(after,50).then(function(r){
+        if(!r||!r.rows) return Promise.reject(r&&r.error||'offline');
+        return Promise.all(r.rows.map(function(x){ return hash(x.email).then(function(h){ return {h:h,x:x}; }); })).then(function(l){
+          l.forEach(function(o){ if(want[o.h]){ delete want[o.h]; left--; out.push(o.x); } });
+          if(!left||r.rows.length<50||++n>=100) return {found:out,missing:left};
+          return go(r.rows[r.rows.length-1].email);
+        });
+      });
+    }
+    return a&&a.trialsPage?go(''):Promise.reject('offline');
+  }
   function send(){
     if(!canSend()) return; var a=api();
     st.sending=true; st.msg=''; st.bad=false; sum();
@@ -270,7 +285,8 @@ html body #sec-admin .ms-mh span{font:700 12px system-ui,sans-serif;color:#5b6f8
       +'<div class="ef"><b>Devices</b><div class="ms-chips">'+[['all','All'],['phone','Phones'],['desktop','Desktop']].map(function(c){ return '<button type="button" class="ms-chip'+(aud===c[0]?' on':'')+'" data-a="eaud" data-v="'+c[0]+'">'+c[1]+'</button>'; }).join('')+'</div></div>'
       +'<div class="ef"><b>Link text</b><input type="text" class="ms-in" data-ef="ltx" maxlength="40" placeholder="Button text" value="'+esc(l.text||'')+'" autocomplete="off"></div>'
       +'<div class="ef"><b>Link</b><input type="url" class="ms-in" data-ef="lurl" maxlength="500" placeholder="https://" value="'+esc(l.url||'')+'" autocapitalize="off" autocomplete="off"></div>'
-      +'<div class="ef"><b>Show to</b><span class="ro">'+esc(whoTxt(m))+'</span></div>'
+      +'<div class="ef"><b>Show to</b>'+(m.to==='all'||!Array.isArray(m.to)||!m.to.length?'<span class="ro">'+esc(whoTxt(m))+'</span>':'<button type="button" class="ms-wh" data-a="who" data-i="'+esc(m.id)+'" aria-expanded="false">'+esc(whoTxt(m))+' <i>\u203a</i></button>')+'</div>'
+      +'<div class="ms-who" hidden></div>'
       +'<div class="ef"><b>Message type</b><div class="ms-chips">'+[['alert','Alert'],['inbox','Only inbox']].map(function(c){ return '<button type="button" class="ms-chip'+((m.popup===false?'inbox':'alert')===c[0]?' on':'')+'" data-a="emt" data-v="'+c[0]+'">'+c[1]+'</button>'; }).join('')+'</div></div>'
       +'<div class="ms-ef"><span class="ms-st" data-st></span><span class="ms-oa"><button type="button" class="ms-ru" data-a="reuse" data-i="'+esc(m.id)+'">Reuse</button><button type="button" class="ms-ru" data-a="odel" data-i="'+esc(m.id)+'">Delete</button></span></div>'
       +'</div>';
@@ -363,6 +379,19 @@ html body #sec-admin .ms-mh span{font:700 12px system-ui,sans-serif;color:#5b6f8
     if(a==='scard'&&e.target.closest('.ms-ed')) return;
     if(a==='emt'){ var mc=b.closest('.ms-ed'); if(mc){ [].forEach.call(mc.querySelectorAll('[data-a="emt"]'),function(x){ x.classList.toggle('on',x===b); }); saveEd(mc); } return; }
     if(a==='eaud'){ var ec=b.closest('.ms-ed'); if(ec){ [].forEach.call(ec.querySelectorAll('[data-a="eaud"]'),function(x){ x.classList.toggle('on',x===b); }); saveEd(ec); } return; }
+    if(a==='who'){
+      var wc=b.closest('.ms-ed'), wd=wc&&wc.querySelector('.ms-who'), mm=(st.sent||[]).filter(function(x){ return x.id===b.dataset.i; })[0]; if(!wd||!mm) return;
+      if(!wd.hidden){ wd.hidden=true; b.setAttribute('aria-expanded','false'); return; }
+      wd.hidden=false; b.setAttribute('aria-expanded','true');
+      if(wd.dataset.done){ return; }
+      wd.innerHTML='<div class="ms-wn">Loading\u2026</div>';
+      findPeople(Array.isArray(mm.to)?mm.to:[]).then(function(r){
+        wd.dataset.done='1';
+        wd.innerHTML=r.found.map(function(x){ return '<div class="ms-wp">'+(x.name?'<b>'+esc(x.name)+'</b>':'')+'<span>'+esc(x.email)+'</span></div>'; }).join('')+(r.missing?'<div class="ms-wn">'+r.missing+(r.missing===1?' person':' people')+' not found in the list.</div>':'');
+      },function(e){ wd.innerHTML='<div class="ms-wn e">'+esc(typeof e==='string'?errTxt(e):'Could not load the list.')+'</div>'; });
+      return;
+    }
+    if(a==='gotogh'){ var gb=document.querySelector('#sec-admin .ayu-tabs [data-t="cf"]'); if(gb) gb.click(); return; }
     if(a==='newm'){ st.compose=true; if(!st.title&&!st.body){ st.at=dflt().at; st.exp=dflt().exp; } st.msg=''; st.bad=false; paint(); if(st.mode==='all'){ total(); if(!st.rows.length&&!st.busy) page(); } return; }
     if(a==='sfold'){ st.sfold=!st.sfold; paintSent(); return; }
     if(a==='closem'){ st.compose=false; st.msg=''; paint(); return; }

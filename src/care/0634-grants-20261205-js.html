@@ -190,6 +190,12 @@
     } else l1=r.start?('Started '+fmtD(r.start)+' · '+(left>0?'Ends ':'Ended ')+fmtD(end)+(left>0?' · '+left+(left===1?' day left':' days left'):'')):'';
     return '<div class="'+cls+'">'+ck+'<div class="du-tx"><b>'+esc(r.name||r.email)+'</b>'+(r.name?'<em class="du-ml">'+esc(r.email)+'</em>':'')+'<em>'+esc(l1)+'</em>'+(l2?'<em class="du-l2">'+l2+'</em>':'')+'</div>'+tag+'</div>';
   }
+  // quick filter over the people already listed: All / Active (trial or extension still running) / Ended / Trial (on the free trial only: no grant, no subscription)
+  function ufTest(r){ var u=st.uf||'all'; if(u==='all') return true; var live=effEnd(r)>=Date.now(); if(u==='active') return live; if(u==='ended') return !live; return rowPlan(r)==='free'&&!paid(r)&&!(r.extendedTo>0); }
+  function ufBar(base){
+    var keep=st.uf; function n(u){ st.uf=u; var c=base.filter(ufTest).length; return c; } var cs={all:n('all'),active:n('active'),ended:n('ended'),trial:n('trial')}; st.uf=keep;
+    return '<div class="du-uf" role="radiogroup" aria-label="Filter the list">'+[['all','All'],['active','Active'],['ended','Ended'],['trial','Trial']].map(function(c){ var on=(st.uf||'all')===c[0]; return '<button type="button" role="radio" aria-checked="'+on+'" class="'+(on?'on':'')+'" data-a="uf" data-v="'+c[0]+'">'+c[1]+' <b>'+cs[c[0]]+'</b></button>'; }).join('')+'</div>';
+  }
   function tRes(){
     var f=tmode(), rows=shown('trials');
     if(f==='none') return '';
@@ -210,8 +216,10 @@
     } else if(f==='all'){ if(st.tall.busy&&!rows.length) return '<div class="gr-n">Loading…</div>'; }
     else if(st.ext===null) return '<div class="gr-n">Loading…</div>';
     if(!rows.length) return '<div class="gr-n">'+(st.pl&&st.pl!=='all'?'No match in this plan. Try All.':'No match.')+'</div>';
+    var bar=ufBar(rows); rows=rows.filter(ufTest);
+    if(!rows.length) return bar+'<div class="gr-n">No one in this filter.</div>';
     var pick0=rows.filter(function(r){ return !paid(r); }), allSel=pick0.length>0&&pick0.every(function(r){ return st.sel[r.uid]; });
-    return rh(cnt(rows.length,((f==='all'&&st.tall.more)||(f==='date'&&st.dall.more))),'ds-rf',false,false)+(pick0.length?'<button type="button" role="checkbox" aria-checked="'+allSel+'" class="du-sa" data-a="sel-all"><span class="du-ck'+(allSel?' on':'')+'" aria-hidden="true">'+(allSel?'\u2713':'')+'</span><b>Select all</b><small>'+(function(){ var c=pick0.filter(function(r){ return st.sel[r.uid]; }).length; return c?c+' selected':'None selected'; })()+'</small></button>':'')
+    return bar+rh(cnt(rows.length,((f==='all'&&st.tall.more)||(f==='date'&&st.dall.more))),'ds-rf',false,false)+(pick0.length?'<button type="button" role="checkbox" aria-checked="'+allSel+'" class="du-sa" data-a="sel-all"><span class="du-ck'+(allSel?' on':'')+'" aria-hidden="true">'+(allSel?'\u2713':'')+'</span><b>Select all</b><small>'+(function(){ var c=pick0.filter(function(r){ return st.sel[r.uid]; }).length; return c?c+' selected':'None selected'; })()+'</small></button>':'')
       +rows.map(trRow).join('')+(((f==='all'&&st.tall.busy)||(f==='date'&&st.dall.busy))?'<div class="gr-n">Loading…</div>':moreBtn(hasMore('trials')));
   }
   var PLN={trial:'Free',premium:'Premium',guest:'Guest'};
@@ -396,7 +404,8 @@
     else if(a==='more'){ if(st.sec==='play'){ if(st.pf==='all') loadAll('play'); else { st.pn+=PG; paint(); } } else { if(tmode()==='all') loadAll('trials'); else if(tmode()==='date') loadDate(true); else { st.tn+=PG; paint(); } } }
     else if(a==='sec'){ st.sec=b.dataset.s; st.edit=''; st.draft=null; paint(); }
     else if(a==='pick'){ var u=b.dataset.u, row=curRows().filter(function(x){ return x.uid===u; })[0]; if(row&&!paid(row)){ if(st.sel[u]) delete st.sel[u]; else st.sel[u]=row; st.emsg=''; paint(); } }
-    else if(a==='sel-all'){ var rr=curRows().filter(function(x){ return !paid(x); }), all=rr.every(function(x){ return st.sel[x.uid]; }); rr.forEach(function(x){ if(all) delete st.sel[x.uid]; else st.sel[x.uid]=x; }); st.emsg=''; paint(); }
+    else if(a==='uf'){ st.uf=b.dataset.v; paint(); }
+    else if(a==='sel-all'){ var rr=curRows().filter(function(x){ return !paid(x)&&ufTest(x); }), all=rr.every(function(x){ return st.sel[x.uid]; }); rr.forEach(function(x){ if(all) delete st.sel[x.uid]; else st.sel[x.uid]=x; }); st.emsg=''; paint(); }
     else if(a==='sel-clear'){ st.sel={}; st.emsg=''; paint(); }
     else if(a==='ext-save'){ extSave(); }
     else if(a==='jump'){ st.sec='grants'; st.q=b.dataset.e||''; paint(); }
