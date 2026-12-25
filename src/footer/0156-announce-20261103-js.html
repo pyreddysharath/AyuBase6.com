@@ -18,17 +18,17 @@
     tl.forEach(function(m){
       var li=document.createElement('li'); li.className='ann-item';
       var tx=document.createElement('div');
-      if(m.date){ var d=document.createElement('span'); d.className='ann-d'; d.textContent=m.date; tx.appendChild(d); }
       if(m.title){ var t=document.createElement('span'); t.className='ann-t'; t.textContent=m.title; tx.appendChild(t); }
+      if(m.date){ var d=document.createElement('span'); d.className='ann-d'; d.textContent=m.date; tx.appendChild(d); }
       var mm=document.createElement('span'); mm.className='ann-m'; mm.textContent=m.message; tx.appendChild(mm);
       var l=linkEl(m); if(l){ tx.appendChild(document.createElement('br')); tx.appendChild(l); }
       li.appendChild(iconEl()); li.appendChild(tx);
       // a long message shows two lines; tap the card to read it all
-      if(m.message&&(m.message.length>70||m.message.split('\n').length>2)){
+      if(m.message||l){   // only the title and date show; tap the row to read the message (and its link)
         li.classList.add('long'); li.setAttribute('aria-expanded','false');
         var cv=document.createElementNS('http://www.w3.org/2000/svg','svg'); cv.setAttribute('class','ann-cv'); cv.setAttribute('viewBox','0 0 24 24'); cv.setAttribute('fill','none'); cv.setAttribute('stroke','currentColor'); cv.setAttribute('stroke-width','2.6'); cv.setAttribute('stroke-linecap','round'); cv.setAttribute('stroke-linejoin','round'); var pa=document.createElementNS('http://www.w3.org/2000/svg','path'); pa.setAttribute('d','M6 9l6 6 6-6'); cv.appendChild(pa); li.appendChild(cv);
         li.addEventListener('click',function(e){ if(e.target.closest('a,.ann-del')) return; var o=li.classList.toggle('open'); li.setAttribute('aria-expanded',o); });
-        (function(li,mm){ requestAnimationFrame(function(){ if(mm.clientHeight>0&&mm.scrollHeight<=mm.clientHeight+1&&!li.classList.contains('open')) li.classList.remove('long'); }); })(li,mm);
+        
       }
       var mid=/^msg-/.test(m.id)?m.id.slice(4):'';
       if(mid){ var x=document.createElement('button'); x.type='button'; x.className='ann-del'; x.setAttribute('aria-label','Delete message'); x.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>'; x.addEventListener('click',function(){ delMsg(mid); }); li.appendChild(x); }
