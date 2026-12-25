@@ -115,8 +115,8 @@ html body #sec-admin .cf-tin{display:block;width:100%;box-sizing:border-box;marg
     var t=F()&&F().tok(), h='';
     if(t&&!st.replace){
       var ex=F().exp&&F().exp(), left=ex?Math.ceil((Date.parse(ex.date+'T23:59:59')-Date.now())/864e5):null, warn=left!=null&&left<=14;
-      h+='<div class="cf-tl cf-t2"><div class="cf-tile"><small>Saved token ending</small><b>\u2026'+esc(t.slice(-4))+'</b></div>'
-        +'<div class="cf-tile cf-g'+(warn?' w':'')+'" aria-disabled="true"><small>Expires on</small><b>'+(ex?esc(fmtD(ex.date)):'Not known')+'</b></div></div>'
+      h+='<div class="cf-tl cf-t2"><div class="cf-lp"><small>Saved token ending</small><span class="cf-pg">\u2026'+esc(t.slice(-4))+'</span></div>'
+        +'<div class="cf-lp"><small>Expires on</small><span class="cf-pg'+(warn?' w':'')+'" aria-disabled="true">'+(ex?esc(fmtD(ex.date)):'Not known')+'</span></div></div>'
         +(warn?'<div class="cf-msg e">'+(left<0?'This token has expired. Replace it.':'Expires in '+left+(left===1?' day':' days')+'. Replace it soon.')+'</div>':'')
         +(st.rmc?'<div class="cf-q">Remove this token from this device?</div><div class="cf-btns"><button type="button" data-a="tkn">Cancel</button><button type="button" data-a="tky">Remove</button></div>'
           :'<div class="cf-btns"><button type="button" data-a="tkr">Replace token</button><button type="button" data-a="tkx">Remove</button></div>');
@@ -187,6 +187,7 @@ html body #sec-admin .cf-tin{display:block;width:100%;box-sizing:border-box;marg
   }
   var SAVEI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
   var CLOCK='<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+  var CHEV2='<svg class="cf-dn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
   var CHEV='<svg class="cf-cv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
   function head(title,key,open,label,tail,k,dot){
     return '<div class="cf-h" data-a="sec" data-k="'+k+'" role="button" aria-expanded="'+!!st.op[k]+'"><h4>'+title+'</h4>'+(dot?'<i class="cf-td" title="Token expires soon"></i>':'')+(tail||'')+'<button type="button" class="cf-i" data-a="'+key+'" data-k="'+k+'" aria-expanded="'+open+'" aria-label="'+label+'">i</button>'+CHEV+'</div>';
@@ -200,9 +201,9 @@ html body #sec-admin .cf-tin{display:block;width:100%;box-sizing:border-box;marg
     var warn=!!(window.ayuTokWarn&&ayuTokWarn());
     host.innerHTML=box('sch','Check schedule','csi',st.sinfo,'About the check schedule','<button type="button" class="cf-rf" data-a="cfr" aria-label="Load the current settings">\u21bb</button>',
         (st.sinfo?'<div class="cf-info">'+schedInfo()+'</div>':'')
-      +'<div class="cf-tl"><button type="button" class="cf-tile" data-a="ev" aria-label="Check every"><small>Check every</small><b>'+dur(st.v.everyMinutes)+'</b></button>'
-      +'<button type="button" class="cf-tile" data-a="tm" data-k="soundFromMin" aria-label="Notify from"><small>Notify from</small><b>'+clk(st.v.soundFromMin)+'</b></button>'
-      +'<button type="button" class="cf-tile" data-a="tm" data-k="soundToMin" aria-label="Notify until"><small>Notify until</small><b>'+clk(st.v.soundToMin)+'</b></button></div>'
+      +'<div class="cf-tl cf-fls"><button type="button" class="cf-fl" data-a="ev" aria-label="Check every"><small>Check every</small><b>'+dur(st.v.everyMinutes)+'</b>'+CHEV2+'</button>'
+      +'<button type="button" class="cf-fl" data-a="tm" data-k="soundFromMin" aria-label="Notify from"><small>Notify from</small><b>'+clk(st.v.soundFromMin)+'</b>'+CHEV2+'</button>'
+      +'<button type="button" class="cf-fl" data-a="tm" data-k="soundToMin" aria-label="Notify until"><small>Notify until</small><b>'+clk(st.v.soundToMin)+'</b>'+CHEV2+'</button></div>'
       +'<button type="button" class="cf-save" data-a="cfs"'+((!has||st.busy)?' disabled':'')+'>'+SAVEI+(st.busy?'Saving\u2026':'Save')+'</button>'
       +(st.msg?'<div class="cf-msg'+(st.bad?' e':'')+'">'+esc(st.msg)+'</div>':''))
       +box('jf','JSON files','jfi',st.jinfo,'About the JSON files','',(st.jinfo?'<div class="cf-info">'+JI+'</div>':'')+jfBlock())
