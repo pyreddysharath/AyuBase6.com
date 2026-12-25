@@ -94,8 +94,11 @@ html body #sec-admin .ms-mh span{font:700 12px system-ui,sans-serif;color:#5b6f8
 /* Admin > Messages: write a message and send it to everyone or chosen people. It is written to config/messages.json on GitHub (people are listed by a scrambled email, not the address); phones read that file every hour. */
 (function(){
   function iso(plus){ var d=new Date(); d.setDate(d.getDate()+plus); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+  function lt(t){ var d=new Date(t); function p(n){ return ('0'+n).slice(-2); } return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes()); }
+  function dflt(){ return {at:lt(Date.now()),exp:lt(Date.now()+7*864e5)}; }   // Start on = now, Ends on = 7 days later
+  function later(){ var t=Date.parse(st.at); return t>Date.now()+60000; }
   function tmr8(){ var d=new Date(); d.setDate(d.getDate()+1); return iso(1)+'T08:00'; }
-  function fresh(){ return {mode:'search',q:'',rows:[],busy:false,err:'',more:false,sel:{},allOn:true,off:{},total:null,title:'',body:'',when:'now',at:tmr8(),exp:'',ltx:'',lurl:'',aud:'all',tabo:false,more:false,sending:false,msg:'',bad:false,compose:false,mo:false,sq:'',sf:'all',emh:'',mopen:{},sent:null,sbusy:false,sfold:false,serr:'',sopen:{},ssel:false,schk:{},gone:{},pend:null}; }
+  function fresh(){ return {mode:'search',q:'',rows:[],busy:false,err:'',more:false,sel:{},allOn:true,off:{},total:null,title:'',body:'',at:lt(Date.now()),exp:lt(Date.now()+7*864e5),ltx:'',lurl:'',aud:'all',tabo:false,more:false,sending:false,msg:'',bad:false,compose:false,mo:false,sq:'',sf:'all',emh:'',mopen:{},sent:null,sbusy:false,sfold:false,serr:'',sopen:{},ssel:false,schk:{},gone:{},pend:null}; }
   var st=fresh(), host=null, tmr=0, seq=0, PG=10;
   function esc(t){ return String(t==null?'':t).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
   function fmtD(t){ return new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}); }
@@ -151,8 +154,8 @@ html body #sec-admin .ms-mh span{font:700 12px system-ui,sans-serif;color:#5b6f8
   }
   function wr(v,t,on){ return '<button type="button" role="radio" aria-checked="'+on+'" class="du-rd'+(on?' on':'')+'" data-a="when" data-v="'+v+'"><i></i><span>'+t+'</span></button>'; }
   function radio(v,t,on){ return '<button type="button" role="radio" aria-checked="'+on+'" class="du-rd'+(on?' on':'')+'" data-a="mode" data-v="'+v+'"><i></i><span>'+t+'</span></button>'; }
-  function canSend(){ return !st.sending && !!tok() && (st.mode==='everyone'||count()>0) && !!st.title.trim() && (st.when==='now'||(!!st.at&&Date.parse(st.at)>Date.now())) && expOk() && linkOk(); }
-  function expOk(){ if(!st.exp) return true; var e=Date.parse(st.exp), s0=st.when==='now'?Date.now():Date.parse(st.at); return e>0&&e>s0; }
+  function canSend(){ return !st.sending && !!tok() && (st.mode==='everyone'||count()>0) && !!st.title.trim() && !!st.at && !isNaN(Date.parse(st.at)) && expOk() && linkOk(); }
+  function expOk(){ if(!st.exp) return true; var e=Date.parse(st.exp), s0=later()?Date.parse(st.at):Date.now(); return e>0&&e>s0; }
   function linkOk(){ var u=st.lurl.trim(); return !u||/^https:\/\/[^\s]+$/i.test(u); }
   function seg(act,cur,opts){ return '<span class="ms-seg" role="radiogroup">'+opts.map(function(o){ return '<button type="button" role="radio" aria-checked="'+(cur===o[0])+'" class="'+(cur===o[0]?'on':'')+'" data-a="'+act+'" data-v="'+o[0]+'">'+o[1]+'</button>'; }).join('')+'</span>'; }
   function fr(l,c,ta){ return '<div class="ms-fr'+(ta?' ta':'')+'"><b>'+l+'</b>'+c+'</div>'; }
@@ -167,12 +170,11 @@ html body #sec-admin .ms-mh span{font:700 12px system-ui,sans-serif;color:#5b6f8
       +'<div class="ms-sum" id="ms-sum"></div>'+(st.mode==='everyone'?'':'<div class="du-res" id="ms-list">'+list()+'</div>')
       +fr('Title','<input type="text" class="ms-in ms-fi" data-f="title" maxlength="120" value="'+esc(st.title)+'" autocomplete="off">')
       +fr('Message','<textarea class="ms-in ms-fi" data-f="body" maxlength="1000">'+esc(st.body)+'</textarea>',1)
-      +fr('Send',seg('when',st.when,[['now','Now'],['later','Later']]))
-      +(st.when==='later'?fr('','<input type="datetime-local" class="ms-in ms-fi" data-f="at" value="'+esc(st.at)+'">'):'')
+      +fr('Start on','<input type="datetime-local" class="ms-in ms-fi" data-f="at" value="'+esc(st.at)+'">')
+      +fr('Ends on','<input type="datetime-local" class="ms-in ms-fi" data-f="exp" value="'+esc(st.exp)+'">')
       +fr('Show on',seg('aud',st.aud,[['all','All'],['phone','Phones'],['desktop','Desktop']]))
       +'<button type="button" class="ms-more" data-a="mmore" aria-expanded="'+st.mo+'">More options<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>'+'</button>'
-      +(st.mo?fr('Ends on','<input type="datetime-local" class="ms-in ms-fi" data-f="exp" value="'+esc(st.exp)+'">')
-        +fr('Link text','<input type="text" class="ms-in ms-fi" data-f="ltx" maxlength="40" placeholder="Button text" value="'+esc(st.ltx)+'" autocomplete="off">')
+      +(st.mo?fr('Link text','<input type="text" class="ms-in ms-fi" data-f="ltx" maxlength="40" placeholder="Button text" value="'+esc(st.ltx)+'" autocomplete="off">')
         +fr('Link','<input type="url" class="ms-in ms-fi" data-f="lurl" maxlength="500" placeholder="https://" value="'+esc(st.lurl)+'" autocapitalize="off" autocomplete="off">')
         +fr('Message type',seg('mtype',st.tabo?'inbox':'alert',[['alert','Alert'],['inbox','Only inbox']])):'')
       +'<button type="button" class="ms-send" id="ms-send" data-a="send"></button><div class="ms-msg'+(st.bad?' e':'')+'" id="ms-msg">'+esc(st.msg)+'</div>'
@@ -223,17 +225,17 @@ html body #sec-admin .ms-mh span{font:700 12px system-ui,sans-serif;color:#5b6f8
     var who=st.mode==='everyone'?Promise.resolve({to:'all',n:0}):((st.mode==='all'&&st.allOn)?everyone().then(function(l){ return l.filter(function(e){ return !st.off[e]; }); }):Promise.resolve(Object.keys(st.sel).filter(function(k){ return st.sel[k]; })))
       .then(function(list){ if(!list.length) return Promise.reject('signin'); return Promise.all(list.map(hash)).then(function(h){ return {to:h,n:list.length}; }); });
     who.then(function(w){
-      var start=st.when==='now'?Date.now():Date.parse(st.at);
+      var isLater=later(), start=isLater?Date.parse(st.at):Date.now();
       var m={id:'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),to:w.to,count:w.n,from:'Ayu Base6',title:st.title.trim(),body:st.body.trim(),start:isoLocal(start)};
       var ex=st.exp?Date.parse(st.exp):0; if(ex>0) m.expires=isoLocal(ex);
       if(st.aud!=='all') m.audience=st.aud;
       if(st.tabo) m.popup=false;
       if(st.lurl.trim()) m.link={text:(st.ltx.trim()||'Details').slice(0,40),url:st.lurl.trim()};
-      return edit(function(l){ l.push(m); return l; }).then(function(l){ return {l:l,w:w,later:st.when==='later'}; });
+      return edit(function(l){ l.push(m); return l; }).then(function(l){ return {l:l,w:w,later:isLater}; });
     }).then(function(r){
       st.sending=false; st.sent=r.l;
       st.msg=(r.later?'Scheduled for ':'Sent to ')+(r.later?fmtDT(Date.parse(st.at)):(r.w.to==='all'?'everyone.':r.w.n+(r.w.n===1?' person.':' people.')));
-      st.bad=false; st.title=''; st.body=''; st.when='now'; st.at=tmr8(); st.exp=''; st.ltx=''; st.lurl=''; st.aud='all'; st.tabo=false; st.sel={}; st.off={}; st.allOn=(st.mode==='all'); st.compose=false; paint();
+      st.bad=false; st.title=''; st.body=''; st.at=dflt().at; st.exp=dflt().exp; st.ltx=''; st.lurl=''; st.aud='all'; st.tabo=false; st.sel={}; st.off={}; st.allOn=(st.mode==='all'); st.compose=false; paint();
     },function(e){ st.sending=false; st.msg=typeof e==='string'?errTxt(e):ghErr(e); st.bad=true; if(e&&(e.code===401||e.code===403)) setTok(''); paint(); });
   }
   // ---- Sent list: loads only when the refresh icon is tapped
@@ -357,19 +359,18 @@ html body #sec-admin .ms-mh span{font:700 12px system-ui,sans-serif;color:#5b6f8
     if(a==='scard'&&e.target.closest('.ms-ed')) return;
     if(a==='emt'){ var mc=b.closest('.ms-ed'); if(mc){ [].forEach.call(mc.querySelectorAll('[data-a="emt"]'),function(x){ x.classList.toggle('on',x===b); }); saveEd(mc); } return; }
     if(a==='eaud'){ var ec=b.closest('.ms-ed'); if(ec){ [].forEach.call(ec.querySelectorAll('[data-a="eaud"]'),function(x){ x.classList.toggle('on',x===b); }); saveEd(ec); } return; }
-    if(a==='newm'){ st.compose=true; st.msg=''; st.bad=false; paint(); if(st.mode==='all'){ total(); if(!st.rows.length&&!st.busy) page(); } return; }
+    if(a==='newm'){ st.compose=true; if(!st.title&&!st.body){ st.at=dflt().at; st.exp=dflt().exp; } st.msg=''; st.bad=false; paint(); if(st.mode==='all'){ total(); if(!st.rows.length&&!st.busy) page(); } return; }
     if(a==='sfold'){ st.sfold=!st.sfold; paintSent(); return; }
     if(a==='closem'){ st.compose=false; st.msg=''; paint(); return; }
     if(a==='chip'){ st.sf=b.dataset.v; paintSent(); return; }
     if(a==='mon'){ var mk=b.dataset.k, cur=mkey(Date.now()), was=st.mopen[mk]!==undefined?st.mopen[mk]:(!!(st.sq.trim()||st.sf!=='all')||mk===cur); st.mopen[mk]=!was; paintList(); return; }
-    if(a==='when'){ st.when=b.dataset.v; paint(); return; }
     if(a==='sref'){ sref(); return; }
     if(a==='ssel'){ st.ssel=true; st.schk={}; paintSent(); return; }
     if(a==='sx'){ st.ssel=false; st.schk={}; paintSent(); return; }
     if(a==='sall'){ var al=shown(), all=al.every(function(m){ return st.schk[m.id]; }); st.schk={}; if(!all) al.forEach(function(m){ st.schk[m.id]=true; }); paintSent(); return; }
     if(a==='sdel'){ del(); return; }
     if(a==='odel'){ st.schk={}; st.schk[b.dataset.i]=true; del(); return; }
-    if(a==='reuse'){ var m=(st.sent||[]).filter(function(x){ return x.id===b.dataset.i; })[0]; if(m){ st.title=m.title||''; st.body=m.body||''; st.when='now'; st.compose=true; paint(); host.scrollIntoView&&host.scrollIntoView({block:'start'}); } return; }
+    if(a==='reuse'){ var m=(st.sent||[]).filter(function(x){ return x.id===b.dataset.i; })[0]; if(m){ st.title=m.title||''; st.body=m.body||''; st.compose=true; st.at=dflt().at; st.exp=dflt().exp; paint(); host.scrollIntoView&&host.scrollIntoView({block:'start'}); } return; }
     if(a==='scard'){ var id=b.dataset.i; if(st.ssel) st.schk[id]=!st.schk[id]; else st.sopen[id]=!st.sopen[id]; paintSent(); return; }
     if(a==='mode'){ var v=b.dataset.v; if(v===st.mode) return; st.mode=v; st.rows=[]; st.err=''; st.more=false; st.busy=false; seq++; st.sel={}; st.off={}; st.allOn=(v==='all'); if(v==='all'){ st.more=true; total(); paint(); page(); } else { paint(); } return; }
     if(a==='pick'){ var em=b.dataset.e; if(st.mode==='all'&&st.allOn) st.off[em]=!st.off[em]; else st.sel[em]=!st.sel[em]; var ck=b.querySelector('.du-ck'), on=isOn(em); if(ck){ ck.className='du-ck'+(on?' on':''); ck.textContent=on?'\u2713':''; ck.setAttribute('aria-pressed',on); } sum(); return; }
