@@ -43,7 +43,12 @@ html body #sec-admin .ms-ed .ef .ro{font:700 13px system-ui,sans-serif;color:#2b
 html body #sec-admin .ms-ed .ef .ms-chips{margin:0}
 html body #sec-admin .ms-ed textarea.ms-in{min-height:64px}
 html body #sec-admin .ms-ed .ms-tk2{display:flex;gap:7px;align-items:center;margin:7px 0;font:700 12.5px system-ui,sans-serif;color:#12365a}
-html body #sec-admin .ms-ed .ms-ef{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px}
+html body #sec-admin .ms-ed .ms-ef{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:22px}
+html body #sec-admin .ms-ed .ms-oa{justify-content:center}
+html body #sec-admin .ms-ed .ms-ef{flex-wrap:wrap;row-gap:0}
+html body #sec-admin .ms-ed .ms-ef .ms-st{flex:0 0 100%;text-align:center}
+html body #sec-admin .ms-ed .ms-ef .ms-st:not(:empty){margin-bottom:6px}
+html body #sec-admin .ms-ed .ms-ru[data-a="odel"]:not(#q1){background:#d93025;color:#fff}
 html body #sec-admin .ms-ed .ms-st{font:800 12px system-ui,sans-serif;color:#2f6a1f}
 html body #sec-admin .ms-ed .ms-st.e{color:#b3261e}
 html body #sec-admin .ms-ed small{display:block;margin-top:6px;font:600 11.5px/1.35 system-ui,sans-serif;color:#5b6f82}
@@ -268,7 +273,6 @@ html body #sec-admin .ms-mh span{font:700 12px system-ui,sans-serif;color:#5b6f8
       +'<div class="ef"><b>Show to</b><span class="ro">'+esc(whoTxt(m))+'</span></div>'
       +'<div class="ef"><b>Message type</b><div class="ms-chips">'+[['alert','Alert'],['inbox','Only inbox']].map(function(c){ return '<button type="button" class="ms-chip'+((m.popup===false?'inbox':'alert')===c[0]?' on':'')+'" data-a="emt" data-v="'+c[0]+'">'+c[1]+'</button>'; }).join('')+'</div></div>'
       +'<div class="ms-ef"><span class="ms-st" data-st></span><span class="ms-oa"><button type="button" class="ms-ru" data-a="reuse" data-i="'+esc(m.id)+'">Reuse</button><button type="button" class="ms-ru" data-a="odel" data-i="'+esc(m.id)+'">Delete</button></span></div>'
-      +(t<=Date.now()?'<small>Already sent: phones that got it keep the old text. Reuse shows it again as a new message.</small>':'')
       +'</div>';
   }
   function card(m){
@@ -370,7 +374,7 @@ html body #sec-admin .ms-mh span{font:700 12px system-ui,sans-serif;color:#5b6f8
     if(a==='sall'){ var al=shown(), all=al.every(function(m){ return st.schk[m.id]; }); st.schk={}; if(!all) al.forEach(function(m){ st.schk[m.id]=true; }); paintSent(); return; }
     if(a==='sdel'){ del(); return; }
     if(a==='odel'){ st.schk={}; st.schk[b.dataset.i]=true; del(); return; }
-    if(a==='reuse'){ var m=(st.sent||[]).filter(function(x){ return x.id===b.dataset.i; })[0]; if(m){ st.title=m.title||''; st.body=m.body||''; st.compose=true; st.at=dflt().at; st.exp=dflt().exp; paint(); host.scrollIntoView&&host.scrollIntoView({block:'start'}); } return; }
+    if(a==='reuse'){ var m=(st.sent||[]).filter(function(x){ return x.id===b.dataset.i; })[0]; if(m){ st.title=m.title||''; st.body=m.body||''; st.compose=true; st.msg=''; st.at=dflt().at; st.exp=dflt().exp; paint(); host.scrollIntoView&&host.scrollIntoView({block:'start'}); } return; }
     if(a==='scard'){ var id=b.dataset.i; if(st.ssel) st.schk[id]=!st.schk[id]; else st.sopen[id]=!st.sopen[id]; paintSent(); return; }
     if(a==='mode'){ var v=b.dataset.v; if(v===st.mode) return; st.mode=v; st.rows=[]; st.err=''; st.more=false; st.busy=false; seq++; st.sel={}; st.off={}; st.allOn=(v==='all'); if(v==='all'){ st.more=true; total(); paint(); page(); } else { paint(); } return; }
     if(a==='pick'){ var em=b.dataset.e; if(st.mode==='all'&&st.allOn) st.off[em]=!st.off[em]; else st.sel[em]=!st.sel[em]; var ck=b.querySelector('.du-ck'), on=isOn(em); if(ck){ ck.className='du-ck'+(on?' on':''); ck.textContent=on?'\u2713':''; ck.setAttribute('aria-pressed',on); } sum(); return; }
