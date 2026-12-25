@@ -42,6 +42,22 @@ html body #sec-admin .cf-q+.cf-btns{margin-top:10px}
 #cf-toast button{border:0;background:none;color:#8fd3ff;font:800 13px system-ui,sans-serif;cursor:pointer;padding:0}
 html body #sec-admin .cf-btns button:not(#q1){border:0;border-radius:13px;background:var(--cf-a);height:26px;padding:0 14px;font:inherit;font-size:.82rem;font-weight:800;line-height:26px;color:#fff;box-shadow:0 2px 5px rgba(0,0,0,.18);cursor:pointer}
 html body #sec-admin .cf-btns button:disabled{opacity:.5;box-shadow:none}
+html body #sec-admin .cf-jr:not(#q1){display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;margin:6px 0 0;border:0;border-radius:12px;background:color-mix(in srgb,var(--cf-a) 12%,#fff);padding:8px 10px;text-align:left;font:inherit;color:var(--cf-d);cursor:pointer}
+html body #sec-admin .cf-jr.o:not(#q1){background:color-mix(in srgb,var(--cf-a) 24%,#fff);border-radius:12px 12px 0 0}
+html body #sec-admin .cf-jr .jn{flex:1;min-width:0}
+html body #sec-admin .cf-jr b{display:block;font-size:.9rem;font-weight:800}
+html body #sec-admin .cf-jr small{display:block;font-size:.74rem;font-weight:600;line-height:1.3;color:color-mix(in srgb,var(--cf-d) 75%,#fff)}
+html body #sec-admin .cf-jr code{font:600 .68rem ui-monospace,Menlo,monospace;color:color-mix(in srgb,var(--cf-d) 65%,#fff)}
+html body #sec-admin .cf-jr svg{flex:none;width:16px;height:16px;transition:transform .2s}
+html body #sec-admin .cf-jr.o svg{transform:rotate(180deg)}
+html body #sec-admin .cf-jp{padding:10px;border-radius:0 0 12px 12px;background:color-mix(in srgb,var(--cf-a) 8%,#fff)}
+html body #sec-admin textarea.cf-jt{display:block;width:100%;box-sizing:border-box;min-height:200px;max-height:55vh;resize:vertical;border:1.5px solid color-mix(in srgb,var(--cf-a) 40%,#fff);border-radius:8px;background:#fff;padding:8px 9px;font:600 11.5px/1.45 ui-monospace,Menlo,monospace;white-space:pre;overflow:auto;color:#12365a}
+html body #sec-admin .cf-jf{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
+html body #sec-admin .cf-jf .cf-js{font:inherit;font-size:.78rem;font-weight:800;color:var(--cf-d)}
+html body #sec-admin .cf-jf .cf-js.e{color:#b3261e}
+html body #sec-admin .cf-jf span.b{display:flex;gap:8px}
+html body #sec-admin .cf-jf button:not(#q1){border:0;border-radius:13px;background:var(--cf-a);height:26px;padding:0 14px;font:inherit;font-size:.82rem;font-weight:800;line-height:26px;color:#fff;box-shadow:0 2px 5px rgba(0,0,0,.18);cursor:pointer}
+html body #sec-admin .cf-jf button:disabled{opacity:.5;box-shadow:none}
 html body #sec-admin .cf-tin{display:block;width:100%;box-sizing:border-box;margin:0;border:1.5px solid color-mix(in srgb,var(--cf-a) 55%,#fff);border-radius:8px;background:#fff;padding:7px 10px;font:inherit;font-size:.88rem;font-weight:600;color:var(--cf-d)}
 </style>
 <script id="admin-config-20261224-js">
@@ -51,7 +67,7 @@ html body #sec-admin .cf-tin{display:block;width:100%;box-sizing:border-box;marg
    connect, replace or remove it there. Each section's i button holds the details (the file, the repo, how to make a token). */
 (function(){
   var DEF={everyMinutes:60,soundFrom:9,soundTo:21,soundFromMin:540,soundToMin:1260};
-    var st={v:{everyMinutes:60,soundFrom:9,soundTo:21,soundFromMin:540,soundToMin:1260},busy:false,msg:'',bad:false,loaded:false,info:false,sinfo:false,replace:false,tokIn:'',rmc:false,bak:null,tmsg:'',tbad:false,tbusy:false}, host=null;
+    var st={v:{everyMinutes:60,soundFrom:9,soundTo:21,soundFromMin:540,soundToMin:1260},busy:false,msg:'',bad:false,loaded:false,info:false,sinfo:false,replace:false,tokIn:'',jf:{},jopen:'',jinfo:false,rmc:false,bak:null,tmsg:'',tbad:false,tbusy:false}, host=null;
   function esc(t){ return String(t==null?'':t).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
   function F(){ return window.ayuMsgFile; }
   function hr(h){ return (h%12||12)+(h<12?' am':' pm'); }
@@ -99,6 +115,50 @@ html body #sec-admin .cf-tin{display:block;width:100%;box-sizing:border-box;marg
     }
     return h+(st.tmsg?'<div class="cf-msg'+(st.tbad?' e':'')+'">'+esc(st.tmsg)+'</div>':'');
   }
+  // the repo's JSON files, listed and opened one at a time: see them, change them, save them to GitHub
+  var JF=[['config/messages.json','Messages','Messages sent from Admin, and the check schedule'],
+    ['occasions/occasions.json','Festival wishes','Festival dates, wishes and pictures'],
+    ['config/app-config.json','App switches','Switches for the Android app'],
+    ['config/tips.json','Tips','Tips shown in the app'],
+    ['config/backgrounds.json','Backgrounds','Section background scenes'],
+    ['config/app-download.json','Download button','The Android download on the website'],
+    ['config/android-app.json','App release','Latest Android release details'],
+    ['config/OurOtherSites.json','More from us','Links in More from us'],
+    ['content/reminders/reminders.json','Reminders','Wording of the reminders']];
+  var JI='<h5>What this is</h5><p>The settings files of the app and the website, kept in the repository <code>pyreddysharath/AyuBase6.com</code> on GitHub. Tap one to read it.</p>'
+    +'<h5>Changing one</h5><ul><li>Edit the text and tap Save. It is written to GitHub straight away and needs the token below.</li><li>The text must be valid JSON. Save checks it first and refuses a mistake, so nothing is written.</li><li>Websites follow a change in about a minute. The Android app reads most of them again within a day.</li><li>Reload shows what is on GitHub now and drops your edits.</li></ul>'
+    +'<h5>Good to know</h5><ul><li>Festival wishes: the festival dates and wording that start each season (Christmas and the others).</li><li>Messages: the messages from Admin that the Alerts tab lists, with the check schedule above.</li></ul>';
+  function jfSt(p){ return st.jf[p]||(st.jf[p]={txt:'',sha:'',busy:false,msg:'',bad:false,loaded:false,top:'o'}); }
+  function jfPanel(p){
+    var f=jfSt(p), has=!!(F()&&F().tok());
+    return '<div class="cf-jp"><textarea class="cf-jt" data-f="jtx" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="'+esc(p)+'"'+(f.loaded?'':' readonly')+'>'+esc(f.busy&&!f.loaded?'Loading\u2026':f.txt)+'</textarea>'
+      +'<div class="cf-jf"><span class="cf-js'+(f.bad?' e':'')+'">'+esc(f.busy&&f.loaded?'Saving\u2026':f.msg)+'</span><span class="b"><button type="button" data-a="jfr" data-p="'+esc(p)+'"'+(f.busy?' disabled':'')+'>Reload</button><button type="button" data-a="jfs" data-p="'+esc(p)+'"'+((f.busy||!f.loaded||!has)?' disabled':'')+'>Save</button></span></div></div>';
+  }
+  function jfBlock(){
+    return JF.map(function(x){
+      var o=st.jopen===x[0];
+      return '<button type="button" class="cf-jr'+(o?' o':'')+'" data-a="jfo" data-p="'+esc(x[0])+'" aria-expanded="'+o+'"><span class="jn"><b>'+esc(x[1])+'</b><small>'+esc(x[2])+'</small><code>'+esc(x[0])+'</code></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>'+(o?jfPanel(x[0]):'');
+    }).join('');
+  }
+  function jfLoad(p){
+    var f=jfSt(p); f.busy=true; f.msg=''; f.bad=false; paint();
+    F().rawFile(p).then(function(r){ f.busy=false; f.loaded=true; f.txt=r.text; f.sha=r.sha; try{ f.top=Array.isArray(JSON.parse(r.text))?'a':'o'; }catch(e){ f.top='o'; } paint(); },
+      function(e){ f.busy=false; f.msg=F().err(e); f.bad=true; if(e&&(e.code===401||e.code===403)&&F().tok()) F().setTok(''); paint(); });
+  }
+  function jfSave(p){
+    var f=jfSt(p); if(f.busy||!f.loaded) return;
+    if(!F().tok()){ f.msg='Connect a token below first.'; f.bad=true; paint(); return; }
+    var o; try{ o=JSON.parse(f.txt); }catch(e){ f.msg='Not valid JSON: '+String(e.message||e).slice(0,90); f.bad=true; paint(); return; }
+    if(!o||typeof o!=='object'||(Array.isArray(o)?'a':'o')!==f.top){ f.msg=f.top==='a'?'This file must stay a list [ ].':'This file must stay an object { }.'; f.bad=true; paint(); return; }
+    if(p==='config/messages.json'){
+      var bad='', seen={}; if(!Array.isArray(o.messages)) bad='The file needs a "messages" list.';
+      else o.messages.forEach(function(m,i){ if(bad) return; if(!m||typeof m.id!=='string'||!m.id.trim()) bad='Message '+(i+1)+' needs an "id".'; else if(seen[m.id]) bad='The id "'+m.id+'" is used twice.'; else if(!(m.title||m.body)) bad='Message '+(i+1)+' needs a title or a body.'; if(m) seen[m.id]=1; });
+      if(bad){ f.msg=bad; f.bad=true; paint(); return; }
+    }
+    var txt=f.txt.replace(/\s+$/,'')+'\n'; f.busy=true; f.msg=''; f.bad=false; paint();
+    F().putFile(p,txt,f.sha).then(function(r){ f.busy=false; f.txt=txt; if(r.sha) f.sha=r.sha; f.msg='\u2713 Saved'; f.bad=false; paint(); if(!r.sha) jfLoad(p); },
+      function(e){ f.busy=false; f.bad=true; f.msg=(e&&(e.code===409||e.code===422))?'The file changed meanwhile. Tap Reload, then redo your edit.':F().err(e); if(e&&(e.code===401||e.code===403)) F().setTok(''); paint(); });
+  }
   var SAVEI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
   var CLOCK='<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
   function head(title,key,open,label,tail){
@@ -113,6 +173,7 @@ html body #sec-admin .cf-tin{display:block;width:100%;box-sizing:border-box;marg
       +'<div class="cf-r"><b>Notify until</b><button type="button" class="cf-t" data-a="tm" data-k="soundToMin" aria-label="Notify until">'+CLOCK+'<span>'+clk(st.v.soundToMin)+'</span></button></div>'
       +'<button type="button" class="cf-save" data-a="cfs"'+((!has||st.busy)?' disabled':'')+'>'+SAVEI+(st.busy?'Saving\u2026':'Save')+'</button>'
       +(st.msg?'<div class="cf-msg'+(st.bad?' e':'')+'">'+esc(st.msg)+'</div>':'')
+      +'</div><div class="cf-box">'+head('JSON files','jfi',st.jinfo,'About the JSON files')+(st.jinfo?'<div class="cf-info">'+JI+'</div>':'')+jfBlock()
       +'</div><div class="cf-box">'+head('Token','cfi',st.info,'About the token')
       +(st.info?'<div class="cf-info">'+STEPS+'</div>':'')+tokBlock()+'</div>';
   }
@@ -154,12 +215,12 @@ html body #sec-admin .cf-tin{display:block;width:100%;box-sizing:border-box;marg
     mount:function(el){
       if(!el) return; host=el; paint();
       el.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('[data-a]'); if(!b) return; var a=b.dataset.a;
-        if(a==='cfr') load(); else if(a==='cfs') save(); else if(a==='cfi'){ st.info=!st.info; paint(); } else if(a==='csi'){ st.sinfo=!st.sinfo; paint(); }
+        if(a==='cfr') load(); else if(a==='cfs') save(); else if(a==='cfi'){ st.info=!st.info; paint(); } else if(a==='csi'){ st.sinfo=!st.sinfo; paint(); } else if(a==='jfi'){ st.jinfo=!st.jinfo; paint(); } else if(a==='jfo'){ var jp=b.dataset.p; st.jopen=(st.jopen===jp)?'':jp; if(st.jopen&&!jfSt(jp).loaded&&!jfSt(jp).busy) jfLoad(jp); else paint(); } else if(a==='jfr') jfLoad(b.dataset.p); else if(a==='jfs') jfSave(b.dataset.p);
         else if(a==='ev'){ var dp=window.ayuDurationPicker; if(typeof dp==='function'){ dp(st.v.everyMinutes,function(n){ st.v.everyMinutes=Math.min(1440,Math.max(15,Math.round(n))); paint(); },{min:15,label:function(n){ return 'Check every '+dur(n); }}); var ovs=document.querySelectorAll('.tp-overlay'), ov=ovs[ovs.length-1]; if(ov){ var t=ov.querySelector('.tp-title'); if(t) t.textContent='Check every'; var ac=(getComputedStyle(document.documentElement).getPropertyValue('--footer-accent')||'').trim()||'#4f9e30'; ov.style.setProperty('--alert-2',ac); } } }
         else if(a==='tm'){ var k=b.dataset.k, pk=window.ayuPickTime; if(typeof pk==='function'){ var col=(getComputedStyle(document.documentElement).getPropertyValue('--footer-accent')||'').trim()||'#4f9e30'; pk(st.v[k],5,col,function(m){ st.v[k]=((Math.round(m)%1440)+1440)%1440; st.v.soundFrom=Math.floor(st.v.soundFromMin/60); st.v.soundTo=Math.floor(st.v.soundToMin/60); paint(); }); } }
         else if(a==='tkr'){ st.replace=true; st.tokIn=''; st.tmsg=''; paint(); } else if(a==='tkc'){ st.replace=false; st.tokIn=''; st.tmsg=''; paint(); }
         else if(a==='tkx'){ st.rmc=true; paint(); } else if(a==='tkn'){ st.rmc=false; paint(); } else if(a==='tky') rmTok(); else if(a==='tks') saveTok(); });
-      el.addEventListener('input',function(e){ if(e.target&&e.target.dataset&&e.target.dataset.f==='tokIn') st.tokIn=e.target.value; });
+      el.addEventListener('input',function(e){ var d=e.target&&e.target.dataset; if(!d) return; if(d.f==='tokIn') st.tokIn=e.target.value; else if(d.f==='jtx'&&st.jopen){ var f=jfSt(st.jopen); f.txt=e.target.value; if(f.msg){ f.msg=''; f.bad=false; var sp=el.querySelector('.cf-js'); if(sp){ sp.textContent=''; sp.className='cf-js'; } } } });
       el.addEventListener('change',function(e){ if(e.target&&e.target.dataset&&e.target.dataset.f==='exp'){ F().setExp(e.target.value); paint(); } });
     }
   };
