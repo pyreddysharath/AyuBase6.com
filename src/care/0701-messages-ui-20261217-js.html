@@ -29,7 +29,7 @@ html body #sec-admin .ms-c b{display:block;font:800 13.5px/1.3 system-ui,sans-se
 html body #sec-admin .ms-c em{display:block;margin-top:2px;font:700 11.5px system-ui,sans-serif;font-style:normal;color:#5b6f82}
 html body #sec-admin .ms-c p{margin:5px 0 0;font:600 12.5px/1.4 system-ui,sans-serif;color:#2b4660;white-space:pre-wrap;word-break:break-word;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 html body #sec-admin .ms-c.o p{display:block;-webkit-line-clamp:unset}
-html body #sec-admin .ms-c .ms-ru{margin-top:8px}
+html body #sec-admin .ms-c .ms-oa{display:flex;gap:8px;margin-top:8px}
 html body #sec-admin .ms-c.f{border-color:color-mix(in srgb,var(--footer-accent,#2a649a) 55%,#fff);background:#f4f9fd}
 #ms-toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:2147483001;display:flex;gap:14px;align-items:center;max-width:calc(100% - 24px);background:#1f2d3a;color:#fff;padding:11px 16px;border-radius:12px;font:700 13px system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.3)}
 #ms-toast button{border:0;background:none;color:#8fd3ff;font:800 13px system-ui,sans-serif;cursor:pointer;padding:0}
@@ -203,7 +203,7 @@ html body #sec-admin .ms-mh span{font:700 12px system-ui,sans-serif;color:#5b6f8
     var t=Date.parse(m.start||0), later=t>Date.now(), op=!!st.sopen[m.id], on=!!st.schk[m.id], who=m.to==='all'?'everyone':((m.count||(m.to&&m.to.length)||0)+((m.count||1)===1?' person':' people'));
     return '<div class="ms-c'+(op?' o':'')+(on?' f':'')+'" data-a="scard" data-i="'+esc(m.id)+'">'+(st.ssel?'<button type="button" class="du-ck'+(on?' on':'')+'" aria-pressed="'+on+'" aria-label="Select">'+(on?'\u2713':'')+'</button>':'')
       +'<div class="ct"><b>'+esc(m.title||m.body)+'</b><em>'+(later?'Scheduled for ':'Sent ')+esc(fmtDT(t))+' \u00b7 To '+esc(who)+'</em>'+(m.title&&m.body?'<p>'+esc(m.body)+'</p>':'')
-      +(op&&!st.ssel?'<button type="button" class="ms-ru" data-a="reuse" data-i="'+esc(m.id)+'">Reuse</button>':'')+'</div></div>';
+      +(op&&!st.ssel?'<div class="ms-oa"><button type="button" class="ms-ru" data-a="reuse" data-i="'+esc(m.id)+'">Reuse</button><button type="button" class="ms-ru" data-a="odel" data-i="'+esc(m.id)+'">Delete</button></div>':'')+'</div></div>';
   }
   // year, then month, newest first; the current month is open, older months are folded (a search or filter opens every month that has a match)
   function paintList(){
@@ -271,6 +271,7 @@ html body #sec-admin .ms-mh span{font:700 12px system-ui,sans-serif;color:#5b6f8
     if(a==='sx'){ st.ssel=false; st.schk={}; paintSent(); return; }
     if(a==='sall'){ var al=shown(), all=al.every(function(m){ return st.schk[m.id]; }); st.schk={}; if(!all) al.forEach(function(m){ st.schk[m.id]=true; }); paintSent(); return; }
     if(a==='sdel'){ del(); return; }
+    if(a==='odel'){ st.schk={}; st.schk[b.dataset.i]=true; del(); return; }
     if(a==='reuse'){ var m=(st.sent||[]).filter(function(x){ return x.id===b.dataset.i; })[0]; if(m){ st.title=m.title||''; st.body=m.body||''; st.when='now'; st.compose=true; paint(); host.scrollIntoView&&host.scrollIntoView({block:'start'}); } return; }
     if(a==='scard'){ var id=b.dataset.i; if(st.ssel) st.schk[id]=!st.schk[id]; else st.sopen[id]=!st.sopen[id]; paintSent(); return; }
     if(a==='mode'){ var v=b.dataset.v; if(v===st.mode) return; st.mode=v; st.rows=[]; st.err=''; st.more=false; st.busy=false; seq++; st.sel={}; st.off={}; st.allOn=(v==='all'); if(v==='all'){ st.more=true; total(); paint(); page(); } else { paint(); } return; }
