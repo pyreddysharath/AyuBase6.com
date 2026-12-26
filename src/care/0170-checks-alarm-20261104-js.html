@@ -707,7 +707,7 @@
     var mr=$('custom-reminders-card'); if(!mr || $('rem-alarm-card')) return;
     var wrap=document.createElement('div'); wrap.id='rem-alarm-card'; wrap.className='alert-card';
     wrap.innerHTML='<div class="alert-card-hdr"><h2><span class="section-title-text">Alarm</span></h2></div>'
-      +(APP?'<div class="ayu-tap-row" id="rem-tap-row"><div class="ayu-tap-t"><b>Tapping the phone time opens</b><small id="rem-tap-sub"></small></div><button type="button" role="switch" class="ayu-tap-sw" id="rem-tap-sw" aria-label="Tapping the phone time opens the Ayu Base6 clock" aria-checked="false"></button></div>':'')
+      +(APP?'<div class="ayu-tap-row" id="rem-tap-row"><div class="ayu-tap-t"><b>Tapping the phone time opens</b><small id="rem-tap-sub"></small></div><span class="ayu-tap-r"><button type="button" class="calc-info-btn rout-info-btn ayu-tap-ibtn" id="rem-tap-ibtn" title="About this" aria-label="About tapping the phone time" aria-expanded="false">i</button><button type="button" role="switch" class="ayu-tap-sw" id="rem-tap-sw" aria-label="Tapping the phone time opens the Ayu Base6 clock" aria-checked="false"></button></span></div><div class="ayu-tap-note" id="rem-tap-info" hidden>The time at the top of your phone opens Ayu Base6 clock while an Ayu Base6 alarm is set. With no alarm set, your phone opens its own clock.</div>':'')
       +(APP?'<div class="ayu-alarms-title" id="rem-alarms-title"><span>Your alarms</span><i></i></div>':'')
       +'<div id="rem-alarm-list" class="ayu-list"></div>'
       +'<div class="ayu-add-row"><button type="button" class="ayu-add-btn" id="rem-alarm-add"><span class="ayu-add-plus" aria-hidden="true">+</span><span>Add an alarm</span></button>'
@@ -719,6 +719,7 @@
       function cur(){ try{ return localStorage.getItem('ayuAlarmTap')==='app' ? 'app' : 'clock'; }catch(e){ return 'clock'; } }
       function paint(){ var on=cur()==='app'; sw.setAttribute('aria-checked',String(on)); sub.textContent=on ? 'Ayu Base6 clock' : 'Phone clock'; }
       sw.addEventListener('click',function(){ try{ localStorage.setItem('ayuAlarmTap',cur()==='app'?'clock':'app'); }catch(e){} paint(); changed(); });
+      var ti=$('rem-tap-ibtn'), tn=$('rem-tap-info'); if(ti&&tn) ti.addEventListener('click',function(){ tn.hidden=!tn.hidden; ti.setAttribute('aria-expanded',String(!tn.hidden)); });
       paint(); })();
     $('rem-al-ibtn').addEventListener('click',function(){ var i=$('rem-al-info'); i.hidden=!i.hidden; this.setAttribute('aria-expanded',String(!i.hidden)); });
     $('rem-alarm-add').addEventListener('click',function(){
