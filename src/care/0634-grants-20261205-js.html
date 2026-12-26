@@ -4,7 +4,7 @@
 (function(){
   // only the dashboard numbers are kept on this device (no names, no emails): shown at once, refreshed with the ↻ button
   var SK='ayuAdmDash';
-  function keep(){ try{ if(st.dash) localStorage.setItem(SK,JSON.stringify({dash:{trials:st.dash.trials,running:st.dash.running,ending:st.dash.ending,subs:st.dash.subs,subsEnding:st.dash.subsEnding,at:st.dash.at||Date.now(),ok:true},adj:st.adj,gc:st.rows?st.rows.filter(function(r){ return !/^_/.test(r.email); }).length:st.gc})); }catch(e){} }
+  function keep(){ try{ if(st.dash&&st.adj) localStorage.setItem(SK,JSON.stringify({dash:{trials:st.dash.trials,running:st.dash.running,ending:st.dash.ending,subs:st.dash.subs,subsEnding:st.dash.subsEnding,at:st.dash.at||Date.now(),ok:true},adj:st.adj,gc:st.rows?st.rows.filter(function(r){ return !/^_/.test(r.email); }).length:st.gc})); }catch(e){} }
   function fresh(){ var o=fresh0(); try{ var k=JSON.parse(localStorage.getItem(SK)||'null'); if(k&&k.dash&&k.dash.ok){ o.dash=k.dash; o.adj=k.adj||null; o.gc=k.gc==null?null:+k.gc; } }catch(e){} return o; }
   function fresh0(){ return {gc:null,rows:null,busy:false,err:'',q:'',edit:'',draft:null,msg:'',sec:'trials',pl:'',gpl:'all',adj:null,adjBusy:false,pf:'search',pn:10,tn:10,tall:{rows:[],busy:false,more:true,err:''},pall:{rows:[],busy:false,more:true,err:''},dash:null,dbusy:false,derr:'',tq:'',dm:'start',df:'',dt:'',dall:{rows:[],busy:false,more:false,err:''},nm:{},trows:null,tbusy:false,terr:'',fm:'plan',pick:false,xo:false,sbo:false,xb:'',ext:null,extBusy:false,sel:{},ef:{plan:'trial',start:'',end:'',days:''},emsg:'',ebusy:false,pq:'',prows:null,pbusy:false,perr:''}; }
   var st=fresh(), host=null, me='', tmr={};
@@ -84,12 +84,16 @@
     var d=st.dash, adj=st.adj||{running:0,ending:0}, g=st.rows?st.rows.filter(function(r){ return !/^_/.test(r.email); }).length:st.gc;
     var at=d&&d.at?(new Date(d.at).toDateString()===new Date().toDateString()?'':new Date(d.at).toLocaleDateString('en-GB',{day:'numeric',month:'short'})+', ')+new Date(d.at).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}):'';
     var m=function(l,v,c){ return '<div class="du-m"><span>'+l+'</span><b style="color:'+c+'">'+v+'</b></div>'; };
-    var run=d?Math.max(0,d.running-adj.running):null, en=d?Math.max(0,d.ending-adj.ending):null;
+    // the numbers change only when the new ones are complete (counts AND the grant adjustment): while a refresh is running the last complete numbers stay, so nothing shows a raw number first and then jumps
+    if(d&&st.adj) st.last={run:Math.max(0,d.running-st.adj.running),en:Math.max(0,d.ending-st.adj.ending),subs:d.subs,subsEnding:d.subsEnding,trials:d.trials,at:d.at};
+    var L=st.last||null;
+    if(L) at=(new Date(L.at).toDateString()===new Date().toDateString()?'':new Date(L.at).toLocaleDateString('en-GB',{day:'numeric',month:'short'})+', ')+new Date(L.at).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
+    var run=L?L.run:null, en=L?L.en:null;
     var h='<div class="du-d"><div class="du-dh">Dashboard<small>'+(st.dbusy?'Loading…':(at?'Updated '+esc(at):''))+'<button type="button" class="du-rf'+(st.dbusy?' spin':'')+'" data-a="ds-rf" aria-label="Refresh the numbers" title="Refresh">\u21bb</button></small></div>'
       +(st.derr?'<div class="gr-e">'+esc(st.derr)+'</div>':'')
       +'<div class="du-g2">'+m('Trial running',num(run),'#13806c')+m('Trial ends in 7 days',num(en),'#c77d00')
-      +m('Subscribed',num(d&&d.subs),'#4f8a22')+m('Subscription ends in 7 days',num(d&&d.subsEnding),'#c77d00')+'</div><div class="du-pr"><button type="button" class="du-pp" data-a="play-open">\u25B6 Open Play Console \u2197</button></div></div>';
-    var sw=[['trials','All',d?num(d.trials):'–'],['grants','Grants',(st.rows||g!=null)?num(g):'–']];
+      +m('Subscribed',num(L&&L.subs),'#4f8a22')+m('Subscription ends in 7 days',num(L&&L.subsEnding),'#c77d00')+'</div><div class="du-pr"><button type="button" class="du-pp" data-a="play-open">\u25B6 Open Play Console \u2197</button></div></div>';
+    var sw=[['trials','All',L?num(L.trials):'–'],['grants','Grants',(st.rows||g!=null)?num(g):'–']];
     h+='<div class="du-sw" role="tablist">'+sw.map(function(x){ return '<button type="button" role="tab" data-a="sec" data-s="'+x[0]+'" class="'+(st.sec===x[0]?'on':'')+'" aria-selected="'+(st.sec===x[0])+'">'+x[1]+(x[2]==='–'?'':'<small>'+x[2]+'</small>')+'</button>'; }).join('')+'</div>';
     return h;
   }
