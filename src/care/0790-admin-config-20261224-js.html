@@ -73,6 +73,21 @@ html body #sec-admin .cf-jf span.b{display:flex;gap:8px}
 html body #sec-admin .cf-jf button:not(#q1){border:0;border-radius:13px;background:var(--cf-a);height:26px;padding:0 14px;font:inherit;font-size:.82rem;font-weight:800;line-height:26px;color:#fff;box-shadow:0 2px 5px rgba(0,0,0,.18);cursor:pointer}
 html body #sec-admin .cf-jf button:disabled{opacity:.5;box-shadow:none}
 html body #sec-admin .cf-tin{display:block;width:100%;box-sizing:border-box;margin:0;border:1.5px solid color-mix(in srgb,var(--cf-a) 55%,#fff);border-radius:8px;background:#fff;padding:7px 10px;font:inherit;font-size:.88rem;font-weight:600;color:var(--cf-d)}
+/* GitHub tab: each section has a soft green header band with an icon and a one-line summary */
+html body #sec-admin .cf-box{padding:0!important;overflow:hidden;border:0!important;border-radius:20px!important;background:#fff!important;margin:0 0 20px!important;box-shadow:0 4px 14px color-mix(in srgb,var(--cf-a) 26%,transparent)!important}
+html body #sec-admin .cf-box.c{margin-bottom:20px!important}
+html body #sec-admin .cf-h{margin:0!important;padding:13px 14px!important;gap:11px!important;background:linear-gradient(100deg,color-mix(in srgb,var(--cf-a) 88%,#000),color-mix(in srgb,var(--cf-a) 80%,#fff))}
+html body #sec-admin .cf-h h4{color:#fff!important}
+html body #sec-admin .cf-box:not(.c)>*:not(.cf-h){margin:12px 14px 0}
+html body #sec-admin .cf-box:not(.c){padding-bottom:16px!important}
+html body #sec-admin .cf-ic{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:rgba(255,255,255,.24);color:#fff}
+html body #sec-admin .cf-ht{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+html body #sec-admin .cf-ht small{font-size:.74rem;font-weight:600;line-height:1.25;color:#fff;opacity:.92;overflow-wrap:anywhere}
+html body #sec-admin .cf-h .cf-cv{margin-left:0!important;color:#fff!important}
+html body #sec-admin .cf-h .cf-i:not(#q1){border-color:rgba(255,255,255,.75)!important;color:#fff!important}
+html body #sec-admin .cf-h .cf-i[aria-expanded="true"]:not(#q1){background:#fff!important;color:var(--cf-d)!important}
+html body #sec-admin .cf-h .cf-rf:not(#q1){margin-left:0;background:rgba(255,255,255,.26)!important;box-shadow:none!important}
+html body #sec-admin .cf-h .cf-td{border-color:transparent}
 </style>
 <script id="admin-config-20261224-js">
 /* Admin > GitHub: the schedule every phone and the website follow, kept in the "settings" part of config/messages.json on GitHub:
@@ -196,9 +211,16 @@ html body #sec-admin .cf-tin{display:block;width:100%;box-sizing:border-box;marg
   var SAVEI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
   var CLOCK='<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
   var CHEV2='<svg class="cf-dn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+  var IC={sch:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',jf:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4C6 4 6 6 6 8s0 3-2 4c2 1 2 2 2 4s0 4 2 4M16 4c2 0 2 2 2 4s0 3 2 4c-2 1-2 2-2 4s0 4-2 4"/></svg>',tok:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/></svg>'};
+  function sumLine(k){
+    var q=function(m){ return clk(m).replace(':00',''); };
+    if(k==='sch') return 'Every '+dur(st.v.everyMinutes)+' \u00b7 '+q(st.v.soundFromMin)+' \u2013 '+q(st.v.soundToMin);
+    if(k==='jf') return JF.length+' files on GitHub';
+    return (F()&&F().tok())?'Token saved on this device':'No token connected';
+  }
   var CHEV='<svg class="cf-cv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
   function head(title,key,open,label,tail,k,dot){
-    return '<div class="cf-h" data-a="sec" data-k="'+k+'" role="button" aria-expanded="'+!!st.op[k]+'"><h4>'+title+'</h4>'+(dot?'<i class="cf-td" title="Token expires soon"></i>':'')+(tail||'')+'<button type="button" class="cf-i" data-a="'+key+'" data-k="'+k+'" aria-expanded="'+open+'" aria-label="'+label+'">i</button>'+CHEV+'</div>';
+    return '<div class="cf-h" data-a="sec" data-k="'+k+'" role="button" aria-expanded="'+!!st.op[k]+'"><span class="cf-ic">'+IC[k]+'</span><span class="cf-ht"><h4>'+title+'</h4><small>'+esc(sumLine(k))+'</small></span>'+(dot?'<i class="cf-td" title="Token expires soon"></i>':'')+(tail||'')+'<button type="button" class="cf-i" data-a="'+key+'" data-k="'+k+'" aria-expanded="'+open+'" aria-label="'+label+'">i</button>'+CHEV+'</div>';
   }
   function box(k,title,key,open,label,tail,body,dot){
     var o=!!st.op[k];
