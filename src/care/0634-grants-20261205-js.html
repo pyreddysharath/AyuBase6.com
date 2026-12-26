@@ -83,7 +83,7 @@
   function top(){
     var d=st.dash, adj=st.adj||{running:0,ending:0}, g=st.rows?st.rows.filter(function(r){ return !/^_/.test(r.email); }).length:st.gc;
     var at=d&&d.at?(new Date(d.at).toDateString()===new Date().toDateString()?'':new Date(d.at).toLocaleDateString('en-GB',{day:'numeric',month:'short'})+', ')+new Date(d.at).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}):'';
-    var m=function(l,v,c){ return '<div class="du-m"><span>'+l+'</span><b style="color:'+c+'">'+v+'</b></div>'; };
+    var m=function(l,v,c,bg){ return '<div class="du-m dm" style="--dc:'+c+';--db:'+bg+'"><span>'+l+'</span><b>'+v+'</b></div>'; };
     // the numbers change only when the new ones are complete (counts AND the grant adjustment): while a refresh is running the last complete numbers stay, so nothing shows a raw number first and then jumps
     if(d&&st.adj) st.last={run:Math.max(0,d.running-st.adj.running),en:Math.max(0,d.ending-st.adj.ending),subs:d.subs,subsEnding:d.subsEnding,trials:d.trials,at:d.at};
     var L=st.last||null;
@@ -91,8 +91,9 @@
     var run=L?L.run:null, en=L?L.en:null;
     var h='<div class="du-d"><div class="du-dh">Dashboard<small>'+(st.dbusy?'Loading…':(at?'Updated '+esc(at):''))+'<button type="button" class="du-rf'+(st.dbusy?' spin':'')+'" data-a="ds-rf" aria-label="Refresh the numbers" title="Refresh">\u21bb</button></small></div>'
       +(st.derr?'<div class="gr-e">'+esc(st.derr)+'</div>':'')
-      +'<div class="du-g2">'+m('Trial running',num(run),'#13806c')+m('Trial ends in 7 days',num(en),'#c77d00')
-      +m('Subscribed',num(L&&L.subs),'#4f8a22')+m('Subscription ends in 7 days',num(L&&L.subsEnding),'#c77d00')+'</div><div class="du-pr"><button type="button" class="du-pp" data-a="play-open">\u25B6 Open Play Console \u2197</button></div></div>';
+      +'<div class="du-g2 dg">'+m('Total users',L?num(L.trials):'\u2013','#0e8fb0','#dff2f8')+m('Grants',(st.rows||g!=null)?num(g):'\u2013','#5d8f1a','#e9f3d8')
+      +m('Trials',num(run),'#13806c','#e3f4ef')+m('Trial ends in 7 days',num(en),'#13806c','#e3f4ef')
+      +m('Subscribed',num(L&&L.subs),'#2f6fb5','#e1ecf9')+m('Subscription ends in 7 days',num(L&&L.subsEnding),'#2f6fb5','#e1ecf9')+'</div><div class="du-pr"><button type="button" class="du-pp" data-a="play-open">\u25B6 Open Play Console \u2197</button></div></div>';
     var sw=[['trials','All',L?num(L.trials):'–'],['grants','Grants',(st.rows||g!=null)?num(g):'–']];
     h+='<div class="du-sw" role="tablist">'+sw.map(function(x){ return '<button type="button" role="tab" data-a="sec" data-s="'+x[0]+'" class="'+(st.sec===x[0]?'on':'')+'" aria-selected="'+(st.sec===x[0])+'">'+x[1]+(x[2]==='–'?'':'<small>'+x[2]+'</small>')+'</button>'; }).join('')+'</div>';
     return h;
