@@ -19,6 +19,7 @@ html body #sec-admin .ms-tk small{display:block;font:600 11.5px/1.35 system-ui,s
 html body #sec-admin .ms-tk button:not(#q1),html body #sec-admin .ms-sa button:not(#q1),html body #sec-admin .ms-sb button:not(#q1),html body #sec-admin .ms-ru:not(#q1){border:1.5px solid color-mix(in srgb,var(--footer-accent,#2a649a) 55%,#fff);border-radius:9px;background:#fff;padding:5px 12px;font:800 12px system-ui,sans-serif;color:color-mix(in srgb,var(--footer-accent,#2a649a) 80%,#000);cursor:pointer}
 html body #sec-admin .ms-tk button.s:not(#q1){margin-top:8px}
 html body #sec-admin .ms-sa{display:flex;gap:8px;align-items:center}
+html body #sec-admin .ms-up{font-size:.72rem;font-weight:600;opacity:.7;white-space:nowrap}
 html body #sec-admin .ms-sa .ms-rf:not(#q1){padding:3px 9px;font-size:16px;line-height:1}
 html body #sec-admin .ms-sb{display:flex;gap:8px;align-items:center;margin:8px 0;font:800 12.5px system-ui,sans-serif;color:#12365a}
 html body #sec-admin .ms-sb span{margin-right:auto}
@@ -103,7 +104,12 @@ html body #sec-admin .ms-mh span{font:700 12px system-ui,sans-serif;color:#5b6f8
   function dflt(){ return {at:lt(Date.now()),exp:lt(Date.now()+7*864e5)}; }   // Start on = now, Ends on = 7 days later
   function later(){ var t=Date.parse(st.at); return t>Date.now()+60000; }
   function tmr8(){ var d=new Date(); d.setDate(d.getDate()+1); return iso(1)+'T08:00'; }
-  function fresh(){ return {mode:'search',q:'',rows:[],busy:false,err:'',more:false,sel:{},allOn:true,off:{},total:null,title:'',body:'',at:lt(Date.now()),exp:lt(Date.now()+7*864e5),ltx:'',lurl:'',aud:'all',tabo:false,more:false,sending:false,msg:'',bad:false,compose:false,mo:false,sq:'',sf:'all',emh:'',mopen:{},sent:null,sbusy:false,sfold:false,serr:'',sopen:{},ssel:false,schk:{},gone:{},pend:null}; }
+  // the sent list is kept on this device (it is only read with the admin's GitHub token): shown at once, refreshed with the ↻ button
+  var MK='ayuAdmSent';
+  function keepSent(){ try{ if(st.sent){ var t=JSON.stringify({sent:st.sent,at:st.sat||Date.now()}); if(t.length<400000) localStorage.setItem(MK,t); } }catch(e){} }
+  function fresh(){ var o=fresh0(); try{ var k=JSON.parse(localStorage.getItem(MK)||'null'); if(k&&Array.isArray(k.sent)){ o.sent=k.sent; o.sat=k.at||0; } }catch(e){} return o; }
+  function upAt(t){ if(!t) return ''; var d=new Date(t); return (d.toDateString()===new Date().toDateString()?'':d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})+', ')+d.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}); }
+  function fresh0(){ return {sat:0,mode:'search',q:'',rows:[],busy:false,err:'',more:false,sel:{},allOn:true,off:{},total:null,title:'',body:'',at:lt(Date.now()),exp:lt(Date.now()+7*864e5),ltx:'',lurl:'',aud:'all',tabo:false,more:false,sending:false,msg:'',bad:false,compose:false,mo:false,sq:'',sf:'all',emh:'',mopen:{},sent:null,sbusy:false,sfold:false,serr:'',sopen:{},ssel:false,schk:{},gone:{},pend:null}; }
   var st=fresh(), host=null, tmr=0, seq=0, PG=10;
   function esc(t){ return String(t==null?'':t).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
   function fmtD(t){ return new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}); }
@@ -253,7 +259,7 @@ html body #sec-admin .ms-mh span{font:700 12px system-ui,sans-serif;color:#5b6f8
       if(st.lurl.trim()) m.link={text:(st.ltx.trim()||'Details').slice(0,40),url:st.lurl.trim()};
       return edit(function(l){ l.push(m); return l; }).then(function(l){ return {l:l,w:w,later:isLater}; });
     }).then(function(r){
-      st.sending=false; st.sent=r.l;
+      st.sending=false; st.sent=r.l; keepSent();
       st.msg=(r.later?'Scheduled for ':'Sent to ')+(r.later?fmtDT(Date.parse(st.at)):(r.w.to==='all'?'everyone.':r.w.n+(r.w.n===1?' person.':' people.')));
       st.bad=false; st.title=''; st.body=''; st.at=dflt().at; st.exp=dflt().exp; st.ltx=''; st.lurl=''; st.aud='all'; st.tabo=false; st.sel={}; st.off={}; st.allOn=(st.mode==='all'); st.compose=false; paint();
     },function(e){ st.sending=false; st.msg=typeof e==='string'?errTxt(e):ghErr(e); st.bad=true; if(e&&(e.code===401||e.code===403)) setTok(''); paint(); });
@@ -317,7 +323,7 @@ html body #sec-admin .ms-mh span{font:700 12px system-ui,sans-serif;color:#5b6f8
   }
   function paintSent(){
     var h=host&&host.querySelector('#ms-sent'); if(!h) return; var l=vis(), n=Object.keys(st.schk).filter(function(k){ return st.schk[k]; }).length;
-    var o='<div class="ms-sh"><i class="ms-hb"></i><button type="button" class="ms-sf" data-a="sfold" aria-expanded="'+!st.sfold+'"><b>Messages</b><svg class="ms-cv'+(st.sfold?'':' o')+'" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><span class="ms-sa">'+(l.length?(st.ssel?'<button type="button" data-a="sx">Cancel</button>':'<button type="button" data-a="ssel">Select</button>'):'')+'<button type="button" class="ms-rf" data-a="sref" aria-label="Refresh messages">\u21bb</button></span></div>';
+    var o='<div class="ms-sh"><i class="ms-hb"></i><button type="button" class="ms-sf" data-a="sfold" aria-expanded="'+!st.sfold+'"><b>Messages</b><svg class="ms-cv'+(st.sfold?'':' o')+'" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><span class="ms-sa">'+(l.length?(st.ssel?'<button type="button" data-a="sx">Cancel</button>':'<button type="button" data-a="ssel">Select</button>'):'')+(st.sbusy?'<small class="ms-up">Loading\u2026</small>':(st.sat?'<small class="ms-up">Updated '+esc(upAt(st.sat))+'</small>':''))+'<button type="button" class="ms-rf" data-a="sref" aria-label="Refresh messages">\u21bb</button></span></div>';
     if(st.sfold){ h.innerHTML=o; return; }
     if(st.sent&&st.sent.length){
       o+='<input type="search" class="ms-in" data-f="sq" placeholder="Search title, message or a full email" value="'+esc(st.sq)+'" autocapitalize="off" autocomplete="off" aria-label="Search sent messages">'
@@ -330,7 +336,7 @@ html body #sec-admin .ms-mh span{font:700 12px system-ui,sans-serif;color:#5b6f8
   function sref(){
     if(!tok()){ st.serr='Connect GitHub in Admin \u203a GitHub first.'; paintSent(); return; }
     flush(); st.sbusy=true; st.serr=''; paintSent();
-    readF().then(function(f){ st.sbusy=false; st.sent=f.list; paintSent(); },function(e){ st.sbusy=false; st.serr=ghErr(e); if(e&&(e.code===401||e.code===403)) setTok(''); paintSent(); });
+    readF().then(function(f){ st.sbusy=false; st.sent=f.list; st.sat=Date.now(); keepSent(); paintSent(); },function(e){ st.sbusy=false; st.serr=ghErr(e); if(e&&(e.code===401||e.code===403)) setTok(''); paintSent(); });
   }
   // delete: hidden at once, removed from the file after 5 seconds unless Undo is tapped
   function toast(n){
@@ -346,7 +352,7 @@ html body #sec-admin .ms-mh span{font:700 12px system-ui,sans-serif;color:#5b6f8
   function undo(){ var p=st.pend; if(!p) return; clearTimeout(p.t); p.ids.forEach(function(i){ delete st.gone[i]; }); st.pend=null; untoast(); paintSent(); }
   function commit(){
     var p=st.pend; if(!p) return; st.pend=null; clearTimeout(p.t); untoast();
-    edit(function(l){ return l.filter(function(m){ return p.ids.indexOf(m.id)<0; }); }).then(function(l){ st.sent=l; p.ids.forEach(function(i){ delete st.gone[i]; }); paintSent(); },
+    edit(function(l){ return l.filter(function(m){ return p.ids.indexOf(m.id)<0; }); }).then(function(l){ st.sent=l; keepSent(); p.ids.forEach(function(i){ delete st.gone[i]; }); paintSent(); },
       function(e){ p.ids.forEach(function(i){ delete st.gone[i]; }); st.serr=ghErr(e); paintSent(); });
   }
   function flush(){ if(st.pend) commit(); }
@@ -368,7 +374,7 @@ html body #sec-admin .ms-mh span{font:700 12px system-ui,sans-serif;color:#5b6f8
     edBusy[id]=true; edAgain[id]=false; edStatus(c,'Saving\u2026');
     var found=true;
     edit(function(l){ var m=l.filter(function(x){ return x.id===id; })[0]; if(!m){ found=false; return l; } patch(m); return l; }).then(function(l){
-      edBusy[id]=false; st.sent=l;
+      edBusy[id]=false; st.sent=l; keepSent();
       if(!found){ edStatus(c,'This message is no longer in the file.',true); return; }
       if(edAgain[id]) { saveEd(c); return; }
       edStatus(c,'\u2713 Saved'); var cd=c.closest('.ms-c'), h=cd&&cd.querySelector('.ct>b'); if(h) h.textContent=title; var em=cd&&cd.querySelector('.ct>em'); if(em) em.textContent=(st0>Date.now()?'Scheduled for ':'Sent ')+fmtDT(st0)+' \u00b7 To '+whoTxt(l.filter(function(x){ return x.id===id; })[0]||{}).toLowerCase();
