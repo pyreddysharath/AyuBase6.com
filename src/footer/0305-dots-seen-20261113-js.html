@@ -17,7 +17,9 @@
     try{ return !!(window.ayuChangedGroups && window.ayuChangedGroups().length); }catch(e){ return false; }
   }
   function bkpOn(){ return due() && get('ayuBkpSeen')!==sig(); }
-  function updOn(){ try{ var u=window.ayuNative && window.ayuNative.update, l=u && u.latest; return !!l && get('ayuUpdAck')!==String(l.versionCode); }catch(e){ return false; } }
+  // the banner's × hides it for the set number of days (or until a newer version): the dot goes and comes back together with it
+  function hid(code){ try{ var h=JSON.parse(get('ayuPlayUpdHide')||'null'); if(!h) return false; var d=7; try{ d=window.ayuCfg.num('updates.hideDays',7,1,30); }catch(e){} return code<=h.code && Date.now()>=h.at && Date.now()-h.at<d*86400000; }catch(e){ return false; } }
+  function updOn(){ try{ var u=window.ayuNative && window.ayuNative.update, l=u && u.latest; return !!l && get('ayuUpdAck')!==String(l.versionCode) && !hid(+l.versionCode||0); }catch(e){ return false; } }
   function open(){ var s=$('sec-backup'); return !!(s && s.offsetParent!==null); }
   function enforce(){
     if(open() && due() && get('ayuBkpSeen')!==sig()) set('ayuBkpSeen',sig());   // seen: the dot goes until something changes again
