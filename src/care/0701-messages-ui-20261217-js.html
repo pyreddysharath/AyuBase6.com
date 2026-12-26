@@ -109,6 +109,38 @@ html body #sec-admin #ms-sl .ms-c .ms-ed{margin-top:6px;padding-top:4px}
 html body #sec-admin #ms-sl .ms-ed .ef{margin:4px 0}
 html body #sec-admin #ms-sl .ms-ed .ms-ef{margin-top:10px}
 html body #sec-admin .ms-ed .ef .ro{display:block;min-width:0;box-sizing:border-box;padding:4px 9px;border-radius:8px;background:rgba(255,255,255,.55);border:1px solid rgba(0,0,0,.08);font:600 13px/1.35 system-ui,sans-serif;color:#7a7a7a;word-break:break-word;white-space:pre-wrap;min-height:26px}
+/* New message box and Messages table */
+html body #sec-admin .ms-nm .cf-h{padding:8px 12px!important}
+html body #sec-admin .ms-nm .cf-h h4{margin:0;font:inherit;font-size:.9rem;font-weight:800;color:#2f6b14!important}
+html body #sec-admin .ms-nm .ms-x:not(#q1){color:#2f6b14!important;font-size:22px}
+html body #sec-admin .ms-nm>*:not(.cf-h){margin:7px 12px 0!important}
+html body #sec-admin .ms-nm{padding-bottom:12px!important;margin:0 0 24px}
+html body #sec-admin .ms-nm .ms-p{margin:7px 12px 0!important}
+html body #sec-admin .ms-nm .ms-seg{display:flex;width:100%;box-sizing:border-box;justify-self:stretch}
+html body #sec-admin .ms-nm .ms-seg button:not(#q1){flex:1;padding:6px 4px;font-size:.78rem}
+html body #sec-admin .ms-nm .ms-fi.ms-in:not(#q1){min-height:34px;border-radius:10px;font-size:.86rem}
+html body #sec-admin .ms-nm textarea.ms-fi.ms-in{min-height:54px}
+html body #sec-admin .ms-nm .ms-dr{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+html body #sec-admin .ms-nm .ms-dr label{display:block;min-width:0}
+html body #sec-admin .ms-nm .ms-dr label span{display:block;margin:0 0 2px 4px;font:800 10.5px system-ui,sans-serif;color:#4f7a3a}
+html body #sec-admin .ms-nm .ms-dr input[type=datetime-local].ms-fi.ms-in:not(#q1){font-size:10.5px;letter-spacing:-.2px;padding:4px 3px 4px 6px;min-height:34px}
+html body #sec-admin .ms-nm .ms-dr input[type=datetime-local]::-webkit-calendar-picker-indicator{margin:0 0 0 2px;padding:0;width:13px;height:13px}
+html body #sec-admin .ms-ed .ms-oa{display:flex;gap:8px;justify-content:center}
+html body #sec-admin .ms-ed .ms-ru[data-a="reuse"]:not(#q1){border:0;border-radius:13px;background:var(--footer-accent,#4f9e30);color:#fff;height:26px;padding:0 14px;box-shadow:0 2px 5px rgba(0,0,0,.18)}
+html body #sec-admin .ms-top{margin:6px 0 18px}
+html body #sec-admin .ms-nm .ms-p .ms-more:not(#q1){margin:0;padding:0}
+html body #sec-admin .ms-nm .ms-send:not(#q1){margin:12px auto 0!important}
+html body #sec-admin .ms-nm .ms-sum{margin:6px 14px 0!important}
+@media (max-width:339px){html body #sec-admin .ms-nm .ms-dr{grid-template-columns:1fr}}
+html body #sec-admin .ms-tb{width:100%;border-collapse:separate;border-spacing:0;font:600 12px system-ui,sans-serif;color:#12365a;table-layout:fixed}
+html body #sec-admin .ms-tb th{text-align:left;background:var(--footer-accent,#4f9e30);color:#fff;padding:7px 8px;font:800 11px system-ui,sans-serif}
+html body #sec-admin .ms-tb th:first-child{border-radius:10px 0 0 0;width:36%}html body #sec-admin .ms-tb th:last-child{border-radius:0 10px 0 0;width:36%}
+html body #sec-admin .ms-tb td{padding:8px;vertical-align:top;word-break:break-word;background:color-mix(in srgb,var(--footer-accent,#4f9e30) 20%,#fff)}
+html body #sec-admin .ms-tb tr.z td{background:color-mix(in srgb,var(--footer-accent,#4f9e30) 9%,#fff)}
+html body #sec-admin .ms-tb tr.mr{cursor:pointer}
+html body #sec-admin .ms-tb td small{display:block;margin-top:1px;font-size:10px;font-weight:800;color:#b36b00}
+html body #sec-admin .ms-tb tr.mx td{padding:2px 10px 10px}
+html body #sec-admin .ms-tb .ms-ed{margin-top:0;padding-top:2px;border-top:0}
 </style>
 <script id="messages-ui-20261217-js">
 /* Admin > Messages: write a message and send it to everyone or chosen people. It is written to config/messages.json on GitHub (people are listed by a scrambled email, not the address); phones read that file every hour. */
@@ -123,7 +155,7 @@ html body #sec-admin .ms-ed .ef .ro{display:block;min-width:0;box-sizing:border-
   function keepSent(){ try{ if(st.sent){ var t=JSON.stringify({sent:st.sent,at:st.sat||Date.now()}); if(t.length<400000) localStorage.setItem(MK,t); } }catch(e){} }
   function fresh(){ var o=fresh0(); try{ var k=JSON.parse(localStorage.getItem(MK)||'null'); if(k&&Array.isArray(k.sent)){ o.sent=k.sent; o.sat=k.at||0; } }catch(e){} return o; }
   function upAt(t){ if(!t) return ''; var d=new Date(t); return (d.toDateString()===new Date().toDateString()?'':d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})+', ')+d.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}); }
-  function fresh0(){ return {sat:0,mode:'search',q:'',rows:[],busy:false,err:'',more:false,sel:{},allOn:true,off:{},total:null,title:'',body:'',at:lt(Date.now()),exp:lt(Date.now()+7*864e5),ltx:'',lurl:'',aud:'all',tabo:false,more:false,sending:false,msg:'',bad:false,compose:false,mo:false,sq:'',sf:'all',emh:'',mopen:{},sent:null,sbusy:false,sfold:false,serr:'',sopen:{},ssel:false,schk:{},gone:{},pend:null}; }
+  function fresh0(){ return {sat:0,mode:'everyone',q:'',rows:[],busy:false,err:'',more:false,sel:{},allOn:true,off:{},total:null,title:'',body:'',at:lt(Date.now()),exp:lt(Date.now()+7*864e5),ltx:'',lurl:'',aud:'all',tabo:false,more:false,sending:false,msg:'',bad:false,compose:false,mo:false,sq:'',sf:'all',emh:'',mopen:{},sent:null,sbusy:false,sfold:false,serr:'',sopen:{},ssel:false,schk:{},gone:{},pend:null}; }
   var st=fresh(), host=null, tmr=0, seq=0, PG=10;
   function esc(t){ return String(t==null?'':t).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
   function fmtD(t){ return new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}); }
@@ -189,19 +221,17 @@ html body #sec-admin .ms-ed .ef .ro{display:block;min-width:0;box-sizing:border-
     var tk=tok()?'':'<button type="button" class="ms-tk" data-a="gotogh"><i></i>GitHub not connected \u00b7 <u>Connect</u></button>';
     if(!st.compose){ host.innerHTML=tk+'<div class="ms-top"><button type="button" class="ms-new" data-a="newm">+ New message</button></div>'+(st.msg?'<div class="ms-msg'+(st.bad?' e':'')+'">'+esc(st.msg)+'</div>':'')+'<div id="ms-sent"></div>'; paintSent(); return; }
     host.innerHTML='<div class="cf-box ms-nm"><div class="cf-h"><h4>New message</h4><button type="button" class="ms-x" data-a="closem" aria-label="Close">\u00d7</button></div>'
-      +fr('To',seg('mode',st.mode,[['everyone','Everyone'],['search','By email'],['all','All users']]))
-      +(st.mode==='search'?'<div class="ms-fr"><b></b><input type="search" class="du-s" data-f="q" placeholder="User email" value="'+esc(st.q)+'" autocapitalize="off" autocomplete="off" aria-label="Search"></div>':'')
+      +'<div class="ms-p">'+seg('mode',st.mode,[['everyone','Everyone'],['search','By email'],['all','All users']])+'</div>'
+      +(st.mode==='search'?'<div class="ms-p"><input type="search" class="ms-in ms-fi du-s" data-f="q" placeholder="User email" value="'+esc(st.q)+'" autocapitalize="off" autocomplete="off" aria-label="Search"></div>':'')
       +(st.mode==='everyone'?'':'<div class="ms-bar" id="ms-bar"></div>')
       +'<div class="ms-sum" id="ms-sum"></div>'+(st.mode==='everyone'?'':'<div class="du-res" id="ms-list">'+list()+'</div>')
-      +fr('Title','<input type="text" class="ms-in ms-fi" data-f="title" maxlength="120" value="'+esc(st.title)+'" autocomplete="off">')
-      +fr('Message','<textarea class="ms-in ms-fi" data-f="body" maxlength="1000">'+esc(st.body)+'</textarea>',1)
-      +fr('Start on','<input type="datetime-local" class="ms-in ms-fi" data-f="at" value="'+esc(st.at)+'">')
-      +fr('Ends on','<input type="datetime-local" class="ms-in ms-fi" data-f="exp" value="'+esc(st.exp)+'">')
-      +fr('Show on',seg('aud',st.aud,[['all','All'],['phone','Phones'],['desktop','Desktop']]))
-      +'<button type="button" class="ms-more" data-a="mmore" aria-expanded="'+st.mo+'">More options<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>'+'</button>'
-      +(st.mo?fr('Link text','<input type="text" class="ms-in ms-fi" data-f="ltx" maxlength="40" placeholder="Button text" value="'+esc(st.ltx)+'" autocomplete="off">')
-        +fr('Link','<input type="url" class="ms-in ms-fi" data-f="lurl" maxlength="500" placeholder="https://" value="'+esc(st.lurl)+'" autocapitalize="off" autocomplete="off">')
-        +fr('Message type',seg('mtype',st.tabo?'inbox':'alert',[['alert','Alert'],['inbox','Only inbox']])):'')
+      +'<div class="ms-p">'+seg('aud',st.aud,[['all','All devices'],['phone','Phones'],['desktop','Desktop']])+'</div>'
+      +'<div class="ms-p"><input type="text" class="ms-in ms-fi" data-f="title" maxlength="120" placeholder="Title" aria-label="Title" value="'+esc(st.title)+'" autocomplete="off"></div>'
+      +'<div class="ms-p"><textarea class="ms-in ms-fi" data-f="body" maxlength="1000" placeholder="Message" aria-label="Message">'+esc(st.body)+'</textarea></div>'
+      +'<div class="ms-p ms-dr"><label><span>Start on</span><input type="datetime-local" class="ms-in ms-fi" data-f="at" value="'+esc(st.at)+'"></label><label><span>Ends on</span><input type="datetime-local" class="ms-in ms-fi" data-f="exp" value="'+esc(st.exp)+'"></label></div>'
+      +'<div class="ms-p"><button type="button" class="ms-more" data-a="mmore" aria-expanded="'+st.mo+'">More options<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>'+'</button></div>'
+      +(st.mo?'<div class="ms-p ms-dr"><input type="text" class="ms-in ms-fi" data-f="ltx" maxlength="40" placeholder="Link text" aria-label="Link text" value="'+esc(st.ltx)+'" autocomplete="off"><input type="url" class="ms-in ms-fi" data-f="lurl" maxlength="500" placeholder="https://" aria-label="Link" value="'+esc(st.lurl)+'" autocapitalize="off" autocomplete="off"></div>'
+        +'<div class="ms-p">'+seg('mtype',st.tabo?'inbox':'alert',[['alert','Alert'],['inbox','Only inbox']])+'</div>':'')
       +'<button type="button" class="ms-send" id="ms-send" data-a="send"></button><div class="ms-msg'+(st.bad?' e':'')+'" id="ms-msg">'+esc(st.msg)+'</div>'
       +tk+'</div>'
       +'<div id="ms-sent"></div>';
@@ -209,8 +239,8 @@ html body #sec-admin .ms-ed .ef .ro{display:block;min-width:0;box-sizing:border-
   }
   function sum(){
     if(!host) return; var n=count(), s=host.querySelector('#ms-sum'), b=host.querySelector('#ms-send');
-    if(s){ s.style.display=(n>0||st.mode==='everyone')?'':'none'; }
-    if(s) s.textContent=st.mode==='everyone'?'Goes to everyone who has the app':st.mode==='all'?(st.allOn?(st.total==null?'Everyone selected':'Sending to '+n+' of '+st.total+' users'+(st.total-n?' \u00b7 '+(st.total-n)+' left out':'')):'Selected '+n):'Selected '+n;
+    if(s){ s.style.display=(n>0&&st.mode!=='everyone')?'':'none'; }
+    if(s) s.textContent=st.mode==='everyone'?'':st.mode==='all'?(st.allOn?(st.total==null?'Everyone selected':'Sending to '+n+' of '+st.total+' users'+(st.total-n?' \u00b7 '+(st.total-n)+' left out':'')):'Selected '+n):'Selected '+n;
     var bar=host.querySelector('#ms-bar');
     if(bar){ var has=st.rows.length>0&&!st.err, allOn=has&&st.rows.every(function(r){ return isOn(r.email); }); bar.innerHTML=has?'<button type="button" data-a="tg">'+(allOn?'Unselect all':'Select all')+'</button>':''; }
     if(b){ b.textContent=st.sending?'Sending…':'Send'; b.disabled=!canSend(); }
@@ -307,19 +337,19 @@ html body #sec-admin .ms-ed .ef .ro{display:block;min-width:0;box-sizing:border-
       +'<div class="ms-ef"><span class="ms-oa"><button type="button" class="ms-ru" data-a="reuse" data-i="'+esc(m.id)+'">Reuse</button><button type="button" class="ms-ru" data-a="odel" data-i="'+esc(m.id)+'">Delete</button></span></div>'
       +'</div>';
   }
-  function card(m,i){
-    var t=Date.parse(m.start||0), later=t>Date.now(), op=!!st.sopen[m.id];
-    return '<div class="ms-c'+(op?' o':'')+(i%2?' z':'')+'" data-a="scard" data-i="'+esc(m.id)+'">'
-      +'<div class="ct"><div class="mh"><b>'+esc(m.title||m.body)+'</b><time>'+(later?'Scheduled \u00b7 ':'')+esc(fmtDT(t))+'</time></div><em>To '+esc(whoTxt(m).toLowerCase())+'</em>'+(op?ed(m):'')+'</div></div>';
+  function row(m,i){
+    var t=Date.parse(m.start||0), later=t>Date.now(), op=!!st.sopen[m.id], who=whoTxt(m);
+    return '<tr class="mr'+(i%2?' z':'')+(op?' o':'')+'" data-a="scard" data-i="'+esc(m.id)+'"><td><b>'+esc(m.title||m.body)+'</b></td><td>'+esc(who)+'</td><td>'+esc(fmtDT(t).replace(', ',' \u00b7 '))+(later?'<small>Scheduled</small>':'')+'</td></tr>'
+      +(op?'<tr class="mx'+(i%2?' z':'')+'"><td colspan="3">'+ed(m)+'</td></tr>':'');
   }
-  // every message, newest first, one flat list (stored on this device; the refresh icon reloads it)
+  // every message, newest first, one table (stored on this device; the refresh icon reloads it)
   function paintList(){
     var h=host&&host.querySelector('#ms-sl'); if(!h) return;
     if(st.sbusy&&st.sent==null){ h.innerHTML='<div class="gr-n">Loading…</div>'; return; }
     if(st.sent==null){ h.innerHTML=st.serr?'<div class="gr-e">'+esc(st.serr)+'</div>':''; return; }
     var l=vis(), o=(st.serr?'<div class="gr-e">'+esc(st.serr)+'</div>':'');
     if(!l.length){ h.innerHTML=o+'<div class="gr-n">No messages yet.</div>'; return; }
-    h.innerHTML=o+l.map(card).join('');
+    h.innerHTML=o+'<table class="ms-tb"><thead><tr><th>Title</th><th>To</th><th>Sent</th></tr></thead><tbody>'+l.map(row).join('')+'</tbody></table>';
   }
   function paintSent(){
     var h=host&&host.querySelector('#ms-sent'); if(!h) return;
