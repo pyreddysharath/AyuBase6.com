@@ -95,6 +95,17 @@ html body #sec-admin .ms-chip.on:not(#q1){background:color-mix(in srgb,var(--foo
 html body #sec-admin .ms-yh{margin:14px 2px 2px;font:800 15px system-ui,sans-serif;color:color-mix(in srgb,var(--footer-accent,#2a649a) 80%,#000)}
 html body #sec-admin .ms-mh:not(#q1){display:flex;width:100%;box-sizing:border-box;align-items:center;justify-content:space-between;margin:6px 0 2px;border:0;border-bottom:1.5px solid #dbe6ef;border-radius:0;background:none;padding:6px 2px;font:800 13px system-ui,sans-serif;color:#12365a;cursor:pointer}
 html body #sec-admin .ms-mh span{font:700 12px system-ui,sans-serif;color:#5b6f82}
+html body #sec-admin .ms-ti{font:inherit;font-size:.95rem;font-weight:800;color:var(--footer-accent,#4f9e30)}
+html body #sec-admin .ms-sh{margin:18px 0 10px;flex-wrap:nowrap}
+html body #sec-admin .ms-sa{display:flex;align-items:center;gap:8px;margin-left:auto;min-width:0}
+html body #sec-admin .ms-sa .ms-rf:not(#q1){flex:none;width:30px;height:28px;padding:0;border-radius:9px;display:grid;place-items:center}
+html body #sec-admin #ms-sl .ms-c{display:block;margin:0 0 8px;padding:11px 13px;border:1.5px solid #e1ebe0;border-radius:14px;background:#fff;cursor:pointer}
+html body #sec-admin #ms-sl .ms-c.z{background:color-mix(in srgb,var(--footer-accent,#4f9e30) 9%,#fff)}
+html body #sec-admin #ms-sl .ms-c .mh{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+html body #sec-admin #ms-sl .ms-c .mh b{margin:0;min-width:0}
+html body #sec-admin #ms-sl .ms-c .mh time{flex:none;font:700 11.5px system-ui,sans-serif;color:#5b6f82;white-space:nowrap}
+html body #sec-admin #ms-sl .ms-c em{margin-top:3px}
+html body #sec-admin .ms-ed .ef .ro{display:block;min-width:0;box-sizing:border-box;padding:6px 10px;border-radius:8px;background:#ececec;border:1px solid #dcdcdc;font:600 13px/1.35 system-ui,sans-serif;color:#7a7a7a;word-break:break-word;white-space:pre-wrap;min-height:30px}
 </style>
 <script id="messages-ui-20261217-js">
 /* Admin > Messages: write a message and send it to everyone or chosen people. It is written to config/messages.json on GitHub (people are listed by a scrambled email, not the address); phones read that file every hour. */
@@ -281,56 +292,35 @@ html body #sec-admin .ms-mh span{font:700 12px system-ui,sans-serif;color:#5b6f8
   }
   function localIn(t){ var d=new Date(t); if(isNaN(d)) return ''; function p(n){ return ('0'+n).slice(-2); } return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes()); }
   function whoTxt(m){ return m.to==='all'?'Everyone':((m.count||(m.to&&m.to.length)||0)+((m.count||1)===1?' person':' people')); }
+  function fv(l,v){ return '<div class="ef"><b>'+l+'</b><span class="ro">'+esc(v)+'</span></div>'; }
+  // an opened message: every field is read-only (greyed); only Reuse and Delete work
   function ed(m){
     var aud=m.audience||'all', t=Date.parse(m.start||0), l=m.link||{};
     return '<div class="ms-ed" data-i="'+esc(m.id)+'">'
-      +'<div class="ef"><b>Title</b><input type="text" class="ms-in" data-ef="title" maxlength="120" value="'+esc(m.title||'')+'" autocomplete="off"></div>'
-      +'<div class="ef"><b>Message</b><textarea class="ms-in" data-ef="body" maxlength="1000">'+esc(m.body||'')+'</textarea></div>'
-      +'<div class="ef"><b>Show on</b><input type="datetime-local" class="ms-in" data-ef="start" value="'+esc(localIn(t))+'"></div>'
-      +'<div class="ef"><b>Ends on</b><input type="datetime-local" class="ms-in" data-ef="exp" value="'+esc(m.expires?localIn(Date.parse(m.expires)):'')+'"></div>'
-      +'<div class="ef"><b>Devices</b><div class="ms-chips">'+[['all','All'],['phone','Phones'],['desktop','Desktop']].map(function(c){ return '<button type="button" class="ms-chip'+(aud===c[0]?' on':'')+'" data-a="eaud" data-v="'+c[0]+'">'+c[1]+'</button>'; }).join('')+'</div></div>'
-      +'<div class="ef"><b>Link text</b><input type="text" class="ms-in" data-ef="ltx" maxlength="40" placeholder="Button text" value="'+esc(l.text||'')+'" autocomplete="off"></div>'
-      +'<div class="ef"><b>Link</b><input type="url" class="ms-in" data-ef="lurl" maxlength="500" placeholder="https://" value="'+esc(l.url||'')+'" autocapitalize="off" autocomplete="off"></div>'
-      +'<div class="ef"><b>Show to</b>'+(m.to==='all'||!Array.isArray(m.to)||!m.to.length?'<span class="ro">'+esc(whoTxt(m))+'</span>':'<button type="button" class="ms-wh" data-a="who" data-i="'+esc(m.id)+'" aria-expanded="false">'+esc(whoTxt(m))+' <i>\u203a</i></button>')+'</div>'
-      +'<div class="ms-who" hidden></div>'
-      +'<div class="ef"><b>Message type</b><div class="ms-chips">'+[['alert','Alert'],['inbox','Only inbox']].map(function(c){ return '<button type="button" class="ms-chip'+((m.popup===false?'inbox':'alert')===c[0]?' on':'')+'" data-a="emt" data-v="'+c[0]+'">'+c[1]+'</button>'; }).join('')+'</div></div>'
-      +'<div class="ms-ef"><span class="ms-st" data-st></span><span class="ms-oa"><button type="button" class="ms-ru" data-a="reuse" data-i="'+esc(m.id)+'">Reuse</button><button type="button" class="ms-ru" data-a="odel" data-i="'+esc(m.id)+'">Delete</button></span></div>'
+      +fv('Title',m.title||'')+(m.body?fv('Message',m.body):'')+fv('Show on',fmtDT(t))+fv('Ends on',m.expires?fmtDT(Date.parse(m.expires)):'Never')
+      +fv('Devices',aud==='phone'?'Phones':aud==='desktop'?'Desktop':'All')
+      +(l.url?fv('Link text',l.text||'Details')+fv('Link',l.url):'')
+      +fv('Show to',whoTxt(m))+fv('Type',m.popup===false?'Only inbox':'Alert')
+      +'<div class="ms-ef"><span class="ms-oa"><button type="button" class="ms-ru" data-a="reuse" data-i="'+esc(m.id)+'">Reuse</button><button type="button" class="ms-ru" data-a="odel" data-i="'+esc(m.id)+'">Delete</button></span></div>'
       +'</div>';
   }
-  function card(m){
-    var t=Date.parse(m.start||0), later=t>Date.now(), op=!!st.sopen[m.id]&&!st.ssel, on=!!st.schk[m.id];
-    return '<div class="ms-c'+(op?' o':'')+(on?' f':'')+'" data-a="scard" data-i="'+esc(m.id)+'">'+(st.ssel?'<button type="button" class="du-ck'+(on?' on':'')+'" aria-pressed="'+on+'" aria-label="Select">'+(on?'\u2713':'')+'</button>':'')
-      +'<div class="ct"><b>'+esc(m.title||m.body)+'</b><em>'+(later?'Scheduled for ':'Sent ')+esc(fmtDT(t))+' \u00b7 To '+esc(whoTxt(m).toLowerCase())+'</em><span class="ms-id">ID '+esc(m.id)+'</span>'
-      +(op?ed(m):(m.title&&m.body?'<p>'+esc(m.body)+'</p>':''))+'</div></div>';
+  function card(m,i){
+    var t=Date.parse(m.start||0), later=t>Date.now(), op=!!st.sopen[m.id];
+    return '<div class="ms-c'+(op?' o':'')+(i%2?' z':'')+'" data-a="scard" data-i="'+esc(m.id)+'">'
+      +'<div class="ct"><div class="mh"><b>'+esc(m.title||m.body)+'</b><time>'+(later?'Scheduled \u00b7 ':'')+esc(fmtDT(t))+'</time></div><em>To '+esc(whoTxt(m).toLowerCase())+'</em>'+(op?ed(m):'')+'</div></div>';
   }
-  // year, then month, newest first; the current month is open, older months are folded (a search or filter opens every month that has a match)
+  // every message, newest first, one flat list (stored on this device; the refresh icon reloads it)
   function paintList(){
     var h=host&&host.querySelector('#ms-sl'); if(!h) return;
-    if(st.sbusy){ h.innerHTML='<div class="gr-n">Loading…</div>'; return; }
+    if(st.sbusy&&st.sent==null){ h.innerHTML='<div class="gr-n">Loading…</div>'; return; }
     if(st.sent==null){ h.innerHTML=st.serr?'<div class="gr-e">'+esc(st.serr)+'</div>':''; return; }
-    var l=shown().sort(function(a,b){ return Date.parse(b.start||0)-Date.parse(a.start||0); }), o=(st.serr?'<div class="gr-e">'+esc(st.serr)+'</div>':'');
-    if(!l.length){ h.innerHTML=o+'<div class="gr-n">'+(vis().length?'No match.':'No messages yet.')+'</div>'; return; }
-    var cur=mkey(Date.now()), filt=!!(st.sq.trim()||st.sf!=='all'), groups={}, order=[];
-    l.forEach(function(m){ var k=mkey(Date.parse(m.start||0)); if(!groups[k]){ groups[k]=[]; order.push(k); } groups[k].push(m); });
-    var yr='';
-    order.forEach(function(k){
-      var y=k.slice(0,4); if(y!==yr){ yr=y; o+='<div class="ms-yh">'+y+'</div>'; }
-      var open=st.mopen[k]!==undefined?st.mopen[k]:(filt||k===cur);
-      o+='<button type="button" class="ms-mh" data-a="mon" data-k="'+k+'" aria-expanded="'+open+'">'+esc(mname(k))+'<span>'+groups[k].length+(groups[k].length===1?' message':' messages')+' \u00b7 '+(open?'\u25b4':'\u25be')+'</span></button>';
-      if(open) o+=groups[k].map(card).join('');
-    });
-    h.innerHTML=o;
+    var l=vis(), o=(st.serr?'<div class="gr-e">'+esc(st.serr)+'</div>':'');
+    if(!l.length){ h.innerHTML=o+'<div class="gr-n">No messages yet.</div>'; return; }
+    h.innerHTML=o+l.map(card).join('');
   }
   function paintSent(){
-    var h=host&&host.querySelector('#ms-sent'); if(!h) return; var l=vis(), n=Object.keys(st.schk).filter(function(k){ return st.schk[k]; }).length;
-    var o='<div class="ms-sh"><i class="ms-hb"></i><button type="button" class="ms-sf" data-a="sfold" aria-expanded="'+!st.sfold+'"><b>Messages</b><svg class="ms-cv'+(st.sfold?'':' o')+'" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><span class="ms-sa">'+(l.length?(st.ssel?'<button type="button" data-a="sx">Cancel</button>':'<button type="button" data-a="ssel">Select</button>'):'')+(st.sbusy?'<small class="ms-up">Loading\u2026</small>':(st.sat?'<small class="ms-up">Updated '+esc(upAt(st.sat))+'</small>':''))+'<button type="button" class="ms-rf" data-a="sref" aria-label="Refresh messages">\u21bb</button></span></div>';
-    if(st.sfold){ h.innerHTML=o; return; }
-    if(st.sent&&st.sent.length){
-      o+='<input type="search" class="ms-in" data-f="sq" placeholder="Search title, message or a full email" value="'+esc(st.sq)+'" autocapitalize="off" autocomplete="off" aria-label="Search sent messages">'
-        +'<div class="ms-chips">'+[['all','All'],['every','Everyone'],['some','Selected people'],['later','Scheduled']].map(function(c){ return '<button type="button" class="ms-chip'+(st.sf===c[0]?' on':'')+'" data-a="chip" data-v="'+c[0]+'">'+c[1]+'</button>'; }).join('')+'</div>';
-    }
-    if(st.ssel) o+='<div class="ms-sb"><span>'+n+' selected</span><button type="button" data-a="sall">Select all</button><button type="button" class="d" data-a="sdel"'+(n?'':' disabled')+'>Delete</button></div>';
-    o+='<div id="ms-sl"></div>';
+    var h=host&&host.querySelector('#ms-sent'); if(!h) return;
+    var o='<div class="ms-sh"><i class="ms-hb"></i><b class="ms-ti">Messages</b><span class="ms-sa">'+(st.sbusy?'<small class="ms-up">Loading\u2026</small>':(st.sat?'<small class="ms-up">Updated '+esc(upAt(st.sat))+'</small>':''))+'<button type="button" class="ms-rf" data-a="sref" aria-label="Refresh messages">\u21bb</button></span></div><div id="ms-sl"></div>';
     h.innerHTML=o; paintList();
   }
   function sref(){
