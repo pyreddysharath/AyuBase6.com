@@ -286,7 +286,7 @@
     }
   }catch(e){}
   var APP_TONES=[['rise','Rising Chime'],['alarm','Classic Alarm'],['bell','Soft Bell'],['chime','Chime'],['marimba','Marimba Pop'],['xylophone','Xylophone'],['ping','Ping'],['bubble','Bubble'],['drop','Water Drop'],['drum','Drum']];
-  var DEF={on:false,tone:'rise',ring:1,snoozeMin:10,snoozeMax:5,keys:'stop',lock:'snooze'};
+  var DEF={on:false,tone:'rise',ring:1,snoozeMin:10,snoozeMax:5,bSnooze:'power',bStop:'down',bUp:'up'};
   try{ if(!localStorage.getItem('ayuWakeRing1')){ localStorage.setItem('ayuWakeRing1','1'); var w0=JSON.parse(localStorage.getItem('ayuBase6-routine-alarm')||'null'); if(w0 && +w0.ring===0){ w0.ring=1; localStorage.setItem('ayuBase6-routine-alarm',JSON.stringify(w0)); } } }catch(e){}
   var A={
     wake:{ store:'ayuBase6-routine-alarm', colour:'var(--rout-2,#6dd441)', section:'routines',
@@ -314,10 +314,38 @@
              title:function(){ var c=get(id); return (c.name ? c.name : 'Alarm')+' · '+clock((c.at>=0 && c.at<1440) ? c.at : 420); }, body:function(){ return 'Your alarm.'; } };
   }
   function alarmIds(){ return ['wake'].concat(remList().map(function(x){ return x.id; })); }
+  // Button controls: which phone button does Snooze, Stop and I'm up. Older saves had "Power button" (lock) and "Volume buttons" (keys): they become these.
+  var BTN=[['power','Power button'],['up','Volume up'],['down','Volume down'],['none','Not set']], BKEYS=['bSnooze','bStop','bUp'], BNAME={bSnooze:'Snooze',bStop:'Stop',bUp:'I’m up'};
+  function legacyBtns(d){
+    if(d.bSnooze!==undefined || d.bStop!==undefined || !(d.lock || d.keys)) return;
+    var L=d.lock==='stop'?'stop':'snooze', K=d.keys==='snooze'?'snooze':'stop';
+    var sn=L==='snooze'?'power':(K==='snooze'?'down':'none'), st=L==='stop'?'power':(K==='stop'?'down':'none');
+    if(sn==='none') sn=st==='down'?'power':'down'; if(st==='none') st=sn==='down'?'power':'down';
+    d.bSnooze=sn; d.bStop=st; d.bUp='up';
+  }
+  // set one action's button; if another action already has it, the two swap (a button never does two things). Returns the name of the action it swapped with.
+  function btnSet(c,key,val,wake){
+    var old=c[key], sw=''; c[key]=val;
+    if(val!=='none') BKEYS.forEach(function(k){ if(k!==key && c[k]===val && (wake || k!=='bUp')){ c[k]=old; sw=BNAME[k]; } });
+    return sw;
+  }
+  function btnPaint(root,p,c){ [['bsn','bSnooze'],['bst','bStop'],['bup','bUp']].forEach(function(x){ var e=root.querySelector('#'+p+'-'+x[0]); if(e){ e.value=c[x[1]]; try{ e.dispatchEvent(new Event('ayu-options-sorted')); }catch(er){} } }); }   // the dropdown face follows the value
+  var btnTimer=null;
+  function btnNote(root,p,sw){
+    var m=root.querySelector('#'+p+'-bmsg'); if(!m) return; clearTimeout(btnTimer);
+    if(!sw){ m.hidden=true; return; }
+    m.textContent='Swapped with “'+sw+'”: each button does one thing.'; m.hidden=false; btnTimer=setTimeout(function(){ m.hidden=true; },4000);
+  }
+  function btnWire(root,p,c,wake,save){
+    [['bsn','bSnooze'],['bst','bStop'],['bup','bUp']].forEach(function(x){
+      var e=root.querySelector('#'+p+'-'+x[0]); if(!e) return;
+      e.addEventListener('change',function(){ var cc=c(); var sw=btnSet(cc,x[1],e.value,wake); btnPaint(root,p,cc); btnNote(root,p,sw); save(cc); });
+    });
+  }
   function get(id){
     var d={}; for(var k in DEF) d[k]=DEF[k];
     if(id!=='wake'){ d.at=420; d.days=[0,1,2,3,4,5,6]; }
-    try{ var o=id==='wake' ? JSON.parse(localStorage.getItem(A.wake.store)||'{}') : (remList().filter(function(x){ return x.id===id; })[0]||{}); for(var k2 in o) if(o[k2]!==undefined && k2!=='time') d[k2]=o[k2]; }catch(e){}
+    try{ var o=id==='wake' ? JSON.parse(localStorage.getItem(A.wake.store)||'{}') : (remList().filter(function(x){ return x.id===id; })[0]||{}); legacyBtns(o); for(var k2 in o) if(o[k2]!==undefined && k2!=='time') d[k2]=o[k2]; }catch(e){}
     if(!Array.isArray(d.days)||!d.days.length) delete d.days;
     if(id!=='wake' && !d.days) d.days=[0,1,2,3,4,5,6];
     return d;
@@ -379,7 +407,7 @@
     return alarmIds().map(function(id){
       var c=get(id); if(!c.on) return null; var E=ent(id);
       return { id:id, at:E.time(), days:E.days()||[0,1,2,3,4,5,6], once:(c.once && c.onceDay) ? c.onceDay : undefined, title:E.title(), body:E.body(), section:E.section, vibrate:vibOn(id),
-               tone:c.tone, ring:+c.ring||0, snoozeMin:+c.snoozeMin||10, snoozeMax:+c.snoozeMax||0, keys:c.keys==='snooze'?'snooze':'stop', lock:c.lock==='stop'?'stop':'snooze' };
+               tone:c.tone, ring:+c.ring||0, snoozeMin:+c.snoozeMin||10, snoozeMax:+c.snoozeMax||0, bSnooze:c.bSnooze, bStop:c.bStop, bUp:(id==='wake'?c.bUp:'none') };
     }).filter(Boolean);
   };
   window.ayuAlarmConfig=function(){ return get('wake'); };
@@ -415,7 +443,7 @@
       +'<li><b>Add an alarm</b>, set it, then <b>Save</b>. Its switch turns it on or off; × deletes it.</li>'
       +'<li><b>Time</b>: tap to pick, or the keyboard icon to type. <b>On these days</b>: the days it rings; <b>Once</b> rings one time.</li>'
       +'<li><b>Sound</b> (or No sound), <b>Vibrate</b>, how long it <b>rings</b> and how <b>snooze</b> works.</li>'
-      +(APP?'<li><b>Power button</b> and <b>Volume buttons</b>: snooze or stop it while it rings.</li><li>It rings even when Ayu Base6 is closed.</li>':'<li>It rings only while Ayu Base6 is open. For alarms with the app closed, use the Android app.</li>')
+      +(APP?'<li><b>Button controls</b>: choose which phone button snoozes or stops it while it rings. Each button does one thing; if you pick one that is already used, the two swap.</li><li>It rings even when Ayu Base6 is closed.</li>':'<li>It rings only while Ayu Base6 is open. For alarms with the app closed, use the Android app.</li>')
       +'</ul>';
     var when = id==='wake'
       ? '<li><b>Time</b> is always your <b>Day</b> tab wake-up time. <b>On these days</b> picks the days it rings; <b>Once</b> rings only the next time.</li>'
@@ -425,9 +453,14 @@
       +'<li><b>Sound</b> can also be <b>No sound (vibrate only)</b>.</li>'
       +'<li><b>Ring</b>: until you stop it, or for 1–10 minutes (1 minute at first).</li>'
       +'<li><b>Snooze for</b> / <b>Snooze up to</b>: how long each snooze lasts, and how many times you can snooze.</li>'
-      +(APP?'<li><b>Power button</b> and <b>Volume buttons</b>: what pressing them does while the alarm rings: snooze or stop it.</li>':'')
+      +(APP?'<li><b>Button controls</b>: which phone button does what while the alarm rings.</li><li><b>Snooze with</b>: the button that snoozes it. <b>Stop with</b>: the button that stops it.</li>'+(id==='wake'?'<li><b>I’m up with</b>: the button that starts your day, the same as tapping <b>I’m up</b> on the alarm. Stop only silences the alarm.</li>':'')+'<li>Each button does one thing. If you pick one that is already used, the two swap. <b>Not set</b> leaves an action to the screen buttons.</li>':'')
       +'</ul>'+(APP?'The phone rings it even when Ayu Base6 is closed or the phone is locked. On Android 14 and later, allow <b>Full screen notifications</b> for Ayu Base6 to see the alarm screen.'
                     :'It rings while Ayu Base6 is open (in any tab or window). For an alarm with the app closed, use the Android app (Backup & Restore → Download App).');
+  }
+  function btnRows(p,c,wake){
+    var msg='<p class="ayu-al-msg ayu-bc-msg" id="'+p+'-bmsg" hidden></p>';   // inside the last row, so it stays in the card
+    var row=function(k,lbl,v,first,last){ return '<div class="ayu-al-row'+(first?' ayu-bc-first':'')+'"><span class="ayu-al-lbl">'+lbl+'</span><select id="'+p+'-'+k+'" aria-label="'+lbl+'">'+opts(BTN,v)+'</select>'+(last?msg:'')+'</div>'; };
+    return row('bsn','Snooze with',c.bSnooze||'power',true,false)+row('bst','Stop with',c.bStop||'down',false,!wake)+(wake?row('bup','I’m up with',c.bUp||'up',false,true):'');
   }
   function bodyHtml(id){
     var c=get(id), p=id+'-al';
@@ -439,8 +472,7 @@
       +'<div class="ayu-al-row"><span class="ayu-al-lbl">Ring for</span><select id="'+p+'-ring" aria-label="Ring for">'+opts([[0,'Until stopped'],[1,'1 minute'],[2,'2 minutes'],[5,'5 minutes'],[10,'10 minutes']],c.ring)+'</select></div>'
       +'<div class="ayu-al-row"><span class="ayu-al-lbl">Snooze for</span><select id="'+p+'-smin" aria-label="Snooze for">'+opts([[5,'5 minutes'],[10,'10 minutes'],[15,'15 minutes'],[20,'20 minutes'],[25,'25 minutes'],[30,'30 minutes']],c.snoozeMin)+'</select></div>'
       +'<div class="ayu-al-row"><span class="ayu-al-lbl">Snooze up to</span><select id="'+p+'-smax" aria-label="Snooze how many times">'+opts([[0,'No snooze'],[1,'1 time'],[2,'2 times'],[3,'3 times'],[5,'5 times'],[10,'10 times']],c.snoozeMax)+'</select></div>'
-      +(APP?'<div class="ayu-al-row"><span class="ayu-al-lbl">Power button</span><select id="'+p+'-lock" aria-label="Power button">'+opts([['snooze','Snooze'],['stop','Stop']],c.lock==='stop'?'stop':'snooze')+'</select></div>'
-           +'<div class="ayu-al-row"><span class="ayu-al-lbl">Volume buttons</span><select id="'+p+'-keys" aria-label="Volume buttons">'+opts([['snooze','Snooze'],['stop','Stop']],c.keys==='snooze'?'snooze':'stop')+'</select></div>':'');
+      +(APP?btnRows(p,c,id==='wake'):'');
   }
   // Alarm and Notify Me open and close like the Reminders sections: closed at first, open when switched on,
   // and a section the person closes stays closed (remembered on this device).
@@ -494,10 +526,11 @@
     });
     $(p+'-file').addEventListener('change',function(){ var f=this.files&&this.files[0]; this.value=''; if(f) saveOwn(id,f); });
     $(p+'-play').addEventListener('click',function(){ previewing===id ? stopPreview() : preview(id); });
-    ['ring','smin','smax','keys','lock'].forEach(function(k){
+    btnWire(body,p,function(){ return get(id); },id==='wake',function(cc){ put(id,cc); });
+    ['ring','smin','smax'].forEach(function(k){
       var e=$(p+'-'+k); if(!e) return;
       e.addEventListener('change',function(){ var c=get(id);
-        c.ring=+$(p+'-ring').value; c.snoozeMin=+$(p+'-smin').value; c.snoozeMax=+$(p+'-smax').value; if($(p+'-keys')) c.keys=$(p+'-keys').value; if($(p+'-lock')) c.lock=$(p+'-lock').value; put(id,c); });
+        c.ring=+$(p+'-ring').value; c.snoozeMin=+$(p+'-smin').value; c.snoozeMax=+$(p+'-smax').value; put(id,c); });
     });
     if(id==='wake'){ wakeDays(); wakeVibrate(); }
     if(id==='rem'){
@@ -650,7 +683,7 @@
     if(draft){ var dt=(draft.name ? draft.name : 'Alarm')+' · '+clock((draft.at>=0 && draft.at<1440) ? draft.at : 420); E={ title:function(){ return dt; }, body:E.body, section:E.section }; }
     var vib=draft ? draft.vibrate!==false : vibOn(id);
     if(N && typeof N.previewAlarm==='function'){
-      N.previewAlarm({ key:'alarm-'+id, title:E.title(), body:E.body(), cfg:{ section:id==='wake'?'routines':'alerts', snoozeMin:+c.snoozeMin||10, snoozeMax:+c.snoozeMax||0, keys:c.keys==='snooze'?'snooze':'stop', lock:c.lock==='stop'?'stop':'snooze', tone:c.tone||'rise', vibrate:vib } }).catch(function(){ webPrev(); });
+      N.previewAlarm({ key:'alarm-'+id, title:E.title(), body:E.body(), cfg:{ section:id==='wake'?'routines':'alerts', snoozeMin:+c.snoozeMin||10, snoozeMax:+c.snoozeMax||0, bSnooze:c.bSnooze||'power', bStop:c.bStop||'down', bUp:id==='wake'?(c.bUp||'up'):'none', tone:c.tone||'rise', vibrate:vib } }).catch(function(){ webPrev(); });
       return true;
     }
     return webPrev();
@@ -724,7 +757,7 @@
     $('rem-al-ibtn').addEventListener('click',function(){ var i=$('rem-al-info'); i.hidden=!i.hidden; this.setAttribute('aria-expanded',String(!i.hidden)); });
     $('rem-alarm-add').addEventListener('click',function(){
       closeForms(); var nid=newId();
-      put(nid,{on:false,draft:true,once:true,at:((new Date().getHours()+1)%24)*60,days:[0,1,2,3,4,5,6],tone:'rise',ring:1,snoozeMin:10,snoozeMax:5,keys:'stop',lock:'snooze',name:'',vibrate:false});
+      put(nid,{on:false,draft:true,once:true,at:((new Date().getHours()+1)%24)*60,days:[0,1,2,3,4,5,6],tone:'rise',ring:1,snoozeMin:10,snoozeMax:5,bSnooze:'power',bStop:'down',bUp:'up',name:'',vibrate:false});
       paintList(); openForm(nid);
       if('Notification' in window && Notification.permission==='default' && !APP){ try{ Notification.requestPermission().catch(function(){}); }catch(e){} }
     });
@@ -818,7 +851,7 @@
   function openForm(id){
     closeForms();
     var list=$('rem-alarm-list'); if(!list) return;
-    var isNew=!id, base=isNew ? {on:true,once:true,at:((new Date().getHours()+1)%24)*60,days:[0,1,2,3,4,5,6],tone:'rise',ring:1,snoozeMin:10,snoozeMax:5,keys:'stop',lock:'snooze',name:'',vibrate:false} : get(id);
+    var isNew=!id, base=isNew ? {on:true,once:true,at:((new Date().getHours()+1)%24)*60,days:[0,1,2,3,4,5,6],tone:'rise',ring:1,snoozeMin:10,snoozeMax:5,bSnooze:'power',bStop:'down',bUp:'up',name:'',vibrate:false} : get(id);
     var c=JSON.parse(JSON.stringify(base)); if(!c.name) c.name=''; c.vibrate=('vibrate' in c) ? c.vibrate!==false : false;
     var f=document.createElement('div'); f.className='ayu-alarm-form ayu-al-body';
     f.innerHTML='<div class="ayu-al-row"><span class="ayu-al-lbl">Name</span><input type="text" class="ayu-al-name" maxlength="40" placeholder="Optional, e.g. Gym" aria-label="Alarm name"></div>'
@@ -832,7 +865,7 @@
     if(sndRow){ var vr=document.createElement('div'); vr.className='ayu-al-row ayu-vib-only'; vr.innerHTML='<span class="ayu-al-lbl">Vibrate</span><label class="master-switch" title="Vibrate"><input type="checkbox" id="remf-al-vib" aria-label="Vibrate"></label>';
       var nx=sndRow.nextElementSibling; while(nx && nx.classList.contains('ayu-al-msg')) nx=nx.nextElementSibling; sndRow.parentNode.insertBefore(vr, nx);
       var vi=vr.querySelector('input'); vi.checked=c.vibrate; vi.addEventListener('change',function(){ c.vibrate=vi.checked; check(); }); }
-    function state(){ return JSON.stringify([c.name.trim(),c.at,c.days.slice().sort(),!!c.once,c.tone,+c.ring,+c.snoozeMin,+c.snoozeMax,c.keys,c.lock,c.vibrate]); }
+    function state(){ return JSON.stringify([c.name.trim(),c.at,c.days.slice().sort(),!!c.once,c.tone,+c.ring,+c.snoozeMin,+c.snoozeMax,c.bSnooze,c.bStop,c.vibrate]); }
     // Save keeps the changes and switches the alarm on; Cancel (or closing it) keeps it as it was, and a new alarm goes away
     var draft=!!get(id).draft, done=false;
     function save(){
@@ -886,8 +919,10 @@
       var paint=function(){ var m=sel.value==='none'; if(!m) last=sel.value; mb.innerHTML=m?OFF:ON; mb.title=m?'Unmute':'Mute'; mb.setAttribute('aria-label',mb.title); mb.classList.toggle('muted',m); };
       mb.addEventListener('click',function(){ if(sel.value==='none'){ sel.value=last; if(sel.value!==last) sel.selectedIndex=0; } else { last=sel.value; sel.value='none'; } sel.dispatchEvent(new Event('change',{bubbles:true})); paint(); });
       sel.addEventListener('change',paint); pl.after(mb); paint(); })();
-    ['ring','smin','smax','keys','lock'].forEach(function(k){ var e=q('#remf-al-'+k); if(!e) return; e.value=String(k==='ring'?c.ring:k==='smin'?c.snoozeMin:k==='smax'?c.snoozeMax:k==='lock'?(c.lock==='stop'?'stop':'snooze'):(c.keys==='snooze'?'snooze':'stop'));
-      e.addEventListener('change',function(){ if(k==='ring') c.ring=+e.value; else if(k==='smin') c.snoozeMin=+e.value; else if(k==='smax') c.snoozeMax=+e.value; else if(k==='lock') c.lock=e.value; else c.keys=e.value; check(); }); });
+    ['ring','smin','smax'].forEach(function(k){ var e=q('#remf-al-'+k); if(!e) return; e.value=String(k==='ring'?c.ring:k==='smin'?c.snoozeMin:c.snoozeMax);
+      e.addEventListener('change',function(){ if(k==='ring') c.ring=+e.value; else if(k==='smin') c.snoozeMin=+e.value; else c.snoozeMax=+e.value; check(); }); });
+    if(!c.bSnooze) c.bSnooze='power'; if(!c.bStop) c.bStop='down';
+    btnPaint(f,'remf-al',c); btnWire(f,'remf-al',function(){ return c; },false,function(){ check(); });
     try{ f.style.scrollMarginTop='84px'; f.scrollIntoView({block:'start',behavior:'smooth'}); }catch(e){}   // the form's top (Name) lands at the top of the screen, below the fixed bar
   }
 
