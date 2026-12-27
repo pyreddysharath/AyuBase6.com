@@ -2649,6 +2649,7 @@ function refreshCoverageNumbers(sectionKey){
     const cell=document.getElementById(`cov-cell-${sectionKey}-count`);
     if(cell) cell.textContent=`${n}/${total}`;
   }
+  refreshItemCells(sectionKey);
 }
 
 function toggleCoverageRow(key){
@@ -2668,8 +2669,6 @@ function buildExpandBody(sec){
   const body=document.getElementById('cov-body-'+sec.key);
   if(!body) return;
   body.innerHTML='';
-  const selLbl=document.createElement('div'); selLbl.className='sel-label'; selLbl.textContent='✅ Selected';
-  body.appendChild(selLbl);
   const grid=document.createElement('div'); grid.className='items-grid compact-row'; grid.id='grid-'+sec.key;
   body.appendChild(grid);
   const foot=document.createElement('div'); foot.className='sec-foot';
@@ -2677,7 +2676,31 @@ function buildExpandBody(sec){
   foot.querySelector('.wish-btn').addEventListener('click',()=>openWish(sec.key));
   body.appendChild(foot);
   (displayed[sec.key]||[]).forEach(item=>grid.appendChild(buildCard(item,sec.key)));
+  alignCovCols();
 }
+
+// the item's weekly amount of one nutrient (the same sum the category row adds up)
+function itemWeekly(item,key,nk){ return (item.per100g[NT_KEY_MAP[nk]]||0)*item.serving.amount*effectiveFreq(key)/100; }
+function fillItemCells(card,item,key){
+  [].forEach.call(card.querySelectorAll('.ival'),function(e){ e.remove(); });
+  const keys=selAge?getSelectedNutrientKeys():[];
+  keys.forEach(nk=>{ const c=document.createElement('span'); c.className='ival'; c.textContent=Math.round(itemWeekly(item,key,nk)).toLocaleString(); card.appendChild(c); });
+}
+function refreshItemCells(key){
+  const g=document.getElementById('grid-'+key); if(!g) return;
+  (displayed[key]||[]).forEach(item=>{ const c=document.getElementById('ic-'+key+'-'+item.id); if(c) fillItemCells(c,item,key); });
+  alignCovCols();
+}
+// the item rows use the same column widths as the nutrient table above them
+function alignCovCols(){
+  try{
+    const wrap=document.getElementById('coverage-table-wrap'), t=wrap&&wrap.querySelector('table'), hr=t&&t.querySelector('thead tr'); if(!hr) return;
+    const w=[].map.call(hr.children,function(c){ return c.getBoundingClientRect().width.toFixed(2)+'px'; }).join(' ');
+    if(wrap.style.getPropertyValue('--cov-cols')!==w) wrap.style.setProperty('--cov-cols',w);
+    if(!wrap._ro&&window.ResizeObserver){ wrap._ro=new ResizeObserver(function(){ alignCovCols(); }); wrap._ro.observe(t); }
+  }catch(e){}
+}
+window.addEventListener('resize',function(){ alignCovCols(); });
 
 // ════════════════════════════════════════════════
 //  ITEM CARD
@@ -2695,26 +2718,20 @@ function buildCard(item, key){
     else           { checked[key].delete(item.id); card.classList.remove('on'); }
     refreshCoverageNumbers(key); rebuildGroceries(); buildRecipes(getDiets().length?getDiets():['veg']);
   });
-  card.appendChild(cb);
+  // first cell (stays in view while the numbers scroll): tick, picture, name with its other name right after it, season
+  const first=document.createElement('div'); first.className='icell0';
+  first.appendChild(cb);
 
   const imgWrap=document.createElement('div');
   imgWrap.className='icard-img'; imgWrap.id='ii-'+key+'-'+item.id;
-  card.appendChild(imgWrap);
+  first.appendChild(imgWrap);
   animateFoodIcon(item, imgWrap);
 
-  card.insertAdjacentHTML('beforeend',`
-    <div class="iname">${item.name}</div>
-    <div class="ihindi">${item.hindi||''}</div>
-    <div class="ibadges">
-      <span class="ibadge bseason">🗓 ${item.season}</span>
-      <span class="ibadge bcal">${Math.round(p.calories*s)} kcal</span>
-    </div>
-    <div class="nbars">
-      ${[['Protein',p.protein*s,30,'g'],['Iron',p.iron*s,20,'mg'],['Calcium',p.calcium*s,500,'mg']].map(
-        ([n,v,mx,u])=>`<div class="nbar-row"><span>${n}</span><span>${Math.round(v*10)/10}${u}</span></div>
-        <div class="nbar-track"><div class="nbar-fill" style="width:${Math.min(100,v/mx*100)}%"></div></div>`
-      ).join('')}
-    </div>`);
+  first.insertAdjacentHTML('beforeend',`
+    <div class="itxt"><div class="iline"><span class="iname">${item.name}</span><span class="ihindi">${item.hindi||''}</span></div>
+    <div class="ibadges"><span class="ibadge bseason">🗓 ${item.season}</span></div></div>`);
+  card.appendChild(first);
+  fillItemCells(card,item,key);
   return card;
 }
 
