@@ -7011,26 +7011,13 @@ const RECIPES_DATA = [
     </div>
     <div class="footer-sub" id="sec-cookies" style="display:none">
     <div class="footer-sec-title">Cookies</div>
-    <p>This site uses two kinds of local storage (cookies and similar browser storage):</p>
+    <p>This site only uses the local storage (cookies and similar browser storage) it needs to work. There are no advertising or tracking cookies.</p>
     <div class="cookie-cat-row">
       <div class="cookie-cat-info">
         <strong>Necessary</strong>
         <span>Remembers things like your Body and Food choices, vitals entries, wake-up time, and reminder settings on this device. The app doesn't work properly without these, so they're always on.</span>
       </div>
       <label class="toggle-switch"><input type="checkbox" checked disabled><span class="toggle-slider"></span></label>
-    </div>
-    <div class="cookie-cat-row">
-      <div class="cookie-cat-info">
-        <strong>Advertising</strong>
-        <span>Loads Google AdSense, which may set cookies to show and measure ads. If this is off, the ad script isn't loaded at all.</span>
-      </div>
-      <label class="toggle-switch"><input type="checkbox" id="cookie-cat-advertising"><span class="toggle-slider"></span></label>
-    </div>
-    <p id="cookies-current-choice" class="feedback-note-small"></p>
-    <div class="feedback-form-section" style="flex-direction:row; gap:10px; flex-wrap:wrap;">
-      <button id="cookies-accept-btn" onclick="setCookieConsent(true)">Accept All</button>
-      <button id="cookies-decline-btn" onclick="setCookieConsent(false)">Necessary Only</button>
-      <button id="cookies-save-btn" onclick="saveCookiePrefs()">Save Preferences</button>
     </div>
     </div>
   </div>
@@ -7054,9 +7041,9 @@ const RECIPES_DATA = [
     <p><strong>Signing in (optional):</strong> Sign-in uses Google Firebase. We receive your name, email address and profile picture, and keep a trial record (name, email, trial start date) so you get one free trial per account. If you turn on <em>Save your app data to the cloud</em>, a copy of your app data, including health records and readings, is saved to your own account in Google Firebase, readable only by you. Turn it off or delete it any time.</p>
     <p><strong>Where it is stored and how long:</strong> Google's servers may be outside your country (for example the United States). The cloud copy is kept until you turn it off or delete it. After you delete your account we keep only your email address and trial start date, so one email gets one free trial. Feedback is kept until you ask us to remove it.</p>
     <p><strong>Feedback:</strong> The name and message you send are received by us for review. Please do not include sensitive personal or medical information.</p>
-    <p><strong>Advertising:</strong> Ads from Google AdSense are shown only after you agree to Advertising in Settings → Cookies. Google and its partners may then use cookies, your device's advertising ID and approximate location to show and measure ads. See Google's policy for details. You can change your choice at any time.</p>
+    <p><strong>Advertising:</strong> AyuBase6 does not show ads and does not use advertising or tracking cookies.</p>
     <p><strong>Health information:</strong> AyuBase6 gives general guidance, not medical advice, and is not a medical device. Talk to a doctor before changing your exercise, diet or medicines.</p>
-    <p><strong>Your rights:</strong> Wherever you live you can ask us to give you a copy of your data, correct it or delete it, and withdraw consent at any time by turning off cloud saving or Advertising. You can delete your account in the app or at ayubase6.com/delete-account.html. You can also complain to your local data protection authority. We do not sell your personal data.</p>
+    <p><strong>Your rights:</strong> Wherever you live you can ask us to give you a copy of your data, correct it or delete it, and withdraw consent at any time by turning off cloud saving. You can delete your account in the app or at ayubase6.com/delete-account.html. You can also complain to your local data protection authority. We do not sell your personal data.</p>
     <p><strong>Children:</strong> AyuBase6 is meant for adults and is not directed at children.</p>
     <p>The full policy is at ayubase6.com/privacy.html.</p>
     <div class="ayu-contact"><span class="ayu-contact-ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3.5 7l8.5 6l8.5-6"/></svg></span><span>We'd love to hear from you<br><a href="mailto:justautumn.support@gmail.com">justautumn.support@gmail.com</a></span></div>
@@ -7148,19 +7135,6 @@ const RECIPES_DATA = [
   </div>
 
 </footer>
-
-<!-- First-visit cookie banner — hidden until JS decides no choice has
-     been made yet for this browser (see initCookieConsent()). -->
-<div id="cookie-banner" class="cookie-banner" style="display:none">
-  <div class="cookie-banner-text">
-    We use cookies — some are necessary for the app to work, others (advertising) are optional and only load if
-    you allow them. See the <a onclick="showFooterSection('cookies'); return false;">Cookie details</a> for more.
-  </div>
-  <div class="cookie-banner-btns">
-    <button id="cookie-banner-accept" onclick="bannerSetConsent(true)">Accept All</button>
-    <button id="cookie-banner-necessary" onclick="bannerSetConsent(false)">Necessary Only</button>
-  </div>
-</div>
 
 <!-- ══ ACTIVITY JS ══════════════════════════ -->
 <script>
@@ -10087,20 +10061,15 @@ function downloadBodyPDF(){
 //  collecting feedback from every visitor, not just each visitor's own
 //  browser. See the setup instructions provided alongside this file.
 //
-//  COOKIES: Accept/Decline choice is stored in this browser's
-//  localStorage under COOKIE_CONSENT_KEY, and the panel shows whatever
-//  choice (if any) is currently on record.
 // ════════════════════════════════════════
 const FEEDBACK_ENDPOINT = 'https://script.google.com/macros/s/AKfycbxPwZpVM9hxNnVcH_nPoFLH4pUhcsJhqQlo3IB9OwLLHgFqYvS_NLCN9aCxztz0fkK2/exec';
 const FEEDBACK_STORAGE_KEY = 'healtheeFeedbackEntries';
-const COOKIE_CONSENT_KEY = 'healtheeCookieConsent';
 const FOOTER_SECTIONS = ['settings', 'announcements', 'legal', 'help', 'othersites', 'about'];
 const FOOTER_ALIAS = {cookies:['settings','cookies'], notifications:['settings','notifications'], disclaimer:['legal','disclaimer'], privacy:['legal','privacy'], feedback:['help','feedback'], check:['help','check'], troubleshoot:['help','trouble']};
 const FOOTER_SUBS = {settings:['notifications','cookies'], legal:['disclaimer','privacy'], help:['check','trouble','feedback']}, footerSubNow = {};
 function showFooterSub(parent, sub){
   footerSubNow[parent] = sub;
   FOOTER_SUBS[parent].forEach(s => { const el=document.getElementById('sec-'+s), b=document.getElementById('subtab-'+s); if(el) el.style.display = s===sub ? 'block' : 'none'; if(b){ b.classList.toggle('active', s===sub); b.setAttribute('aria-selected', s===sub ? 'true' : 'false'); } });
-  if(sub==='cookies') renderCookieChoice();
   if(sub==='notifications') refreshNotifStatusUI();
   if(sub==='feedback') resetFeedbackPanel();
 }
@@ -10398,96 +10367,10 @@ function onFeedbackSent(){
   }, 2000);
 }
 
-// ---- Cookies: granular Necessary/Advertising choice, stored as JSON in
-//      localStorage. Advertising (AdSense) is only loaded once the person
-//      has actually said yes — see applyCookieConsent()/loadAdSenseScript(). ----
-function getCookieConsent(){
-  try{ return JSON.parse(localStorage.getItem(COOKIE_CONSENT_KEY)); }
-  catch(e){ return null; }
-}
-function saveCookieConsentObj(obj){
-  localStorage.setItem(COOKIE_CONSENT_KEY, JSON.stringify(obj));
-  renderCookieChoice();
-  applyCookieConsent();
-  hideCookieBanner();
-  // The Cookies section stays open: the line above the buttons shows the saved choice.
-}
-function setCookieConsent(acceptAll){
-  saveCookieConsentObj({ necessary:true, advertising: !!acceptAll, decidedAt: Date.now() });
-}
-function saveCookiePrefs(){
-  const advCb=document.getElementById('cookie-cat-advertising');
-  saveCookieConsentObj({ necessary:true, advertising: advCb ? advCb.checked : false, decidedAt: Date.now() });
-}
-function bannerSetConsent(acceptAll){
-  setCookieConsent(acceptAll);
-}
-function renderCookieChoice(){
-  const el = document.getElementById('cookies-current-choice');
-  const advCb = document.getElementById('cookie-cat-advertising');
-  const current = getCookieConsent();
-  if (advCb) advCb.checked = !!(current && current.advertising);
-  if (!el) return;
-  el.textContent = current
-    ? `Current choice: Necessary (always on) · Advertising ${current.advertising ? 'On' : 'Off'}`
-    : 'No choice recorded yet in this browser.';
-}
-function hideCookieBanner(){
-  const banner=document.getElementById('cookie-banner');
-  if (banner) banner.style.display='none';
-}
-function initCookieConsent(){
-  const current=getCookieConsent();
-  // The Android app has no advertising, so it never asks (the choice stays unset: nothing advertising loads). The website asks as before.
-  let inApp=false; try{ inApp=!!((window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()) || window.AYU_ANDROID); }catch(e){}
-  if (!current && inApp){ hideCookieBanner(); }
-  else if (!current){
-    const banner=document.getElementById('cookie-banner');
-    if (banner) banner.style.display='flex';
-  } else {
-    applyCookieConsent();
-  }
-  renderCookieChoice();
-}
-// Loads the AdSense script — only ever called after explicit consent.
-let adsenseLoaded=false;
-function loadAdSenseScript(){
-  if (adsenseLoaded) return;
-  adsenseLoaded=true;
-  const s=document.createElement('script');
-  s.async=true;
-  s.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1251018920617954';
-  s.crossOrigin='anonymous';
-  document.head.appendChild(s);
-  // Enables Auto Ads once the script has loaded. Newer AdSense accounts
-  // often control this entirely from the dashboard (Ads > By site > Auto
-  // ads), but this push is harmless either way and covers accounts that
-  // still need the page-level opt-in here.
-  s.onload=function(){
-    try{
-      (window.adsbygoogle = window.adsbygoogle || []).push({
-        google_ad_client: "ca-pub-1251018920617954",
-        enable_page_level_ads: true
-      });
-    }catch(e){ /* Auto Ads push failed silently — AdSense dashboard setting still applies */ }
-  };
-}
-function applyCookieConsent(){
-  const current=getCookieConsent();
-  if (current && current.advertising){
-    loadAdSenseScript();
-  }
-  // Note: if advertising was previously on and is switched off, the
-  // AdSense script (once loaded) can't be fully unloaded without a page
-  // reload — this only guarantees it's never loaded in the first place
-  // when consent hasn't been given.
-}
-
 // ════════════════════════════════════════
 //  INIT
 // ════════════════════════════════════════
 buildBodyAgeUI();
-initCookieConsent();
 const footerYearEl = document.getElementById('footer-year');
 if (footerYearEl) footerYearEl.textContent = new Date().getFullYear();
 
