@@ -459,7 +459,7 @@
   }
   function btnRows(p,c,wake){
     var msg='<p class="ayu-al-msg ayu-bc-msg" id="'+p+'-bmsg" hidden></p>';   // inside the last row, so it stays in the card
-    var row=function(k,lbl,v,first,last){ return '<div class="ayu-al-row'+(first?' ayu-bc-first':'')+'"><span class="ayu-al-lbl">'+lbl+'</span><select id="'+p+'-'+k+'" aria-label="'+lbl+'">'+opts(BTN,v)+'</select>'+(last?msg:'')+'</div>'; };
+    var row=function(k,lbl,v,first,last){ return '<div class="ayu-al-row ayu-al-wide'+(first?' ayu-bc-first':'')+'"><span class="ayu-al-lbl">'+lbl+'</span><select id="'+p+'-'+k+'" aria-label="'+lbl+'">'+opts(BTN,v)+'</select>'+(last?msg:'')+'</div>'; };
     return row('bsn','Snooze with',c.bSnooze||'power',true,false)+row('bst','Stop with',c.bStop||'down',false,!wake)+(wake?row('bup','I’m up with',c.bUp||'up',false,true):'');
   }
   function bodyHtml(id){
@@ -470,8 +470,8 @@
       +'<div class="ayu-al-row"><span class="ayu-al-lbl">Sound</span><select id="'+p+'-tone" aria-label="Sound">'+toneOptions()+'</select><button type="button" class="ayu-al-play" id="'+p+'-play" title="Preview" aria-label="Preview">▶</button></div>'
       +'<input type="file" id="'+p+'-file" accept="audio/*" hidden><p class="ayu-al-msg" id="'+p+'-msg" hidden></p>'
       +'<div class="ayu-al-row"><span class="ayu-al-lbl">Ring for</span><select id="'+p+'-ring" aria-label="Ring for">'+opts([[0,'Until stopped'],[1,'1 minute'],[2,'2 minutes'],[5,'5 minutes'],[10,'10 minutes']],c.ring)+'</select></div>'
-      +'<div class="ayu-al-row"><span class="ayu-al-lbl">Snooze for</span><select id="'+p+'-smin" aria-label="Snooze for">'+opts([[5,'5 minutes'],[10,'10 minutes'],[15,'15 minutes'],[20,'20 minutes'],[25,'25 minutes'],[30,'30 minutes']],c.snoozeMin)+'</select></div>'
-      +'<div class="ayu-al-row"><span class="ayu-al-lbl">Snooze up to</span><select id="'+p+'-smax" aria-label="Snooze how many times">'+opts([[0,'No snooze'],[1,'1 time'],[2,'2 times'],[3,'3 times'],[5,'5 times'],[10,'10 times']],c.snoozeMax)+'</select></div>'
+      +'<div class="ayu-al-row ayu-al-wide"><span class="ayu-al-lbl">Snooze for</span><select id="'+p+'-smin" aria-label="Snooze for">'+opts([[5,'5 minutes'],[10,'10 minutes'],[15,'15 minutes'],[20,'20 minutes'],[25,'25 minutes'],[30,'30 minutes']],c.snoozeMin)+'</select></div>'
+      +'<div class="ayu-al-row ayu-al-wide"><span class="ayu-al-lbl">Snooze up to</span><select id="'+p+'-smax" aria-label="Snooze how many times">'+opts([[0,'No snooze'],[1,'1 time'],[2,'2 times'],[3,'3 times'],[5,'5 times'],[10,'10 times']],c.snoozeMax)+'</select></div>'
       +(APP?btnRows(p,c,id==='wake'):'');
   }
   // Alarm and Notify Me open and close like the Reminders sections: closed at first, open when switched on,
@@ -823,9 +823,9 @@
     try{ paintLeft(); }catch(e){}
   }
   function alarmItem(id){
-    var c=get(id), exp=!!(c.expired && !c.on), item=document.createElement('div'); item.className='custom-reminder-item ayu-alarm-item'+(c.on?'':' ayu-off')+(exp?' ayu-expired':''); item.dataset.id=id;
+    var c=get(id), exp=!!(c.expired && !c.on), item=document.createElement('div'); item.className='custom-reminder-item ayu-alarm-item'+((c.on||c.draft)?'':' ayu-off')+(exp?' ayu-expired':''); item.dataset.id=id;
     var sw=document.createElement('label'); sw.className='master-switch'; sw.title='Turn this alarm on or off'; sw.innerHTML='<input type="checkbox" aria-label="Turn this alarm on or off">';
-    var inp=sw.querySelector('input'); inp.checked=!!c.on;
+    var inp=sw.querySelector('input'); inp.checked=!!(c.on||c.draft);
     var del=document.createElement('button'); del.type='button'; del.className='custom-reminder-delete'; del.innerHTML='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>'; del.setAttribute('aria-label','Delete alarm'); del.title='Delete alarm';
     var h=window.ayuItemHead(item,clock(c.at),(exp?'Expired · ':'')+alarmSub(c),[sw,del],'Alarm '+clock(c.at)+(exp?', expired':''));
     sw.addEventListener('click',function(e){ e.stopPropagation(); });
