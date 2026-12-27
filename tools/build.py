@@ -6,6 +6,10 @@
 import os, sys, re, json, subprocess
 root=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 src=os.path.join(root,'src')
+if '--check' not in sys.argv:
+    subprocess.run([sys.executable,os.path.join(root,'tools','privacy_date.py')],check=True)   # keeps the privacy policy date right (it follows the text)
+else:
+    if subprocess.run([sys.executable,os.path.join(root,'tools','privacy_date.py'),'--check']).returncode: sys.exit(1)
 files=[l.strip() for l in open(os.path.join(src,'manifest.txt'),encoding='utf-8') if l.strip()]
 raw=''.join(open(os.path.join(src,f),encoding='utf-8',newline='').read() for f in files)
 BLK=re.compile(r'<(script|style)\b([^>]*)>([\s\S]*?)</\1>')
