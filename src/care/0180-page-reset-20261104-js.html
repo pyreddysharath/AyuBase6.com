@@ -23,12 +23,12 @@
     return out;
   }
   function remSections(){
-    function sect(k){ var f=function(){ try{ var s=JSON.parse(ls('ayubase6_reminder_section_states_v1')||'{}')||{}; s[k]=false; ls('ayubase6_reminder_section_states_v1',JSON.stringify(s)); }catch(e){}
-      // switch it off right here, as if the person had tapped the switch
+    function sect(k){ var f=function(){ try{ var s=JSON.parse(ls('ayubase6_reminder_section_states_v1')||'{}')||{}; s[k]=true; ls('ayubase6_reminder_section_states_v1',JSON.stringify(s)); }catch(e){}
+      // switch it on right here, as if the person had tapped the switch (its hours and days are back to the defaults)
       var card=$(k==='eyeex'?'alert-card-break-ex':'alert-card-'+k), h=card&&card.querySelector('.alert-enabled-toggle input'), m=$(k==='eyeex'?'eye-ex-notify':'alert-'+k+'-notify');
-      if(h&&h.checked){ h.checked=false; h.dispatchEvent(new Event('change',{bubbles:true})); }
-      if(m&&m.checked){ m.checked=false; m.setAttribute('aria-checked','false'); m.dispatchEvent(new Event('change',{bubbles:true})); }
-      if(card) card.classList.add('alert-disabled');
+      if(h&&!h.checked){ h.checked=true; h.dispatchEvent(new Event('change',{bubbles:true})); }
+      if(m&&!m.checked){ m.checked=true; m.setAttribute('aria-checked','true'); m.dispatchEvent(new Event('change',{bubbles:true})); }
+      if(card) card.classList.remove('alert-disabled');
       if(window.ayuSaveReminderStates) window.ayuSaveReminderStates();
       if(typeof refreshNotifStatusUI==='function') refreshNotifStatusUI(); };
       f.live=true; return f; }
@@ -76,8 +76,9 @@
   }
   function addButton(panelId, afterEl, getSections){
     var panel=$(panelId); if(!panel || panel.querySelector('.ayu-page-reset')) return;
+    var LB=panelId==='alerts-panel'?'Reset to default':'Reset';   // Breaks: back to every section on, with its default hours and days
     var row=document.createElement('div'); row.className='ayu-page-reset-row';
-    row.innerHTML='<button type="button" class="ayu-page-reset" title="Reset" aria-label="Reset"><svg class="reset-lucide-icon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 2v6h6"/><path d="M3.05 13A9 9 0 1 0 5.64 5.64L3 8"/></svg><span>Reset</span></button>';
+    row.innerHTML='<button type="button" class="ayu-page-reset" title="'+LB+'" aria-label="'+LB+'"><svg class="reset-lucide-icon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 2v6h6"/><path d="M3.05 13A9 9 0 1 0 5.64 5.64L3 8"/></svg><span>'+LB+'</span></button>';
     afterEl.after(row);
     var b=row.querySelector('button'); b.addEventListener('click',function(){ ask(panel,b,getSections()); });
   }

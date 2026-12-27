@@ -7,7 +7,8 @@
   if(g(V)!=='1'){
     var m=g(M), st=null; try{ st=JSON.parse(g(S)||'null'); }catch(e){}
     var has=st && KEYS.some(function(k){ return typeof st[k]==='boolean'; });
-    if((m===null && !has) || m!=='1'){ st={}; KEYS.forEach(function(k){ st[k]=false; }); p(S,JSON.stringify(st)); }   // new here: every section off until turned on
+    if(m===null && !has){ st={}; KEYS.forEach(function(k){ st[k]=true; }); p(S,JSON.stringify(st)); }   // new here: every section on, with its own default hours and days
+    else if(m!=='1'){ st={}; KEYS.forEach(function(k){ st[k]=false; }); p(S,JSON.stringify(st)); }   // had the main switch off: stays off
     p(M,'1'); p(V,'1');
   }
   // the old main switch is always on now; each section's own switch decides
@@ -55,7 +56,7 @@
   var HB='<strong>Health Breaks</strong><p>Four short reminders for screen time: eye breaks, walking, water and eye exercise. Each one has its own switch, hours and days.</p>'
     +'<strong>Each section</strong><ul><li>Turn its switch on to see and change its hours, days, sound, Read aloud and Vibrate. Turn it off to hide them.</li>'
     +'<li>The chevron folds an open section.</li><li>The first time, your '+(APP?'phone':'browser')+' asks for permission to notify you.</li>'
-    +'<li>Reset (at the bottom) restores the defaults. To install Ayu Base6, see <b>Backup &amp; Restore → Download App</b>.</li></ul>';
+    +'<li>Reset to default (at the bottom) turns every section on again with its default hours and days. To install Ayu Base6, see <b>Backup &amp; Restore → Download App</b>.</li></ul>';
   document.addEventListener('click',function(e){
     if(!e.target || !e.target.closest || !e.target.closest('#reminder-hours-info-btn')) return;
     setTimeout(function(){ var pn=document.getElementById('reminder-hours-info'); if(!pn) return; var h=pn.innerHTML, i=h.indexOf('<strong>On a computer</strong>'); if(i>0) pn.innerHTML=HB+h.slice(i); },0);
@@ -63,7 +64,7 @@
   var NOTE='<strong class="section-notif-title">Notifications</strong><ul><li>Use this section’s switch to turn its reminder on or off; its fields show while it is on.</li><li>Set its own hours and days here.</li><li>Preview notification is only an example and changes no settings.</li>'
     +'<li>The first time, your '+(APP?'phone':'browser')+' asks for permission to notify you.</li>'
     +'<li>'+(APP?'The app reminds you even when it is closed.':'On the website, reminders run while Ayu Base6 is open in a browser tab or the installed app.')+'</li>'
-    +'<li>The chevron opens or folds the section. Reset (at the bottom of the page) restores the defaults.</li></ul>';
+    +'<li>The chevron opens or folds the section. Reset to default (at the bottom of the page) turns every section on again with its default hours and days.</li></ul>';
   function notes(){
     document.querySelectorAll('#alerts-panel .alert-card .ayu-desc .section-notif-note').forEach(function(d){ if(!d.dataset.ayuV3){ d.dataset.ayuV3='1'; d.innerHTML=NOTE; } });
     document.querySelectorAll('#alert-card-break-ex-about li').forEach(function(li){ if(/^3–5 days a week/.test(li.textContent)) li.textContent='3–5 days a week (Mon, Tue, Thu, Fri by default); rest on the other days'; });
