@@ -2653,6 +2653,8 @@ function refreshCoverageNumbers(sectionKey){
 }
 
 function toggleCoverageRow(key){
+  const hdr=document.getElementById('cov-lbl-'+key);
+  const y0=hdr?hdr.getBoundingClientRect().top:0;   // where the category row is on the screen now: it stays there
   const body=document.getElementById('cov-body-'+key);
   const arr=document.getElementById('cov-arr-'+key);
   const open=!body.classList.contains('open');
@@ -2662,7 +2664,8 @@ function toggleCoverageRow(key){
     buildExpandBody(SEC_MAP[key]);
     body.dataset.built='1';
   }
-  keepHeaderInView(document.getElementById('cov-lbl-'+key));
+  // opening or closing a category must not move the page: put the row back exactly where it was on the screen
+  if(hdr){ const d=hdr.getBoundingClientRect().top-y0; if(d) window.scrollBy(0,d); }
 }
 
 function buildExpandBody(sec){
