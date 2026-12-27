@@ -8,6 +8,11 @@
   function fresh(){ var o=fresh0(); try{ var k=JSON.parse(localStorage.getItem(SK)||'null'); if(k&&k.dash&&k.dash.ok){ o.dash=k.dash; o.adj=k.adj||null; o.gc=k.gc==null?null:+k.gc; } }catch(e){} return o; }
   function fresh0(){ return {gc:null,rows:null,busy:false,err:'',q:'',edit:'',draft:null,msg:'',sec:'trials',pl:'',gpl:'all',adj:null,adjBusy:false,pf:'search',pn:10,tn:10,tall:{rows:[],busy:false,more:true,err:''},pall:{rows:[],busy:false,more:true,err:''},dash:null,dbusy:false,derr:'',tq:'',dm:'start',df:'',dt:'',dall:{rows:[],busy:false,more:false,err:''},nm:{},trows:null,tbusy:false,terr:'',fm:'plan',pick:false,xo:false,sbo:false,xb:'',ext:null,extBusy:false,sel:{},ef:{plan:'trial',start:'',end:'',days:''},emsg:'',ebusy:false,pq:'',prows:null,pbusy:false,perr:''}; }
   var st=fresh(), host=null, me='', tmr={};
+  function playStats(){
+    function f(d){ return d.getFullYear()+'_'+('0'+(d.getMonth()+1)).slice(-2)+'_'+('0'+d.getDate()).slice(-2); }
+    var e=new Date(Date.now()-864e5), b=new Date(e.getTime()-27*864e5), r=f(b)+'-'+f(e);
+    return 'https://play.google.com/console/u/0/developers/6124820221348064221/app/4974260082241417331/statistics?metrics=ACTIVE_USERS-ALL-UNIQUE-PER_INTERVAL-DAY%2CGOOGLE_PLAY_RATING-ACQUISITION_UNSPECIFIED-COUNT_UNSPECIFIED-PER_INTERVAL-DAY&dimension=COUNTRY&dimensionValues=OVERALL%2CIN&dateRange='+r+'&tab=APP_STATISTICS&ctpMetric=DAU_MAU-ACQUISITION_UNSPECIFIED-COUNT_UNSPECIFIED-CALCULATION_UNSPECIFIED-DAY&ctpDateRange='+r+'&ctpDimension=COUNTRY&ctpDimensionValue=OVERALL&ctpPeersetKey=3%3Ab44b54d29adff76d';
+  }
   function esc(t){ return String(t==null?'':t).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
   function fmtD(t){ return new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}); }
   function dstr(ms){ if(!ms) return ''; var d=new Date(ms), p=function(n){ return (n<10?'0':'')+n; }; return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()); }
@@ -419,7 +424,7 @@
     else if(a==='ext-save'){ extSave(); }
     else if(a==='jump'){ st.sec='grants'; st.q=b.dataset.e||''; paint(); }
     else if(a==='fb-open'){ try{ window.open('https://console.firebase.google.com/','_blank'); }catch(x){} }
-    else if(a==='play-open'){ try{ window.open('https://play.google.com/console/u/0/developers/6124820221348064221/app/4974260082241417331/app-dashboard','_blank'); }catch(x){} }
+    else if(a==='play-open'){ try{ window.open(playStats(),'_blank'); }catch(x){} }
     else if(a==='open'){ var r=(st.rows||[]).filter(function(x){ return x.email===b.dataset.e; })[0]; if(r){ st.edit=r.email; st.draft=fromRow(r); st.msg=''; paint(); } }
     else if(a==='new'){ st.edit='__new'; st.draft=blank(); st.msg=''; paint(); var i=host.querySelector('[data-f=email]'); if(i) try{ i.focus(); }catch(x){} }
     else if(a==='close'||a==='cancel'){ st.edit=''; st.draft=null; st.msg=''; paint(); }
