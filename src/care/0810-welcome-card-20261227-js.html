@@ -1,0 +1,62 @@
+<style id="welcome-card-20261227">
+/* One-time welcome card for a new free-trial user (Android app): over a blurred screen, after the tour and the set-up sheet are gone */
+#ayu-wc{position:fixed;inset:0;z-index:2147483200;display:flex;align-items:center;justify-content:center;padding:22px;box-sizing:border-box;background:rgba(20,40,20,.28);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);font-family:inherit;opacity:0;transition:opacity .25s ease}
+#ayu-wc.on{opacity:1}
+#ayu-wc .wc-c{position:relative;width:100%;max-width:330px;border-radius:24px;overflow:hidden;background:#fff;box-shadow:0 14px 40px rgba(0,0,0,.28)}
+#ayu-wc .wc-art{position:relative;height:120px;background:linear-gradient(#9db8cf,#e9dcae 70%)}
+#ayu-wc .wc-art svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+#ayu-wc .wc-x{position:absolute;top:10px;right:10px;width:30px;height:30px;border-radius:50%;border:0;padding:0;background:rgba(255,255,255,.88);color:#2f6a18;font-size:20px;line-height:30px;font-weight:700;text-align:center;cursor:pointer}
+#ayu-wc .wc-b{padding:16px 22px 20px;text-align:center;color:#26421a}
+#ayu-wc .wc-h{font-size:30px;font-weight:800;color:#2f6a18;line-height:1.1;margin:0 0 10px}
+#ayu-wc .wc-br{display:block;--ab-fs:31px;--ab-mw:64px}
+#ayu-wc .wc-br .ab-brand{margin:0 auto 16px}
+#ayu-wc .wc-box{background:#eef6e8;border-radius:16px;padding:10px 14px;font-size:12px;line-height:1.5}
+#ayu-wc .wc-f{font-weight:800;font-size:15px;color:#2f6a18}
+#ayu-wc .wc-t{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:6px}
+#ayu-wc .wc-ic{flex:none;width:26px;height:26px;border-radius:50%;background:#4f9d33;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px}
+#ayu-wc .wc-ic i{display:block;width:12px;height:2px;background:#fff;border-radius:2px}
+#ayu-wc .wc-go{display:block;width:100%;margin-top:14px;border:0;border-radius:999px;padding:12px;background:#4f9d33;color:#fff;font-weight:800;font-size:15px;font-family:inherit;cursor:pointer}
+</style>
+<script>
+(function(){
+  'use strict';
+  var FLAG='ayuBase6-welcome-card';
+  function g(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+  function s(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+  if(!window.AYU_ANDROID || g(FLAG)) return;
+  // the title line as the About tab draws it (the lotus before the name); its gradients get new names so they still draw while the About page is hidden
+  function brand(){
+    var AB=document.querySelector('#sec-about .ab-brand');
+    if(!AB) return '';
+    return AB.outerHTML.replace(/id="([\w-]+)"/g,'id="wc_$1"').replace(/url\(#([\w-]+)\)/g,'url(#wc_$1)').replace(/href="#([\w-]+)"/g,'href="#wc_$1"');
+  }
+  function show(days){
+    if(document.getElementById('ayu-wc')) return;
+    s(FLAG,'1');
+    var o=document.createElement('div'); o.id='ayu-wc'; o.setAttribute('role','dialog'); o.setAttribute('aria-label','Welcome');
+    o.innerHTML='<div class="wc-c"><div class="wc-art"><svg viewBox="0 0 330 128" preserveAspectRatio="none" aria-hidden="true"><circle cx="230" cy="62" r="34" fill="#f6e9a8" opacity=".75"/><circle cx="230" cy="62" r="22" fill="#ffcf5a"/><path d="M0 96 C60 62 110 72 170 90 C220 104 270 70 330 84 L330 128 L0 128Z" fill="#78ae5e"/><path d="M0 110 C70 88 140 104 200 106 C250 108 300 96 330 100 L330 128 L0 128Z" fill="#4f9d33"/></svg>'
+      +'<button type="button" class="wc-x" aria-label="Close">\u00d7</button></div>'
+      +'<div class="wc-b"><div class="wc-h">Welcome to</div><div class="wc-br" id="sec-about">'+brand()+'</div>'
+      +'<div class="wc-box"><div class="wc-f">Free for '+days+' days</div><div class="wc-t"><span>Tap</span><span class="wc-ic"><i></i><i></i><i></i></span><span>to see validity</span></div></div>'
+      +'<button type="button" class="wc-go">Got it</button></div></div>';
+    document.body.appendChild(o);
+    function close(){ o.classList.remove('on'); setTimeout(function(){ try{ o.remove(); }catch(e){} },280); }
+    o.querySelector('.wc-x').addEventListener('click',close);
+    o.querySelector('.wc-go').addEventListener('click',close);
+    requestAnimationFrame(function(){ requestAnimationFrame(function(){ o.classList.add('on'); }); });
+  }
+  // Only a new trial (started in the last two days), once the launch screen, the tour and the set-up sheet are gone
+  var tries=0, iv=setInterval(function(){
+    tries++;
+    if(g(FLAG)||tries>1200){ clearInterval(iv); return; }
+    try{
+      var H=document.documentElement;
+      if(H.classList.contains('ayu-welcome-on')||document.body.classList.contains('ayu-tour')||document.getElementById('ayu-setup')) return;
+      if(!g('ayuBase6-tour-seen')) return;
+      var x=window.ayuPlan&&window.ayuPlan.state&&window.ayuPlan.state(); if(!x||x.pv||x.k!=='trial') return;
+      if(!(x.left>=28)){ s(FLAG,'1'); clearInterval(iv); return; }   // an older trial: not new, so no welcome
+      clearInterval(iv); show(Math.min(30,x.left));
+    }catch(e){}
+  },700);
+})();
+</script>
