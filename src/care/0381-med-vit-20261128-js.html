@@ -16,10 +16,10 @@
     }
   }
   window.ayuMedPlace=place;
-  // the Reminders page rules, repeated for the same card when it sits under Vitals (olive shades become Vitals teal)
+  // the Reminders page rules, repeated for the same card when it sits under Vitals (olive shades become the Vitals green)
   function hsl(r,g,b){ r/=255;g/=255;b/=255; var mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,h=0,s=0,d=mx-mn; if(d){ s=l>.5?d/(2-mx-mn):d/(mx+mn); h=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4; h*=60; } return [h,s,l]; }
   function rgb(h,s,l){ var a=s*Math.min(l,1-l); function f(n){ var k=(n+h/30)%12; return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))); } return [f(0),f(8),f(4)]; }
-  function tint(css){ css=css.replace(/#([0-9a-fA-F]{6})\b/g,function(m,h){ var r=parseInt(h.substr(0,2),16),g=parseInt(h.substr(2,2),16),b=parseInt(h.substr(4,2),16),x=hsl(r,g,b); if(x[0]>=55 && x[0]<=115 && x[1]>.12){ var c=rgb(166,Math.max(x[1],.55),x[2]); return '#'+c.map(function(v){ return ('0'+v.toString(16)).slice(-2); }).join(''); } return m; }); return css.replace(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/g,function(m,r,g,b){ var x=hsl(+r,+g,+b); if(x[0]>=55 && x[0]<=115 && x[1]>.12){ var c=rgb(166,Math.max(x[1],.55),x[2]); return m.slice(0,m.indexOf('('))+'('+c.join(', '); } return m; }); }
+  function tint(css){ css=css.replace(/#([0-9a-fA-F]{6})\b/g,function(m,h){ var r=parseInt(h.substr(0,2),16),g=parseInt(h.substr(2,2),16),b=parseInt(h.substr(4,2),16),x=hsl(r,g,b); if(x[0]>=55 && x[0]<=115 && x[1]>.12){ var c=rgb(92,Math.max(x[1],.55),x[2]); return '#'+c.map(function(v){ return ('0'+v.toString(16)).slice(-2); }).join(''); } return m; }); return css.replace(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/g,function(m,r,g,b){ var x=hsl(+r,+g,+b); if(x[0]>=55 && x[0]<=115 && x[1]>.12){ var c=rgb(92,Math.max(x[1],.55),x[2]); return m.slice(0,m.indexOf('('))+'('+c.join(', '); } return m; }); }
   function parts(s){ var o=[],d=0,cur=''; for(var i=0;i<s.length;i++){ var ch=s[i]; if(ch==='('||ch==='[') d++; else if(ch===')'||ch===']') d--; if(ch===','&&d===0){ o.push(cur); cur=''; } else cur+=ch; } o.push(cur); return o; }
   var CARDCLS=/\.(med-|mf-|cri-|custom-reminder|ma-btn|rf-|rd-ed|ayu-speak|day-chip|selected-time|add-selected|save-reminder|cancel-reminder|reminder-custom-select)/;
   function sel(s,root){
