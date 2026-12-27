@@ -1,0 +1,58 @@
+<style id="breaks-groups-20261227">
+/* Health Breaks: the sections sit under Daily / Weekdays / Weekends / Others headings; more room before every heading after the first */
+html body #alerts-panel .ayu-rem-group .ayu-bk-grp:not(#g1):not(#g2):not(#g3):not(#g4):not(#g5):not(#g6){display:flex !important;align-items:center !important;gap:10px !important;margin:16px 6px 8px !important;padding:0 !important;font-family:Lexend,system-ui,sans-serif !important;font-weight:800 !important;font-size:13px !important;line-height:1.2 !important;letter-spacing:.14em !important;text-transform:uppercase !important;color:color-mix(in srgb,var(--footer-accent,#4098bd) 78%,#000) !important;background:none !important;border:0 !important}
+html body #alerts-panel .ayu-rem-group .ayu-bk-grp ~ .ayu-bk-grp:not(#g1):not(#g2):not(#g3):not(#g4):not(#g5):not(#g6){margin-top:34px !important}
+html body #alerts-panel .ayu-rem-group .ayu-bk-grp i:not(#g1):not(#g2):not(#g3):not(#g4):not(#g5):not(#g6){flex:1 !important;height:2px !important;border-radius:2px !important;background:linear-gradient(90deg,color-mix(in srgb,var(--footer-accent,#4098bd) 45%,transparent),transparent) !important}
+html body #alerts-panel .ayu-rem-group .ayu-bk-end:not(#g1):not(#g2):not(#g3):not(#g4):not(#g5):not(#g6){display:block !important;height:0 !important;margin:0 !important;padding:0 !important;border:0 !important}
+</style>
+<script id="breaks-groups-20261227-js">
+/* Health Breaks: sections are grouped by their days (Daily, Weekdays, Weekends, Others) and, inside a group, by how often they ring (shortest first).
+   The order is re-checked every moment, but sections only move while none of them is open, so nothing jumps under the finger. The colours alternate by position (breaks-bars). */
+(function(){
+  var IDS=[['break','alert-card-break','rem-break'],['walk','alert-card-walk','rem-walk'],['drink','alert-card-drink','rem-drink'],['posture','alert-card-posture','rem-posture'],['stretch','alert-card-stretch','rem-stretch'],['breathe','alert-card-breathe','rem-breathe'],['eyeex','alert-card-break-ex','rem-eyeex']];
+  var GROUPS=['Daily','Weekdays','Weekends','Others'];
+  function grp(days){
+    var s=(days||[]).slice().sort().join(',');
+    if(s==='0,1,2,3,4,5,6') return 0; if(s==='1,2,3,4,5') return 1; if(s==='0,6') return 2; return 3;
+  }
+  function mins(k){ try{ var m=alertState[k]&&+alertState[k].minutes; return m>0?m:1e9; }catch(e){ return 1e9; } }
+  function days(k){ try{ return window.ayuDays?window.ayuDays.get(k):null; }catch(e){ return null; } }
+  function desired(){
+    var rows=[];
+    IDS.forEach(function(r,i){ var c=document.getElementById(r[1]); if(!c) return; rows.push({c:c,g:grp(days(r[2])),m:r[0]==='eyeex'?1e9:mins(r[0]),i:i}); });
+    rows.sort(function(a,b){ return a.g-b.g || a.m-b.m || a.i-b.i; });
+    return rows;
+  }
+  function apply(){
+    var g=document.querySelector('#alerts-panel .ayu-rem-group'); if(!g||!window.ayuDays) return;
+    var rows=desired(); if(rows.length<IDS.length) return;
+    var open=rows.some(function(r){ return !r.c.classList.contains('collapsed'); }); if(open) return;
+    // wanted sequence of elements: heading, cards, heading, cards ...
+    var want=[], last=-1, heads=[];
+    g.querySelectorAll(':scope > .ayu-bk-grp').forEach(function(h){ heads.push(h); });
+    var hi=0;
+    rows.forEach(function(r){
+      if(r.g!==last){ last=r.g; var h=heads.filter(function(x){ return x.getAttribute('data-g')===String(r.g); })[0];
+        if(!h){ h=document.createElement('div'); h.className='ayu-bk-grp'; h.setAttribute('data-g',r.g); h.setAttribute('role','heading'); h.setAttribute('aria-level','3'); h.innerHTML='<span></span><i></i>'; h.firstChild.textContent=GROUPS[r.g]; }
+        want.push(h); }
+      want.push(r.c);
+    });
+    // where the built-in sections end: a marker placed before the person's own breaks (or the Add button)
+    var end=g.querySelector(':scope > .ayu-bk-end');
+    if(!end){ end=document.createElement('div'); end.className='ayu-bk-end'; end.setAttribute('aria-hidden','true');
+      var tail=g.querySelector(':scope > #ayu-cb-head')||g.querySelector(':scope > .alert-card.ayu-cb')||g.querySelector(':scope > #ayu-cb-addrow');
+      if(tail) g.insertBefore(end,tail); else g.appendChild(end); }
+    var cur=[]; for(var n=g.firstElementChild;n;n=n.nextElementSibling){ if(n===end) break; if(n.classList.contains('ayu-bk-grp')||want.indexOf(n)>=0) cur.push(n); }
+    var same=cur.length===want.length && cur.every(function(e,i){ return e===want[i]; });
+    if(same) return;
+    var ref=null, top=0, vis=want.filter(function(e){ return e.classList.contains('alert-card'); }).filter(function(e){ var b=e.getBoundingClientRect(); return b.bottom>0&&b.height>0; })[0];
+    if(vis){ ref=vis; top=vis.getBoundingClientRect().top; }
+    heads.forEach(function(h){ if(want.indexOf(h)<0) h.remove(); });
+    want.forEach(function(e){ g.insertBefore(e,end); });
+    if(ref){ var d=ref.getBoundingClientRect().top-top; if(Math.abs(d)>1){ try{ window.scrollBy(0,d); }catch(e){} } }
+  }
+  setInterval(function(){ try{ apply(); }catch(e){} },700);
+  document.addEventListener('DOMContentLoaded',function(){ try{ apply(); }catch(e){} });
+  document.addEventListener('click',function(){ setTimeout(function(){ try{ apply(); }catch(e){} },350); },true);
+})();
+</script>
