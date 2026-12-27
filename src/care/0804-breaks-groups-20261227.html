@@ -4,12 +4,13 @@ html body #alerts-panel .ayu-rem-group .ayu-bk-grp:not(#g1):not(#g2):not(#g3):no
 html body #alerts-panel .ayu-rem-group .ayu-bk-grp ~ .ayu-bk-grp:not(#g1):not(#g2):not(#g3):not(#g4):not(#g5):not(#g6){margin-top:34px !important}
 html body #alerts-panel .ayu-rem-group .ayu-bk-grp i:not(#g1):not(#g2):not(#g3):not(#g4):not(#g5):not(#g6){flex:1 !important;height:2px !important;border-radius:2px !important;background:linear-gradient(90deg,color-mix(in srgb,var(--footer-accent,#4098bd) 45%,transparent),transparent) !important}
 html body #alerts-panel .ayu-rem-group .ayu-bk-end:not(#g1):not(#g2):not(#g3):not(#g4):not(#g5):not(#g6){display:block !important;height:0 !important;margin:0 !important;padding:0 !important;border:0 !important}
+html body #alerts-panel .ayu-rem-group #ayu-cb-addrow:not(#g1):not(#g2):not(#g3):not(#g4):not(#g5):not(#g6){margin-top:24px !important}
 </style>
 <script id="breaks-groups-20261227-js">
-/* Health Breaks: sections are grouped by their days (Daily, Weekdays, Weekends, Others) and, inside a group, by how often they ring (shortest first).
+/* Health Breaks: sections are grouped by their days (Daily, Weekdays, Weekends, Others) and, inside a group, by how often they ring (shortest first); sections that are switched off go to the bottom of their group.
    The order is re-checked every moment, but sections only move while none of them is open, so nothing jumps under the finger. The colours alternate by position (breaks-bars). */
 (function(){
-  var IDS=[['break','alert-card-break','rem-break'],['walk','alert-card-walk','rem-walk'],['drink','alert-card-drink','rem-drink'],['posture','alert-card-posture','rem-posture'],['stretch','alert-card-stretch','rem-stretch'],['breathe','alert-card-breathe','rem-breathe'],['eyeex','alert-card-break-ex','rem-eyeex']];
+  var IDS=[['break','alert-card-break','rem-break','alert-break-notify'],['walk','alert-card-walk','rem-walk','alert-walk-notify'],['drink','alert-card-drink','rem-drink','alert-drink-notify'],['posture','alert-card-posture','rem-posture','alert-posture-notify'],['stretch','alert-card-stretch','rem-stretch','alert-stretch-notify'],['breathe','alert-card-breathe','rem-breathe','alert-breathe-notify'],['eyeex','alert-card-break-ex','rem-eyeex','eye-ex-notify']];
   var GROUPS=['Daily','Weekdays','Weekends','Others'];
   function grp(days){
     var s=(days||[]).slice().sort().join(',');
@@ -19,13 +20,16 @@ html body #alerts-panel .ayu-rem-group .ayu-bk-end:not(#g1):not(#g2):not(#g3):no
   function days(k){ try{ return window.ayuDays?window.ayuDays.get(k):null; }catch(e){ return null; } }
   function desired(){
     var rows=[];
-    IDS.forEach(function(r,i){ var c=document.getElementById(r[1]); if(!c) return; rows.push({c:c,g:grp(days(r[2])),m:r[0]==='eyeex'?1e9:mins(r[0]),i:i}); });
-    rows.sort(function(a,b){ return a.g-b.g || a.m-b.m || a.i-b.i; });
+    IDS.forEach(function(r,i){ var c=document.getElementById(r[1]); if(!c) return; var sw=document.getElementById(r[3]); rows.push({c:c,g:grp(days(r[2])),off:(sw&&!sw.checked)?1:0,m:r[0]==='eyeex'?1e9:mins(r[0]),i:i}); });
+    rows.sort(function(a,b){ return a.g-b.g || a.off-b.off || a.m-b.m || a.i-b.i; });
     return rows;
   }
+  var lastSig='';
   function apply(){
     var g=document.querySelector('#alerts-panel .ayu-rem-group'); if(!g||!window.ayuDays) return;
     var rows=desired(); if(rows.length<IDS.length) return;
+    var sig=rows.map(function(r){ return r.c.id; }).join(',')+'|'+rows.map(function(r){ return r.g+':'+r.off; }).join(',');
+    if(sig!==lastSig){ lastSig=sig; return; }
     var open=rows.some(function(r){ return !r.c.classList.contains('collapsed'); }); if(open) return;
     // wanted sequence of elements: heading, cards, heading, cards ...
     var want=[], last=-1, heads=[];
