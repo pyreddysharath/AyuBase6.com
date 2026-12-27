@@ -5,9 +5,6 @@ html body #alerts-panel .ayu-rem-group .ayu-bk-grp ~ .ayu-bk-grp:not(#g1):not(#g
 html body #alerts-panel .ayu-rem-group .ayu-bk-grp i:not(#g1):not(#g2):not(#g3):not(#g4):not(#g5):not(#g6){flex:1 !important;height:2px !important;border-radius:2px !important;background:linear-gradient(90deg,color-mix(in srgb,var(--footer-accent,#4098bd) 45%,transparent),transparent) !important}
 html body #alerts-panel .ayu-rem-group .ayu-bk-end:not(#g1):not(#g2):not(#g3):not(#g4):not(#g5):not(#g6){display:block !important;height:0 !important;margin:0 !important;padding:0 !important;border:0 !important}
 html body #alerts-panel .ayu-rem-group #ayu-cb-addrow:not(#g1):not(#g2):not(#g3):not(#g4):not(#g5):not(#g6){margin-top:24px !important}
-html body #alerts-panel .ayu-rem-group .ayu-bk-grp .ayu-hb-allbtn:not(#g1):not(#g2):not(#g3):not(#g4):not(#g5):not(#g6){flex:none !important;width:30px !important;height:26px !important;border:0 !important;border-radius:8px !important;background:none !important;box-shadow:none !important;color:color-mix(in srgb,var(--footer-accent,#4098bd) 78%,#000) !important}
-html body #alerts-panel .ayu-rem-group .ayu-bk-grp:first-of-type:not(#g1):not(#g2):not(#g3):not(#g4):not(#g5):not(#g6){margin-top:6px !important}
-html body #alerts-panel .ayu-rem-group > .ayu-hb-allbar:not(#g1):not(#g2):not(#g3):not(#g4):not(#g5):not(#g6){display:none !important}
 </style>
 <script id="breaks-groups-20261227-js">
 /* Health Breaks: sections are grouped by their days (Daily, Weekdays, Weekends, Others) and, inside a group, by how often they ring (shortest first); sections that are switched off go to the bottom of their group.
@@ -28,14 +25,8 @@ html body #alerts-panel .ayu-rem-group > .ayu-hb-allbar:not(#g1):not(#g2):not(#g
     return rows;
   }
   var lastSig='';
-  function place(g){
-    var btn=document.getElementById('ayu-hb-all'), h=g.querySelector(':scope > .ayu-bk-grp'); if(!btn||!h) return;
-    if(btn.parentNode!==h) h.appendChild(btn);
-  }
-  function unplace(g){ var btn=document.getElementById('ayu-hb-all'), bar=g.querySelector(':scope > .ayu-hb-allbar'); if(btn&&bar&&btn.parentNode!==bar) bar.appendChild(btn); }
   function apply(){
     var g=document.querySelector('#alerts-panel .ayu-rem-group'); if(!g||!window.ayuDays) return;
-    place(g);
     var rows=desired(); if(rows.length<IDS.length) return;
     var sig=rows.map(function(r){ return r.c.id; }).join(',')+'|'+rows.map(function(r){ return r.g+':'+r.off; }).join(',');
     if(sig!==lastSig){ lastSig=sig; return; }
@@ -60,10 +51,8 @@ html body #alerts-panel .ayu-rem-group > .ayu-hb-allbar:not(#g1):not(#g2):not(#g
     if(same) return;
     var ref=null, top=0, vis=want.filter(function(e){ return e.classList.contains('alert-card'); }).filter(function(e){ var b=e.getBoundingClientRect(); return b.bottom>0&&b.height>0; })[0];
     if(vis){ ref=vis; top=vis.getBoundingClientRect().top; }
-    unplace(g);
     heads.forEach(function(h){ if(want.indexOf(h)<0) h.remove(); });
     want.forEach(function(e){ g.insertBefore(e,end); });
-    place(g);
     if(ref){ var d=ref.getBoundingClientRect().top-top; if(Math.abs(d)>1){ try{ window.scrollBy(0,d); }catch(e){} } }
   }
   setInterval(function(){ try{ apply(); }catch(e){} },700);
