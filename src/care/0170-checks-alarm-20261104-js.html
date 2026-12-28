@@ -816,12 +816,26 @@
   document.addEventListener('input',leftSoon,true); document.addEventListener('change',leftSoon,true);
   window.addEventListener('ayu-alarm-snoozed',function(){ paintLeft(); });
   document.addEventListener('visibilitychange',function(){ if(!document.hidden) setTimeout(paintLeft,700); });
+  /** The order of the list: a new alarm being set up last; expired ones first; then the alarms that are on, by when each rings next (soonest on top); then the switched-off ones by their set time. */
+  function alarmKey(r){
+    var at=(r.at>=0&&r.at<1440)?r.at:420;
+    if(r.draft) return [3,at];
+    if(r.expired && !r.on) return [0,at];
+    var m=r.on ? nextMs(r.id) : 0;
+    return m ? [1,m] : [2,at];
+  }
+  function alarmCmp(x,y){ var a=alarmKey(x), b=alarmKey(y); return a[0]!==b[0] ? a[0]-b[0] : a[1]-b[1]; }
+  window.ayuNextRing=function(id){ try{ return nextMs(id)||0; }catch(e){ return 0; } };
+  // as time passes the order can change (an alarm has rung and now rings tomorrow): the list puts itself in order again, unless something is open
+  setInterval(function(){ try{
+    var list=$('rem-alarm-list'); if(!list || !list.querySelector('.ayu-alarm-item') || list.querySelector('.ayu-undo-row,.open,.ayu-alarm-form')) return;
+    var want=remList().slice().sort(alarmCmp).map(function(r){ return r.id; }).join(','), have=[].filter.call(list.querySelectorAll(':scope > .ayu-alarm-item:not(.ayu-wk-row)'),function(){ return true; }).map(function(e){ return e.dataset.id; }).join(',');
+    if(want!==have) paintList();
+  }catch(e){} },15000);
   function paintList(){
     var list=$('rem-alarm-list'); if(!list) return;
     list.innerHTML='';
-    remList().slice().sort(function(x,y){ var dx=x.draft?1:0, dy=y.draft?1:0; if(dx!==dy) return dx-dy;   // a new alarm being set up stays at the bottom until it is saved
-        var ex=(x.expired&&!x.on)?0:1, ey=(y.expired&&!y.on)?0:1; if(ex!==ey) return ex-ey;   // expired ones first, then in time order
-        var ax=(x.at>=0&&x.at<1440)?x.at:420, ay=(y.at>=0&&y.at<1440)?y.at:420; return ax-ay; })
+    remList().slice().sort(alarmCmp)
       .forEach(function(raw){ list.appendChild(alarmItem(raw.id)); });
     if(window.ayuListColours) window.ayuListColours(list);
     try{ paintLeft(); }catch(e){}

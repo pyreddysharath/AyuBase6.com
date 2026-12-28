@@ -62,6 +62,8 @@ html body #alerts-panel #rem-alarm-list .ayu-wk-row .wk-go b{font-weight:800;fon
         var ref=null, kids=list.children;
         for(var i=0;i<kids.length;i++){ var k=kids[i]; if(k===ln || !k.classList.contains('ayu-alarm-item') || k.classList.contains('ayu-expired')) continue;
           if(drafts[k.dataset.id]){ ref=k; break; }   // a new alarm still being set up stays below this row
+          var rm=window.ayuNextRing ? window.ayuNextRing(k.dataset.id) : 0, wr=window.ayuNextRing ? window.ayuNextRing('wake') : 0;
+          if(wr){ if(!rm || rm>wr){ ref=k; break; } continue; }   // by when it rings next: the alarms that are off come last
           var t=at[k.dataset.id]; if(typeof t==='number' && t>wm){ ref=k; break; } }
         if(ln.parentNode!==list || (ref ? ln.nextElementSibling!==ref : ln.nextElementSibling!==null)){ if(ref) list.insertBefore(ln,ref); else list.appendChild(ln); }
       } else if(ln){ ln.remove(); }
