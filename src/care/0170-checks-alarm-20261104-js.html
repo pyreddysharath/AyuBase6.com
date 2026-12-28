@@ -925,8 +925,11 @@
   function ctlBuild(){
     var cm=commonGet(), wrap=document.createElement('div'); wrap.id='ayu-ctl'; wrap.className='ayu-ctl-card';
     wrap.innerHTML='<div class="ayu-ctl-hd"><strong>Alarm controls</strong></div>';
-    if(APP){ var tp=document.createElement('div'); tp.className='ayu-tap-opt'; tp.innerHTML='<div class="ayu-al-row ayu-al-wide"><span class="ayu-al-lbl">Phone time</span><label class="master-switch" title="Tapping the phone time opens the Ayu Base6 clock"><input type="checkbox" id="remf-al-tap" aria-label="Tapping the phone time opens the Ayu Base6 clock"></label></div><small class="ayu-tap-n2">On: tapping the time at the top of your phone opens the Ayu Base6 clock while an alarm is set. Off: your phone\u2019s own clock opens.</small>'; wrap.insertBefore(tp,wrap.firstChild);
-      var tpi=tp.querySelector('input'); try{ tpi.checked=localStorage.getItem('ayuAlarmTap')==='app'; }catch(e){} }
+    if(APP){ var tp=document.createElement('div'); tp.className='ayu-tap-opt'; tp.innerHTML='<div class="ayu-tap-line"><b>Phone time opens</b><span class="ayu-tap-chip" id="remf-tap-chip">Phone clock</span><button type="button" class="calc-info-btn rout-info-btn ayu-tap-ibtn" id="remf-tap-i" title="About this" aria-label="About tapping the phone time" aria-expanded="false">i</button><label class="master-switch" title="Tapping the phone time opens the Ayu Base6 clock"><input type="checkbox" id="remf-al-tap" aria-label="Tapping the phone time opens the Ayu Base6 clock"></label></div><small class="ayu-tap-n2" id="remf-tap-n" hidden>The time at the top of your phone opens the Ayu Base6 clock while an alarm is set. With the switch off, your phone\u2019s own clock opens.</small><div class="ayu-tap-sep"></div>'; wrap.insertBefore(tp,wrap.firstChild);
+      var tpi=tp.querySelector('#remf-al-tap'), tpc=tp.querySelector('#remf-tap-chip'), tpn=tp.querySelector('#remf-tap-n'), tpb=tp.querySelector('#remf-tap-i');
+      try{ tpi.checked=localStorage.getItem('ayuAlarmTap')==='app'; }catch(e){}
+      function tpPaint(){ tpc.textContent=tpi.checked ? 'Ayu Base6 clock' : 'Phone clock'; } tpPaint(); tpi.addEventListener('change',tpPaint);
+      tpb.addEventListener('click',function(){ tpn.hidden=!tpn.hidden; tpb.setAttribute('aria-expanded',String(!tpn.hidden)); }); }
     var f=document.createElement('div'); f.className='ayu-alarm-form ayu-al-body';
     f.innerHTML=bodyHtml('remf').replace(/^[\s\S]*?(<div class="ayu-al-row"><span class="ayu-al-lbl">Sound)/,'$1');
     wrap.appendChild(f);
