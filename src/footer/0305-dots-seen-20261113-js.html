@@ -21,7 +21,11 @@
   function hid(code){ try{ var h=JSON.parse(get('ayuPlayUpdHide')||'null'); if(!h) return false; var d=7; try{ d=window.ayuCfg.num('updates.hideDays',7,1,30); }catch(e){} return code<=h.code && Date.now()>=h.at && Date.now()-h.at<d*86400000; }catch(e){ return false; } }
   function updOn(){ try{ var u=window.ayuNative && window.ayuNative.update, l=u && u.latest; return !!l && get('ayuUpdAck')!==String(l.versionCode) && !hid(+l.versionCode||0); }catch(e){ return false; } }
   function open(){ var s=$('sec-backup'); return !!(s && s.offsetParent!==null); }
+  function lch(){ try{ return !!(window.ayuLaunching && window.ayuLaunching()); }catch(e){ return false; } }
+  var lastRun=0;
   function enforce(){
+    if(lch()) return;
+    var now=Date.now(); if(now-lastRun<700) return; lastRun=now;   // many painters call this: once in 0.7 s is plenty (the 1.5 s loop below keeps it right)   // the start-up screens are still up: the dots are painted right after (the 1.5 s loop below)
     if(open() && due() && get('ayuBkpSeen')!==sig()) set('ayuBkpSeen',sig());   // seen: the dot goes until something changes again
     var b=bkpOn(), u=updOn(), tab=$('tab-backup');
     if(tab && tab.classList.contains('needs-backup')!==(b||u)) tab.classList.toggle('needs-backup',b||u);

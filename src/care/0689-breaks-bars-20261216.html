@@ -97,10 +97,14 @@ html body #alerts-panel#alerts-panel .ayu-rem-group .alert-card:not(#bb0):not(#b
 html body #alerts-panel#alerts-panel .ayu-rem-group .alert-card .per-reminder-schedule-times > button.eye-ex-time-item[data-time]:not(#bb0):not(#bb1):not(#bb2):not(#bb3):not(#bb4):not(#bb5):not(#bb6):not(#bb7){background-color:#fff !important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%2308766e' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;background-repeat:no-repeat !important;background-position:right 7px center !important;background-size:12px 8px !important}
 </style>
 <script id="breaks-bars-20261216-js">(function(){
-  function tick(){ try{
+  function lch(){ try{ return !!(window.ayuLaunching && window.ayuLaunching()); }catch(e){ return false; } }
+  function tick(){ try{ if(lch()) return;
+    var hp=document.getElementById('alerts-panel'); if(hp && hp.offsetParent===null) return;   // the Clock / Breaks screen is not open: nothing to draw (the tab click and the watcher below draw it as it opens)
     var cards=document.querySelectorAll('#alerts-panel .ayu-rem-group .alert-card'), n=0;
-    for(var i=0;i<cards.length;i++){ var c=cards[i], t=c.querySelector('.section-title-text'); if(!t||getComputedStyle(c).display==='none') continue;
+    for(var i=0;i<cards.length;i++){ var c=cards[i], t=c.querySelector('.section-title-text'); if(!t) continue;
       var nm=(t.textContent||'').trim(); if(!nm) continue;
+      var b0=c.querySelector(':scope > .ayu-nbar'); if(b0 && b0.getAttribute('data-n')===nm && (!c.querySelector('.nx .nx-c') || c.querySelector('.ayu-nic2'))){ n++; continue; }   // already drawn: no need to measure it again
+      if(getComputedStyle(c).display==='none') continue;
       n++; var dark=true, bar=c.querySelector(':scope > .ayu-nbar');
       if(!bar){ bar=document.createElement('div'); bar.className='ayu-nbar'; bar.setAttribute('aria-hidden','true'); c.insertBefore(bar,c.firstChild); }
       if(bar.getAttribute('data-n')!==nm){ bar.setAttribute('data-n',nm); var k=nm.indexOf(' '), parts=k>0?[nm.slice(0,k),nm.slice(k+1)]:[nm]; bar.innerHTML=''; parts.forEach(function(p){ var s=document.createElement('span'); s.textContent=p; bar.appendChild(s); }); }

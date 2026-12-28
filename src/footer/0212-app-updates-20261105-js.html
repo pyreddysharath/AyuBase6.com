@@ -49,7 +49,10 @@
     n.updateCheck();
   }
   var hold=0;   // a tapped check shows Checking… for at least this long
+  function lch(){ try{ return !!(window.ayuLaunching && window.ayuLaunching()); }catch(e){ return false; } }
+  var pw=0;
   function paint(){
+    if(lch()){ if(!pw) pw=setTimeout(function(){ pw=0; paint(); },400); return; }   // paint once the start-up screens have gone
     if(!$('au-ver')) return;
     var u=U()||{}, mine=u.mine, L=u.latest, ph=u.phase||'', btn=$('au-btn'), line=$('au-line'), note=$('au-note'), bar=$('au-bar');
     var L0=L, bg=ph==='checking' && !!u.checkedAt; if(bg) ph='';   // a new check runs in the background: the last result stays, only the button says Checking…
