@@ -296,7 +296,7 @@
           time:function(){ var c=get('rem'); return (c.at>=0 && c.at<1440) ? c.at : 420; }, days:function(){ return get('rem').days; },
           title:function(){ return 'Alarm · '+clock(A.rem.time()); }, body:function(){ return 'Your alarm.'; } }
   };
-  var CTL_IC='<svg class="ayu-wk-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h8M18 6h2M4 12h2M12 12h8M4 18h10M20 18h0"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg>';   /* round settings (sliders) icon */
+  var TAP_IC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M12 8v4l2.2 1.3"/></svg>', CTL_IC='<svg class="ayu-wk-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h8M18 6h2M4 12h2M12 12h8M4 18h10M20 18h0"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg>';   /* round settings (sliders) icon */
   var K_REMS='ayuBase6-rem-alarms';
   function remList(){
     try{ var l=JSON.parse(localStorage.getItem(K_REMS)||'null'); if(Array.isArray(l)) return l.filter(function(x){ return x && x.id; }); }catch(e){}
@@ -758,7 +758,7 @@
     var mr=$('custom-reminders-card'); if(!mr || $('rem-alarm-card')) return;
     var wrap=document.createElement('div'); wrap.id='rem-alarm-card'; wrap.className='alert-card';
     wrap.innerHTML='<div class="alert-card-hdr"><h2><span class="section-title-text">Alarm</span></h2></div>'
-      +'<div class="ayu-alarms-title'+(APP?'':' ayu-ctl-only')+'" id="rem-alarms-title">'+'<button type="button" class="ayu-ctl-btn" id="rem-ctl-btn" aria-expanded="false" aria-label="Alarm controls" title="Alarm controls">'+CTL_IC+'</button></div>'
+      +'<div class="ayu-alarms-title'+(APP?'':' ayu-ctl-only')+'" id="rem-alarms-title">'+(APP?'<div class="ayu-tap-w" id="rem-tap-row"><button type="button" role="switch" class="ayu-tap-ic" id="rem-tap-sw" aria-label="Tapping the phone time opens the Ayu Base6 clock" title="" aria-checked="false">'+TAP_IC+'</button></div>':'')+'<button type="button" class="ayu-ctl-btn" id="rem-ctl-btn" aria-expanded="false" aria-label="Alarm controls" title="Alarm controls">'+CTL_IC+'</button></div>'
       +'<div id="rem-alarm-list" class="ayu-list"></div>'
       +'<div class="ayu-add-row"><button type="button" class="ayu-add-btn" id="rem-alarm-add"><span class="ayu-add-plus" aria-hidden="true">+</span><span>Add an alarm</span></button>'
       +'<button type="button" class="calc-info-btn rout-info-btn ayu-al-ibtn" id="rem-al-ibtn" title="About alarms" aria-label="About alarms" aria-expanded="false">i</button></div>'
@@ -927,8 +927,6 @@
     wrap.innerHTML='<div class="ayu-ctl-hd"><strong>Alarm controls</strong></div>';
     var f=document.createElement('div'); f.className='ayu-alarm-form ayu-al-body';
     f.innerHTML=bodyHtml('remf').replace(/^[\s\S]*?(<div class="ayu-al-row"><span class="ayu-al-lbl">Sound)/,'$1');
-    if(APP){ var tp=document.createElement('div'); tp.className='ayu-al-row ayu-al-wide ayu-tap-opt'; tp.innerHTML='<span class="ayu-al-lbl">Phone time</span><label class="master-switch" title="Tapping the phone time opens the Ayu Base6 clock"><input type="checkbox" id="remf-al-tap" aria-label="Tapping the phone time opens the Ayu Base6 clock"></label><small class="ayu-tap-n2">On: tapping the time at the top of your phone opens the Ayu Base6 clock while an alarm is set. Off: your phone\u2019s own clock opens.</small>'; f.insertBefore(tp,f.firstChild);
-      var tpi=tp.querySelector('input'); try{ tpi.checked=localStorage.getItem('ayuAlarmTap')==='app'; }catch(e){} }
     wrap.appendChild(f);
     var q=function(s){ return f.querySelector(s); }, hd=wrap.querySelector('.ayu-ctl-hd');
     function check(){}   /* nothing is saved until Save */
@@ -955,7 +953,7 @@
     f.insertAdjacentHTML('beforeend','<div class="ayu-al-row ayu-prev-row"><span class="ayu-al-lbl" aria-hidden="true"></span><button type="button" class="alert-preview-btn ayu-prev-btn">Preview notification</button><span class="ayu-prev-msg" hidden></span></div>');
     f.querySelector('.ayu-prev-btn').addEventListener('click',function(){ var d={}; for(var k in cm) d[k]=cm[k]; var l0=remList(); window.ayuAlarmPreview((l0[0]&&l0[0].id)||'rem',d); });
     f.insertAdjacentHTML('beforeend','<div class="reminder-form-actions ayu-al-actions"><button type="button" class="save-reminder">Save</button><button type="button" class="cancel-reminder">Cancel</button></div>');
-    f.querySelector('.save-reminder').addEventListener('click',function(){ try{ localStorage.setItem(K_COMMON,JSON.stringify(cm)); var tq=f.querySelector('#remf-al-tap'); if(tq) localStorage.setItem('ayuAlarmTap',tq.checked?'app':'clock'); }catch(e){} commonApply(); try{ changed(); }catch(e){} stopPreview(); ctlClose(); });
+    f.querySelector('.save-reminder').addEventListener('click',function(){ try{ localStorage.setItem(K_COMMON,JSON.stringify(cm)); }catch(e){} commonApply(); stopPreview(); ctlClose(); });
     f.querySelector('.cancel-reminder').addEventListener('click',function(){ stopPreview(); ctlClose(); });
     return wrap;
   }
