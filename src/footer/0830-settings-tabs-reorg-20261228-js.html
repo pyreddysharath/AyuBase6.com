@@ -1,0 +1,40 @@
+<script id="settings-tabs-reorg-20261228-js">
+/* Settings sub-tabs: Notifications, Tabs, Backup, Permissions, Reset.
+   Tabs = the position and order of the tabs (no pills). Permissions = the phone permissions, the Google Drive switch and the Cookies choices.
+   Both are two views of the one pane #sec-setup (built in src/care/0727); the old Cookies sub-tab is gone and its pane sits under the permissions. */
+(function(){
+  var $=function(i){ return document.getElementById(i); }, view='perm', ready=false, bT, bP;
+  function shown(){ var d=$('sec-setup'); return !!(d && d.style.display==='block'); }
+  function mark(){
+    var on=shown();
+    [[bT,'look'],[bP,'perm']].forEach(function(x){ var a=on && view===x[1]; x[0].classList.toggle('active',a); x[0].setAttribute('aria-selected',String(a)); });
+  }
+  function setView(v){
+    view=v; var d=$('sec-setup'); if(!d) return;
+    [].forEach.call(d.querySelectorAll('.su-pills button'),function(q){ var o=q.dataset.su===v; q.classList.toggle('on',o); q.setAttribute('aria-selected',String(o)); });
+    $('su-perm').hidden=v!=='perm'; $('su-look').hidden=v!=='look';
+    try{ if(v==='look' && window.ayuTabOrderRender) window.ayuTabOrderRender(); if(v==='perm' && window.ayuSetupTab) window.ayuSetupTab(); }catch(e){}
+    mark();
+  }
+  function build(){
+    var set=$('sec-settings'), tabs=set && set.querySelector(':scope > .footer-subtabs'), d=$('sec-setup');
+    bT=$('subtab-setup'); bP=$('subtab-cookies'); var bN=$('subtab-notifications'), bD=$('subtab-data'), bR=$('subtab-resetall'), perm=$('su-perm'), ck=$('sec-cookies');
+    if(!tabs||!d||!bT||!bP||!bN||!bD||!bR||!perm||!ck||!$('su-look')||typeof showFooterSub!=='function') return false;
+    bT.innerHTML='Tabs<i class="fs-dot"></i>';
+    var dot=bP.querySelector('.fs-dot'); bP.innerHTML='Permissions'; if(dot) bP.appendChild(dot); else bP.insertAdjacentHTML('beforeend','<i class="fs-dot"></i>');
+    bP.removeAttribute('onclick'); bP.onclick=function(){ showFooterSub('settings','setup'); setView('perm'); };
+    bT.addEventListener('click',function(){ setView('look'); });
+    [bN,bT,bD,bP,bR].forEach(function(b){ tabs.appendChild(b); });
+    var h=document.createElement('div'); h.className='su-ttl su-bar'; h.id='su-ck-h'; h.textContent='Cookies'; perm.appendChild(h); perm.appendChild(ck);   /* the Cookies choices sit under the permissions */
+    d.addEventListener('click',function(e){ if(e.target.closest && e.target.closest('.su-pills')) setTimeout(function(){ var on=d.querySelector('.su-pills button.on'); view=on?on.dataset.su:view; mark(); },0); });
+    var o=window.showFooterSub;
+    window.showFooterSub=function(p,s){
+      var viaCookies=(p==='settings' && s==='cookies'); if(viaCookies) s='setup';
+      var r=o.call(this,p,s); if(p==='settings'){ if(viaCookies) setView('perm'); mark(); } return r;
+    };
+    var pl=d.querySelector('.su-pills'); if(pl) pl.style.setProperty('display','none','important');
+    ready=true; setView('perm'); return true;
+  }
+  var n=0, iv=setInterval(function(){ if(build() || ++n>60) clearInterval(iv); },400);
+})();
+</script>
