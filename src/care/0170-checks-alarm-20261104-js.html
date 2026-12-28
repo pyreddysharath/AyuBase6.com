@@ -758,8 +758,7 @@
     var mr=$('custom-reminders-card'); if(!mr || $('rem-alarm-card')) return;
     var wrap=document.createElement('div'); wrap.id='rem-alarm-card'; wrap.className='alert-card';
     wrap.innerHTML='<div class="alert-card-hdr"><h2><span class="section-title-text">Alarm</span></h2></div>'
-      +(APP?'<div class="ayu-tap-row" id="rem-tap-row"><div class="ayu-tap-t"><b>Phone time opens</b><span class="ayu-tap-sr"><small id="rem-tap-sub"></small><button type="button" class="calc-info-btn rout-info-btn ayu-tap-ibtn" id="rem-tap-ibtn" title="About this" aria-label="About tapping the phone time" aria-expanded="false">i</button></span></div><span class="ayu-tap-r"><button type="button" role="switch" class="ayu-tap-sw" id="rem-tap-sw" aria-label="Tapping the phone time opens the Ayu Base6 clock" aria-checked="false"></button></span></div><div class="ayu-tap-note" id="rem-tap-info" hidden>The time at the top of your phone opens Ayu Base6 clock while an Ayu Base6 alarm is set. With no alarm set, your phone opens its own clock.</div>':'')
-      +'<div class="ayu-alarms-title'+(APP?'':' ayu-ctl-only')+'" id="rem-alarms-title">'+(APP?'<span>Your alarms</span><i></i>':'')+'<button type="button" class="ayu-ctl-btn" id="rem-ctl-btn" aria-expanded="false" aria-label="Alarm controls" title="Alarm controls">'+CTL_IC+'</button></div>'
+      +'<div class="ayu-alarms-title'+(APP?'':' ayu-ctl-only')+'" id="rem-alarms-title">'+'<button type="button" class="ayu-ctl-btn" id="rem-ctl-btn" aria-expanded="false" aria-label="Alarm controls" title="Alarm controls">'+CTL_IC+'</button></div>'
       +'<div id="rem-alarm-list" class="ayu-list"></div>'
       +'<div class="ayu-add-row"><button type="button" class="ayu-add-btn" id="rem-alarm-add"><span class="ayu-add-plus" aria-hidden="true">+</span><span>Add an alarm</span></button>'
       +'<button type="button" class="calc-info-btn rout-info-btn ayu-al-ibtn" id="rem-al-ibtn" title="About alarms" aria-label="About alarms" aria-expanded="false">i</button></div>'
@@ -768,7 +767,7 @@
     try{ var l0=remList(), l1=l0.filter(function(x){ return !x.draft; }); if(l1.length!==l0.length) remSave(l1); }catch(e){}   // a new alarm never saved
     (function(){ var row=$('rem-tap-row'); if(!row) return; var sw=$('rem-tap-sw'), sub=$('rem-tap-sub');
       function cur(){ try{ return localStorage.getItem('ayuAlarmTap')==='app' ? 'app' : 'clock'; }catch(e){ return 'clock'; } }
-      function paint(){ var on=cur()==='app'; sw.setAttribute('aria-checked',String(on)); sub.textContent=on ? 'Ayu Base6 clock' : 'Phone clock'; }
+      function paint(){ var on=cur()==='app'; sw.setAttribute('aria-checked',String(on)); sw.title=on ? 'The phone time opens the Ayu Base6 clock (tap to change)' : 'The phone time opens the phone\u2019s own clock (tap to change)'; if(sub) sub.textContent=on ? 'Ayu Base6 clock' : 'Phone clock'; }
       sw.addEventListener('click',function(){ try{ localStorage.setItem('ayuAlarmTap',cur()==='app'?'clock':'app'); }catch(e){} paint(); changed(); });
       var ti=$('rem-tap-ibtn'), tn=$('rem-tap-info'); if(ti&&tn) ti.addEventListener('click',function(){ tn.hidden=!tn.hidden; ti.setAttribute('aria-expanded',String(!tn.hidden)); });
       paint(); })();
@@ -841,6 +840,16 @@
   window.addEventListener('ayu-alarm-snoozed',function(){ paintLeft(); });
   document.addEventListener('visibilitychange',function(){ if(!document.hidden) setTimeout(paintLeft,700); });
   /** The order of the list: a new alarm being set up last; expired ones first; then the alarms that are on, by when each rings next (soonest on top); then the switched-off ones by their set time. */
+  /* the list is in sections: Daily, Weekdays & weekends, Other days, Once, Expired (an expired one-time alarm goes to Expired; switched on again it is back under Once) */
+  var GRP=['Daily','Weekdays & weekends','Other days','Once','Expired'];
+  function grpOf(r){
+    if(r.expired && !r.on) return 4;
+    if(r.once) return 3;
+    var d=r.days; if(!Array.isArray(d) || !d.length || d.length>=7) return 0;
+    var k=d.slice().sort().join(','); return (k==='1,2,3,4,5' || k==='0,6') ? 1 : 2;
+  }
+  window.ayuAlarmGroup=grpOf;
+  window.ayuWakeGroup=function(){ try{ if(!window.ayuWakeOn || !window.ayuWakeOn()) return -1; var c=get('wake'), d=ent('wake').days(); return grpOf({once:!!c.once,on:true,days:d||[]}); }catch(e){ return -1; } };
   function alarmKey(r){
     var at=(r.at>=0&&r.at<1440)?r.at:420;
     if(r.draft) return [3,at];
@@ -848,7 +857,7 @@
     var m=r.on ? nextMs(r.id) : 0;
     return m ? [1,m] : [2,at];
   }
-  function alarmCmp(x,y){ var a=alarmKey(x), b=alarmKey(y); return a[0]!==b[0] ? a[0]-b[0] : a[1]-b[1]; }
+  function alarmCmp(x,y){ var gx=grpOf(x), gy=grpOf(y); if(gx!==gy) return gx-gy; var a=alarmKey(x), b=alarmKey(y); return a[0]!==b[0] ? a[0]-b[0] : a[1]-b[1]; }
   window.ayuNextRing=function(id){ try{ return nextMs(id)||0; }catch(e){ return 0; } };
   // as time passes the order can change (an alarm has rung and now rings tomorrow): the list puts itself in order again, unless something is open
   setInterval(function(){ try{
@@ -860,11 +869,18 @@
     var list=$('rem-alarm-list'); if(!list) return;
     list.innerHTML='';
     if(ctlOpen && ctlEl) list.appendChild(ctlEl);   /* the open Alarm controls stay above the alarms */
-    remList().slice().sort(alarmCmp)
-      .forEach(function(raw){ list.appendChild(alarmItem(raw.id)); });
+    var arr=remList().slice().sort(alarmCmp), have={}, wg=-1;
+    try{ wg=window.ayuWakeGroup ? window.ayuWakeGroup() : -1; }catch(e){}
+    arr.forEach(function(r){ have[grpOf(r)]=1; }); if(wg>=0) have[wg]=1;
+    GRP.forEach(function(nm,g){
+      if(!have[g]) return;
+      var hd=document.createElement('div'); hd.className='ayu-al-grp'; hd.dataset.gh=String(g); hd.innerHTML='<span>'+nm+'</span>'; list.appendChild(hd);
+      arr.forEach(function(raw){ if(grpOf(raw)!==g) return; var it=alarmItem(raw.id); it.dataset.g=String(g); list.appendChild(it); });
+    });
     if(window.ayuListColours) window.ayuListColours(list);
     try{ paintLeft(); }catch(e){}
   }
+  window.ayuRepaintAlarms=function(){ try{ paintList(); }catch(e){} };
   function alarmItem(id){
     var c=get(id), exp=!!(c.expired && !c.on), item=document.createElement('div'); item.className='custom-reminder-item ayu-alarm-item'+((c.on||c.draft)?'':' ayu-off')+(exp?' ayu-expired':''); item.dataset.id=id;
     var sw=document.createElement('label'); sw.className='master-switch'; sw.title='Turn this alarm on or off'; sw.innerHTML='<input type="checkbox" aria-label="Turn this alarm on or off">';
@@ -911,6 +927,8 @@
     wrap.innerHTML='<div class="ayu-ctl-hd"><strong>Alarm controls</strong></div>';
     var f=document.createElement('div'); f.className='ayu-alarm-form ayu-al-body';
     f.innerHTML=bodyHtml('remf').replace(/^[\s\S]*?(<div class="ayu-al-row"><span class="ayu-al-lbl">Sound)/,'$1');
+    if(APP){ var tp=document.createElement('div'); tp.className='ayu-al-row ayu-al-wide ayu-tap-opt'; tp.innerHTML='<span class="ayu-al-lbl">Phone time</span><label class="master-switch" title="Tapping the phone time opens the Ayu Base6 clock"><input type="checkbox" id="remf-al-tap" aria-label="Tapping the phone time opens the Ayu Base6 clock"></label><small class="ayu-tap-n2">On: tapping the time at the top of your phone opens the Ayu Base6 clock while an alarm is set. Off: your phone\u2019s own clock opens.</small>'; f.insertBefore(tp,f.firstChild);
+      var tpi=tp.querySelector('input'); try{ tpi.checked=localStorage.getItem('ayuAlarmTap')==='app'; }catch(e){} }
     wrap.appendChild(f);
     var q=function(s){ return f.querySelector(s); }, hd=wrap.querySelector('.ayu-ctl-hd');
     function check(){}   /* nothing is saved until Save */
@@ -937,7 +955,7 @@
     f.insertAdjacentHTML('beforeend','<div class="ayu-al-row ayu-prev-row"><span class="ayu-al-lbl" aria-hidden="true"></span><button type="button" class="alert-preview-btn ayu-prev-btn">Preview notification</button><span class="ayu-prev-msg" hidden></span></div>');
     f.querySelector('.ayu-prev-btn').addEventListener('click',function(){ var d={}; for(var k in cm) d[k]=cm[k]; var l0=remList(); window.ayuAlarmPreview((l0[0]&&l0[0].id)||'rem',d); });
     f.insertAdjacentHTML('beforeend','<div class="reminder-form-actions ayu-al-actions"><button type="button" class="save-reminder">Save</button><button type="button" class="cancel-reminder">Cancel</button></div>');
-    f.querySelector('.save-reminder').addEventListener('click',function(){ try{ localStorage.setItem(K_COMMON,JSON.stringify(cm)); }catch(e){} commonApply(); stopPreview(); ctlClose(); });
+    f.querySelector('.save-reminder').addEventListener('click',function(){ try{ localStorage.setItem(K_COMMON,JSON.stringify(cm)); var tq=f.querySelector('#remf-al-tap'); if(tq) localStorage.setItem('ayuAlarmTap',tq.checked?'app':'clock'); }catch(e){} commonApply(); try{ changed(); }catch(e){} stopPreview(); ctlClose(); });
     f.querySelector('.cancel-reminder').addEventListener('click',function(){ stopPreview(); ctlClose(); });
     return wrap;
   }

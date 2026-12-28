@@ -37,6 +37,7 @@ html body #alerts-panel #rem-alarm-list .ayu-wk-row .wk-go b{font-weight:800;fon
   function closedToday(){ try{ return localStorage.getItem('ayuWakeTipClosed')===ymd(); }catch(e){ return false; } }
   // the switch, the bin and the arrow sit on one line at the top right: the switch is centred on the same 30px line as the other two
   function alignCtl(){ return; try{ document.querySelectorAll('#rem-alarm-list .ayu-alarm-item:not(.ayu-wk-row) .cri-hdr').forEach(function(h){ h.querySelectorAll('.master-switch,.ayu-bell,.custom-reminder-delete,.cri-chev').forEach(function(e){ var eh=e.offsetHeight; if(!eh) return; var m=Math.max(0,Math.round((30-eh)/2))+'px'; if(e.style.getPropertyValue('align-self')!=='flex-start') e.style.setProperty('align-self','flex-start','important'); if(e.style.getPropertyValue('margin-top')!==m) e.style.setProperty('margin-top',m,'important'); if(e.style.getPropertyValue('top')!=='0px' && getComputedStyle(e).position==='relative') e.style.setProperty('top','0','important'); }); }); }catch(e){} }
+  window.ayuWakeOn=function(){ try{ return wakeOn(); }catch(e){ return false; } };
   function sync(){ alignCtl();
     try{
       // (the Daily Checklist info note was removed: the checklist times already follow the default / chosen Wake-Up time)
@@ -59,14 +60,21 @@ html body #alerts-panel #rem-alarm-list .ayu-wk-row .wk-go b{font-weight:800;fon
           rl.forEach(function(a){ if(a&&a.id) at[a.id]=(+a.at>=0&&+a.at<1440)?+a.at:420; }); }catch(e){}   // every alarm, switched on or off, by its set time (the list is in that order)
         if(list.querySelector('.ayu-undo-row')) return;   // a deleted alarm's Undo bar is showing: nothing moves until it goes
         var drafts={}; try{ (JSON.parse(localStorage.getItem('ayuBase6-rem-alarms')||'[]')||[]).forEach(function(x){ if(x && x.draft) drafts[x.id]=1; }); }catch(e){}
-        var ref=null, kids=list.children;
-        for(var i=0;i<kids.length;i++){ var k=kids[i]; if(k===ln || !k.classList.contains('ayu-alarm-item') || k.classList.contains('ayu-expired')) continue;
+        var ref=null, kids=[].slice.call(list.children), wg=window.ayuWakeGroup ? window.ayuWakeGroup() : -1, hi=-1;
+        for(var q=0;q<kids.length;q++){ if(kids[q].dataset && kids[q].dataset.gh===String(wg)){ hi=q; break; } }
+        if(hi<0){ if(!list.querySelector('.open,.ayu-alarm-form,#ayu-ctl') && window.ayuRepaintAlarms) window.ayuRepaintAlarms(); return; }   /* the section of the Wake-up alarm is not there yet: the list is drawn again */
+        ref=null; var endRef=null;
+        for(var i=hi+1;i<kids.length;i++){ var k=kids[i]; if(k.dataset && k.dataset.gh!==undefined){ endRef=k; break; }
+          if(k===ln || !k.classList.contains('ayu-alarm-item')) continue;
           if(drafts[k.dataset.id]){ ref=k; break; }   // a new alarm still being set up stays below this row
           var rm=window.ayuNextRing ? window.ayuNextRing(k.dataset.id) : 0, wr=window.ayuNextRing ? window.ayuNextRing('wake') : 0;
           if(wr){ if(!rm || rm>wr){ ref=k; break; } continue; }   // by when it rings next: the alarms that are off come last
           var t=at[k.dataset.id]; if(typeof t==='number' && t>wm){ ref=k; break; } }
+        if(!ref) ref=endRef;
         if(ln.parentNode!==list || (ref ? ln.nextElementSibling!==ref : ln.nextElementSibling!==null)){ if(ref) list.insertBefore(ln,ref); else list.appendChild(ln); }
       } else if(ln){ ln.remove(); }
+      /* a section heading with nothing under it goes */
+      if(list && !list.querySelector('.ayu-undo-row')){ var hk=[].slice.call(list.children); hk.forEach(function(h2,ix){ if(!(h2.dataset && h2.dataset.gh!==undefined)) return; var nx=hk[ix+1]; if(!nx || (nx.dataset && nx.dataset.gh!==undefined)) h2.remove(); }); }
     }catch(e){}
   }
   setInterval(sync,1000); setTimeout(sync,600);
