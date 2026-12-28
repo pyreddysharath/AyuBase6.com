@@ -1,5 +1,6 @@
 <script id="notif-all-20261110-js">
 (function(){
+  try{ localStorage.removeItem('ayuBase6-mute-until'); }catch(e){}   /* the old Mute notifications switch is gone: clear any mute left from before */
   function $(i){ return document.getElementById(i); }
   function J(k){ try{ return JSON.parse(localStorage.getItem(k)||'null'); }catch(e){ return null; } }
   function clock(m){ m=(+m>=0 && +m<1440)?+m:420; var h=Math.floor(m/60), mm=m%60; return (h%12||12)+':'+(mm<10?'0':'')+mm+' '+(h>=12?'PM':'AM'); }
@@ -36,13 +37,13 @@
       var hc=$('ns-test')||sec.querySelector('.notif-help-card'); sec.insertBefore(wrap, hc && hc.parentNode===sec ? hc : null); }
     var ORD=['Day & Breaks › Day','Day & Breaks › Breaks','Clock › Reminders','Clock › Alarm'];
     list=items().map(function(x,i){ return [x,i]; }).sort(function(a,b){ return (ORD.indexOf(a[0][0])-ORD.indexOf(b[0][0])) || (a[1]-b[1]); }).map(function(x){ return x[0]; });
-    var g='', sec='', h='<div class="ns-h" id="ns-app">App notifications</div>'+(window.ayuMute?ayuMute.block():'');
+    var g='', sec='', h='<div class="ns-h" id="ns-app">App notifications</div>';
     if(!list.length) h+='<p class="na-none">No reminders or alarms yet.</p>';
-    h+='<div class="na-sec care">Day &amp; Breaks</div><div id="na-care-ad"></div>';   // Care first, with Auto-close under its title
+    h+='<div id="na-care-ad"></div>';   // Care first, with Auto-close under its title
     sec='Day & Breaks';
     list.forEach(function(x,i){
       var parts=x[0].split(' › '), sn=parts[0], sub=parts[1]||parts[0];
-      if(sn!==sec){ sec=sn; h+='<div class="na-sec rem">'+sn+'</div>'; }
+      if(sn!==sec){ sec=sn; }   /* no pill title per section: the bar headings (Day, Breaks, ...) are enough */
       if(x[0]!==g){ g=x[0]; h+='<div class="na-g">'+sub+'</div>'; }
       h+='<div class="na-row"><button type="button" class="na-n" data-i="'+i+'" title="Open">'+esc(x[1])+(x[2]?'<small>'+x[2]+'</small>':'')+'</button>'
         +'<label class="master-switch" title="'+esc(x[1])+' on or off"><input type="checkbox" data-i="'+i+'" aria-label="'+esc(x[1])+' on or off"></label></div>';
