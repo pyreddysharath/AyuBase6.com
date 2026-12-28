@@ -796,7 +796,7 @@
   function subHtml(c){
     var lt=(c.id && c.on) ? leftText(c.id) : '', first=[];
     var gone=false; try{ if(c.once && c.on && !lt && c.onceDay){ var p0=String(c.onceDay).split('-'), a0=(c.at>=0&&c.at<1440)?c.at:420; gone=new Date(+p0[0],+p0[1]-1,+p0[2],Math.floor(a0/60),a0%60).getTime()<=Date.now(); } }catch(e){}   // a once alarm whose time has come has already run: Expired
-    if((c.expired && !c.on) || gone) first.push('Expired'); else if(!c.on && !c.draft) first.push('Alarm is off'); if(c.name) first.push(esc2(c.name)); if(lt) first.push(lt);
+    if((c.expired && !c.on) || gone) first.push('Expired'); else if(!c.on && !c.draft) first.push('Alarm is off'); if(lt) first.push(lt);   /* the name is shown above the time (ayu-nm), not on this line */
     var l1=first.length ? '<div class="ayu-sl1">'+first.join(' \u00b7 ')+'</div>' : '';
     if(c.once) return l1+'<div class="ayu-sl2 once">Once'+(!lt && c.on && c.onceDay ? (c.onceDay===ymd(new Date()) ? ' \u00b7 Today' : ' \u00b7 Tomorrow') : '')+'</div>';
     return l1+dayLetters(c.days);
@@ -826,8 +826,13 @@
   /** How far down the fixed bars reach (the Alarm / Stopwatch tab bar sticks under the header): an opened card scrolls to just below them. */
   function topGap(){ try{ var b=document.querySelector('.ayu-sub-tabs'); if(!b) return 84; var r=b.getBoundingClientRect(), cs=getComputedStyle(b); if(r.width<=0) return 84; var tp=parseFloat(cs.top)||0, g=((cs.position==='sticky'||cs.position==='fixed') && tp<window.innerHeight*0.4) ? tp+r.height : 0; /* a bar that sticks low on the desktop does not count */ return Math.ceil(g)+10; }catch(e){ return 84; } }
   function cancelSnooze(id){ try{ clearTimeout(snoozeTimer[id]); }catch(e){} delete webSnooze[id]; try{ var n=window.ayuNative; if(n && n.snoozeCancel) n.snoozeCancel('alarm-'+id); if(n && n.snoozed) delete n.snoozed['alarm-'+id]; }catch(e){} }
+  /* the alarm name sits in a small capitals line above the time, underlined as far as the text goes; up to 2 lines, never under the toggle; no name = no line */
+  function nameLine(it,c){ var m=it.querySelector('.cri-main'); if(!m) return; var nm=String(c.name||'').trim().slice(0,40), e=m.querySelector('.ayu-nm');
+    if(!nm){ if(e) e.remove(); return; }
+    if(!e){ e=document.createElement('div'); e.className='ayu-nm'; e.appendChild(document.createElement('span')); m.insertBefore(e,m.firstChild); }
+    if(e.firstChild.textContent!==nm) e.firstChild.textContent=nm; }
   function paintLeft(){
-    document.querySelectorAll('#rem-alarm-list .ayu-alarm-item').forEach(function(it){ var c=get(it.dataset.id), s=it.querySelector('.cri-sub'); if(!s || !c) return; var fo=it.querySelector('.ayu-alarm-form'); if(fo && fo._ayuDraft){ c=JSON.parse(JSON.stringify(c)); for(var dk in fo._ayuDraft) c[dk]=fo._ayuDraft[dk]; } var hh=subHtml(c); if(s.dataset.h!==hh){ s.dataset.h=hh; s.innerHTML=hh; } });
+    document.querySelectorAll('#rem-alarm-list .ayu-alarm-item').forEach(function(it){ var c=get(it.dataset.id), s=it.querySelector('.cri-sub'); if(!s || !c) return; var fo=it.querySelector('.ayu-alarm-form'); if(fo && fo._ayuDraft){ c=JSON.parse(JSON.stringify(c)); for(var dk in fo._ayuDraft) c[dk]=fo._ayuDraft[dk]; } var hh=subHtml(c); if(s.dataset.h!==hh){ s.dataset.h=hh; s.innerHTML=hh; } nameLine(it,c); });
     var h=document.querySelector('#chk-alarm .ayu-sub-hdr h3'); if(h){ var sm=h.querySelector('.ayu-al-left'); if(!sm){ sm=document.createElement('small'); sm.className='ayu-al-left'; h.appendChild(sm); } var w=leftText('wake'), dd=''; if(w){ try{ var wd=ent('wake').days(); dd=dayText(wd&&wd.length?wd:[0,1,2,3,4,5,6]); }catch(e){} } var hh2=esc2(w)+(dd?'<span class="ayu-al-dd">'+esc2(dd)+'</span>':''); if(sm.dataset.h!==hh2){ sm.dataset.h=hh2; sm.innerHTML=hh2; } }
   }
   setInterval(paintLeft,20000); setTimeout(paintLeft,1500);
