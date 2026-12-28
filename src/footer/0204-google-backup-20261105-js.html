@@ -34,24 +34,7 @@
   function build(){
     var host=document.getElementById('sec-bkp'), pick=host && host.querySelector('.backup-pick'); if(!pick) return false;
     if(document.getElementById('ayu-gb')) return true;
-    var box=document.createElement('div'); box.className='ayu-gb'; box.id='ayu-gb'; box.style.display='none';
-    box.innerHTML='<div class="ayu-gb-row"><span class="ayu-gb-t">Save to Google Drive'+
-      '<button type="button" class="backup-info-btn ayu-gb-i" aria-expanded="false" aria-controls="ayu-gb-info" title="About saving to the cloud">i</button><small class="ayu-gb-d">Safe if you change phones.</small></span>'+
-      '<label class="master-switch" title="Save to Google Drive"><input type="checkbox" id="ayu-gb-on" aria-label="Save to Google Drive"></label></div>'+
-      '<div class="ayu-gb-st" id="ayu-gb-st" role="status"></div><div class="backup-info" id="ayu-gb-info" hidden></div>'+
-      '<button type="button" class="ayu-gb-del" id="ayu-gb-del">Delete my data</button><button type="button" class="ayu-gb-da" id="ayu-gb-da">Delete account</button>';
-    box.querySelector('#ayu-gb-info').textContent=INFO;
-    pick.parentNode.insertBefore(box,pick);
-    var b=box.querySelector('.ayu-gb-i'), inf=box.querySelector('#ayu-gb-info');
-    b.addEventListener('click',function(){ inf.hidden=!inf.hidden; b.setAttribute('aria-expanded',String(!inf.hidden)); });
-    box.querySelector('#ayu-gb-on').addEventListener('change',function(e){ if(C()) C().setOn(e.target.checked); paint(); dots(); });
-    box.querySelector('#ayu-gb-da').addEventListener('click',function(){ try{ window.open('https://ayubase6.com/delete-account.html','_blank'); }catch(e){} });
-    box.querySelector('#ayu-gb-del').addEventListener('click',function(){
-      if(!C()) return;
-      window.ayuCloudDeleteAsk(this,'phone',function(){   // the confirmation opens under the button (src/care/0698)
-        var st=document.getElementById('ayu-gb-st'); C().del().then(function(k){ paint(); dots(); if(!k && st){ st.textContent='Could not delete. Check your internet and try again.'; st.classList.add('warn'); } else if(st){ st.textContent='Cloud data deleted. Saving to the cloud is off.'; } });
-      });
-    });
+    /* the Google Drive switch and Delete my data are no longer in Backup: the switch is in Settings > Setup > Permissions, Delete my data is in Reset, Delete account is on the Home page */
     var bi=document.getElementById('backup-info');   // "kept only on this device" is no longer the whole story in the app
     if(bi && bi.textContent.indexOf('kept only on this device')>=0) bi.textContent=bi.textContent.replace('are kept only on this device.','are kept on this device and, if you sign in and turn on cloud saving, in your Google account.');
     paint(); return true;

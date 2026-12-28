@@ -57,8 +57,10 @@
   function render(box){
     box.innerHTML='<p class="ra-note">Start again, from one place.</p>'
      +'<div class="ra-card" id="ra-c1"><h4>Reset all settings</h4><p>Puts the settings back to their defaults: reminder and alarm times, switches, tones and choices. Your Lab Insights reports, Tracker readings and medicine log stay.</p><button type="button" class="ra-btn" data-a="s1">Reset settings</button><div class="ra-box"></div></div>'
-     +'<div class="ra-card" id="ra-c2"><h4>Erase all data on this device</h4><p>A factory reset. Removes what Ayu Base6 keeps on this device for the sections you choose, including reports, readings and reminders.</p><button type="button" class="ra-btn ra-danger" data-a="e1">Erase data</button><div class="ra-box"></div></div>';
+     +'<div class="ra-card" id="ra-c2"><h4>Erase all data on this device</h4><p>A factory reset. Removes what Ayu Base6 keeps on this device for the sections you choose, including reports, readings and reminders.</p><button type="button" class="ra-btn ra-danger" data-a="e1">Erase data</button><div class="ra-box"></div></div>'
+     +(cloudOn()?'<div class="ra-card" id="ra-c3"><h4>Delete my cloud data</h4><p>Removes the copy that Ayu Base6 keeps in your Google Drive. Your data on this device stays, and saving to Google Drive is switched off. Erase data above does not touch the cloud copy.</p><button type="button" class="ra-btn ra-danger" data-a="cd">Delete cloud data</button><div class="ra-box"></div></div>':'');
   }
+  function cloudOn(){ try{ return !!(window.ayuCloud && window.ayuCloud.active()); }catch(e){ return false; } }
   function ask(card,kind){
     var b=card.querySelector('.ra-box'), erase=kind==='e';
     var list=SECTIONS.map(function(s){ return '<label class="ra-opt"><input type="checkbox" value="'+s.id+'" checked><i style="background:'+s.c+'"></i><span>'+s.label+(s.note?' <small>('+s.note+')</small>':'')+'</span></label>'; }).join('');
@@ -79,6 +81,7 @@
     d.addEventListener('click',function(e){
       var x=e.target.closest('button'); if(!x||!x.dataset.a) return; var a=x.dataset.a, card=x.closest('.ra-card'), ids=card?chosen(card):[];
       if(a==='s1') ask(card,'s'); else if(a==='e1') ask(card,'e'); else if(a==='no') card.querySelector('.ra-box').innerHTML='';
+      else if(a==='cd'){ if(!window.ayuCloud||!window.ayuCloudDeleteAsk) return; var bx=card.querySelector('.ra-box'); window.ayuCloudDeleteAsk(x,window.AYU_ANDROID?'phone':'browser',function(){ window.ayuCloud.del().then(function(k){ if(window.ayuGBackup) window.ayuGBackup.refresh(); bx.innerHTML='<p class="ra-done">'+(k?'Cloud data deleted. Saving to Google Drive is off.':'Could not delete. Check your internet and try again.')+'</p>'; }); }); }
       else if(a==='bk'){ try{ showFooterSection('backup'); }catch(err){} }
       else if(a==='s2'){ if(!ids.length) return; countdown(d,ids,false); }
       else if(a==='e2'){ if(!ids.length) return; eraseNow(d,ids); }
