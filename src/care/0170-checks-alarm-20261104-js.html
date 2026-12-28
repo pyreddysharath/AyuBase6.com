@@ -862,7 +862,7 @@
   function closeForms(){
     stopPreview();
     var gone=false;
-    document.querySelectorAll('#rem-alarm-list .ayu-alarm-form').forEach(function(f){ try{ if(f._ayuCancel && f._ayuCancel()) gone=true; }catch(e){} f.remove(); });
+    document.querySelectorAll('#rem-alarm-list .ayu-alarm-form').forEach(function(f){ try{ if(f._ayuFlush && f._ayuFlush()) gone=true; if(f._ayuCancel && f._ayuCancel()) gone=true; }catch(e){} f.remove(); });
     if(gone) paintList();
     document.querySelectorAll('#rem-alarm-list .custom-reminder-item.open').forEach(function(it){ it.classList.remove('open'); var h=it.querySelector('.cri-hdr'); if(h) h.setAttribute('aria-expanded','false'); });
   }
@@ -884,21 +884,24 @@
       var nx=sndRow.nextElementSibling; while(nx && nx.classList.contains('ayu-al-msg')) nx=nx.nextElementSibling; sndRow.parentNode.insertBefore(vr, nx);
       var vi=vr.querySelector('input'); vi.checked=c.vibrate; vi.addEventListener('change',function(){ c.vibrate=vi.checked; check(); }); }
     function state(){ return JSON.stringify([c.name.trim(),c.at,c.days.slice().sort(),!!c.once,c.tone,+c.ring,+c.snoozeMin,+c.snoozeMax,c.bSnooze,c.bStop,c.vibrate]); }
-    // Save keeps the changes and switches the alarm on; Cancel (or closing it) keeps it as it was, and a new alarm goes away
-    var draft=!!get(id).draft, done=false;
-    function save(){
+    // every change saves itself a moment after it is made (no Save / Cancel); a new alarm is made, and switched on, by its first change; closing it untouched drops it
+    var draft=!!get(id).draft, done=false, savedAny=false, saveT=0, last=state();
+    function commit(){
+      clearTimeout(saveT); var now=state(); if(now===last) return false;
       var cur=get(id), out={}; for(var k in c) out[k]=c[k]; out.name=c.name.trim().slice(0,40); out.id=id; out.on=true; delete out.draft;
       if(!(cur.on && cur.once && cur.at===out.at)) delete out.onceDay; else out.onceDay=cur.onceDay;
-      done=true; put(id,out); stopPreview(); f.remove(); paintList();
+      put(id,out); last=now; draft=false; savedAny=true;
+      try{ var it=list.querySelector('[data-id="'+id+'"]'), st=it && it.querySelector('.cri-main > strong'); if(st){ var o=st.querySelector('.ayu-saved'); if(o) o.remove(); o=document.createElement('em'); o.className='ayu-saved'; o.textContent='Saved \u2713'; st.appendChild(o); setTimeout(function(){ try{ o.remove(); }catch(e){} },2200); } }catch(e){}
+      try{ paintLeft(); }catch(e){}
+      return true;
     }
+    function flush(){ commit(); return savedAny; }
     function cancel(){ if(done) return false; done=true; if(draft){ var l=remList().filter(function(x){ return x.id!==id; }); remSave(l); return true; } return false; }
+    f._ayuFlush=flush;
     f._ayuCancel=cancel;
-    f.insertAdjacentHTML('beforeend','<div class="ayu-al-row ayu-prev-row"><span class="ayu-al-lbl" aria-hidden="true"></span><button type="button" class="alert-preview-btn ayu-prev-btn">Preview notification</button><span class="ayu-prev-msg" hidden></span></div>'
-      +'<div class="reminder-form-actions ayu-al-actions"><button type="button" class="save-reminder">Save</button><button type="button" class="cancel-reminder">Cancel</button></div>');
+    f.insertAdjacentHTML('beforeend','<div class="ayu-al-row ayu-prev-row"><span class="ayu-al-lbl" aria-hidden="true"></span><button type="button" class="alert-preview-btn ayu-prev-btn">Preview notification</button><span class="ayu-prev-msg" hidden></span></div>');
     f.querySelector('.ayu-prev-btn').addEventListener('click',function(){ var d={}; for(var k in c) d[k]=c[k]; window.ayuAlarmPreview(id,d); });   // tries what is on screen, before Save
-    f.querySelector('.save-reminder').addEventListener('click',save);
-    f.querySelector('.cancel-reminder').addEventListener('click',function(){ var g=cancel(); stopPreview(); f.remove(); if(item){ item.classList.remove('open'); var hh=item.querySelector('.cri-hdr'); if(hh) hh.setAttribute('aria-expanded','false'); } if(g) paintList(); });
-    function check(){ try{ paintClash(); }catch(e){} try{ f._ayuDraft={once:!!c.once,days:c.days.slice(),name:c.name.trim()}; paintLeft(); }catch(e){} }   // the line under the time follows the form while it is open
+    function check(){ try{ paintClash(); }catch(e){} try{ f._ayuDraft={once:!!c.once,days:c.days.slice(),name:c.name.trim()}; paintLeft(); }catch(e){} clearTimeout(saveT); saveT=setTimeout(commit,900); }   // the line under the time follows the form while it is open
     var nm=q('.ayu-al-name'); nm.value=c.name; nm.addEventListener('input',function(){ c.name=nm.value; check(true); }); nm.addEventListener('change',function(){ c.name=nm.value; check(); });
     var tb=q('#remf-al-time'); function paintT(){ tb.innerHTML=clock(c.at)+'<span>Change</span>'; } paintT();
     tb.addEventListener('click',function(){ pickTime(c.at,1,'#1e739a',function(v){ c.at=v; paintT(); check(); }); });
