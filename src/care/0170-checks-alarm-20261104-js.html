@@ -883,14 +883,14 @@
   function closeForms(){
     stopPreview(); ctlClose();
     var gone=false;
-    document.querySelectorAll('#rem-alarm-list .ayu-alarm-item .ayu-alarm-form').forEach(function(f){ try{ if(f._ayuFlush && f._ayuFlush()) gone=true; if(f._ayuCancel && f._ayuCancel()) gone=true; }catch(e){} f.remove(); });
+    document.querySelectorAll('#rem-alarm-list .ayu-alarm-item .ayu-alarm-form').forEach(function(f){ try{ if(f._ayuCancel && f._ayuCancel()) gone=true; }catch(e){} f.remove(); });
     if(gone) paintList();
     document.querySelectorAll('#rem-alarm-list .custom-reminder-item.open').forEach(function(it){ it.classList.remove('open'); var h=it.querySelector('.cri-hdr'); if(h) h.setAttribute('aria-expanded','false'); });
   }
   /* the Alarm controls button (the Wake-up pill's alarm clock and chevron) and its section, opened under "Your alarms" */
-  var ctlEl=null, ctlOpen=false, ctlT=0, ctlFlushFn=null;
+  var ctlEl=null, ctlOpen=false;
   function ctlClose(){
-    if(!ctlOpen) return; try{ if(ctlFlushFn) ctlFlushFn(); }catch(e){}
+    if(!ctlOpen) return;
     ctlOpen=false; if(ctlEl && ctlEl.parentNode) ctlEl.parentNode.removeChild(ctlEl);
     var b=$('rem-ctl-btn'); if(b){ b.classList.remove('open'); b.setAttribute('aria-expanded','false'); }
   }
@@ -904,16 +904,12 @@
   }
   function ctlBuild(){
     var cm=commonGet(), wrap=document.createElement('div'); wrap.id='ayu-ctl'; wrap.className='ayu-ctl-card';
-    wrap.innerHTML='<div class="ayu-ctl-hd"><strong>Alarm controls</strong><small>All alarms</small></div>';
+    wrap.innerHTML='<div class="ayu-ctl-hd"><strong>Alarm controls</strong></div>';
     var f=document.createElement('div'); f.className='ayu-alarm-form ayu-al-body';
     f.innerHTML=bodyHtml('remf').replace(/^[\s\S]*?(<div class="ayu-al-row"><span class="ayu-al-lbl">Sound)/,'$1');
     wrap.appendChild(f);
     var q=function(s){ return f.querySelector(s); }, hd=wrap.querySelector('.ayu-ctl-hd');
-    function flush(){ clearTimeout(ctlT); ctlT=0; try{ var o=JSON.parse(localStorage.getItem(K_COMMON)||'null'); if(JSON.stringify(o)===JSON.stringify(cm)) return; }catch(e){}
-      try{ localStorage.setItem(K_COMMON,JSON.stringify(cm)); }catch(e){} commonApply();
-      try{ var o2=hd.querySelector('.ayu-saved'); if(o2) o2.remove(); o2=document.createElement('em'); o2.className='ayu-saved'; o2.textContent='Saved \u2713'; hd.appendChild(o2); setTimeout(function(){ try{ o2.remove(); }catch(e){} },2200); }catch(e){} }
-    ctlFlushFn=flush;
-    function check(){ clearTimeout(ctlT); ctlT=setTimeout(flush,700); }   /* every change saves itself a moment after it is made */
+    function check(){}   /* nothing is saved until Save */
     var sndRow=f.querySelector('#remf-al-tone'); sndRow=sndRow && sndRow.closest('.ayu-al-row');
     if(sndRow){ var vr=document.createElement('div'); vr.className='ayu-al-row ayu-vib-only'; vr.innerHTML='<span class="ayu-al-lbl">Vibrate</span><label class="master-switch" title="Vibrate"><input type="checkbox" id="remf-al-vib" aria-label="Vibrate"></label>';
       var nx=sndRow.nextElementSibling; while(nx && nx.classList.contains('ayu-al-msg')) nx=nx.nextElementSibling; sndRow.parentNode.insertBefore(vr, nx);
@@ -936,6 +932,9 @@
     btnPaint(f,'remf-al',cm); btnWire(f,'remf-al',function(){ return cm; },false,function(){ check(); });
     f.insertAdjacentHTML('beforeend','<div class="ayu-al-row ayu-prev-row"><span class="ayu-al-lbl" aria-hidden="true"></span><button type="button" class="alert-preview-btn ayu-prev-btn">Preview notification</button><span class="ayu-prev-msg" hidden></span></div>');
     f.querySelector('.ayu-prev-btn').addEventListener('click',function(){ var d={}; for(var k in cm) d[k]=cm[k]; var l0=remList(); window.ayuAlarmPreview((l0[0]&&l0[0].id)||'rem',d); });
+    f.insertAdjacentHTML('beforeend','<div class="reminder-form-actions ayu-al-actions"><button type="button" class="save-reminder">Save</button><button type="button" class="cancel-reminder">Cancel</button></div>');
+    f.querySelector('.save-reminder').addEventListener('click',function(){ try{ localStorage.setItem(K_COMMON,JSON.stringify(cm)); }catch(e){} commonApply(); stopPreview(); ctlClose(); });
+    f.querySelector('.cancel-reminder').addEventListener('click',function(){ stopPreview(); ctlClose(); });
     return wrap;
   }
   function openForm(id){
@@ -950,23 +949,21 @@
     if(isNew) list.appendChild(f); else { item=list.querySelector('[data-id="'+id+'"]'); if(!item) return; item.classList.add('open'); item.querySelector('.cri-hdr').setAttribute('aria-expanded','true'); item.querySelector('.cri-body').appendChild(f); }
     var q=function(s){ return f.querySelector(s); };
     function state(){ return JSON.stringify([c.name.trim(),c.at,c.days.slice().sort(),!!c.once]); }
-    // every change saves itself a moment after it is made (no Save / Cancel); a new alarm is made, and switched on, by its first change; closing it untouched drops it
-    var draft=!!get(id).draft, done=false, savedAny=false, saveT=0, last=state();
-    function commit(){
-      clearTimeout(saveT); var now=state(); if(now===last) return false;
+    // Save keeps the changes and switches the alarm on; Cancel (or closing it) keeps it as it was, and a new alarm goes away
+    var draft=!!get(id).draft, done=false;
+    function save(){
       var cur=get(id), out={}; for(var k in c) out[k]=c[k]; out.name=c.name.trim().slice(0,40); out.id=id; out.on=true; delete out.draft;
       var cmn=commonGet(); CKEYS.forEach(function(k){ out[k]=cmn[k]; });   /* sound, snooze and buttons are the shared Alarm controls */
       if(!(cur.on && cur.once && cur.at===out.at)) delete out.onceDay; else out.onceDay=cur.onceDay;
-      put(id,out); last=now; draft=false; savedAny=true;
-      try{ var it=list.querySelector('[data-id="'+id+'"]'), st=it && it.querySelector('.cri-main > strong'); if(st){ var o=st.querySelector('.ayu-saved'); if(o) o.remove(); o=document.createElement('em'); o.className='ayu-saved'; o.textContent='Saved \u2713'; st.appendChild(o); setTimeout(function(){ try{ o.remove(); }catch(e){} },2200); } }catch(e){}
-      try{ paintLeft(); }catch(e){}
-      return true;
+      done=true; put(id,out); stopPreview(); f.remove(); paintList();
     }
-    function flush(){ commit(); return savedAny; }
     function cancel(){ if(done) return false; done=true; if(draft){ var l=remList().filter(function(x){ return x.id!==id; }); remSave(l); return true; } return false; }
-    f._ayuFlush=flush;
     f._ayuCancel=cancel;
-    function check(){ try{ paintClash(); }catch(e){} try{ f._ayuDraft={once:!!c.once,days:c.days.slice(),name:c.name.trim()}; paintLeft(); }catch(e){} clearTimeout(saveT); saveT=setTimeout(commit,900); }   // the line under the time follows the form while it is open
+    f.insertAdjacentHTML('beforeend','<div class="reminder-form-actions ayu-al-actions"><button type="button" class="save-reminder">Save</button><button type="button" class="cancel-reminder">Cancel</button></div>');
+    f.querySelector('.save-reminder').addEventListener('click',save);
+    f.querySelector('.cancel-reminder').addEventListener('click',function(){ var g=cancel(); stopPreview(); f.remove(); if(item){ item.classList.remove('open'); var hh=item.querySelector('.cri-hdr'); if(hh) hh.setAttribute('aria-expanded','false'); } if(g) paintList(); });
+    f._ayuCancel=cancel;
+    function check(){ try{ paintClash(); }catch(e){} try{ f._ayuDraft={once:!!c.once,days:c.days.slice(),name:c.name.trim()}; paintLeft(); }catch(e){} }   // the line under the time follows the form while it is open
     var nm=q('.ayu-al-name'); nm.value=c.name; nm.addEventListener('input',function(){ c.name=nm.value; check(true); }); nm.addEventListener('change',function(){ c.name=nm.value; check(); });
     var tb=q('#remf-al-time'); function paintT(){ tb.innerHTML=clock(c.at)+'<span>Change</span>'; } paintT();
     tb.addEventListener('click',function(){ pickTime(c.at,1,'#1e739a',function(v){ c.at=v; paintT(); check(); }); });
