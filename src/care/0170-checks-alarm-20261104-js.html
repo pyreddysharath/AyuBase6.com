@@ -957,6 +957,7 @@
     var draft=!!get(id).draft, done=false;
     function save(){
       var cur=get(id), out={}; for(var k in c) out[k]=c[k]; out.name=c.name.trim().slice(0,40); out.id=id; out.on=true; delete out.draft;
+      if(!out.once && (!Array.isArray(out.days) || !out.days.length)){ out.once=true; out.days=[0,1,2,3,4,5,6]; }   /* no day picked: it rings once, at the next time */
       var cmn=commonGet(); CKEYS.forEach(function(k){ out[k]=cmn[k]; });   /* sound, snooze and buttons are the shared Alarm controls */
       if(!(cur.on && cur.once && cur.at===out.at)) delete out.onceDay; else out.onceDay=cur.onceDay;
       done=true; put(id,out); stopPreview(); f.remove(); paintList();
@@ -978,7 +979,7 @@
     function drawDays(){
       box.innerHTML='';   /* with Once on, a day chip is still tappable: it turns Once off and picks that day */
       ORDER.forEach(function(d){ var b=document.createElement('button'); b.type='button'; b.className='day-chip'; b.textContent=L[d]; b.setAttribute('aria-label',F[d]); b.setAttribute('aria-pressed',String(!c.once && c.days.indexOf(d)>=0));
-        b.addEventListener('click',function(){ if(c.once){ c.once=false; c.days=[d]; drawDays(); check(); return; } if(c.days.indexOf(d)>=0){ if(c.days.length>1) c.days=c.days.filter(function(x){ return x!==d; }); } else c.days=c.days.concat([d]); drawDays(); check(); }); box.appendChild(b); });
+        b.addEventListener('click',function(){ if(c.once){ c.once=false; c.days=[d]; drawDays(); check(); return; } if(c.days.indexOf(d)>=0){ c.days=c.days.filter(function(x){ return x!==d; }); } else c.days=c.days.concat([d]); drawDays(); check(); }); box.appendChild(b); });
       var s=c.days.slice().sort().join(',');
       host.querySelectorAll('.day-quick button').forEach(function(b){ var on=b.dataset.q==='once' ? !!c.once : (!c.once && s===(b.dataset.q==='week'?'1,2,3,4,5':b.dataset.q==='wkend'?'0,6':'0,1,2,3,4,5,6')); b.classList.toggle('on',on); b.setAttribute('aria-pressed',String(on)); });
     }
