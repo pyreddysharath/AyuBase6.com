@@ -42,7 +42,7 @@ html body #sec-settings .footer-subtabs #subtab-taborder:not(#sx0):not(#sx1):not
       var pl=e.target.closest && e.target.closest('[data-su]');
       if(pl){ var m=pl.dataset.su; [].forEach.call(d.querySelectorAll('.su-pills button'),function(q){ var on=q.dataset.su===m; q.classList.toggle('on',on); q.setAttribute('aria-selected',String(on)); }); $('su-perm').hidden=m!=='perm'; $('su-look').hidden=m!=='look'; if(m==='look'){ look(); } return; }
       var x=e.target.closest && e.target.closest('[data-a],.su-sw'); if(!x) return;
-      if(x.classList.contains('su-sw')){ var c=C(); if(c && c.setOn){ c.setOn(!(c.on&&c.on())); setTimeout(render,100); } return; }
+      if(x.classList.contains('su-lock')) return; if(x.classList.contains('su-sw')){ var c=C(); if(c && c.setOn){ c.setOn(!(c.on&&c.on())); setTimeout(render,100); } return; }
       var pg={notif:'notif',exact:'exact',fs:'fs',bg:'battery'}[x.dataset.a];
       try{
         if(x.classList.contains("su-mg") && pg && N() && typeof N().openPermission==='function' && window.AYU_PERM_PAGES!==false){ N().openPermission(pg); }   // allowed: open that item's own Android page
@@ -72,9 +72,10 @@ html body #sec-settings .footer-subtabs #subtab-taborder:not(#sx0):not(#sx1):not
     var c=C(), cloud=false; try{ cloud=!!(c && c.active && c.active()); }catch(e){}
     if(cloud){ var on=false; try{ on=!!c.on(); }catch(e){}
       h+='<div class="su-r"><span class="su-n">'+(++i)+'</span><div class="su-t"><b>Save to Google Drive</b><small>Safe if you change phones.</small></div><button type="button" class="su-sw" role="switch" aria-label="Save a copy to Google" aria-checked="'+on+'"></button></div>'; }
+    h+='<div class="su-r"><span class="su-n">'+(++i)+'</span><div class="su-t"><b>Necessary cookies</b><small>Needed for the app to work.</small></div><button type="button" class="su-sw su-lock" role="switch" aria-label="Necessary cookies, always on" aria-checked="true" aria-disabled="true" tabindex="-1"></button></div>';
     if(h!==last){ last=h; root.innerHTML=h; }
   }
-  function dot(list){ var d=$('subtab-setup'), x=d && d.querySelector('.fs-dot'); if(!x) return; var on=!!(list && list.some(function(r){ return !r.ok; })); if(x.classList.contains('on')!==on) x.classList.toggle('on',on); }
+  function dot(list){ var d=$('subtab-cookies'), x=d && d.querySelector('.fs-dot'); if(!x) return; var on=!!(list && list.some(function(r){ return !r.ok; })); if(x.classList.contains('on')!==on) x.classList.toggle('on',on); }
   function render(){
     if(!build() || !K()) return;
     if(!app()){ paint([]); return; }

@@ -38,6 +38,7 @@
 #sec-setup .su-sw{flex:none;width:46px;height:26px;border-radius:13px;border:0;padding:0;background:#cbd5e1;position:relative;cursor:pointer}
 #ayu-setup .su-sw::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}
 #sec-setup .su-sw::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}
+#ayu-setup .su-sw.su-lock{opacity:.5;cursor:default;pointer-events:none}
 #ayu-setup .su-sw[aria-checked="true"]{background:var(--footer-accent,#4098bd)}
 #sec-setup .su-sw[aria-checked="true"]{background:var(--footer-accent,#4098bd)}
 #ayu-setup .su-sw[aria-checked="true"]::after{left:23px}
@@ -85,6 +86,7 @@
     var h='<div class="su-card"><div class="su-hd">'+mark()+'<span class="su-w"><span class="a">Ayu</span> <span class="b">Base6</span> <span class="z">Setup</span></span></div><p class="su-s">So your reminders ring on time.</p>', i=0;
     list.forEach(function(r){ i++; h+='<div class="su-r"><span class="su-n">'+i+'</span><div class="su-t"><b>'+r.t+'</b><small>'+r.d+'</small></div>'+(r.ok?'<span class="su-ok">'+TICK+'</span>':'<button type="button" class="su-go" data-a="'+r.id+'">Allow</button>')+'</div>'; });
     if(cloudOn()) h+='<div class="su-r"><span class="su-n">'+(++i)+'</span><div class="su-t"><b>Save to Google Drive</b><small>Safe if you change phones.</small></div><button type="button" class="su-sw" role="switch" aria-label="Save a copy to Google" aria-checked="'+sw+'"></button></div>';
+    h+='<div class="su-r"><span class="su-n">'+(++i)+'</span><div class="su-t"><b>Necessary cookies</b><small>Needed for the app to work.</small></div><button type="button" class="su-sw su-lock" role="switch" aria-label="Necessary cookies, always on" aria-checked="true" aria-disabled="true" tabindex="-1"></button></div>';
     h+='<button type="button" class="su-done">Let’s go</button><div class="su-later">Change later: '+MENU+' › <b>Settings</b>.</div></div>';
     el.innerHTML=h; fit();
   }
@@ -102,6 +104,7 @@
     el.addEventListener('click',function(e){
       var b=e.target.closest && e.target.closest('button'); if(!b) return;
       if(b.classList.contains('su-go')) act(b.dataset.a);
+      else if(b.classList.contains('su-lock')){ }
       else if(b.classList.contains('su-sw')){ sw=!sw; b.setAttribute('aria-checked',String(sw)); }
       else if(b.classList.contains('su-done')) finish();
     });
