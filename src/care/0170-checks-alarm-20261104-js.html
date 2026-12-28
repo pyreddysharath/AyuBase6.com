@@ -977,10 +977,9 @@
     host.innerHTML='<div class="otd-title">On these days</div><div class="day-chips" role="group" aria-label="On these days"></div><div class="day-quick"><button type="button" data-q="once">Once</button><button type="button" data-q="all">Daily</button><button type="button" data-q="week">Weekdays</button><button type="button" data-q="wkend">Weekends</button></div>';
     var box=host.querySelector('.day-chips');
     function drawDays(){
-      box.innerHTML=''; box.classList.toggle('ayu-days-once',!!c.once); box.setAttribute('aria-disabled',String(!!c.once));
+      box.innerHTML='';   /* with Once on, a day chip is still tappable: it turns Once off and picks that day */
       ORDER.forEach(function(d){ var b=document.createElement('button'); b.type='button'; b.className='day-chip'; b.textContent=L[d]; b.setAttribute('aria-label',F[d]); b.setAttribute('aria-pressed',String(!c.once && c.days.indexOf(d)>=0));
-        if(c.once){ b.disabled=true; b.title='Only once: tap Daily, Weekdays or Weekends to choose days'; }
-        b.addEventListener('click',function(){ if(c.once) return; if(c.days.indexOf(d)>=0){ if(c.days.length>1) c.days=c.days.filter(function(x){ return x!==d; }); } else c.days=c.days.concat([d]); drawDays(); check(); }); box.appendChild(b); });
+        b.addEventListener('click',function(){ if(c.once){ c.once=false; c.days=[d]; drawDays(); check(); return; } if(c.days.indexOf(d)>=0){ if(c.days.length>1) c.days=c.days.filter(function(x){ return x!==d; }); } else c.days=c.days.concat([d]); drawDays(); check(); }); box.appendChild(b); });
       var s=c.days.slice().sort().join(',');
       host.querySelectorAll('.day-quick button').forEach(function(b){ var on=b.dataset.q==='once' ? !!c.once : (!c.once && s===(b.dataset.q==='week'?'1,2,3,4,5':b.dataset.q==='wkend'?'0,6':'0,1,2,3,4,5,6')); b.classList.toggle('on',on); b.setAttribute('aria-pressed',String(on)); });
     }
