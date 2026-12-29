@@ -20,7 +20,8 @@
   // the banner's × hides it for the set number of days (or until a newer version): the dot goes and comes back together with it
   function hid(code){ try{ var h=JSON.parse(get('ayuPlayUpdHide')||'null'); if(!h) return false; var d=7; try{ d=window.ayuCfg.num('updates.hideDays',7,1,30); }catch(e){} return code<=h.code && Date.now()>=h.at && Date.now()-h.at<d*86400000; }catch(e){ return false; } }
   function updOn(){ try{ var u=window.ayuNative && window.ayuNative.update, l=u && u.latest; return !!l && get('ayuUpdAck')!==String(l.versionCode) && !hid(+l.versionCode||0); }catch(e){ return false; } }
-  function open(){ var s=$('sec-backup'); return !!(s && s.offsetParent!==null); }
+  var oAt=0, oVal=false;   /* measuring the page forces a layout, and many painters ask: the answer is kept for half a second */
+  function open(){ var n=Date.now(); if(n-oAt<500) return oVal; oAt=n; var s=$('sec-backup'); oVal=!!(s && s.offsetParent!==null); return oVal; }
   function lch(){ try{ return !!(window.ayuLaunching && window.ayuLaunching()); }catch(e){ return false; } }
   var lastRun=0;
   function enforce(){
