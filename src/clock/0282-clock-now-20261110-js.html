@@ -12,7 +12,10 @@
     var a=el.querySelector('.cn-hm'), b=el.querySelector('.cn-ap'), c=el.querySelector('.cn-d'), e=el.querySelector('.cn-s');
     if(e.textContent!==sc) e.textContent=sc; if(a.textContent!==hm) a.textContent=hm; if(b.textContent!==ap) b.textContent=ap; if(c.textContent!==d) c.textContent=d;
   }
-  setInterval(function(){ if(!document.hidden) paint(); },1000);
+  // the seconds keep running only while the Clock tab is on screen (not painted in the other tabs); tapping a tab paints it at once. __live: the shared idle timer never slows this one down
+  function live(){ if(document.hidden) return; var c=document.getElementById('rem-alarm-card'), pn=c && c.closest('.tab-panel'); if(pn && pn.style.display==='none') return; paint(); }
+  live.__live=true; setInterval(live,1000);
+  document.addEventListener('click',function(){ setTimeout(live,60); },true);
   document.addEventListener('visibilitychange',function(){ if(!document.hidden) paint(); });
   setTimeout(paint,500); setTimeout(paint,2000);
 })();

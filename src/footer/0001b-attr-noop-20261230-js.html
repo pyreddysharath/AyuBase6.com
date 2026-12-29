@@ -18,7 +18,16 @@
       var d=Object.getOwnPropertyDescriptor(proto,prop); if(!d||!d.set||!d.get) return;
       Object.defineProperty(proto,prop,{configurable:true,enumerable:d.enumerable,get:d.get,set:function(v){ if(d.get.call(this)===v) return; d.set.call(this,v); }});
     }
-    guard(HTMLElement.prototype,'hidden');
+    guard(HTMLElement.prototype,'hidden'); guard(HTMLElement.prototype,'title'); guard(Element.prototype,'className');
+    guard(HTMLButtonElement.prototype,'disabled'); guard(HTMLInputElement.prototype,'disabled'); guard(HTMLSelectElement.prototype,'disabled');
+    (function(){   /* a text that is already exactly the one shown is not written again */
+      var d=Object.getOwnPropertyDescriptor(Node.prototype,'textContent'); if(!d||!d.set) return;
+      Object.defineProperty(Node.prototype,'textContent',{configurable:true,enumerable:d.enumerable,get:d.get,set:function(v){
+        if(this.nodeType===1){ var s=(v==null)?'':String(v), c=this.firstChild;
+          if(s==='' ? !c : (c && c===this.lastChild && c.nodeType===3 && c.data===s)) return; }
+        d.set.call(this,v);
+      }});
+    })();
     guard(HTMLInputElement.prototype,'maxLength'); guard(HTMLTextAreaElement.prototype,'maxLength');
   }catch(e){}
 })();

@@ -10,7 +10,10 @@
   function paintP(){ var el=document.querySelector('#custom-reminders-card > .ayu-part-title .clk-now'); if(!el) return; var D=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], n=new Date(), hh=n.getHours();
     var v={'.cn-hm':(hh%12||12)+':'+(n.getMinutes()<10?'0':'')+n.getMinutes(),'.cn-s':':'+(n.getSeconds()<10?'0':'')+n.getSeconds(),'.cn-ap':hh>=12?'PM':'AM','.cn-d':D[n.getDay()]+', '+n.getDate()+' '+M[n.getMonth()]+' '+n.getFullYear()};
     for(var k in v){ var s=el.querySelector(k); if(s && s.textContent!==v[k]) s.textContent=v[k]; } }
-  setInterval(function(){ if(!document.hidden) paintP(); },1000); setTimeout(paintP,700);
+  // the seconds keep running only while this tab is on screen; tapping a tab paints it at once. __live: the shared idle timer never slows this one down
+  function liveP(){ if(document.hidden) return; var c=document.getElementById('custom-reminders-card'), pn=c && c.closest('.tab-panel'); if(pn && pn.style.display==='none') return; paintP(); }
+  liveP.__live=true; setInterval(liveP,1000); setTimeout(paintP,700);
+  document.addEventListener('click',function(){ setTimeout(liveP,60); },true);
   var n=0, iv=setInterval(function(){ if(go()||++n>80) clearInterval(iv); },250);
   try{ new MutationObserver(function(){ var r=document.querySelector('#custom-reminders-card .med-addrow, #alerts-panel .med-addrow'), i=document.getElementById('custom-rem-info-btn'); if(r&&i&&i.parentNode!==r) go(); }).observe(document.body,{childList:true,subtree:true}); }catch(e){}
 })();
