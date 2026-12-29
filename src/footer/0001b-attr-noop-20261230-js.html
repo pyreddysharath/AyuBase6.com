@@ -1,0 +1,25 @@
+<script id="attr-noop-20261230-js">
+/* Same idea as the class rule above, for attributes: many scripts set an attribute or the "hidden" flag to the value it already has, every few seconds.
+   The browser still counts each of those as a change and re-measures the whole page. Writing a value that is already there now does nothing; the answers stay the same.
+   (Picture, link and form-value attributes are left alone, because setting those again can mean "load it again".) */
+(function(){
+  try{
+    var E=Element.prototype, sa=E.setAttribute, ta=E.toggleAttribute, ga=E.getAttribute, ha=E.hasAttribute;
+    var KEEP={src:1,srcset:1,srcdoc:1,href:1,data:1,value:1,checked:1,selected:1,open:1,autofocus:1,'xlink:href':1};
+    E.setAttribute=function(n,v){
+      if(typeof n==='string' && !KEEP[n.toLowerCase()] && ga.call(this,n)===String(v)) return;
+      return sa.apply(this,arguments);
+    };
+    E.toggleAttribute=function(n,force){
+      if(typeof n==='string' && force!==undefined && !KEEP[n.toLowerCase()] && ha.call(this,n)===!!force) return !!force;
+      return ta.apply(this,arguments);
+    };
+    function guard(proto,prop){
+      var d=Object.getOwnPropertyDescriptor(proto,prop); if(!d||!d.set||!d.get) return;
+      Object.defineProperty(proto,prop,{configurable:true,enumerable:d.enumerable,get:d.get,set:function(v){ if(d.get.call(this)===v) return; d.set.call(this,v); }});
+    }
+    guard(HTMLElement.prototype,'hidden');
+    guard(HTMLInputElement.prototype,'maxLength'); guard(HTMLTextAreaElement.prototype,'maxLength');
+  }catch(e){}
+})();
+</script>
