@@ -34,13 +34,17 @@
   window.addEventListener('pageshow',function(){ watch('pageshow'); });
   window.addEventListener('resize',function(){ try{ var d=load(); if(!d.r[0]) return; }catch(e){} });
   /* taps near the menu button (top right): where they landed and whether the button got the click */
-  var pend=null;
+  var pend=null, stalls=[], T0=performance.now();
+  try{ new PerformanceObserver(function(l){ l.getEntries().forEach(function(e){ if(e.duration>=80){ stalls.push([Math.round(e.startTime),Math.round(e.duration)]); if(stalls.length>400) stalls.shift(); } }); }).observe({type:'longtask',buffered:true}); }catch(e){}
+  function stallsText(from,to){ var a=stalls.filter(function(x){ return x[0]>=from && x[0]<=to; }); if(!a.length) return 'no stalls over 80ms'; a.sort(function(x,y){ return y[1]-x[1]; }); return a.length+' stalls over 80ms, longest: '+a.slice(0,4).map(function(x){ return x[1]+'ms at +'+(x[0]-Math.round(from))+'ms'; }).join(', '); }
   function onDown(e){
     try{
       if(!admin()) return; var w=window.innerWidth, x=e.clientX, y=e.clientY; if(x<w-120 || y>150) return;
       var t=e.target, pf=t.closest&&t.closest('#ayu-pf'), r=document.getElementById('ayu-pf'), b=r&&r.getBoundingClientRect();
       var info=(b?'btn x'+Math.round(b.left)+'-'+Math.round(b.right)+' y'+Math.round(b.top)+'-'+Math.round(b.bottom):'nobtn')+' | tap '+Math.round(x)+','+Math.round(y)+' on '+(t.id?'#'+t.id:(t.className&&t.className.baseVal===undefined?String(t.className).split(' ')[0]:t.tagName))+(pf?' (button)':' (NOT the button)');
-      var rec={at:new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}), i:info, c:'waiting'}; pend=rec;
+      var rec={at:new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}), i:info+' | '+Math.round((performance.now()-T0)/100)/10+'s after the app opened', c:'waiting'}; pend=rec;
+      var tp=performance.now(), was=!!document.getElementById('ayu-pfc');
+      (function wait(){ var el=performance.now()-tp; var now=!!document.getElementById('ayu-pfc'); if(now!==was){ requestAnimationFrame(function(){ var d=load(); var t=d.t.filter(function(q){ return q.at===rec.at && q.i===rec.i; })[0]; if(t){ t.o='menu '+(now?'opened':'closed')+' '+Math.round(el)+'ms after the tap, shown '+Math.round(performance.now()-tp)+'ms after the tap; '+stallsText(tp,tp+2500); save(d); } }); return; } if(el<3000) setTimeout(wait,16); })();
       var d=load(); d.t.unshift(rec); d.t=d.t.slice(0,8); save(d);
       setTimeout(function(){ if(pend===rec && rec.c==='waiting'){ rec.c='no click on the button'; var d2=load(); if(d2.t[0] && d2.t[0].at===rec.at && d2.t[0].i===rec.i){ d2.t[0].c=rec.c; save(d2); } } },600);
     }catch(x){}
@@ -55,7 +59,8 @@
       if(!sec || !admin() || !document.getElementById('au-play')){ if(box) box.remove(); return; }
       var d=load(), h='<div class="ac-t">Temporary check</div>';
       h+='<div class="ac-s">Last returns to the app</div>'+(d.r.length?d.r.map(function(e){ return '<div class="ac-b"><b>'+esc(e.at)+'</b><br>'+e.l.map(esc).join('<br>')+'</div>'; }).join(''):'<div class="ac-b">none yet</div>');
-      h+='<div class="ac-s">Last taps near the menu button</div>'+(d.t.length?d.t.map(function(e){ return '<div class="ac-b"><b>'+esc(e.at)+'</b> '+esc(e.c)+'<br>'+esc(e.i)+'</div>'; }).join(''):'<div class="ac-b">none yet</div>');
+      h+='<div class="ac-s">Since the app opened ('+Math.round((performance.now()-T0)/1000)+' s ago)</div><div class="ac-b">first 10 s: '+esc(stallsText(0,10000))+'<br>all: '+stalls.length+' stalls over 80ms</div>';
+      h+='<div class="ac-s">Last taps near the menu button</div>'+(d.t.length?d.t.map(function(e){ return '<div class="ac-b"><b>'+esc(e.at)+'</b> '+esc(e.c)+'<br>'+esc(e.i)+(e.o?'<br>'+esc(e.o):'')+'</div>'; }).join(''):'<div class="ac-b">none yet</div>');
       if(!box){ box=document.createElement('div'); box.id='au-chk'; document.getElementById('au-play').insertAdjacentElement('afterend',box); }
       if(box.__h!==h){ box.innerHTML=h; box.__h=h; }
     }catch(e){}
