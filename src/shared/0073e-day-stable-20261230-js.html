@@ -1,0 +1,19 @@
+<script id="day-stable-20261230-js">
+/* The Day page opens with its Daily Checklist already in its final shape: the launch screen waits until the checklist has its progress strip, pencil and bell and has stopped changing height (never longer than 3 s) */
+(function(){ try{
+  var lt=localStorage.getItem('ayuBase6-last-tab'); if(lt && lt!=='routines') return;
+  window.__ayuDayReady=false;
+  var t0=Date.now(), lastH=-1, since=0, done=false;
+  function ready(){ if(done) return; done=true; window.__ayuDayReady=true; }
+  (function chk(){
+    if(done) return;
+    var n=Date.now()-t0, c=document.getElementById('ayu-checklist');
+    if(n>3000 || (!c && n>2600)) return ready();
+    if(c && c.offsetParent===null && n>800) return ready();
+    if(c && c.querySelector('.cl-prog') && c.querySelector('.ayu-cl-edit') && c.querySelector('.ayu-bell')){
+      var h=c.offsetHeight; if(h!==lastH){ lastH=h; since=Date.now(); } else if(Date.now()-since>350) return ready();
+    }
+    setTimeout(chk,80);
+  })();
+}catch(e){ window.__ayuDayReady=true; } })();
+</script>

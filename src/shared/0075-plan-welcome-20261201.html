@@ -57,7 +57,7 @@ try{localStorage.removeItem("ayuBase6-sb");}catch(e){}
   var bloomAt=0, bloomMs=700, noBloom=false;   /* app: the lotus blooms once while the page loads; the launch ends only after the bloom */
   function bloomLeft(){ if(!bloomAt||noBloom) return 0; return Math.max(0,bloomAt+bloomMs-performance.now()); }
   var gate0=0;
-  function viewReady(){ if(window.__ayuViewReady!==false) return true; if(!gate0) gate0=Date.now(); return Date.now()-gate0>3000; }   /* the Clock tab's own view (Alarm, Timer ... or Reminders) is in place before the launch screen leaves */
+  function viewReady(){ if(window.__ayuViewReady!==false && window.__ayuDayReady!==false) return true; if(!gate0) gate0=Date.now(); return Date.now()-gate0>3000; }   /* the Clock tab's own view (Alarm, Timer ... or Reminders) is in place before the launch screen leaves */
   function done(){ if(h.classList.contains('ayu-boot')||!viewReady()){ setTimeout(done,50); return; } if(fin) return; var bl=bloomLeft(); if(bl>0){ setTimeout(done,Math.min(bl+10,bloomMs+400)); return; } fin=true; snap(function(ok){ if(ok){ h.classList.remove('ayu-welcome-on','ayu-wret'); } else { full(false); setTimeout(fade,220); } }); }
   var fin=false;
   function fade(){ w.classList.add('aw-out'); setTimeout(function(){ h.classList.remove('ayu-welcome-on','ayu-wret'); w.classList.remove('aw-out'); },320); }
