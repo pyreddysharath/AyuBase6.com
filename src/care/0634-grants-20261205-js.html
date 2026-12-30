@@ -6,7 +6,7 @@
   var SK='ayuAdmDash';
   function keep(){ try{ if(st.dash&&st.adj) localStorage.setItem(SK,JSON.stringify({dash:{trials:st.dash.trials,running:st.dash.running,ending:st.dash.ending,subs:st.dash.subs,subsEnding:st.dash.subsEnding,deleted:st.dash.deleted,at:st.dash.at||Date.now(),ok:true},adj:st.adj,gc:st.rows?st.rows.filter(function(r){ return !/^_/.test(r.email); }).length:st.gc})); }catch(e){} }
   function fresh(){ var o=fresh0(); try{ var k=JSON.parse(localStorage.getItem(SK)||'null'); if(k&&k.dash&&k.dash.ok){ o.dash=k.dash; o.adj=k.adj||null; o.gc=k.gc==null?null:+k.gc; } }catch(e){} return o; }
-  function fresh0(){ return {gc:null,rows:null,busy:false,err:'',q:'',edit:'',draft:null,msg:'',sec:'trials',pl:'',gpl:'all',adj:null,adjBusy:false,pf:'search',pn:10,tn:10,tall:{rows:[],busy:false,more:true,err:''},pall:{rows:[],busy:false,more:true,err:''},dash:null,dbusy:false,del:{rows:[],busy:false,more:true,err:''},dlo:false,derr:'',tq:'',dm:'start',df:'',dt:'',dall:{rows:[],busy:false,more:false,err:''},nm:{},trows:null,tbusy:false,terr:'',fm:'plan',pick:false,xo:false,sbo:false,xb:'',ext:null,extBusy:false,sel:{},ef:{plan:'trial',start:'',end:'',days:''},emsg:'',ebusy:false,pq:'',prows:null,pbusy:false,perr:''}; }
+  function fresh0(){ return {gc:null,rows:null,busy:false,err:'',q:'',edit:'',draft:null,msg:'',sec:'trials',pl:'',gpl:'all',adj:null,adjBusy:false,pf:'search',pn:10,tn:10,tall:{rows:[],busy:false,more:true,err:''},pall:{rows:[],busy:false,more:true,err:''},dash:null,dbusy:false,del:{rows:[],busy:false,more:true,err:''},dlo:false,derr:'',tq:'',rq:'',dm:'start',df:'',dt:'',dall:{rows:[],busy:false,more:false,err:''},nm:{},trows:null,tbusy:false,terr:'',fm:'plan',pick:false,xo:false,sbo:false,xb:'',ext:null,extBusy:false,sel:{},ef:{plan:'trial',start:'',end:'',days:''},emsg:'',ebusy:false,pq:'',prows:null,pbusy:false,perr:''}; }
   var st=fresh(), host=null, me='', tmr={};
   function playStats(){
     function f(d){ return d.getFullYear()+'_'+('0'+(d.getMonth()+1)).slice(-2)+'_'+('0'+d.getDate()).slice(-2); }
@@ -217,6 +217,13 @@
     return '<div class="'+cls+'">'+ck+'<div class="du-tx"><b>'+esc(r.name||r.email)+'</b>'+(r.name?'<em class="du-ml">'+esc(r.email)+'</em>':'')+'<em>'+esc(l1)+'</em>'+(l2?'<em class="du-l2">'+l2+'</em>':'')+'</div>'+tag+'</div>';
   }
   // quick filter over the people already listed: All / Active (trial or extension still running) / Ended / Trial (on the free trial only: no grant, no subscription)
+  // free text over everything shown or kept for a person (name, email, dates in several writings, plan, days left ...): every typed word must be found
+  function recText(r){
+    var p=[trRow(r).replace(/<[^>]*>/g,' ')];
+    Object.keys(r).forEach(function(k){ var v=r[k]; if(typeof v==='string') p.push(v); else if(typeof v==='number'){ p.push(String(v)); if(v>1e11){ var d=new Date(v), n2=function(n){ return (n<10?'0':'')+n; }; p.push(fmtD(v),n2(d.getDate())+'/'+n2(d.getMonth()+1)+'/'+d.getFullYear(),dstr(v),d.toLocaleDateString('en-GB',{month:'long',year:'numeric'})); } } });
+    return p.join(' | ').toLowerCase();
+  }
+  function qRows(base){ var w=(st.rq||'').trim().toLowerCase().split(/\s+/).filter(Boolean); if(!w.length) return base; return base.filter(function(r){ var h=recText(r); return w.every(function(x){ return h.indexOf(x)>=0; }); }); }
   function ufTest(r){ var u=st.uf||'all'; if(u==='all') return true; var live=effEnd(r)>=Date.now(); if(u==='active') return live; if(u==='ended') return !live; return rowPlan(r)==='free'&&!paid(r)&&!(r.extendedTo>0); }
   function ufBar(base){
     var keep=st.uf; function n(u){ st.uf=u; var c=base.filter(ufTest).length; return c; } var cs={all:n('all'),active:n('active'),ended:n('ended'),trial:n('trial')}; st.uf=keep;
@@ -250,9 +257,12 @@
     if(!rows.length) return '<div class="gr-n">'+(st.pl&&st.pl!=='all'?'No match in this plan. Try All.':'No match.')+'</div>';
     var bar=ufBar(rows); rows=rows.filter(ufTest);
     if(!rows.length) return bar+'<div class="gr-n">No one in this filter.</div>';
+    var base=rows, more=((f==='all'&&st.tall.more)||(f==='date'&&st.dall.more));
+    rows=qRows(base);
     var pick0=rows.filter(function(r){ return !paid(r); }), allSel=pick0.length>0&&pick0.every(function(r){ return st.sel[r.uid]; });
-    return bar+rh(cnt(rows.length,((f==='all'&&st.tall.more)||(f==='date'&&st.dall.more))),'ds-rf',false,false)+(pick0.length?'<button type="button" role="checkbox" aria-checked="'+allSel+'" class="du-sa" data-a="sel-all"><span class="du-ck'+(allSel?' on':'')+'" aria-hidden="true">'+(allSel?'\u2713':'')+'</span><b>Select all</b><small>'+(function(){ var c=pick0.filter(function(r){ return st.sel[r.uid]; }).length; return c?c+' selected':'None selected'; })()+'</small></button>':'')
-      +rows.map(trRow).join('')+(((f==='all'&&st.tall.busy)||(f==='date'&&st.dall.busy))?'<div class="gr-n">Loading…</div>':moreBtn(hasMore('trials')));
+    var sbox='<div class="du-rsw"><input type="search" class="du-s du-rs" data-f="rq" placeholder="Search these users" value="'+esc(st.rq)+'" autocapitalize="off" autocomplete="off" aria-label="Search these users"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></div>';
+    return bar+rh(cnt(rows.length,more),'ds-rf',false,false)+sbox+'<div class="du-rl">'+(!rows.length?'<div class="gr-n">No one matches what you typed.</div>':(pick0.length?'<button type="button" role="checkbox" aria-checked="'+allSel+'" class="du-sa" data-a="sel-all"><span class="du-ck'+(allSel?' on':'')+'" aria-hidden="true">'+(allSel?'\u2713':'')+'</span><b>Select all</b><small>'+(function(){ var c=pick0.filter(function(r){ return st.sel[r.uid]; }).length; return c?c+' selected':'None selected'; })()+'</small></button>':'')
+      +rows.map(trRow).join(''))+(((f==='all'&&st.tall.busy)||(f==='date'&&st.dall.busy))?'<div class="gr-n">Loading…</div>':moreBtn(hasMore('trials')))+'</div>';
   }
   var PLN={trial:'Free',premium:'Premium',guest:'Guest'};
   var plOpen=false;   // the Plan list under its field is open
@@ -280,7 +290,7 @@
     var dt=st.fm==='date';
     var body=!st.fm?'':em?'<input type="search" class="du-s" data-f="tq" placeholder="Name or email" value="'+esc(st.tq)+'" autocapitalize="off" autocomplete="off" aria-label="Search by name or email">'
       :dt?'<div class="du-sub"><div class="du-fbyl du-fp"><span>Date</span></div>'+radios([['start','Joined'],['endAt','Ends']],st.dm,'dm')
-       +'</div><div class="du-sub"><div class="du-fbyl du-fgap"><span>Range</span></div><div class="du-dr"><label><small>From</small><input type="date" data-f="df" value="'+esc(st.df)+'"></label><label><small>To</small><input type="date" data-f="dt" value="'+esc(st.dt)+'"></label></div>'
+       +'</div><div class="du-sub"><div class="du-fbyl du-fgap"><span>Range</span></div><div class="du-dr"><label class="du-dl"><small>From</small><input type="date" data-f="df" value="'+esc(st.df)+'"></label><label class="du-dl"><small>To</small><input type="date" data-f="dt" value="'+esc(st.dt)+'"></label></div>'
        +'<small class="du-dn">Leave To empty for a single day.</small></div>'
       :'<div class="du-sub"><div class="du-fbyl du-fp"><span>Plan</span></div>'+radios([['all','All'],['free','Free'],['guest','Guest'],['premium','Premium'],['lifetime','Lifetime']],st.pl,'pl')
        +'</div><div class="du-sub"><div class="du-fbyl du-fgap"><span>Only</span></div>'+'<div class="du-oc">'+cb('sbo',st.sbo,'Subscribed',st.dash?st.dash.subs:null)+cb('xo',st.xo,'Extended',st.ext?n:null)+cb('dlo',st.dlo,'Deleted',st.dash&&st.dash.deleted!=null?st.dash.deleted:null)+'</div>'+sub+'</div>';
@@ -343,6 +353,11 @@
     var done=false; function fin(r){ if(done||my!==tmr[sec+'n']) return; done=true; st[busy]=false; if(r&&r.rows) st[key]=r.rows; else { st[key]=null; st[er]=errTxt(r&&r.error); } upRes(sec); }
     setTimeout(function(){ fin({error:'offline'}); },12000);
     try{ fn.call(a,q).then(fin,function(){ fin({error:'offline'}); }); }catch(x){ fin({error:'offline'}); }
+  }
+  function rqApply(){
+    var el=host&&host.querySelector('.du-res'); if(!el) return; var tmp=document.createElement('div'); tmp.innerHTML=resHtml('trials');
+    var nl=tmp.querySelector('.du-rl'), ol=el.querySelector('.du-rl'); if(!nl||!ol){ upRes('trials'); return; }
+    ol.innerHTML=nl.innerHTML; var nc=tmp.querySelector('.du-rc'), oc=el.querySelector('.du-rc'); if(nc&&oc) oc.textContent=nc.textContent;
   }
   function upRes(sec){ if(st.sec!==sec||!host) return; var el=host.querySelector('.du-res'); if(el) el.innerHTML=resHtml(sec); }
   // what the Grants search looks in: name, email and the dates (written like 17 Dec 2026, 17/12/2026, 2026-12-17 or December 2026)
@@ -426,7 +441,7 @@
     else if(a==='pl'){ st.pick=true; st.pl=b.dataset.v; st.tn=PG; paint(); if(tmode()==='all') loadAll('trials'); }
     else if(a==='plan-pick'){ plOpen=!plOpen; paint(); }
     else if(a==='plan-set'){ plOpen=false; if(st.ef.plan!==b.dataset.v) st.ef.plan=b.dataset.v; paint(); }
-    else if(a==='fm'){ st.pick=true; var v=b.dataset.v; if(v===st.fm) v=''; st.fm=v; st.tn=PG; st.sel={}; if(v!=='plan'){ st.pl=''; st.sbo=false; st.xo=false; st.dlo=false; st.xb=''; } if(v!=='email'){ st.tq=''; st.trows=null; st.tbusy=false; st.terr=''; } if(v!=='date'){ st.df=''; st.dt=''; st.dall={rows:[],busy:false,more:false,err:''}; } paint(); if(tmode()==='all') loadAll('trials'); }
+    else if(a==='fm'){ st.pick=true; var v=b.dataset.v; if(v===st.fm) v=''; st.fm=v; st.tn=PG; st.sel={}; st.rq=''; if(v!=='plan'){ st.pl=''; st.sbo=false; st.xo=false; st.dlo=false; st.xb=''; } if(v!=='email'){ st.tq=''; st.trows=null; st.tbusy=false; st.terr=''; } if(v!=='date'){ st.df=''; st.dt=''; st.dall={rows:[],busy:false,more:false,err:''}; } paint(); if(tmode()==='all') loadAll('trials'); }
     else if(a==='dm'){ st.dm=b.dataset.v; st.sel={}; if(st.df) loadDate(false); else paint(); }
     else if(a==='sbo'){ st.pick=true; st.sbo=!st.sbo; if(st.sbo) st.dlo=false; st.tn=PG; paint(); if(!st.sbo&&st.tq.trim()) find('trials'); }
     else if(a==='dlo'){ st.pick=true; st.dlo=!st.dlo; if(st.dlo){ st.sbo=false; st.xo=false; st.xb=''; } st.tn=PG; paint(); }
@@ -453,12 +468,13 @@
   }
   function input(e){
     var f=e.target&&e.target.dataset&&e.target.dataset.f;
-    if(f==='df'||f==='dt'){ st[f]=e.target.value; st.sel={}; st.dall={rows:[],busy:false,more:false,err:''}; if(st.df) loadDate(false); else paint(); return; }
+    if(f==='df'||f==='dt'){ st[f]=e.target.value; st.rq=''; st.sel={}; st.dall={rows:[],busy:false,more:false,err:''}; if(st.df) loadDate(false); else paint(); return; }
     if(f==='ep'){ st.ef.plan=e.target.value; paint(); return; }
     if(f==='es'){ var was=startLater(); st.ef.start=e.target.value; if(was!==startLater()) paint(); return; }
     if(f==='ee'){ st.ef.end=e.target.value; return; }
     if(f==='ed'){ st.ef.days=e.target.value; return; }
-    if(f==='tq'||f==='pq'){ var sec=f==='pq'?'play':'trials'; st[f]=e.target.value; if(f==='pq'){ st.pn=PG; if(st.pf!=='search'){ st.pf='search'; paint(); var _i=host.querySelector('[data-f=pq]'); if(_i){ _i.focus(); } } } else { st.tn=PG; } clearTimeout(tmr[sec]); tmr[sec]=setTimeout(function(){ find(sec); },350); return; }
+    if(f==='rq'){ st.rq=e.target.value; rqApply(); return; }
+    if(f==='tq'||f==='pq'){ var sec=f==='pq'?'play':'trials'; st[f]=e.target.value; if(f==='pq'){ st.pn=PG; if(st.pf!=='search'){ st.pf='search'; paint(); var _i=host.querySelector('[data-f=pq]'); if(_i){ _i.focus(); } } } else { st.tn=PG; st.rq=''; } clearTimeout(tmr[sec]); tmr[sec]=setTimeout(function(){ find(sec); },350); return; }
     if(e.target&&e.target.dataset&&e.target.dataset.f==='q'){ var pos=e.target.selectionStart; st.q=e.target.value; paint(); var i=host.querySelector('[data-f=q]'); if(i){ i.focus(); try{ i.setSelectionRange(pos,pos); }catch(x){} } } }
   window.ayuGrantsUI={
     mount:function(el,mine){
