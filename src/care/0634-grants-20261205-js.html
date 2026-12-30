@@ -251,33 +251,29 @@
     if(st.selAll&&more) return '<span class="du-sl2 busy">Selecting everyone…</span>';
     return '<button type="button" class="du-sl2" data-a="sel-clear">Clear selection</button>';
   }
-  function confirmBox(title,text,label,tone,ok){
-    var o=document.createElement('div'); o.id='du-cf'; o.setAttribute('role','dialog'); o.setAttribute('aria-modal','true');
-    o.innerHTML='<div class="cf-c"><b>'+esc(title)+'</b><p>'+esc(text)+'</p><div class="cf-b"><button type="button" class="cf-n">Cancel</button><button type="button" class="cf-y '+tone+'">'+esc(label)+'</button></div></div>';
-    function close(){ try{ o.remove(); }catch(e){} }
-    o.addEventListener('click',function(e){ if(e.target===o) close(); });
-    o.querySelector('.cf-n').addEventListener('click',close);
-    o.querySelector('.cf-y').addEventListener('click',function(){ close(); ok(); });
-    document.body.appendChild(o);
+  // the question before a delete / deactivate: a section just below the action icons (not a pop-up); it belongs to the selection it was asked for
+  function selKey(){ return Object.keys(st.sel).sort().join('|'); }
+  function confirmBox(title,text,label,tone,ok){ st.cf={title:title,text:text,label:label,tone:tone,ok:ok,key:selKey()}; paint(); }
+  function cfHtml(){
+    var c=st.cf; if(!c||c.key!==selKey()||st.pend) return '';
+    return '<div id="du-cf" class="'+c.tone+'" role="alertdialog" aria-label="'+esc(c.title)+'"><b>'+esc(c.title)+'</b><p>'+esc(c.text)+'</p><div class="cf-b"><button type="button" class="cf-n" data-a="cf-no">Cancel</button><button type="button" class="cf-y '+c.tone+'" data-a="cf-yes">'+esc(c.label)+'</button></div></div>';
   }
-  var undoEl=null;
-  function showUndo(p){
-    if(undoEl){ try{ undoEl.remove(); }catch(e){} undoEl=null; }
-    var o=document.createElement('div'); o.id='du-undo'; o.setAttribute('role','status');
-    o.innerHTML='<span>'+nUsers(p.list.length)+' '+(p.kind==='del'?'deleted':p.kind==='off'?'deactivated':'activated')+'</span><button type="button">UNDO</button><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/></svg>';
-    o.querySelector('button').addEventListener('click',function(){ undo(); });
-    document.body.appendChild(o); undoEl=o;
+  // the Undo bar sits just below the action icons (rendered with the results, so it stays while the list repaints); the ring keeps its time through a repaint
+  function undoHtml(){
+    var p=st.pend; if(!p) return '';
+    var gone=Math.min(5,Math.max(0,(Date.now()-(p.at||Date.now()))/1000));
+    return '<div id="du-undo" role="status"><span>'+nUsers(p.list.length)+' '+(p.kind==='del'?'deleted':p.kind==='off'?'deactivated':'activated')+'</span><button type="button" data-a="undo">UNDO</button><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" style="animation-delay:-'+gone.toFixed(2)+'s"/></svg></div>';
   }
-  function hideUndo(){ if(undoEl){ try{ undoEl.remove(); }catch(e){} undoEl=null; } }
+  function hideUndo(){}
   function startAct(kind,list,skipped){
     flushPend();
     var p={kind:kind,list:list,skipped:skipped};
-    p.t=setTimeout(function(){ runAct(p); },5000); st.pend=p; st.sum=null;
+    p.t=setTimeout(function(){ runAct(p); },5000); p.at=Date.now(); st.pend=p; st.sum=null;
     list.forEach(function(r){ delete st.sel[r.uid]; if(kind==='del') st.hide[r.uid]=true; else { r._b0=!!r.blocked; r._t0=r.blockedAt; r.blocked=(kind==='off'); r.blockedAt=r.blocked?Date.now():0; } });
-    st.selAll=false; showUndo(p); paint();
+    st.selAll=false; paint();
   }
   function revert(p,only){ p.list.forEach(function(r){ if(only&&only.indexOf(r.email)<0) return; if(p.kind==='del') delete st.hide[r.uid]; else { r.blocked=!!r._b0; r.blockedAt=r._t0; } }); }
-  function undo(){ var p=st.pend; if(!p) return; clearTimeout(p.t); st.pend=null; revert(p); hideUndo(); paint(); }
+  function undo(){ var p=st.pend; if(!p) return; clearTimeout(p.t); st.pend=null; revert(p); paint(); }
   function flushPend(){ var p=st.pend; if(!p) return; clearTimeout(p.t); runAct(p); }
   function dropRows(ids){
     function f(l){ return (l||[]).filter(function(r){ return !ids[r.uid]; }); }
@@ -285,7 +281,7 @@
     var t=st.dash&&st.dash.trials; if(t!=null&&!isNaN(Number(t))) st.dash.trials=Math.max(0,Number(t)-Object.keys(ids).length);
   }
   function runAct(p){
-    if(st.pend!==p) return; st.pend=null; hideUndo();
+    if(st.pend!==p) return; st.pend=null;
     var a=api(), items=p.list.map(function(r){ return {uid:r.uid,email:r.email}; }), fn=a&&(p.kind==='del'?a.trialsDelete:a.trialsBlock);
     function fin(x){
       var failed=(x&&x.failed)||[], err=x&&x.error, done=err?0:((x&&x.done)||0);
@@ -349,7 +345,7 @@
     var pick0=rows.filter(function(r){ return !paid(r); }), allSel=pick0.length>0&&pick0.every(function(r){ return st.sel[r.uid]; });
     var sbox='<div class="du-rsw"><input type="search" class="du-s du-rs" data-f="rq" placeholder="Search these users" value="'+esc(st.rq)+'" autocapitalize="off" autocomplete="off" aria-label="Search these users"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></div>';
     var busy=(f==='all'&&st.tall.busy)||(f==='date'&&st.dall.busy);
-    return bar+rh(f==='all'?cnt(rows.length,more):rows.length+(more?'+':''),'ds-rf',false,false)+sbox+'<div class="du-rl">'+(!rows.length?(busy?'':'<div class="gr-n">'+((st.rq||'').trim()?'No one matches what you typed.':'No one in this filter.')+'</div>'):(pick0.length?'<div class="du-sar"><button type="button" role="checkbox" aria-checked="'+allSel+'" class="du-sa" data-a="sel-all"><span class="du-ck'+(allSel?' on':'')+'" aria-hidden="true">'+(allSel?'\u2713':'')+'</span><b>Select all</b><small>'+(function(){ var c=selList().length; return c?c+' selected':'None selected'; })()+'</small></button>'+actsHtml()+'</div>'+linkHtml(f,more,rows,allSel):'')
+    return bar+rh(f==='all'?cnt(rows.length,more):rows.length+(more?'+':''),'ds-rf',false,false)+sbox+'<div class="du-rl">'+(!rows.length?(busy?'':undoHtml()+'<div class="gr-n">'+((st.rq||'').trim()?'No one matches what you typed.':'No one in this filter.')+'</div>'):(pick0.length?'<div class="du-sar"><button type="button" role="checkbox" aria-checked="'+allSel+'" class="du-sa" data-a="sel-all"><span class="du-ck'+(allSel?' on':'')+'" aria-hidden="true">'+(allSel?'\u2713':'')+'</span><b>Select all</b><small>'+(function(){ var c=selList().length; return c?c+' selected':'None selected'; })()+'</small></button>'+actsHtml()+'</div>'+cfHtml()+undoHtml()+linkHtml(f,more,rows,allSel):'')
       +rows.map(trRow).join(''))+(busy?'<div class="gr-n">'+(need()?'Searching all users…':'Loading…')+'</div>':moreBtn(hasMore('trials')))+'</div>';
   }
   var PLN={trial:'Free',premium:'Premium',guest:'Guest'};
@@ -549,6 +545,9 @@
       paint(); }
     else if(a==='sel-every'){ st.selAll=true; selLoaded(); paint(); loadRest(); }
     else if(a==='act-del'||a==='act-off'||a==='act-on') actClick(a.slice(4));
+    else if(a==='cf-no'){ st.cf=null; paint(); }
+    else if(a==='cf-yes'){ var c=st.cf; st.cf=null; if(c) c.ok(); }
+    else if(a==='undo'){ undo(); }
     else if(a==='sum-x'){ st.sum=null; paint(); }
     else if(a==='ext-save'){ extSave(); }
     else if(a==='jump'){ st.sec='grants'; st.q=b.dataset.e||''; paint(); }
