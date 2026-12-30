@@ -180,7 +180,7 @@ html.ayu-pf body .pf-card .pf-p .bf-reset-btn:not(#pf0):not(#pf1):not(#pf2):not(
       var inn=document.createElement('div'); inn.className='pf-in'; e[0].forEach(function(x){ inn.appendChild(x); }); g.appendChild(inn); body.appendChild(g); });
     var sl2=SEP[c.id]||SEP.food, spe=document.createElement('div'); spe.className='pf-sep'; spe.setAttribute('aria-hidden','true'); spe.innerHTML=sv(sl2[(els.length-1)%sl2.length]); body.appendChild(spe);
     var hd=$('.pf-h',w);
-    function tog(){ if(!w.classList.contains('done')){ var S=st[c.id]||(st[c.id]={auto:false,key:''}); S.man=!S.man; w.classList.toggle('closed',S.man); $('.pf-h',w).setAttribute('aria-expanded',S.man?'false':'true'); return; } setClosed(c,!w.classList.contains('closed'),true); }
+    function tog(){ if(!w.classList.contains('done')){ var S=st[c.id]||(st[c.id]={auto:false,key:''}); S.man=!S.man; w.classList.toggle('closed',S.man); $('.pf-h',w).setAttribute('aria-expanded',S.man?'false':'true'); return; } var cl=!w.classList.contains('closed'); (st[c.id]||(st[c.id]={auto:false,key:''})).hold=!cl; setClosed(c,cl,true); }
     hd.addEventListener('click',tog); hd.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); tog(); } });
     H.insertBefore(w,H.firstChild); var dv=document.createElement('div'); dv.className='pf-div'; dv.setAttribute('aria-hidden','true'); dv.setAttribute('data-pf-d',c.id); dv.style.setProperty('--pc',c.groups[0].c); dv.innerHTML='<span></span><b>'+(c.id==='body'?'Activity plan':'Food plan')+'</b><span></span>'; w.after(dv); return w;
   }
@@ -199,7 +199,7 @@ html.ayu-pf body .pf-card .pf-p .bf-reset-btn:not(#pf0):not(#pf1):not(#pf2):not(
         var w=build(c); if(!w) return; var rr=$(c.pre+'.bf-inline-reset'); if(rr && rr.parentNode!==w&&rr.parentNode!==$('.pf-p',w)){ w.appendChild(rr); } var d=c.get(), S=st[c.id]||(st[c.id]={auto:false,key:''});
         if(!d){ w.classList.remove('done'); w.classList.toggle('closed',!!S.man); S.key=''; place(c,w); return; }
         var key=JSON.stringify(d);
-        if(key!==S.key){ S.key=key; var box=$('.pf-p',w); if(rr&&rr.parentNode===box) w.appendChild(rr); box.innerHTML=''; d.forEach(function(x){ var e=document.createElement('span'); if(x[1]) e.className='ok'; e.textContent=x[0]; box.appendChild(e); }); }
+        if(key!==S.key){ S.hold=(!S.auto&&ls('ayuPf-'+c.id)==='open'); S.chg=Date.now(); S.key=key; var box=$('.pf-p',w); if(rr&&rr.parentNode===box) w.appendChild(rr); box.innerHTML=''; d.forEach(function(x){ var e=document.createElement('span'); if(x[1]) e.className='ok'; e.textContent=x[0]; box.appendChild(e); }); }
         if(!w.classList.contains('done')){ w.classList.add('done'); S.man=false;
           if(!S.auto && Date.now()-t0<4000 && ls('ayuPf-'+c.id)!=='open') setClosed(c,true,false); }
         S.auto=true; place(c,w);
@@ -210,16 +210,13 @@ html.ayu-pf body .pf-card .pf-p .bf-reset-btn:not(#pf0):not(#pf1):not(#pf2):not(
     }catch(e){}
   }
 
-  // fold a complete, open profile once its card-to-Reset area has been off screen for 30 s (page position kept)
+  // fold a complete, open profile 20 s after its last change, on any tab (page position kept); a card the person opened by hand stays open until an answer changes again
   function watch(){
     CFG.forEach(function(c){ var w=$('.pf-card[data-pf="'+c.id+'"]'), S=st[c.id]; if(!w||!S) return;
-      if(!w.classList.contains('done')||w.classList.contains('closed')||!w.offsetParent){ S.off=0; return; }
-      var rr=$(c.pre+'.bf-inline-reset'), a=w.getBoundingClientRect(), b=rr?rr.getBoundingClientRect():a, vh=window.innerHeight||800;
-      if(b.bottom>0 && a.top<vh){ S.off=0; return; }
-      if(!S.off){ S.off=Date.now(); return; }
-      if(Date.now()-S.off<30000) return;
-      S.off=0; var nx=rr||w.nextElementSibling; var before=nx?nx.getBoundingClientRect().top:0; setClosed(c,true,false);
-      if(nx){ var after=nx.getBoundingClientRect().top; if(Math.abs(after-before)>1) window.scrollBy(0,after-before); } });
+      if(!w.classList.contains('done')||w.classList.contains('closed')||!w.offsetParent||S.hold||!S.chg||Date.now()-S.chg<20000) return;
+      var rr=$(c.pre+'.bf-inline-reset'), nx=rr||w.nextElementSibling, before=nx?nx.getBoundingClientRect().top:0, top=w.getBoundingClientRect().top;
+      setClosed(c,true,false);
+      if(nx&&top<0){ var after=nx.getBoundingClientRect().top; if(Math.abs(after-before)>1) window.scrollBy(0,after-before); } });
   }
   setInterval(watch,1000);
   tick(); setInterval(tick,500);
