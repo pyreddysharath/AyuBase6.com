@@ -1,14 +1,15 @@
 <script id="last-tab-20261124-js">
-/* The app opens on the tab used last (not always the first one) */
+/* Minimized and opened again: the tab used last comes back. Closed (swiped away, or Android closed it) and opened again: it opens on Day. The tab is kept for this run of the app only (session storage), so a fresh start has none. */
 (function(){
   var K='ayuBase6-last-tab', OK=['activity','nutrition','mind','calculator','routines','alerts'];
   function go(){
-    var s=null; try{ s=localStorage.getItem(K); }catch(e){}
+    try{ localStorage.removeItem(K); }catch(e){}   // the old permanent copy is not used any more
+    var s=null; try{ s=sessionStorage.getItem(K); }catch(e){}
     if(s && OK.indexOf(s)>=0 && typeof switchTab==='function' && !document.querySelector('#tab-btns .tab-btn.'+s+'.active')){ try{ switchTab(s,{keep:1}); }catch(e){} }
     setTimeout(function(){ document.documentElement.classList.remove('ayu-lt-wait'); },60);
     var o=window.switchTab;
     if(typeof o==='function' && !o.__lt){
-      var w=function(tab){ var r=o.apply(this,arguments); try{ var tr=document.getElementById('tour-root'); if(OK.indexOf(tab)>=0 && !(tr && tr.classList.contains('on'))) localStorage.setItem(K,tab); }catch(e){} return r; };
+      var w=function(tab){ var r=o.apply(this,arguments); try{ var tr=document.getElementById('tour-root'); if(OK.indexOf(tab)>=0 && !(tr && tr.classList.contains('on'))) sessionStorage.setItem(K,tab); }catch(e){} return r; };
       w.__lt=1; window.switchTab=w;
     }
   }
