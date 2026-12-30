@@ -1,0 +1,26 @@
+<style id="banners-hide-with-keyboard-20261230">
+/* While the on-screen keyboard is open, the bottom banners (update, messages, subscription, cloud sync, plan) are hidden, so they do not squeeze in above the keys; they return when the keyboard closes */
+html.ayu-kbopen #ayu-upd-bar,html.ayu-kbopen #ayu-msgb,html.ayu-kbopen #ayu-sub-bar,html.ayu-kbopen #ayu-cbar,html.ayu-kbopen #ayu-gban{display:none !important}
+</style>
+<script id="banners-hide-with-keyboard-20261230-js">
+(function(){
+  // The height of the page is noted when a text box gets the focus (the keyboard is not up yet). The keyboard is "open" once the visible page is clearly shorter than that (a phone's keyboard shrinks it; a desktop never does),
+  // and "closed" again when the height is back, whatever has the focus.
+  var de=document.documentElement, base=0, on=false, T=0;
+  function typing(e){ if(!e) return false; var t=e.tagName; return t==='TEXTAREA' || e.isContentEditable || (t==='INPUT' && !/^(checkbox|radio|button|submit|reset|range|color|file|image|date|time|datetime-local|month|week)$/i.test(e.type||'')); }
+  function h(){ var v=window.visualViewport; return Math.round(v ? v.height : window.innerHeight); }
+  function set(v){ if(v!==on){ on=v; de.classList.toggle('ayu-kbopen',v); } }
+  function upd(){
+    var c=h();
+    if(typing(document.activeElement) && !base) base=c;
+    if(base){ if(base-c>=120) set(true); else if(base-c<=40){ set(false); if(!typing(document.activeElement)) base=0; } }
+    else set(false);
+  }
+  function soon(){ clearTimeout(T); T=setTimeout(upd,60); }
+  document.addEventListener('focusin',function(){ if(typing(document.activeElement) && !base) base=h(); soon(); },true);
+  document.addEventListener('focusout',soon,true);
+  window.addEventListener('resize',soon);
+  if(window.visualViewport) window.visualViewport.addEventListener('resize',soon);
+  window.addEventListener('orientationchange',function(){ base=0; set(false); });
+})();
+</script>
