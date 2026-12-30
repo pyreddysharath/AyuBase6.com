@@ -79,14 +79,14 @@ html.ayu-welcome-on #ayu-wb,html.ayu-welcome-on #ayu-wp{display:none}
           var b=F.writeBatch(f.db), mails=[];
           part.forEach(function(it){ if(!it||!it.uid) return; mails.push(it.email||'');
             if(kind==='del'){ b.set(F.doc(f.db,'removed',it.uid),{email:it.email||'',at:F.serverTimestamp()}); b.delete(F.doc(f.db,'trials',it.uid)); }
-            else b.update(F.doc(f.db,'trials',it.uid),{blocked:on}); });
+            else b.update(F.doc(f.db,'trials',it.uid),{blocked:on,blockedAt:on?F.serverTimestamp():null}); });
           return b.commit().then(function(){ done+=mails.length; },function(e){ err=(e&&e.code==='permission-denied')?'denied':'offline'; failed=failed.concat(mails); });
         }); })(items.slice(i,i+size));
         return p.then(function(){ return (done>0||!items.length)?{done:done,failed:failed}:{error:err||'offline'}; });
       });
     }).catch(function(e){ return {error:(e&&e.code==='permission-denied')?'denied':'offline'}; });
   }
-  function trow(d){ var x=d.data()||{}; return {uid:d.id,email:x.email||'',name:x.name||'',start:ms(x.start),extendedFrom:ms(x.extendedFrom),extendedTo:ms(x.extendedTo),extendedAt:ms(x.extendedAt),extendedBy:x.extendedBy||'',endAt:ms(x.endAt),blocked:x.blocked===true}; }
+  function trow(d){ var x=d.data()||{}; return {uid:d.id,email:x.email||'',name:x.name||'',start:ms(x.start),extendedFrom:ms(x.extendedFrom),extendedTo:ms(x.extendedTo),extendedAt:ms(x.extendedAt),extendedBy:x.extendedBy||'',endAt:ms(x.endAt),blocked:x.blocked===true,blockedAt:ms(x.blockedAt)}; }
   function srow(d){ var x=d.data()||{}; return {email:x.email||'',name:x.name||'',photo:x.photo||'',status:x.status||'',product:x.product||'',start:ms(x.start),expiry:ms(x.expiry),updated:ms(x.updated)}; }
   function ms(t){ try{ return t && t.toMillis ? t.toMillis() : 0; }catch(e){ return 0; } }
   function ref(f,u,name){ return f.F.doc(f.db,'users',u.uid,'backup',name); }
@@ -294,7 +294,7 @@ html.ayu-welcome-on #ayu-wb,html.ayu-welcome-on #ayu-wp{display:none}
       o=o||{};
       return user().then(function(u){
         if(!u||!(o.from>0)||!(o.to>o.from)) return {error:'signin'};
-        return sdk.then(function(f){ var F=f.F, T=F.Timestamp, fld=o.field==='endAt'?'endAt':'start';
+        return sdk.then(function(f){ var F=f.F, T=F.Timestamp, fld=o.field==='endAt'?'endAt':(o.field==='blockedAt'?'blockedAt':'start');
           var qs=[F.collection(f.db,'trials'),F.where(fld,'>=',T.fromMillis(o.from)),F.where(fld,'<',T.fromMillis(o.to)),F.orderBy(fld),F.orderBy(F.documentId())];
           if(o.after&&o.after.id) qs.push(F.startAfter(T.fromMillis(o.after.t),o.after.id));
           qs.push(F.limit(Math.max(1,Math.min(o.n||20,50))));

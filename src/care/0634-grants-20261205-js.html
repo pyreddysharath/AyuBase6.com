@@ -167,7 +167,7 @@
     return '<div class="du-rw du-dl">'+av({email:r.email})+'<div class="du-tx"><b>'+esc(r.email)+'</b><em>'+(r.start?'Trial started '+fmtD(r.start):'')+'</em><em>'+(r.deletedAt?'Deleted '+fmtD(r.deletedAt):'Deleted (date not recorded)')+'</em></div><span class="du-dt">Deleted</span></div>';
   }
   // Date search (All tab): people who joined (start) or whose trial ends (endAt) between From and To
-  function dRange(){ var f=dms(st.df,false); if(!f) return null; var t=st.dt?dms(st.dt,true):dms(st.df,true); if(t<f) return {bad:true}; return {from:f,to:t+1000}; }
+  function dRange(){ var f=dms(st.df,false); if(!f) return null; var t=st.dt?dms(st.dt,true):4102444800000; if(t<f) return {bad:true}; return {from:f,to:t+1000}; }   // To empty: everything from the From date onward
   function loadDate(more){
     var a=api(), o=st.dall, r=dRange(); if(r&&r.bad){ paint(); return; } if(!r||!a||!a.trialsByDate||o.busy) return;
     if(!more) st.dall=o={rows:[],busy:false,more:false,err:''};
@@ -175,7 +175,7 @@
     o.busy=true; o.err=''; pt();
     var pg=need()?50:PG, done=false; function fin(x){ if(done||my!==tmr.dn) return; done=true; o.busy=false; if(x&&x.rows){ o.rows=o.rows.concat(x.rows); o.more=x.rows.length>=pg; } else o.err=errTxt(x&&x.error); pt(); if(!o.err&&o.more&&need()&&(o.pg=(o.pg||0)+1)<30) loadDate(true); }
     setTimeout(function(){ fin({error:'offline'}); },12000);
-    try{ a.trialsByDate({field:fld,from:r.from,to:r.to,n:pg,after:last?{t:(fld==='endAt'?last.endAt:last.start),id:last.uid}:null}).then(fin,function(){ fin({error:'offline'}); }); }catch(x){ fin({error:'offline'}); }
+    try{ a.trialsByDate({field:fld,from:r.from,to:r.to,n:pg,after:last?{t:last[fld==='endAt'?'endAt':(fld==='blockedAt'?'blockedAt':'start')],id:last.uid}:null}).then(fin,function(){ fin({error:'offline'}); }); }catch(x){ fin({error:'offline'}); }
   }
   function resHtml(sec){
     if(sec==='trials') return sumHtml()+tRes();
@@ -216,7 +216,7 @@
       l2='Extended by '+esc(r.extendedBy||'an admin')+(r.extendedAt?' · '+fmtD(r.extendedAt):'');
     } else if(subGone(r.email)){ l1='Subscription ended '+fmtD(subGone(r.email).expiry);
     } else l1=r.start?('Started '+fmtD(r.start)+' · '+(left>0?'Ends ':'Ended ')+fmtD(end)+(left>0?' · '+left+(left===1?' day left':' days left'):'')):'';
-    if(r.blocked) tag='<span class="du-bt">Deactivated</span>'+tag;
+    if(r.blocked){ tag='<span class="du-bt">Deactivated</span>'+tag; if(r.blockedAt) l2=(l2?l2+' · ':'')+'Deactivated '+fmtD(r.blockedAt); }
     return '<div class="'+cls+'">'+ck+'<div class="du-tx"><b>'+esc(r.name||r.email)+'</b>'+(r.name?'<em class="du-ml">'+esc(r.email)+'</em>':'')+'<em>'+esc(l1)+'</em>'+(l2?'<em class="du-l2">'+l2+'</em>':'')+'</div>'+tag+'</div>';
   }
   // quick filter over the people already listed: All / Active (trial or extension still running) / Ended / Trial (on the free trial only: no grant, no subscription)
@@ -273,10 +273,10 @@
     flushPend();
     var p={kind:kind,list:list,skipped:skipped};
     p.t=setTimeout(function(){ runAct(p); },5000); st.pend=p; st.sum=null;
-    list.forEach(function(r){ delete st.sel[r.uid]; if(kind==='del') st.hide[r.uid]=true; else { r._b0=!!r.blocked; r.blocked=(kind==='off'); } });
+    list.forEach(function(r){ delete st.sel[r.uid]; if(kind==='del') st.hide[r.uid]=true; else { r._b0=!!r.blocked; r._t0=r.blockedAt; r.blocked=(kind==='off'); r.blockedAt=r.blocked?Date.now():0; } });
     st.selAll=false; showUndo(p); paint();
   }
-  function revert(p,only){ p.list.forEach(function(r){ if(only&&only.indexOf(r.email)<0) return; if(p.kind==='del') delete st.hide[r.uid]; else r.blocked=!!r._b0; }); }
+  function revert(p,only){ p.list.forEach(function(r){ if(only&&only.indexOf(r.email)<0) return; if(p.kind==='del') delete st.hide[r.uid]; else { r.blocked=!!r._b0; r.blockedAt=r._t0; } }); }
   function undo(){ var p=st.pend; if(!p) return; clearTimeout(p.t); st.pend=null; revert(p); hideUndo(); paint(); }
   function flushPend(){ var p=st.pend; if(!p) return; clearTimeout(p.t); runAct(p); }
   function dropRows(ids){
@@ -377,9 +377,9 @@
       +radios([['','Anyone']].concat(ks.map(function(k){ return [k,k+' ('+adm[k]+')']; })),st.xb,'xb')+'</div>':'';
     var dt=st.fm==='date';
     var body=!st.fm?'':em?'<input type="search" class="du-s" data-f="tq" placeholder="Name or email" value="'+esc(st.tq)+'" autocapitalize="off" autocomplete="off" aria-label="Search by name or email">'
-      :dt?'<div class="du-sub"><div class="du-fbyl du-fp"><span>Date</span></div>'+radios([['start','Joined'],['endAt','Ends']],st.dm,'dm')
+      :dt?'<div class="du-sub"><div class="du-fbyl du-fp"><span>Date</span></div>'+radios([['start','Joined'],['endAt','Ends'],['blockedAt','Deactivated']],st.dm,'dm')
        +'</div><div class="du-sub"><div class="du-fbyl du-fgap"><span>Range</span></div><div class="du-dr"><label class="du-dl"><small>From</small><input type="date" data-f="df" value="'+esc(st.df)+'"></label><label class="du-dl"><small>To</small><input type="date" data-f="dt" value="'+esc(st.dt)+'"></label></div>'
-       +'<small class="du-dn">Leave To empty for a single day.</small></div>'
+       +'<small class="du-dn">Leave To empty for everything from the From date.</small></div>'
       :'<div class="du-sub"><div class="du-fbyl du-fp"><span>Plan</span></div>'+radios([['all','All'],['free','Free'],['guest','Guest'],['premium','Premium'],['lifetime','Lifetime']],st.pl,'pl')
        +'</div><div class="du-sub"><div class="du-fbyl du-fgap"><span>Only</span></div>'+'<div class="du-oc">'+cb('sbo',st.sbo,'Subscribed',st.dash?st.dash.subs:null)+cb('xo',st.xo,'Extended',st.ext?n:null)+cb('dlo',st.dlo,'Deleted',st.dash&&st.dash.deleted!=null?st.dash.deleted:null)+cb('bko',st.bko,'Deactivated',null)+'</div>'+sub+'</div>';
     return '<div class="du-sect du-find"><div class="du-ft">Find users</div><div class="du-fnd"><span>Find by</span>'+radios([['plan','Plan'],['email','Email'],['date','Date']],st.fm,'fm')+'</div>'
