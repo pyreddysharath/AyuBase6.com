@@ -49,11 +49,11 @@
   }
   function check(force){
     var m=jp(K_META,{}); if(!force&&m.t&&Date.now()-m.t<EVERY) return;
-    var shas={};
-    return fetch(API,{headers:{Accept:'application/vnd.github+json'}}).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(tr){
+    var shas={}, fail=0;   // fail: 0 = fine, else the HTTP status (or -1: no connection), so "Update now" can say what went wrong
+    return fetch(API,{headers:{Accept:'application/vnd.github+json'}}).then(function(r){ if(!r.ok){ fail=r.status; throw 0; } return r.json(); }).then(function(tr){
       (tr.tree||[]).forEach(function(x){ if(x.type==='blob') shas[x.path]=x.sha; });
       var same=m.j&&m.s&&m.s['occasions.json']===shas['occasions.json'];
-      return same?m.j:fetch(RAW+'occasions.json?v='+shas['occasions.json'],{cache:'no-cache'}).then(function(r){ if(!r.ok) throw 0; return r.json(); });
+      return same?m.j:fetch(RAW+'occasions.json?v='+shas['occasions.json'],{cache:'no-cache'}).then(function(r){ if(!r.ok){ fail=r.status; throw 0; } return r.json(); });
     }).then(function(j){
       var list=clean(j), old=m.s||{}, ns={'occasions.json':shas['occasions.json']};
       return openCache().then(function(c){
@@ -66,7 +66,7 @@
         });
         return Promise.all(jobs).then(function(){ return prune(keep,c); });
       }).then(function(){ ls(K_META,JSON.stringify({t:Date.now(),j:j,s:ns})); });
-    }).catch(function(){ m.t=Date.now()-EVERY+30*60000; ls(K_META,JSON.stringify(m)); }).then(function(){ try{ if(window.ayuOccApply) window.ayuOccApply(jp(K_META,{}).j); var a1=active(clean(jp(K_META,{}).j)); if(a1&&performance.now()<60000) showLaunch(a1); loadNotes(a1); }catch(e){} });
+    }).catch(function(){ fail=fail||-1; m.t=Date.now()-EVERY+30*60000; ls(K_META,JSON.stringify(m)); }).then(function(){ try{ if(window.ayuOccApply) window.ayuOccApply(jp(K_META,{}).j); var a1=active(clean(jp(K_META,{}).j)); if(a1&&performance.now()<60000) showLaunch(a1); loadNotes(a1); }catch(e){} return fail; });
   }
   var m0=jp(K_META,{}), a0=active(clean(m0.j)); if(a0){ showLaunch(a0); loadNotes(a0); }
   function start(){ setTimeout(function(){ try{ check(); }catch(e){} },m0.j?2500:300); }   // the very first time (nothing saved yet): check at once so the picture can show on the first open
