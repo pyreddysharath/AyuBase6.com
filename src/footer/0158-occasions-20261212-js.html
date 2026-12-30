@@ -50,7 +50,7 @@
   function check(force){
     var m=jp(K_META,{}); if(!force&&m.t&&Date.now()-m.t<EVERY) return;
     var shas={};
-    fetch(API,{headers:{Accept:'application/vnd.github+json'}}).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(tr){
+    return fetch(API,{headers:{Accept:'application/vnd.github+json'}}).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(tr){
       (tr.tree||[]).forEach(function(x){ if(x.type==='blob') shas[x.path]=x.sha; });
       var same=m.j&&m.s&&m.s['occasions.json']===shas['occasions.json'];
       return same?m.j:fetch(RAW+'occasions.json?v='+shas['occasions.json'],{cache:'no-cache'}).then(function(r){ if(!r.ok) throw 0; return r.json(); });
@@ -72,5 +72,6 @@
   function start(){ setTimeout(function(){ try{ check(); }catch(e){} },m0.j?2500:300); }   // the very first time (nothing saved yet): check at once so the picture can show on the first open
   if(document.readyState==='complete') start(); else window.addEventListener('load',start);
   document.addEventListener('visibilitychange',function(){ if(!document.hidden){ try{ check(); }catch(e){} } });
+  window.ayuOccCheck=function(){ return check(true); };   // Admin: "Update now" on the Festival wishes card makes this phone read the festival list straight away
 })();
 </script>
