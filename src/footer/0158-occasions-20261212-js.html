@@ -61,7 +61,7 @@
   function check(force){
     var m=jp(K_META,{}); if(!force&&m.t&&Date.now()-m.t<EVERY) return;
     var shas={}, fail=0;   // fail: 0 = fine, else the HTTP status (or -1: no connection), so "Update now" can say what went wrong
-    return fetch(API,{headers:{Accept:'application/vnd.github+json'}}).then(function(r){ if(!r.ok){ fail=r.status; throw 0; } return r.json(); }).then(function(tr){
+    return fetch(API,{headers:{Accept:'application/vnd.github+json'},cache:force?'no-cache':'default'}).then(function(r){ if(!r.ok){ fail=r.status; throw 0; } return r.json(); }).then(function(tr){
       (tr.tree||[]).forEach(function(x){ if(x.type==='blob') shas[x.path]=x.sha; });
       var same=m.v===2&&m.j&&m.s&&m.s['occasions.json']===shas['occasions.json'];   // v 2: the saved list was checked against its GitHub fingerprint
       return same?m.j:rawList(shas['occasions.json']);
