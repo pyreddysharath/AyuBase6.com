@@ -150,7 +150,7 @@
     if(!o.rows.length) o.auto=0;
     o.busy=true; o.err=''; if(sec==='trials') pt(); else paint();
     var after=o.rows.length?o.rows[o.rows.length-1].email:'', done=false, pg=(sec==='trials'&&need())?50:PG;
-    function fin(r){ if(done) return; done=true; o.busy=false; if(r&&r.rows){ o.rows=o.rows.concat(r.rows); o.more=r.rows.length>=pg; } else o.err=errTxt(r&&r.error); if(sec==='trials') pt(); else paint(); if(sec==='trials'&&!o.err&&o.more&&(need()?(o.auto=(o.auto||0)+1)<30:(shown('trials').length<st.tn&&(o.auto=(o.auto||0)+1)<8))) loadAll('trials'); if(sec==='play'&&!o.err&&o.more&&(o.auto=(o.auto||0)+1)<20) loadAll('play'); }
+    function fin(r){ if(done) return; done=true; o.busy=false; if(r&&r.rows){ o.rows=o.rows.concat(r.rows); o.more=r.rows.length>=pg; if(!need()) o.bn=o.rows.length; } else o.err=errTxt(r&&r.error); if(sec==='trials') pt(); else paint(); if(sec==='trials'&&!o.err&&o.more&&(need()?(o.auto=(o.auto||0)+1)<30:(shown('trials').length<st.tn&&(o.auto=(o.auto||0)+1)<8))) loadAll('trials'); if(sec==='play'&&!o.err&&o.more&&(o.auto=(o.auto||0)+1)<20) loadAll('play'); }
     setTimeout(function(){ fin({error:'offline'}); },12000);
     try{ fn.call(a,after,pg).then(fin,function(){ fin({error:'offline'}); }); }catch(x){ fin({error:'offline'}); }
   }
@@ -173,7 +173,7 @@
     if(!more) st.dall=o={rows:[],busy:false,more:false,err:''};
     var last=o.rows.length?o.rows[o.rows.length-1]:null, fld=st.dm, my=(tmr.dn=(tmr.dn||0)+1);
     o.busy=true; o.err=''; pt();
-    var pg=need()?50:PG, done=false; function fin(x){ if(done||my!==tmr.dn) return; done=true; o.busy=false; if(x&&x.rows){ o.rows=o.rows.concat(x.rows); o.more=x.rows.length>=pg; } else o.err=errTxt(x&&x.error); pt(); if(!o.err&&o.more&&need()&&(o.pg=(o.pg||0)+1)<30) loadDate(true); }
+    var pg=need()?50:PG, done=false; function fin(x){ if(done||my!==tmr.dn) return; done=true; o.busy=false; if(x&&x.rows){ o.rows=o.rows.concat(x.rows); o.more=x.rows.length>=pg; if(!need()) o.bn=o.rows.length; } else o.err=errTxt(x&&x.error); pt(); if(!o.err&&o.more&&need()&&(o.pg=(o.pg||0)+1)<30) loadDate(true); }
     setTimeout(function(){ fin({error:'offline'}); },12000);
     try{ a.trialsByDate({field:fld,from:r.from,to:r.to,n:pg,after:last?{t:last[fld==='endAt'?'endAt':(fld==='blockedAt'?'blockedAt':'start')],id:last.uid}:null}).then(fin,function(){ fin({error:'offline'}); }); }catch(x){ fin({error:'offline'}); }
   }
@@ -544,7 +544,9 @@
     else if(a==='pick'){ st.selAll=false; var u=b.dataset.u, row=curRows().filter(function(x){ return x.uid===u; })[0]; if(row&&!paid(row)){ if(st.sel[u]) delete st.sel[u]; else st.sel[u]=row; st.emsg=''; paint(); } }
     else if(a==='uf'){ st.uf=b.dataset.v; st.selAll=false; paint(); if(need()) loadRest(); }
     else if(a==='sel-all'){ st.selAll=false; var rr=qRows(curRows().filter(function(x){ return !paid(x)&&ufTest(x); })), all=rr.every(function(x){ return st.sel[x.uid]; }); rr.forEach(function(x){ if(all) delete st.sel[x.uid]; else st.sel[x.uid]=x; }); st.emsg=''; paint(); }
-    else if(a==='sel-clear'){ st.sel={}; st.selAll=false; st.emsg=''; paint(); }
+    else if(a==='sel-clear'){ st.sel={}; st.selAll=false; st.emsg='';
+      if(!need()) [st.tall,st.dall].forEach(function(o){ if(o.bn&&o.rows.length>o.bn){ o.rows=o.rows.slice(0,o.bn); o.more=true; o.auto=0; o.pg=0; } });   // back to the page you were browsing: Select all then takes this page, and the "Select all N users" link is offered again
+      paint(); }
     else if(a==='sel-every'){ st.selAll=true; selLoaded(); paint(); loadRest(); }
     else if(a==='act-del'||a==='act-off'||a==='act-on') actClick(a.slice(4));
     else if(a==='sum-x'){ st.sum=null; paint(); }
