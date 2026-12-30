@@ -18,6 +18,9 @@
 #ayu-ac .ac-mail{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:8px;padding:6px 12px;border-radius:99px;border:1.5px solid #16807a;background:#def2f0;font:700 12.5px system-ui,sans-serif;color:#0e524e;text-decoration:none;word-break:break-all}
 #ayu-ac .ac-mail i{flex:none;width:26px;height:26px;border-radius:50%;background:#16807a;display:flex;align-items:center;justify-content:center}
 #ayu-ac .ac-mail svg{width:15px;height:15px}
+#ayu-ac .ac-bk{display:block;width:100%;margin-top:10px;border:1.5px solid #16807a;border-radius:999px;padding:10px;background:#fff;color:#16807a;font:800 14px system-ui,sans-serif;cursor:pointer}
+#ayu-ac .ac-st{margin:8px 0 0;font:500 12px system-ui,sans-serif;color:#46596e}
+#ayu-ac .ac-st.err{color:#b3261e}
 #ayu-ac .ac-out{display:block;margin:14px auto 0;border:0;background:none;color:#16807a;font:700 14px system-ui,sans-serif;padding:6px 14px;cursor:pointer}
 </style>
 <script>
@@ -37,13 +40,23 @@
     o.setAttribute('role','dialog'); o.setAttribute('aria-modal','true'); o.setAttribute('aria-label',blk?'Account deactivated':'Your account was reset');
     o.innerHTML='<div class="ac-c"><div class="ac-art"><span class="ac-ic">'+(blk?ICO.blk:ICO.rst)+'</span></div><div class="ac-b"><div class="ac-h">'+(blk?'Account deactivated':'Your account was reset')+'</div>'
       +(blk
-        ?'<div class="ac-box">If you think this is a mistake, contact us<a class="ac-mail" href="mailto:'+MAIL+'"><i><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></i><span>'+MAIL+'</span></a></div><button type="button" class="ac-out">Sign out</button>'
-        :'<button type="button" class="ac-go">Sign in again</button>')
+        ?'<div class="ac-box">If you think this is a mistake, contact us<a class="ac-mail" href="mailto:'+MAIL+'"><i><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></i><span>'+MAIL+'</span></a></div><button type="button" class="ac-bk">Back up my data</button><div class="ac-st" role="status"></div><button type="button" class="ac-out">Sign out</button>'
+        :'<button type="button" class="ac-go">Sign in again</button><button type="button" class="ac-bk">Back up my data</button><div class="ac-st" role="status"></div>')
       +'</div></div>';
     document.body.appendChild(o); el=o;
     var b=o.querySelector('.ac-go'), so=o.querySelector('.ac-out');
     if(b) b.addEventListener('click',function(){ b.disabled=true; var done=function(){ hide(); }; try{ Promise.resolve(plan().signIn&&plan().signIn()).then(done,done); }catch(e){ done(); } });
     if(so) so.addEventListener('click',function(){ so.disabled=true; var done=function(){ hide(); }; try{ Promise.resolve(plan().signOut&&plan().signOut()).then(done,done); }catch(e){ done(); } });
+    // Back up my data: the same file the Backup & Restore tab saves (all sections unless changed there); the answer is shown on the card
+    var bk=o.querySelector('.ac-bk'), st=o.querySelector('.ac-st');
+    if(bk) bk.addEventListener('click',function(){
+      try{
+        if(typeof window.ayuBackupSave!=='function') throw 0;
+        window.ayuBackupSave();
+        var m=document.getElementById('backup-status'), t=m?String(m.textContent||'').trim():'';
+        st.className='ac-st'+(/^Could not|Tick at least/.test(t)?' err':''); st.textContent=t||'Saved.';
+      }catch(e){ st.className='ac-st err'; st.textContent='Could not save the file. Please try again.'; }
+    });
     requestAnimationFrame(function(){ requestAnimationFrame(function(){ o.classList.add('on'); }); });
   }
   window.ayuAcctCard={ show:function(k){ show(k==='blocked'?'blk':k==='reset'?'rst':k); }, hide:function(k){ hide(k==='blocked'?'blk':k==='reset'?'rst':k); } };
