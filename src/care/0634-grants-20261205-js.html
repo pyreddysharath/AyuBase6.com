@@ -146,11 +146,11 @@
   function loadAll(sec){
     var o=sec==='play'?st.pall:st.tall, a=api(), fn=a&&(sec==='play'?a.subsPage:a.trialsPage); if(!fn||o.busy||!o.more) return;
     if(!o.rows.length) o.auto=0;
-    o.busy=true; o.err=''; paint();
-    var after=o.rows.length?o.rows[o.rows.length-1].email:'', done=false;
-    function fin(r){ if(done) return; done=true; o.busy=false; if(r&&r.rows){ o.rows=o.rows.concat(r.rows); o.more=r.rows.length>=PG; } else o.err=errTxt(r&&r.error); paint(); if(sec==='trials'&&!o.err&&o.more&&shown('trials').length<st.tn&&(o.auto=(o.auto||0)+1)<8) loadAll('trials'); if(sec==='play'&&!o.err&&o.more&&(o.auto=(o.auto||0)+1)<20) loadAll('play'); }
+    o.busy=true; o.err=''; if(sec==='trials') pt(); else paint();
+    var after=o.rows.length?o.rows[o.rows.length-1].email:'', done=false, pg=(sec==='trials'&&need())?50:PG;
+    function fin(r){ if(done) return; done=true; o.busy=false; if(r&&r.rows){ o.rows=o.rows.concat(r.rows); o.more=r.rows.length>=pg; } else o.err=errTxt(r&&r.error); if(sec==='trials') pt(); else paint(); if(sec==='trials'&&!o.err&&o.more&&(need()?(o.auto=(o.auto||0)+1)<30:(shown('trials').length<st.tn&&(o.auto=(o.auto||0)+1)<8))) loadAll('trials'); if(sec==='play'&&!o.err&&o.more&&(o.auto=(o.auto||0)+1)<20) loadAll('play'); }
     setTimeout(function(){ fin({error:'offline'}); },12000);
-    try{ fn.call(a,after,PG).then(fin,function(){ fin({error:'offline'}); }); }catch(x){ fin({error:'offline'}); }
+    try{ fn.call(a,after,pg).then(fin,function(){ fin({error:'offline'}); }); }catch(x){ fin({error:'offline'}); }
   }
   // Deleted accounts: the kept records (email, trial start, and the date of deletion for newer ones), listed in email order
   function loadDel(){
@@ -170,10 +170,10 @@
     var a=api(), o=st.dall, r=dRange(); if(r&&r.bad){ paint(); return; } if(!r||!a||!a.trialsByDate||o.busy) return;
     if(!more) st.dall=o={rows:[],busy:false,more:false,err:''};
     var last=o.rows.length?o.rows[o.rows.length-1]:null, fld=st.dm, my=(tmr.dn=(tmr.dn||0)+1);
-    o.busy=true; o.err=''; paint();
-    var done=false; function fin(x){ if(done||my!==tmr.dn) return; done=true; o.busy=false; if(x&&x.rows){ o.rows=o.rows.concat(x.rows); o.more=x.rows.length>=PG; } else o.err=errTxt(x&&x.error); paint(); }
+    o.busy=true; o.err=''; pt();
+    var pg=need()?50:PG, done=false; function fin(x){ if(done||my!==tmr.dn) return; done=true; o.busy=false; if(x&&x.rows){ o.rows=o.rows.concat(x.rows); o.more=x.rows.length>=pg; } else o.err=errTxt(x&&x.error); pt(); if(!o.err&&o.more&&need()&&(o.pg=(o.pg||0)+1)<30) loadDate(true); }
     setTimeout(function(){ fin({error:'offline'}); },12000);
-    try{ a.trialsByDate({field:fld,from:r.from,to:r.to,n:PG,after:last?{t:(fld==='endAt'?last.endAt:last.start),id:last.uid}:null}).then(fin,function(){ fin({error:'offline'}); }); }catch(x){ fin({error:'offline'}); }
+    try{ a.trialsByDate({field:fld,from:r.from,to:r.to,n:pg,after:last?{t:(fld==='endAt'?last.endAt:last.start),id:last.uid}:null}).then(fin,function(){ fin({error:'offline'}); }); }catch(x){ fin({error:'offline'}); }
   }
   function resHtml(sec){
     if(sec==='trials') return tRes();
@@ -224,10 +224,15 @@
     return p.join(' | ').toLowerCase();
   }
   function qRows(base){ var w=(st.rq||'').trim().toLowerCase().split(/\s+/).filter(Boolean); if(!w.length) return base; return base.filter(function(r){ var h=recText(r); return w.every(function(x){ return h.indexOf(x)>=0; }); }); }
+  // a typed search or a chosen filter must cover everyone, so the rest of the list is fetched then (and only then)
+  function need(){ return !!((st.rq||'').trim()||(st.uf&&st.uf!=='all')); }
+  function loadRest(){ var f=tmode(); if(f==='all'&&st.tall.more&&!st.tall.busy){ st.tall.auto=0; loadAll('trials'); } else if(f==='date'&&st.dall.more&&!st.dall.busy){ st.dall.pg=0; loadDate(true); } }
+  function pt(){ var a=document.activeElement; if(a&&a.classList&&a.classList.contains('du-rs')&&host&&host.contains(a)) rqApply(); else paint(); }   // while typing in the search box the box itself stays (and keeps the keyboard)
   function ufTest(r){ var u=st.uf||'all'; if(u==='all') return true; var live=effEnd(r)>=Date.now(); if(u==='active') return live; if(u==='ended') return !live; return rowPlan(r)==='free'&&!paid(r)&&!(r.extendedTo>0); }
-  function ufBar(base){
+  function ufBar(base,more){
     var keep=st.uf; function n(u){ st.uf=u; var c=base.filter(ufTest).length; return c; } var cs={all:n('all'),active:n('active'),ended:n('ended'),trial:n('trial')}; st.uf=keep;
-    return '<div class="du-uf" role="radiogroup" aria-label="Filter the list">'+[['all','All'],['active','Active'],['ended','Ended'],['trial','Trial']].map(function(c){ var on=(st.uf||'all')===c[0]; return '<button type="button" role="radio" aria-checked="'+on+'" class="'+(on?'on':'')+'" data-a="uf" data-v="'+c[0]+'">'+c[1]+' <b>'+cs[c[0]]+'</b></button>'; }).join('')+'</div>';
+    var t=st.dash&&st.dash.trials, tot=(more&&t!=null&&!isNaN(Number(t))&&!(st.rq||'').trim())?num(t):null;
+    return '<div class="du-uf" role="radiogroup" aria-label="Filter the list">'+[['all','All'],['active','Active'],['ended','Ended'],['trial','Trial']].map(function(c){ var on=(st.uf||'all')===c[0]; return '<button type="button" role="radio" aria-checked="'+on+'" class="'+(on?'on':'')+'" data-a="uf" data-v="'+c[0]+'">'+c[1]+' <b>'+((c[0]==='all'&&tot)?tot:cs[c[0]]+(more?'+':''))+'</b></button>'; }).join('')+'</div>';
   }
   function tRes(){
     var f=tmode(), rows=shown('trials');
@@ -255,14 +260,12 @@
     } else if(f==='all'){ if(st.tall.busy&&!rows.length) return '<div class="gr-n">Loading…</div>'; }
     else if(st.ext===null) return '<div class="gr-n">Loading…</div>';
     if(!rows.length) return '<div class="gr-n">'+(st.pl&&st.pl!=='all'?'No match in this plan. Try All.':'No match.')+'</div>';
-    var bar=ufBar(rows); rows=rows.filter(ufTest);
-    if(!rows.length) return bar+'<div class="gr-n">No one in this filter.</div>';
-    var base=rows, more=((f==='all'&&st.tall.more)||(f==='date'&&st.dall.more));
-    rows=qRows(base);
+    var more=((f==='all'&&st.tall.more)||(f==='date'&&st.dall.more)), sr=qRows(rows), bar=ufBar(sr,more&&f==='all'); rows=sr.filter(ufTest);
     var pick0=rows.filter(function(r){ return !paid(r); }), allSel=pick0.length>0&&pick0.every(function(r){ return st.sel[r.uid]; });
     var sbox='<div class="du-rsw"><input type="search" class="du-s du-rs" data-f="rq" placeholder="Search these users" value="'+esc(st.rq)+'" autocapitalize="off" autocomplete="off" aria-label="Search these users"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></div>';
-    return bar+rh(cnt(rows.length,more),'ds-rf',false,false)+sbox+'<div class="du-rl">'+(!rows.length?'<div class="gr-n">No one matches what you typed.</div>':(pick0.length?'<button type="button" role="checkbox" aria-checked="'+allSel+'" class="du-sa" data-a="sel-all"><span class="du-ck'+(allSel?' on':'')+'" aria-hidden="true">'+(allSel?'\u2713':'')+'</span><b>Select all</b><small>'+(function(){ var c=pick0.filter(function(r){ return st.sel[r.uid]; }).length; return c?c+' selected':'None selected'; })()+'</small></button>':'')
-      +rows.map(trRow).join(''))+(((f==='all'&&st.tall.busy)||(f==='date'&&st.dall.busy))?'<div class="gr-n">Loading…</div>':moreBtn(hasMore('trials')))+'</div>';
+    var busy=(f==='all'&&st.tall.busy)||(f==='date'&&st.dall.busy);
+    return bar+rh(f==='all'?cnt(rows.length,more):rows.length+(more?'+':''),'ds-rf',false,false)+sbox+'<div class="du-rl">'+(!rows.length?(busy?'':'<div class="gr-n">'+((st.rq||'').trim()?'No one matches what you typed.':'No one in this filter.')+'</div>'):(pick0.length?'<button type="button" role="checkbox" aria-checked="'+allSel+'" class="du-sa" data-a="sel-all"><span class="du-ck'+(allSel?' on':'')+'" aria-hidden="true">'+(allSel?'\u2713':'')+'</span><b>Select all</b><small>'+(function(){ var c=pick0.filter(function(r){ return st.sel[r.uid]; }).length; return c?c+' selected':'None selected'; })()+'</small></button>':'')
+      +rows.map(trRow).join(''))+(busy?'<div class="gr-n">'+(need()?'Searching all users…':'Loading…')+'</div>':moreBtn(hasMore('trials')))+'</div>';
   }
   var PLN={trial:'Free',premium:'Premium',guest:'Guest'};
   var plOpen=false;   // the Plan list under its field is open
@@ -357,7 +360,7 @@
   function rqApply(){
     var el=host&&host.querySelector('.du-res'); if(!el) return; var tmp=document.createElement('div'); tmp.innerHTML=resHtml('trials');
     var nl=tmp.querySelector('.du-rl'), ol=el.querySelector('.du-rl'); if(!nl||!ol){ upRes('trials'); return; }
-    ol.innerHTML=nl.innerHTML; var nc=tmp.querySelector('.du-rc'), oc=el.querySelector('.du-rc'); if(nc&&oc) oc.textContent=nc.textContent;
+    ol.innerHTML=nl.innerHTML; var nu=tmp.querySelector('.du-uf'), ou=el.querySelector('.du-uf'); if(nu&&ou) ou.innerHTML=nu.innerHTML; var nc=tmp.querySelector('.du-rc'), oc=el.querySelector('.du-rc'); if(nc&&oc) oc.textContent=nc.textContent;
   }
   function upRes(sec){ if(st.sec!==sec||!host) return; var el=host.querySelector('.du-res'); if(el) el.innerHTML=resHtml(sec); }
   // what the Grants search looks in: name, email and the dates (written like 17 Dec 2026, 17/12/2026, 2026-12-17 or December 2026)
@@ -453,8 +456,8 @@
     else if(a==='more'){ if(st.sec==='play'){ if(st.pf==='all') loadAll('play'); else { st.pn+=PG; paint(); } } else { if(tmode()==='del') loadDel(); else if(tmode()==='all') loadAll('trials'); else if(tmode()==='date') loadDate(true); else { st.tn+=PG; paint(); } } }
     else if(a==='sec'){ st.sec=b.dataset.s; st.edit=''; st.draft=null; paint(); }
     else if(a==='pick'){ var u=b.dataset.u, row=curRows().filter(function(x){ return x.uid===u; })[0]; if(row&&!paid(row)){ if(st.sel[u]) delete st.sel[u]; else st.sel[u]=row; st.emsg=''; paint(); } }
-    else if(a==='uf'){ st.uf=b.dataset.v; paint(); }
-    else if(a==='sel-all'){ var rr=curRows().filter(function(x){ return !paid(x)&&ufTest(x); }), all=rr.every(function(x){ return st.sel[x.uid]; }); rr.forEach(function(x){ if(all) delete st.sel[x.uid]; else st.sel[x.uid]=x; }); st.emsg=''; paint(); }
+    else if(a==='uf'){ st.uf=b.dataset.v; paint(); if(need()) loadRest(); }
+    else if(a==='sel-all'){ var rr=qRows(curRows().filter(function(x){ return !paid(x)&&ufTest(x); })), all=rr.every(function(x){ return st.sel[x.uid]; }); rr.forEach(function(x){ if(all) delete st.sel[x.uid]; else st.sel[x.uid]=x; }); st.emsg=''; paint(); }
     else if(a==='sel-clear'){ st.sel={}; st.emsg=''; paint(); }
     else if(a==='ext-save'){ extSave(); }
     else if(a==='jump'){ st.sec='grants'; st.q=b.dataset.e||''; paint(); }
@@ -473,7 +476,7 @@
     if(f==='es'){ var was=startLater(); st.ef.start=e.target.value; if(was!==startLater()) paint(); return; }
     if(f==='ee'){ st.ef.end=e.target.value; return; }
     if(f==='ed'){ st.ef.days=e.target.value; return; }
-    if(f==='rq'){ st.rq=e.target.value; rqApply(); return; }
+    if(f==='rq'){ st.rq=e.target.value; rqApply(); if(need()) loadRest(); return; }
     if(f==='tq'||f==='pq'){ var sec=f==='pq'?'play':'trials'; st[f]=e.target.value; if(f==='pq'){ st.pn=PG; if(st.pf!=='search'){ st.pf='search'; paint(); var _i=host.querySelector('[data-f=pq]'); if(_i){ _i.focus(); } } } else { st.tn=PG; st.rq=''; } clearTimeout(tmr[sec]); tmr[sec]=setTimeout(function(){ find(sec); },350); return; }
     if(e.target&&e.target.dataset&&e.target.dataset.f==='q'){ var pos=e.target.selectionStart; st.q=e.target.value; paint(); var i=host.querySelector('[data-f=q]'); if(i){ i.focus(); try{ i.setSelectionRange(pos,pos); }catch(x){} } } }
   window.ayuGrantsUI={
