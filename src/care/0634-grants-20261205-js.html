@@ -6,7 +6,7 @@
   var SK='ayuAdmDash';
   function keep(){ try{ if(st.dash&&st.adj) localStorage.setItem(SK,JSON.stringify({dash:{trials:st.dash.trials,running:st.dash.running,ending:st.dash.ending,subs:st.dash.subs,subsEnding:st.dash.subsEnding,deleted:st.dash.deleted,at:st.dash.at||Date.now(),ok:true},adj:st.adj,gc:st.rows?st.rows.filter(function(r){ return !/^_/.test(r.email); }).length:st.gc})); }catch(e){} }
   function fresh(){ var o=fresh0(); try{ var k=JSON.parse(localStorage.getItem(SK)||'null'); if(k&&k.dash&&k.dash.ok){ o.dash=k.dash; o.adj=k.adj||null; o.gc=k.gc==null?null:+k.gc; } }catch(e){} return o; }
-  function fresh0(){ return {gc:null,rows:null,busy:false,err:'',q:'',edit:'',draft:null,msg:'',sec:'trials',pl:'',gpl:'all',adj:null,adjBusy:false,pf:'search',pn:10,tn:10,tall:{rows:[],busy:false,more:true,err:''},pall:{rows:[],busy:false,more:true,err:''},dash:null,dbusy:false,del:{rows:[],busy:false,more:true,err:''},dlo:false,derr:'',tq:'',rq:'',selAll:false,bko:false,pend:null,sum:null,hide:{},dm:'start',df:'',dt:'',dall:{rows:[],busy:false,more:false,err:''},nm:{},trows:null,tbusy:false,terr:'',fm:'plan',pick:false,xo:false,sbo:false,xb:'',ext:null,extBusy:false,sel:{},ef:{plan:'trial',start:'',end:'',days:''},emsg:'',ebusy:false,pq:'',prows:null,pbusy:false,perr:''}; }
+  function fresh0(){ return {gc:null,rows:null,busy:false,err:'',q:'',edit:'',draft:null,msg:'',sec:'trials',pl:'',gpl:'all',adj:null,adjBusy:false,pf:'search',pn:10,tn:10,tall:{rows:[],busy:false,more:true,err:''},pall:{rows:[],busy:false,more:true,err:''},dash:null,dbusy:false,del:{rows:[],busy:false,more:true,err:''},dlo:false,derr:'',tq:'',rq:'',selAll:false,bko:false,sk:'start',sd:'asc',pend:null,sum:null,hide:{},dm:'start',df:'',dt:'',dall:{rows:[],busy:false,more:false,err:''},nm:{},trows:null,tbusy:false,terr:'',fm:'plan',pick:false,xo:false,sbo:false,xb:'',ext:null,extBusy:false,sel:{},ef:{plan:'trial',start:'',end:'',days:''},emsg:'',ebusy:false,pq:'',prows:null,pbusy:false,perr:''}; }
   var st=fresh(), host=null, me='', tmr={};
   function playStats(){
     function f(d){ return d.getFullYear()+'_'+('0'+(d.getMonth()+1)).slice(-2)+'_'+('0'+d.getDate()).slice(-2); }
@@ -113,7 +113,7 @@
   }
   function rh(n,act,spin,ing){ return '<div class="du-rh"><span class="du-rt">Users</span>'+(n==null?'':'<span class="du-rc">'+n+'</span>')+'<span class="du-sp"></span>'+(ing?'<small class="gr-ing">Refreshing…</small>':'')+'<button type="button" class="gr-rf'+(spin?' spin':'')+'" data-a="'+act+'" aria-label="Reload the list" title="Reload">\u21bb</button></div>'; }
   // the count beside Users: the records shown now of all records (the All total from the Dashboard); before that total is known, the old count (with + when more can be loaded)
-  function cnt(n,more){ var t=st.dash&&st.dash.trials; return (t==null||isNaN(Number(t)))?n+(more?'+':''):n+' of '+num(t); }
+  function cnt(n,more){ var t=st.dash&&st.dash.trials; if(t==null||isNaN(Number(t))) return n+(more?'+':''); var plain=!(st.rq||'').trim()&&(st.uf||'all')==='all'&&(!st.pl||st.pl==='all'); return plain?String(more?num(t):n):n+(more?'+':''); }
   function hd(t){ return '<div class="du-hd">'+t+'</div>'; }
   function moreBtn(more){ return more?'<button type="button" class="du-more" data-a="more">Show '+PG+' more</button>':''; }
   function playRow(r){
@@ -146,13 +146,15 @@
   function shown(sec){ var l=allRows(sec); if(sec==='trials'&&tmode()!=='del') l=byPlan(l); var all=(sec==='play'?st.pf:tmode())==='all'||(sec!=='play'&&(tmode()==='date'||tmode()==='del')); return all?l:l.slice(0,sec==='play'?st.pn:st.tn); }
   function hasMore(sec){ if(sec!=='play'&&tmode()==='del') return st.del.more; if(sec!=='play'&&tmode()==='date') return st.dall.more; var all=(sec==='play'?st.pf:tmode())==='all'; if(all) return (sec==='play'?st.pall:st.tall).more; return (sec==='trials'?byPlan(allRows(sec)):allRows(sec)).length>(sec==='play'?st.pn:st.tn); }
   function loadAll(sec){
-    var o=sec==='play'?st.pall:st.tall, a=api(), fn=a&&(sec==='play'?a.subsPage:a.trialsPage); if(!fn||o.busy||!o.more) return;
+    var o=sec==='play'?st.pall:st.tall, a=api(), srt=sec==='trials'&&a&&a.trialsSorted&&!st.nosort, fn=a&&(sec==='play'?a.subsPage:a.trialsPage); if(!fn||o.busy||!o.more) return;
     if(!o.rows.length) o.auto=0;
     o.busy=true; o.err=''; if(sec==='trials') pt(); else paint();
     var after=o.rows.length?o.rows[o.rows.length-1].email:'', done=false, pg=(sec==='trials'&&need())?50:PG;
-    function fin(r){ if(done) return; done=true; o.busy=false; if(r&&r.rows){ o.rows=o.rows.concat(r.rows); o.more=r.rows.length>=pg; if(!need()) o.bn=o.rows.length; } else o.err=errTxt(r&&r.error); if(sec==='trials') pt(); else paint(); if(sec==='trials'&&!o.err&&o.more&&(need()?(o.auto=(o.auto||0)+1)<30:(shown('trials').length<st.tn&&(o.auto=(o.auto||0)+1)<8))) loadAll('trials'); if(sec==='play'&&!o.err&&o.more&&(o.auto=(o.auto||0)+1)<20) loadAll('play'); }
+    function fin(r){ if(done) return; done=true; o.busy=false; if(srt&&r&&r.error==='unavailable'){ st.nosort=true; paint(); loadAll(sec); return; }   // an older app without the sorted read: the list stays in email order
+      if(r&&r.rows){ o.rows=o.rows.concat(r.rows); o.more=r.rows.length>=pg; if(!need()) o.bn=o.rows.length; } else o.err=errTxt(r&&r.error); if(sec==='trials') pt(); else paint(); if(sec==='trials'&&!o.err&&o.more&&(need()?(o.auto=(o.auto||0)+1)<30:(shown('trials').length<st.tn&&(o.auto=(o.auto||0)+1)<8))) loadAll('trials'); if(sec==='play'&&!o.err&&o.more&&(o.auto=(o.auto||0)+1)<20) loadAll('play'); }
     setTimeout(function(){ fin({error:'offline'}); },12000);
-    try{ fn.call(a,after,pg).then(fin,function(){ fin({error:'offline'}); }); }catch(x){ fin({error:'offline'}); }
+    var lastR=o.rows.length?o.rows[o.rows.length-1]:null;
+    try{ (srt?a.trialsSorted({field:st.sk,dir:st.sd,after:lastR?{v:lastR[st.sk],id:lastR.uid}:null,n:pg}):fn.call(a,after,pg)).then(fin,function(){ fin({error:'offline'}); }); }catch(x){ fin({error:'offline'}); }
   }
   // Deleted accounts: the kept records (email, trial start, and the date of deletion for newer ones), listed in email order
   function loadDel(){
@@ -234,6 +236,11 @@
   // ── delete / deactivate / activate the selected users (each can be undone for 5 seconds: the change is only made when the time ends) ──
   function actOk(r){ var g=grantOf(r.email); return !paid(r)&&!(g&&!/^_/.test(g.email)); }   // subscribed people and people with a grant are changed elsewhere
   function selList(){ return Object.keys(st.sel).map(function(k){ return st.sel[k]; }); }
+  function clearSel(){
+    st.sel={}; st.selAll=false; st.emsg='';
+    if(!need()) [st.tall,st.dall].forEach(function(o){ if(o.bn&&o.rows.length>o.bn){ o.rows=o.rows.slice(0,o.bn); o.more=true; o.auto=0; o.pg=0; } });   // back to the page you were browsing: ticking again takes this page, and the "Select all N" pill is offered again
+    paint();
+  }
   function selLoaded(){ qRows(curRows().filter(function(r){ return !paid(r)&&ufTest(r); })).forEach(function(r){ st.sel[r.uid]=r; }); }
   function nUsers(n){ return n+(n===1?' user':' users'); }
   var ICL='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="11" width="13" height="9.5" rx="2.2" fill="currentColor" stroke="none"/><path d="M8.5 11V8.2a3.5 3.5 0 0 1 7 0V11" fill="none"/></svg>',
@@ -245,11 +252,23 @@
     return '<span class="du-acts"><button type="button" class="du-ab '+(on?'on':'off')+'" data-a="'+(on?'act-on':'act-off')+'" aria-label="'+(on?'Activate':'Deactivate')+' the selected users" title="'+(on?'Activate':'Deactivate')+'">'+(on?ICU:ICL)+'</button>'
       +'<button type="button" class="du-ab del" data-a="act-del" aria-label="Delete the selected users" title="Delete">'+ICT+'</button></span>';
   }
+  // beside "N selected": the pill that takes everyone (while more users are still unloaded)
   function linkHtml(f,more,rows,allSel){
-    var n=selList().length; if(!n) return '';
-    if(allSel&&more&&!st.selAll){ var t=st.dash&&st.dash.trials; return '<button type="button" class="du-sl2" data-a="sel-every">Select all '+((f==='all'&&t!=null&&!isNaN(Number(t)))?num(t):'matching')+' users</button>'; }
-    if(st.selAll&&more) return '<span class="du-sl2 busy">Selecting everyone…</span>';
-    return '<button type="button" class="du-sl2" data-a="sel-clear">Clear selection</button>';
+    if(!selList().length) return '';
+    if(allSel&&more&&!st.selAll){ var t=st.dash&&st.dash.trials; return '<button type="button" class="du-sl2" data-a="sel-every">Select all '+((f==='all'&&t!=null&&!isNaN(Number(t)))?num(t):'matching')+'</button>'; }
+    if(st.selAll&&more) return '<span class="du-sl2 busy">Selecting everyone\u2026</span>';
+    return '';
+  }
+  // the sort pills: tap one to sort by it, tap it again to reverse
+  function sortHtml(f){
+    var a=api(); if(f!=='all'||st.nosort||!a||!a.trialsSorted) return '';
+    return '<span class="du-so" role="group" aria-label="Sort">'+[['start','Joined'],['endAt','Ends'],['nameLower','Name']].map(function(o){ var on=st.sk===o[0];
+      return '<button type="button" class="du-sk'+(on?' on':'')+'" data-a="sk" data-v="'+o[0]+'" aria-pressed="'+on+'">'+o[1]+(on?'<i aria-hidden="true">'+(st.sd==='asc'?'\u25b2':'\u25bc')+'</i>':'')+'</button>'; }).join('')+'</span>';
+  }
+  function barHtml(f,more,rows,allSel){
+    var n=selList().length;
+    var btn='<button type="button" role="checkbox" aria-checked="'+(n>0)+'" class="du-sa" data-a="sel-all"><span class="du-ck'+(n?' on':'')+'" aria-hidden="true">'+(n?'\u2713':'')+'</span><b>'+(n?n+' selected':'Select')+'</b></button>';
+    return '<div class="du-sar'+(n?' on':'')+'">'+btn+(n?linkHtml(f,more,rows,allSel)+actsHtml():sortHtml(f))+'</div>';
   }
   // the question before a delete / deactivate: a section just below the action icons (not a pop-up); it belongs to the selection it was asked for
   function selKey(){ return Object.keys(st.sel).sort().join('|'); }
@@ -345,7 +364,7 @@
     var pick0=rows.filter(function(r){ return !paid(r); }), allSel=pick0.length>0&&pick0.every(function(r){ return st.sel[r.uid]; });
     var sbox='<div class="du-rsw"><input type="search" class="du-s du-rs" data-f="rq" placeholder="Search these users" value="'+esc(st.rq)+'" autocapitalize="off" autocomplete="off" aria-label="Search these users"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></div>';
     var busy=(f==='all'&&st.tall.busy)||(f==='date'&&st.dall.busy);
-    return bar+rh(f==='all'?cnt(rows.length,more):rows.length+(more?'+':''),'ds-rf',false,false)+sbox+'<div class="du-rl">'+(!rows.length?(busy?'':undoHtml()+'<div class="gr-n">'+((st.rq||'').trim()?'No one matches what you typed.':'No one in this filter.')+'</div>'):(pick0.length?'<div class="du-sar"><button type="button" role="checkbox" aria-checked="'+allSel+'" class="du-sa" data-a="sel-all"><span class="du-ck'+(allSel?' on':'')+'" aria-hidden="true">'+(allSel?'\u2713':'')+'</span><b>Select all</b><small>'+(function(){ var c=selList().length; return c?c+' selected':'None selected'; })()+'</small></button>'+actsHtml()+'</div>'+cfHtml()+undoHtml()+linkHtml(f,more,rows,allSel):'')
+    return bar+rh(f==='all'?cnt(rows.length,more):rows.length+(more?'+':''),'ds-rf',false,false)+sbox+'<div class="du-rl">'+(!rows.length?(busy?'':undoHtml()+'<div class="gr-n">'+((st.rq||'').trim()?'No one matches what you typed.':'No one in this filter.')+'</div>'):(pick0.length?barHtml(f,more,rows,allSel)+cfHtml()+undoHtml():'')
       +rows.map(trRow).join(''))+(busy?'<div class="gr-n">'+(need()?'Searching all users…':'Loading…')+'</div>':moreBtn(hasMore('trials')))+'</div>';
   }
   var PLN={trial:'Free',premium:'Premium',guest:'Guest'};
@@ -539,10 +558,12 @@
     else if(a==='sec'){ st.sec=b.dataset.s; st.edit=''; st.draft=null; paint(); }
     else if(a==='pick'){ st.selAll=false; var u=b.dataset.u, row=curRows().filter(function(x){ return x.uid===u; })[0]; if(row&&!paid(row)){ if(st.sel[u]) delete st.sel[u]; else st.sel[u]=row; st.emsg=''; paint(); } }
     else if(a==='uf'){ st.uf=b.dataset.v; st.selAll=false; paint(); if(need()) loadRest(); }
-    else if(a==='sel-all'){ st.selAll=false; var rr=qRows(curRows().filter(function(x){ return !paid(x)&&ufTest(x); })), all=rr.every(function(x){ return st.sel[x.uid]; }); rr.forEach(function(x){ if(all) delete st.sel[x.uid]; else st.sel[x.uid]=x; }); st.emsg=''; paint(); }
-    else if(a==='sel-clear'){ st.sel={}; st.selAll=false; st.emsg='';
-      if(!need()) [st.tall,st.dall].forEach(function(o){ if(o.bn&&o.rows.length>o.bn){ o.rows=o.rows.slice(0,o.bn); o.more=true; o.auto=0; o.pg=0; } });   // back to the page you were browsing: Select all then takes this page, and the "Select all N users" link is offered again
-      paint(); }
+    else if(a==='sel-all'){ st.cf=null;
+      if(selList().length){ clearSel(); }   // ticked: the checkbox clears the selection
+      else { var rr=qRows(curRows().filter(function(x){ return !paid(x)&&ufTest(x); })); rr.forEach(function(x){ st.sel[x.uid]=x; }); st.selAll=false; st.emsg=''; paint(); } }
+    else if(a==='sel-clear'){ clearSel(); }
+    else if(a==='sk'){ var kv=b.dataset.v; if(kv===st.sk) st.sd=st.sd==='asc'?'desc':'asc'; else { st.sk=kv; st.sd='asc'; }
+      st.sel={}; st.selAll=false; st.cf=null; st.tall={rows:[],busy:false,more:true,err:''}; paint(); loadAll('trials'); }
     else if(a==='sel-every'){ st.selAll=true; selLoaded(); paint(); loadRest(); }
     else if(a==='act-del'||a==='act-off'||a==='act-on') actClick(a.slice(4));
     else if(a==='cf-no'){ st.cf=null; paint(); }

@@ -86,7 +86,7 @@ html.ayu-welcome-on #ayu-wb,html.ayu-welcome-on #ayu-wp{display:none}
       });
     }).catch(function(e){ return {error:(e&&e.code==='permission-denied')?'denied':'offline'}; });
   }
-  function trow(d){ var x=d.data()||{}; return {uid:d.id,email:x.email||'',name:x.name||'',start:ms(x.start),extendedFrom:ms(x.extendedFrom),extendedTo:ms(x.extendedTo),extendedAt:ms(x.extendedAt),extendedBy:x.extendedBy||'',endAt:ms(x.endAt),blocked:x.blocked===true,blockedAt:ms(x.blockedAt)}; }
+  function trow(d){ var x=d.data()||{}; return {uid:d.id,email:x.email||'',name:x.name||'',start:ms(x.start),extendedFrom:ms(x.extendedFrom),extendedTo:ms(x.extendedTo),extendedAt:ms(x.extendedAt),extendedBy:x.extendedBy||'',endAt:ms(x.endAt),blocked:x.blocked===true,blockedAt:ms(x.blockedAt),nameLower:typeof x.nameLower==='string'?x.nameLower:''}; }
   function srow(d){ var x=d.data()||{}; return {email:x.email||'',name:x.name||'',photo:x.photo||'',status:x.status||'',product:x.product||'',start:ms(x.start),expiry:ms(x.expiry),updated:ms(x.updated)}; }
   function ms(t){ try{ return t && t.toMillis ? t.toMillis() : 0; }catch(e){ return 0; } }
   function ref(f,u,name){ return f.F.doc(f.db,'users',u.uid,'backup',name); }
@@ -221,6 +221,19 @@ html.ayu-welcome-on #ayu-wb,html.ayu-welcome-on #ayu-wp{display:none}
       return user().then(function(u){
         if(!u) return {error:'signin'};
         return sdk.then(function(f){ var F=f.F, qs=[F.collection(f.db,'trials'),F.orderBy('email')]; if(after) qs.push(F.startAfter(after)); qs.push(F.limit(Math.max(1,Math.min(n||10,50))));
+          return F.getDocs(F.query.apply(F,qs)).then(function(r){ var rows=[]; r.forEach(function(d){ rows.push(trow(d)); }); return {ok:true,rows:rows}; });
+        });
+      }).catch(function(e){ return {error:(e&&e.code==='permission-denied')?'denied':'offline'}; });
+    },
+    // Admin > Users > All: one page in the chosen order. o: {field:'start'|'endAt'|'nameLower', dir:'asc'|'desc', after:{v,id} (v = the last row's value of that field), n}
+    trialsSorted:function(o){
+      o=o||{};
+      return user().then(function(u){
+        if(!u) return {error:'signin'};
+        return sdk.then(function(f){ var F=f.F, T=F.Timestamp, fld=(o.field==='endAt'||o.field==='nameLower')?o.field:'start', dir=o.dir==='desc'?'desc':'asc';
+          var qs=[F.collection(f.db,'trials'),F.orderBy(fld,dir),F.orderBy(F.documentId(),dir)];
+          if(o.after&&o.after.id) qs.push(F.startAfter(fld==='nameLower'?String(o.after.v||''):T.fromMillis(o.after.v||0),o.after.id));
+          qs.push(F.limit(Math.max(1,Math.min(o.n||10,50))));
           return F.getDocs(F.query.apply(F,qs)).then(function(r){ var rows=[]; r.forEach(function(d){ rows.push(trow(d)); }); return {ok:true,rows:rows}; });
         });
       }).catch(function(e){ return {error:(e&&e.code==='permission-denied')?'denied':'offline'}; });
