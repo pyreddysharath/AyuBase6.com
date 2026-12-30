@@ -71,7 +71,22 @@ html.ayu-welcome-on #ayu-wb,html.ayu-welcome-on #ayu-wp{display:none}
     var o={ email:(u.email||'').toLowerCase(), name:u.displayName||'', photo:u.photoURL||'' };
     put(AK,JSON.stringify(o)); return o;
   }
-  function trow(d){ var x=d.data()||{}; return {uid:d.id,email:x.email||'',name:x.name||'',start:ms(x.start),extendedFrom:ms(x.extendedFrom),extendedTo:ms(x.extendedTo),extendedAt:ms(x.extendedAt),extendedBy:x.extendedBy||'',endAt:ms(x.endAt)}; }
+  function batchTrials(items,kind,on){
+    return user().then(function(u){
+      if(!u||!items) return {error:'signin'};
+      return sdk.then(function(f){ var F=f.F, size=kind==='del'?200:400, done=0, failed=[], err='', p=Promise.resolve();
+        for(var i=0;i<items.length;i+=size) (function(part){ p=p.then(function(){
+          var b=F.writeBatch(f.db), mails=[];
+          part.forEach(function(it){ if(!it||!it.uid) return; mails.push(it.email||'');
+            if(kind==='del'){ b.set(F.doc(f.db,'removed',it.uid),{email:it.email||'',at:F.serverTimestamp()}); b.delete(F.doc(f.db,'trials',it.uid)); }
+            else b.update(F.doc(f.db,'trials',it.uid),{blocked:on}); });
+          return b.commit().then(function(){ done+=mails.length; },function(e){ err=(e&&e.code==='permission-denied')?'denied':'offline'; failed=failed.concat(mails); });
+        }); })(items.slice(i,i+size));
+        return p.then(function(){ return (done>0||!items.length)?{done:done,failed:failed}:{error:err||'offline'}; });
+      });
+    }).catch(function(e){ return {error:(e&&e.code==='permission-denied')?'denied':'offline'}; });
+  }
+  function trow(d){ var x=d.data()||{}; return {uid:d.id,email:x.email||'',name:x.name||'',start:ms(x.start),extendedFrom:ms(x.extendedFrom),extendedTo:ms(x.extendedTo),extendedAt:ms(x.extendedAt),extendedBy:x.extendedBy||'',endAt:ms(x.endAt),blocked:x.blocked===true}; }
   function srow(d){ var x=d.data()||{}; return {email:x.email||'',name:x.name||'',photo:x.photo||'',status:x.status||'',product:x.product||'',start:ms(x.start),expiry:ms(x.expiry),updated:ms(x.updated)}; }
   function ms(t){ try{ return t && t.toMillis ? t.toMillis() : 0; }catch(e){ return 0; } }
   function ref(f,u,name){ return f.F.doc(f.db,'users',u.uid,'backup',name); }
@@ -248,6 +263,9 @@ html.ayu-welcome-on #ayu-wb,html.ayu-welcome-on #ayu-wp{display:none}
         });
       }).catch(function(e){ return {error:(e&&e.code==='permission-denied')?'denied':'offline'}; });
     },
+    // Admin > Users: delete trial records (each leaves a "removed" note, so the person is signed out at their next app start), and deactivate / activate (the blocked flag). items: [{uid,email}]
+    trialsDelete:function(items){ return batchTrials(items,'del',false); },
+    trialsBlock:function(items,on){ return batchTrials(items,'blk',!!on); },
     // extends one trial: only the four extension fields change (the Firestore rules allow nothing else, so the start date can never move)
     trialExtend:function(o){
       return user().then(function(u){

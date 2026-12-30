@@ -46,7 +46,7 @@
     var left=o.trialEnd>0 ? Math.ceil((o.trialEnd-nowT())/DAY) : TRIAL-Math.floor((nowT()-(o.trialStart||nowT()))/DAY);   // trialEnd: an admin extended this trial
     return left>0 ? {k:'trial',left:left} : {k:'expired'};
   }
-  function locked(){ var k=st().k; return on() && (k==='guest' || (enforce() && k==='expired')); }
+  function locked(){ var k=st().k; return on() && (!!load().blocked || k==='guest' || (enforce() && k==='expired')); }   // blocked: an admin deactivated this account
   function esc(t){ return String(t).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
   function subInfo(){   // what the footer banner shows: the grace after the end date, or the plan that has ended (null = nothing to show)
     try{ if(!isApp() || !enforce() || pv) return null; var o=load(); if(!o.signed) return null; var x=rst(), now=nowT();
@@ -134,7 +134,8 @@
     if(!r || r.available===false || r.error) return false;
     var o=load();
     if(o.sim){ o.sim=0; o.mode=''; }   // a leftover from the removed test mode: a real sign-in answer always replaces it
-    if(!r.signed){ if(!o.sim){ o.signed=false; save(o); } return true; }
+    if(!r.signed){ if(!o.sim){ o.signed=false; o.blocked=false; save(o); } if(r.removed) setTimeout(function(){ try{ window.ayuAcctCard&&window.ayuAcctCard.show('reset'); }catch(e){} },0); return true; }   // removed: an admin deleted the record; the phone signed this account out
+    o.blocked=!!r.blocked; setTimeout(function(){ try{ if(window.ayuAcctCard) window.ayuAcctCard[o.blocked?'show':'hide']('blocked'); }catch(e){} },0);
     o.signed=true; o.name=r.name||o.name||''; o.email=r.email||o.email||''; o.photo=r.photo||o.photo||''; o.admin=!!r.admin;
     if(!o.sim){
       o.chk=Date.now();
@@ -164,7 +165,7 @@
   API.signOut=function(){
     var C=window.ayuCloud, was=!!(C&&C.active()&&C.on());   // cloud saving off: the data stays on the phone
     function out(){
-      function local(){ clearLT(); var o=load(); o.signed=false; o.sim=0; save(o); s(CH,null); if(was) C.clearLocal(); }   // a guest then sees an empty app
+      function local(){ clearLT(); var o=load(); o.signed=false; o.sim=0; o.blocked=false; save(o); s(CH,null); if(was) C.clearLocal(); }   // a guest then sees an empty app
       if(realOK()) return window.ayuAuth.signOut().then(local,local);
       local(); return Promise.resolve();
     }

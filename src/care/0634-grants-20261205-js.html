@@ -6,7 +6,7 @@
   var SK='ayuAdmDash';
   function keep(){ try{ if(st.dash&&st.adj) localStorage.setItem(SK,JSON.stringify({dash:{trials:st.dash.trials,running:st.dash.running,ending:st.dash.ending,subs:st.dash.subs,subsEnding:st.dash.subsEnding,deleted:st.dash.deleted,at:st.dash.at||Date.now(),ok:true},adj:st.adj,gc:st.rows?st.rows.filter(function(r){ return !/^_/.test(r.email); }).length:st.gc})); }catch(e){} }
   function fresh(){ var o=fresh0(); try{ var k=JSON.parse(localStorage.getItem(SK)||'null'); if(k&&k.dash&&k.dash.ok){ o.dash=k.dash; o.adj=k.adj||null; o.gc=k.gc==null?null:+k.gc; } }catch(e){} return o; }
-  function fresh0(){ return {gc:null,rows:null,busy:false,err:'',q:'',edit:'',draft:null,msg:'',sec:'trials',pl:'',gpl:'all',adj:null,adjBusy:false,pf:'search',pn:10,tn:10,tall:{rows:[],busy:false,more:true,err:''},pall:{rows:[],busy:false,more:true,err:''},dash:null,dbusy:false,del:{rows:[],busy:false,more:true,err:''},dlo:false,derr:'',tq:'',rq:'',dm:'start',df:'',dt:'',dall:{rows:[],busy:false,more:false,err:''},nm:{},trows:null,tbusy:false,terr:'',fm:'plan',pick:false,xo:false,sbo:false,xb:'',ext:null,extBusy:false,sel:{},ef:{plan:'trial',start:'',end:'',days:''},emsg:'',ebusy:false,pq:'',prows:null,pbusy:false,perr:''}; }
+  function fresh0(){ return {gc:null,rows:null,busy:false,err:'',q:'',edit:'',draft:null,msg:'',sec:'trials',pl:'',gpl:'all',adj:null,adjBusy:false,pf:'search',pn:10,tn:10,tall:{rows:[],busy:false,more:true,err:''},pall:{rows:[],busy:false,more:true,err:''},dash:null,dbusy:false,del:{rows:[],busy:false,more:true,err:''},dlo:false,derr:'',tq:'',rq:'',selAll:false,pend:null,sum:null,hide:{},dm:'start',df:'',dt:'',dall:{rows:[],busy:false,more:false,err:''},nm:{},trows:null,tbusy:false,terr:'',fm:'plan',pick:false,xo:false,sbo:false,xb:'',ext:null,extBusy:false,sel:{},ef:{plan:'trial',start:'',end:'',days:''},emsg:'',ebusy:false,pq:'',prows:null,pbusy:false,perr:''}; }
   var st=fresh(), host=null, me='', tmr={};
   function playStats(){
     function f(d){ return d.getFullYear()+'_'+('0'+(d.getMonth()+1)).slice(-2)+'_'+('0'+d.getDate()).slice(-2); }
@@ -124,6 +124,7 @@
   function allRows(sec){
     if(sec==='play') return st.pf==='all'?st.pall.rows:(st.prows||[]);
     var m=tmode(), l=m==='none'?[]:m==='del'?st.del.rows:m==='date'?st.dall.rows:m==='sub'?subList():m==='search'?(st.trows||[]):m==='ext'?(st.ext||[]):st.tall.rows;
+    if(sec!=='play'&&st.pend&&st.pend.kind==='del') l=l.filter(function(r){ return !st.hide[r.uid]; });
     if(!st.xo) return l;
     var xm={}; (st.ext||[]).forEach(function(e){ xm[e.email]=e; });
     return l.filter(function(r){ var e=xm[r.email]; return e&&e.extendedTo>0&&(!st.xb||(e.extendedBy||'').toLowerCase()===st.xb); });
@@ -176,7 +177,7 @@
     try{ a.trialsByDate({field:fld,from:r.from,to:r.to,n:pg,after:last?{t:(fld==='endAt'?last.endAt:last.start),id:last.uid}:null}).then(fin,function(){ fin({error:'offline'}); }); }catch(x){ fin({error:'offline'}); }
   }
   function resHtml(sec){
-    if(sec==='trials') return tRes();
+    if(sec==='trials') return sumHtml()+tRes();
     var all=st.pf==='all', o=st.pall, q=st.pq.trim();
     if(all&&o.err) return '<div class="gr-e">'+esc(o.err)+'</div>';
     if(!all&&st.perr) return '<div class="gr-e">'+esc(st.perr)+'</div>';
@@ -214,6 +215,7 @@
       l2='Extended by '+esc(r.extendedBy||'an admin')+(r.extendedAt?' · '+fmtD(r.extendedAt):'');
     } else if(subGone(r.email)){ l1='Subscription ended '+fmtD(subGone(r.email).expiry);
     } else l1=r.start?('Started '+fmtD(r.start)+' · '+(left>0?'Ends ':'Ended ')+fmtD(end)+(left>0?' · '+left+(left===1?' day left':' days left'):'')):'';
+    if(r.blocked) tag='<span class="du-bt">Deactivated</span>'+tag;
     return '<div class="'+cls+'">'+ck+'<div class="du-tx"><b>'+esc(r.name||r.email)+'</b>'+(r.name?'<em class="du-ml">'+esc(r.email)+'</em>':'')+'<em>'+esc(l1)+'</em>'+(l2?'<em class="du-l2">'+l2+'</em>':'')+'</div>'+tag+'</div>';
   }
   // quick filter over the people already listed: All / Active (trial or extension still running) / Ended / Trial (on the free trial only: no grant, no subscription)
@@ -225,9 +227,91 @@
   }
   function qRows(base){ var w=(st.rq||'').trim().toLowerCase().split(/\s+/).filter(Boolean); if(!w.length) return base; return base.filter(function(r){ var h=recText(r); return w.every(function(x){ return h.indexOf(x)>=0; }); }); }
   // a typed search or a chosen filter must cover everyone, so the rest of the list is fetched then (and only then)
-  function need(){ return !!((st.rq||'').trim()||(st.uf&&st.uf!=='all')); }
+  function need(){ return !!(st.selAll||(st.rq||'').trim()||(st.uf&&st.uf!=='all')); }
   function loadRest(){ var f=tmode(); if(f==='all'&&st.tall.more&&!st.tall.busy){ st.tall.auto=0; loadAll('trials'); } else if(f==='date'&&st.dall.more&&!st.dall.busy){ st.dall.pg=0; loadDate(true); } }
-  function pt(){ var a=document.activeElement; if(a&&a.classList&&a.classList.contains('du-rs')&&host&&host.contains(a)) rqApply(); else paint(); }   // while typing in the search box the box itself stays (and keeps the keyboard)
+  function pt(){ if(st.selAll) selLoaded(); var a=document.activeElement; if(a&&a.classList&&a.classList.contains('du-rs')&&host&&host.contains(a)) rqApply(); else paint(); }   // while typing in the search box the box itself stays (and keeps the keyboard)
+  // ── delete / deactivate / activate the selected users (each can be undone for 5 seconds: the change is only made when the time ends) ──
+  function actOk(r){ var g=grantOf(r.email); return !paid(r)&&!(g&&!/^_/.test(g.email)); }   // subscribed people and people with a grant are changed elsewhere
+  function selList(){ return Object.keys(st.sel).map(function(k){ return st.sel[k]; }); }
+  function selLoaded(){ qRows(curRows().filter(function(r){ return !paid(r)&&ufTest(r); })).forEach(function(r){ st.sel[r.uid]=r; }); }
+  function nUsers(n){ return n+(n===1?' user':' users'); }
+  var ICL='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="11" width="13" height="9.5" rx="2.2" fill="currentColor" stroke="none"/><path d="M8.5 11V8.2a3.5 3.5 0 0 1 7 0V11" fill="none"/></svg>',
+      ICU='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="11" width="13" height="9.5" rx="2.2" fill="currentColor" stroke="none"/><path d="M8.5 11V8.2a3.5 3.5 0 0 1 6.6-1.7" fill="none"/></svg>',
+      ICT='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9.5 7V5h5v2M7 7l.8 12h8.4L17 7M10.2 10.5v6M13.8 10.5v6" fill="none"/></svg>';
+  function actsHtml(){
+    var n=selList().length; if(!n) return '';
+    var al=selList().filter(actOk), on=al.length&&al.every(function(r){ return r.blocked; });
+    return '<span class="du-acts"><button type="button" class="du-ab '+(on?'on':'off')+'" data-a="'+(on?'act-on':'act-off')+'" aria-label="'+(on?'Activate':'Deactivate')+' the selected users" title="'+(on?'Activate':'Deactivate')+'">'+(on?ICU:ICL)+'</button>'
+      +'<button type="button" class="du-ab del" data-a="act-del" aria-label="Delete the selected users" title="Delete">'+ICT+'</button></span>';
+  }
+  function linkHtml(f,more,rows,allSel){
+    var n=selList().length; if(!n) return '';
+    if(allSel&&more&&!st.selAll){ var t=st.dash&&st.dash.trials; return '<button type="button" class="du-sl2" data-a="sel-every">Select all '+((f==='all'&&t!=null&&!isNaN(Number(t)))?num(t):'matching')+' users</button>'; }
+    if(st.selAll&&more) return '<span class="du-sl2 busy">Selecting everyone…</span>';
+    return '<button type="button" class="du-sl2" data-a="sel-clear">Clear selection</button>';
+  }
+  function confirmBox(title,text,label,tone,ok){
+    var o=document.createElement('div'); o.id='du-cf'; o.setAttribute('role','dialog'); o.setAttribute('aria-modal','true');
+    o.innerHTML='<div class="cf-c"><b>'+esc(title)+'</b><p>'+esc(text)+'</p><div class="cf-b"><button type="button" class="cf-n">Cancel</button><button type="button" class="cf-y '+tone+'">'+esc(label)+'</button></div></div>';
+    function close(){ try{ o.remove(); }catch(e){} }
+    o.addEventListener('click',function(e){ if(e.target===o) close(); });
+    o.querySelector('.cf-n').addEventListener('click',close);
+    o.querySelector('.cf-y').addEventListener('click',function(){ close(); ok(); });
+    document.body.appendChild(o);
+  }
+  var undoEl=null;
+  function showUndo(p){
+    if(undoEl){ try{ undoEl.remove(); }catch(e){} undoEl=null; }
+    var o=document.createElement('div'); o.id='du-undo'; o.setAttribute('role','status');
+    o.innerHTML='<span>'+nUsers(p.list.length)+' '+(p.kind==='del'?'deleted':p.kind==='off'?'deactivated':'activated')+'</span><button type="button">UNDO</button><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/></svg>';
+    o.querySelector('button').addEventListener('click',function(){ undo(); });
+    document.body.appendChild(o); undoEl=o;
+  }
+  function hideUndo(){ if(undoEl){ try{ undoEl.remove(); }catch(e){} undoEl=null; } }
+  function startAct(kind,list,skipped){
+    flushPend();
+    var p={kind:kind,list:list,skipped:skipped};
+    p.t=setTimeout(function(){ runAct(p); },5000); st.pend=p; st.sum=null;
+    list.forEach(function(r){ delete st.sel[r.uid]; if(kind==='del') st.hide[r.uid]=true; else { r._b0=!!r.blocked; r.blocked=(kind==='off'); } });
+    st.selAll=false; showUndo(p); paint();
+  }
+  function revert(p,only){ p.list.forEach(function(r){ if(only&&only.indexOf(r.email)<0) return; if(p.kind==='del') delete st.hide[r.uid]; else r.blocked=!!r._b0; }); }
+  function undo(){ var p=st.pend; if(!p) return; clearTimeout(p.t); st.pend=null; revert(p); hideUndo(); paint(); }
+  function flushPend(){ var p=st.pend; if(!p) return; clearTimeout(p.t); runAct(p); }
+  function dropRows(ids){
+    function f(l){ return (l||[]).filter(function(r){ return !ids[r.uid]; }); }
+    st.tall.rows=f(st.tall.rows); st.dall.rows=f(st.dall.rows); if(st.trows) st.trows=f(st.trows); if(st.ext) st.ext=f(st.ext);
+    var t=st.dash&&st.dash.trials; if(t!=null&&!isNaN(Number(t))) st.dash.trials=Math.max(0,Number(t)-Object.keys(ids).length);
+  }
+  function runAct(p){
+    if(st.pend!==p) return; st.pend=null; hideUndo();
+    var a=api(), items=p.list.map(function(r){ return {uid:r.uid,email:r.email}; }), fn=a&&(p.kind==='del'?a.trialsDelete:a.trialsBlock);
+    function fin(x){
+      var failed=(x&&x.failed)||[], err=x&&x.error, done=err?0:((x&&x.done)||0);
+      if(err) failed=p.list.map(function(r){ return r.email; });
+      if(failed.length) revert(p,failed);
+      if(p.kind==='del'){ var ids={}; p.list.forEach(function(r){ if(failed.indexOf(r.email)<0) ids[r.uid]=true; }); dropRows(ids); }
+      st.sum={kind:p.kind,n:done,fail:failed,why:err||(failed.length?'denied':''),skipped:p.skipped,t:Date.now()};
+      paint();
+    }
+    if(!fn){ fin({error:'offline'}); return; }
+    try{ (p.kind==='del'?fn.call(a,items):fn.call(a,items,p.kind==='off')).then(fin,function(){ fin({error:'offline'}); }); }catch(x){ fin({error:'offline'}); }
+  }
+  function sumHtml(){
+    var m=st.sum; if(!m) return '';
+    var t=new Date(m.t), hm=('0'+t.getHours()).slice(-2)+':'+('0'+t.getMinutes()).slice(-2), verb=m.kind==='del'?'Deleted':m.kind==='off'?'Deactivated':'Activated';
+    var why=m.why==='denied'?'no permission yet (publish the Firestore rules)':'no connection';
+    return '<div class="du-sm" role="status"><button type="button" class="du-smx" data-a="sum-x" aria-label="Close this summary">\u00d7</button><b>'+(m.n?verb+' '+nUsers(m.n):'Nothing was changed')+'</b><small>'+hm+'</small>'
+      +(m.fail.length?'<div class="du-smf">'+nUsers(m.fail.length)+' could not be changed: '+why+'<details><summary>Show</summary>'+esc(m.fail.join(', '))+'</details></div>':'')
+      +(m.skipped?'<div class="du-smf">'+nUsers(m.skipped)+' skipped: subscribed or with a grant</div>':'')+'</div>';
+  }
+  function actClick(kind){
+    var all=selList(), list=all.filter(actOk), skipped=all.length-list.length;
+    if(!list.length){ st.sum={kind:kind,n:0,fail:[],why:'',skipped:skipped,t:Date.now()}; paint(); return; }
+    if(kind==='on'){ startAct('on',list.filter(function(r){ return r.blocked; }),skipped); return; }
+    if(kind==='off') confirmBox('Deactivate '+nUsers(list.length)+'?','They will see a locked screen and cannot use the app until you activate them again.','Deactivate','amb',function(){ startAct('off',list,skipped); });
+    else confirmBox('Delete '+nUsers(list.length)+'?','Their trial records are removed. If they open the app again, a new 30-day trial starts. This can\'t be undone.','Delete','red',function(){ startAct('del',list,skipped); });
+  }
   function ufTest(r){ var u=st.uf||'all'; if(u==='all') return true; var live=effEnd(r)>=Date.now(); if(u==='active') return live; if(u==='ended') return !live; return rowPlan(r)==='free'&&!paid(r)&&!(r.extendedTo>0); }
   function ufBar(base,more){
     var keep=st.uf; function n(u){ st.uf=u; var c=base.filter(ufTest).length; return c; } var cs={all:n('all'),active:n('active'),ended:n('ended'),trial:n('trial')}; st.uf=keep;
@@ -264,7 +348,7 @@
     var pick0=rows.filter(function(r){ return !paid(r); }), allSel=pick0.length>0&&pick0.every(function(r){ return st.sel[r.uid]; });
     var sbox='<div class="du-rsw"><input type="search" class="du-s du-rs" data-f="rq" placeholder="Search these users" value="'+esc(st.rq)+'" autocapitalize="off" autocomplete="off" aria-label="Search these users"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></div>';
     var busy=(f==='all'&&st.tall.busy)||(f==='date'&&st.dall.busy);
-    return bar+rh(f==='all'?cnt(rows.length,more):rows.length+(more?'+':''),'ds-rf',false,false)+sbox+'<div class="du-rl">'+(!rows.length?(busy?'':'<div class="gr-n">'+((st.rq||'').trim()?'No one matches what you typed.':'No one in this filter.')+'</div>'):(pick0.length?'<button type="button" role="checkbox" aria-checked="'+allSel+'" class="du-sa" data-a="sel-all"><span class="du-ck'+(allSel?' on':'')+'" aria-hidden="true">'+(allSel?'\u2713':'')+'</span><b>Select all</b><small>'+(function(){ var c=pick0.filter(function(r){ return st.sel[r.uid]; }).length; return c?c+' selected':'None selected'; })()+'</small></button>':'')
+    return bar+rh(f==='all'?cnt(rows.length,more):rows.length+(more?'+':''),'ds-rf',false,false)+sbox+'<div class="du-rl">'+(!rows.length?(busy?'':'<div class="gr-n">'+((st.rq||'').trim()?'No one matches what you typed.':'No one in this filter.')+'</div>'):(pick0.length?'<div class="du-sar"><button type="button" role="checkbox" aria-checked="'+allSel+'" class="du-sa" data-a="sel-all"><span class="du-ck'+(allSel?' on':'')+'" aria-hidden="true">'+(allSel?'\u2713':'')+'</span><b>Select all</b><small>'+(function(){ var c=selList().length; return c?c+' selected':'None selected'; })()+'</small></button>'+actsHtml()+'</div>'+linkHtml(f,more,rows,allSel):'')
       +rows.map(trRow).join(''))+(busy?'<div class="gr-n">'+(need()?'Searching all users…':'Loading…')+'</div>':moreBtn(hasMore('trials')))+'</div>';
   }
   var PLN={trial:'Free',premium:'Premium',guest:'Guest'};
@@ -337,7 +421,7 @@
       if(tmode()==='del'&&!st.del.rows.length&&!st.del.busy&&!st.del.err) setTimeout(loadDel,0);
       if(st.pick&&!st.pall.rows.length&&!st.pall.busy&&!st.pall.err) setTimeout(function(){ loadAll('play'); },0);
       return filterBar()
-        +'<div class="du-res">'+tRes()+'</div>'+tForm();
+        +'<div class="du-res">'+resHtml('trials')+'</div>'+tForm();
     }
     if(st.pf==='all'&&!st.pall.rows.length&&!st.pall.busy&&!st.pall.err) setTimeout(function(){ loadAll('play'); },0);
     return '<button type="button" class="du-pb" data-a="play-open"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg><span>Open Play Console</span><b>\u2197</b></button>'
@@ -444,8 +528,8 @@
     else if(a==='pl'){ st.pick=true; st.pl=b.dataset.v; st.tn=PG; paint(); if(tmode()==='all') loadAll('trials'); }
     else if(a==='plan-pick'){ plOpen=!plOpen; paint(); }
     else if(a==='plan-set'){ plOpen=false; if(st.ef.plan!==b.dataset.v) st.ef.plan=b.dataset.v; paint(); }
-    else if(a==='fm'){ st.pick=true; var v=b.dataset.v; if(v===st.fm) v=''; st.fm=v; st.tn=PG; st.sel={}; st.rq=''; if(v!=='plan'){ st.pl=''; st.sbo=false; st.xo=false; st.dlo=false; st.xb=''; } if(v!=='email'){ st.tq=''; st.trows=null; st.tbusy=false; st.terr=''; } if(v!=='date'){ st.df=''; st.dt=''; st.dall={rows:[],busy:false,more:false,err:''}; } paint(); if(tmode()==='all') loadAll('trials'); }
-    else if(a==='dm'){ st.dm=b.dataset.v; st.sel={}; if(st.df) loadDate(false); else paint(); }
+    else if(a==='fm'){ st.selAll=false; st.pick=true; var v=b.dataset.v; if(v===st.fm) v=''; st.fm=v; st.tn=PG; st.sel={}; st.rq=''; if(v!=='plan'){ st.pl=''; st.sbo=false; st.xo=false; st.dlo=false; st.xb=''; } if(v!=='email'){ st.tq=''; st.trows=null; st.tbusy=false; st.terr=''; } if(v!=='date'){ st.df=''; st.dt=''; st.dall={rows:[],busy:false,more:false,err:''}; } paint(); if(tmode()==='all') loadAll('trials'); }
+    else if(a==='dm'){ st.dm=b.dataset.v; st.sel={}; st.selAll=false; if(st.df) loadDate(false); else paint(); }
     else if(a==='sbo'){ st.pick=true; st.sbo=!st.sbo; if(st.sbo) st.dlo=false; st.tn=PG; paint(); if(!st.sbo&&st.tq.trim()) find('trials'); }
     else if(a==='dlo'){ st.pick=true; st.dlo=!st.dlo; if(st.dlo){ st.sbo=false; st.xo=false; st.xb=''; } st.tn=PG; paint(); }
     else if(a==='xo'){ st.pick=true; st.xo=!st.xo; if(st.xo) st.dlo=false; st.xb=''; st.tn=PG; if(st.xo&&st.ext===null) loadExt(); paint(); }
@@ -455,10 +539,13 @@
     else if(a==='tf'){ if(st.sec==='play'){ st.pf=b.dataset.v; st.pn=PG; if(st.pf==='all'){ st.pall={rows:[],busy:false,more:true,err:''}; } paint(); } }
     else if(a==='more'){ if(st.sec==='play'){ if(st.pf==='all') loadAll('play'); else { st.pn+=PG; paint(); } } else { if(tmode()==='del') loadDel(); else if(tmode()==='all') loadAll('trials'); else if(tmode()==='date') loadDate(true); else { st.tn+=PG; paint(); } } }
     else if(a==='sec'){ st.sec=b.dataset.s; st.edit=''; st.draft=null; paint(); }
-    else if(a==='pick'){ var u=b.dataset.u, row=curRows().filter(function(x){ return x.uid===u; })[0]; if(row&&!paid(row)){ if(st.sel[u]) delete st.sel[u]; else st.sel[u]=row; st.emsg=''; paint(); } }
-    else if(a==='uf'){ st.uf=b.dataset.v; paint(); if(need()) loadRest(); }
-    else if(a==='sel-all'){ var rr=qRows(curRows().filter(function(x){ return !paid(x)&&ufTest(x); })), all=rr.every(function(x){ return st.sel[x.uid]; }); rr.forEach(function(x){ if(all) delete st.sel[x.uid]; else st.sel[x.uid]=x; }); st.emsg=''; paint(); }
-    else if(a==='sel-clear'){ st.sel={}; st.emsg=''; paint(); }
+    else if(a==='pick'){ st.selAll=false; var u=b.dataset.u, row=curRows().filter(function(x){ return x.uid===u; })[0]; if(row&&!paid(row)){ if(st.sel[u]) delete st.sel[u]; else st.sel[u]=row; st.emsg=''; paint(); } }
+    else if(a==='uf'){ st.uf=b.dataset.v; st.selAll=false; paint(); if(need()) loadRest(); }
+    else if(a==='sel-all'){ st.selAll=false; var rr=qRows(curRows().filter(function(x){ return !paid(x)&&ufTest(x); })), all=rr.every(function(x){ return st.sel[x.uid]; }); rr.forEach(function(x){ if(all) delete st.sel[x.uid]; else st.sel[x.uid]=x; }); st.emsg=''; paint(); }
+    else if(a==='sel-clear'){ st.sel={}; st.selAll=false; st.emsg=''; paint(); }
+    else if(a==='sel-every'){ st.selAll=true; selLoaded(); paint(); loadRest(); }
+    else if(a==='act-del'||a==='act-off'||a==='act-on') actClick(a.slice(4));
+    else if(a==='sum-x'){ st.sum=null; paint(); }
     else if(a==='ext-save'){ extSave(); }
     else if(a==='jump'){ st.sec='grants'; st.q=b.dataset.e||''; paint(); }
     else if(a==='fb-open'){ try{ window.open('https://console.firebase.google.com/project/ayubase6/overview','_blank'); }catch(x){} }
@@ -471,13 +558,13 @@
   }
   function input(e){
     var f=e.target&&e.target.dataset&&e.target.dataset.f;
-    if(f==='df'||f==='dt'){ st[f]=e.target.value; st.rq=''; st.sel={}; st.dall={rows:[],busy:false,more:false,err:''}; if(st.df) loadDate(false); else paint(); return; }
+    if(f==='df'||f==='dt'){ st[f]=e.target.value; st.rq=''; st.sel={}; st.selAll=false; st.dall={rows:[],busy:false,more:false,err:''}; if(st.df) loadDate(false); else paint(); return; }
     if(f==='ep'){ st.ef.plan=e.target.value; paint(); return; }
     if(f==='es'){ var was=startLater(); st.ef.start=e.target.value; if(was!==startLater()) paint(); return; }
     if(f==='ee'){ st.ef.end=e.target.value; return; }
     if(f==='ed'){ st.ef.days=e.target.value; return; }
-    if(f==='rq'){ st.rq=e.target.value; rqApply(); if(need()) loadRest(); return; }
-    if(f==='tq'||f==='pq'){ var sec=f==='pq'?'play':'trials'; st[f]=e.target.value; if(f==='pq'){ st.pn=PG; if(st.pf!=='search'){ st.pf='search'; paint(); var _i=host.querySelector('[data-f=pq]'); if(_i){ _i.focus(); } } } else { st.tn=PG; st.rq=''; } clearTimeout(tmr[sec]); tmr[sec]=setTimeout(function(){ find(sec); },350); return; }
+    if(f==='rq'){ st.rq=e.target.value; st.selAll=false; rqApply(); if(need()) loadRest(); return; }
+    if(f==='tq'||f==='pq'){ var sec=f==='pq'?'play':'trials'; st[f]=e.target.value; if(f==='pq'){ st.pn=PG; if(st.pf!=='search'){ st.pf='search'; paint(); var _i=host.querySelector('[data-f=pq]'); if(_i){ _i.focus(); } } } else { st.tn=PG; st.rq=''; st.selAll=false; } clearTimeout(tmr[sec]); tmr[sec]=setTimeout(function(){ find(sec); },350); return; }
     if(e.target&&e.target.dataset&&e.target.dataset.f==='q'){ var pos=e.target.selectionStart; st.q=e.target.value; paint(); var i=host.querySelector('[data-f=q]'); if(i){ i.focus(); try{ i.setSelectionRange(pos,pos); }catch(x){} } } }
   window.ayuGrantsUI={
     mount:function(el,mine){
