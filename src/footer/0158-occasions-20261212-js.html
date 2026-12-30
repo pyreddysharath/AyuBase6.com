@@ -84,9 +84,7 @@
   if(document.readyState==='complete') start(); else window.addEventListener('load',start);
   document.addEventListener('visibilitychange',function(){ if(!document.hidden){ try{ check(); }catch(e){} } });
   window.ayuOccCheck=function(){ return check(true); };
-  window.ayuOccInfo=function(){   // Admin: what this phone holds right now (shown under "Update now")
-    var l=clean(jp(K_META,{}).j), n=l.length, o=active(l); if(!o) return Promise.resolve('No festival is active today ('+n+' saved).');
-    return openCache().then(function(c){ return c.match(RAW+imgPath(o)); }).then(function(r){ return o.id+' is active until '+o.end+(r?', picture saved.':', picture NOT saved.'); }).catch(function(){ return o.id+' is active until '+o.end+'.'; });
-  };   // Admin: "Update now" on the Festival wishes card makes this phone read the festival list straight away
+  window.ayuOccInfo=function(){ var o=active(clean(jp(K_META,{}).j)); return o?{id:o.id,folder:o.folder,start:o.start,end:o.end}:null; };   // Admin: the occasion this phone shows today (null = the default look)
+  // Admin: "Update now" on the Festival wishes card makes this phone read the festival list straight away
 })();
 </script>
