@@ -87,14 +87,14 @@
   }
   function top(){
     var d=st.dash, adj=st.adj||{running:0,ending:0}, g=st.rows?st.rows.filter(function(r){ return !/^_/.test(r.email); }).length:st.gc;
-    var at=d&&d.at?(new Date(d.at).toDateString()===new Date().toDateString()?'':new Date(d.at).toLocaleDateString('en-GB',{day:'numeric',month:'short'})+', ')+new Date(d.at).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}):'';
+    var at=d&&d.at?(new Date(d.at).toDateString()===new Date().toDateString()?'':new Date(d.at).toLocaleDateString('en-GB',{day:'numeric',month:'short'})+', ')+new Date(d.at).toLocaleTimeString('en-GB', {hour:'2-digit',minute:'2-digit',hour12:false}):'';
     var m=function(l,v,c,bg,w){ return '<div class="du-m dm'+(w?' du-mw':'')+'" style="--dc:'+c+';--db:'+bg+'"><span>'+l+'</span><b>'+v+'</b></div>'; };
     // the numbers change only when the new ones are complete (counts AND the grant adjustment): while a refresh is running the last complete numbers stay, so nothing shows a raw number first and then jumps
     if(d&&st.adj) st.last={run:Math.max(0,d.running-st.adj.running),en:Math.max(0,d.ending-st.adj.ending),subs:d.subs,subsEnding:d.subsEnding,del:d.deleted,trials:d.trials,at:d.at};
     var L=st.last||null;
-    if(L) at=(new Date(L.at).toDateString()===new Date().toDateString()?'':new Date(L.at).toLocaleDateString('en-GB',{day:'numeric',month:'short'})+', ')+new Date(L.at).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
+    if(L) at=(new Date(L.at).toDateString()===new Date().toDateString()?'':new Date(L.at).toLocaleDateString('en-GB',{day:'numeric',month:'short'})+', ')+new Date(L.at).toLocaleTimeString('en-GB', {hour:'2-digit',minute:'2-digit',hour12:false});
     var run=L?L.run:null, en=L?L.en:null;
-    var h='<div class="du-d"><div class="du-dh">Dashboard<small>'+(st.dbusy?'Loading…':(at?'Updated '+esc(at):''))+'<button type="button" class="du-rf'+(st.dbusy?' spin':'')+'" data-a="ds-rf" aria-label="Refresh the numbers" title="Refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.7-6"/><path d="M20 4v5h-5"/></svg></button></small></div>'
+    var h='<div class="du-d"><div class="du-dh">Dashboard<small>'+(st.dbusy?'Loading…':(at?'Last updated '+esc(at):''))+'<button type="button" class="du-rf'+(st.dbusy?' spin':'')+'" data-a="ds-rf" aria-label="Refresh the numbers" title="Refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.7-6"/><path d="M20 4v5h-5"/></svg></button></small></div>'
       +(st.derr?'<div class="gr-e">'+esc(st.derr)+'</div>':'')
       +'<div class="du-g2 dg">'+m('Trials',num(run),'#13806c','#e3f4ef')+m('Trial ends in 7 days',num(en),'#13806c','#e3f4ef')
       +m('Subscribed',num(L&&L.subs),'#2f6fb5','#e1ecf9')+m('Subscription ends in 7 days',num(L&&L.subsEnding),'#2f6fb5','#e1ecf9')
