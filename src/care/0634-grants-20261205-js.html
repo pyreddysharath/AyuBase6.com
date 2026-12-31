@@ -46,14 +46,14 @@
     setTimeout(function(){ fin({error:'offline'}); },12000);   // never stay on "loading" for ever
     try{ a.grantsList().then(fin,function(){ fin({error:'offline'}); }); }catch(x){ fin({error:'offline'}); }
   }
-  function errTxt(e){ return e==='denied'?'Not allowed. Publish the updated Firestore rules (firebase/SETUP.md in the app repository), then tap ↻.':e==='signin'?'Sign in first.':e==='offline'?'Could not reach the server. Check the internet and tap ↻.':'Could not load the list.'; }
+  function errTxt(e){ return e==='denied'?'Not allowed. Publish the updated Firestore rules (firebase/SETUP.md in the app repository), then tap ↻.':e==='signin'?'Sign-in not accepted. Sign in again, then retry.':e==='offline'?'Could not reach the server. Check the internet and tap ↻.':'Could not load the list.'; }
   function blank(){ return {email:'',plan:'premium',start:'',expiry:'',days:'',admin:false,isNew:true}; }
   function fromRow(r){ return {email:r.email,plan:planOf(r),start:dstr(r.start),expiry:dstr(r.expiry),days:r.days>0?String(r.days):'',admin:!!r.admin,isNew:false}; }
   function form(){
     var d=st.draft, own=!d.isNew && d.email===me;
     return '<div class="gr-ed">'
       +'<label>Email<input type="email" data-f="email" value="'+esc(d.email)+'" placeholder="name@gmail.com" autocapitalize="off" autocomplete="off"'+(d.isNew?'':' readonly')+'></label>'
-      +'<label>Plan<select data-f="plan">'+[['premium','Premium'],['trial','Trial'],['guest','Guest']].map(function(o){ return '<option value="'+o[0]+'"'+(d.plan===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select></label>'
+      +'<label>Plan<select data-f="plan">'+[['guest','Guest'],['trial','Trial'],['premium','Premium']].map(function(o){ return '<option value="'+o[0]+'"'+(d.plan===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select></label>'
       +'<div class="gr-2"><label>Starts<input type="date" data-f="start" value="'+esc(d.start)+'"></label><label>Ends<input type="date" data-f="expiry" value="'+esc(d.expiry)+'"></label></div>'
       +'<label>Days <small>(optional, counted from the start)</small><input type="number" min="1" max="36500" inputmode="numeric" data-f="days" value="'+esc(d.days)+'"></label>'
       +'<small class="gr-hint">Leave Ends and Days empty for Lifetime (Premium).</small>'
@@ -283,10 +283,12 @@
     var gone=Math.min(5,Math.max(0,(Date.now()-(p.at||Date.now()))/1000));
     return '<div id="du-undo" class="'+(p.kind==='del'?'red':p.kind==='off'?'amb':'')+'" role="status"><span>'+nUsers(p.list.length)+' '+(p.kind==='del'?'deleted':p.kind==='off'?'deactivated':'activated')+'</span><button type="button" data-a="undo">Undo</button><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" style="animation-delay:-'+gone.toFixed(2)+'s"/></svg></div>';
   }
+  // what the report lists for each person: name, email and the details line shown in the list
+  function recDet(r){ var h=trRow(r), m=h.match(/<b>(.*?)<\/b>/), e=h.match(/<em class="du-ml">(.*?)<\/em>/), l=h.match(/<em>(.*?)<\/em>/); return {n:m?m[1]:'',e:e?e[1]:'',l:l?l[1]:'',k:r.email}; }
   function hideUndo(){}
   function startAct(kind,list,skipped){
     flushPend();
-    var p={kind:kind,list:list,skipped:skipped};
+    var p={kind:kind,list:list,skipped:skipped,det:list.map(recDet)};
     p.t=setTimeout(function(){ runAct(p); },5000); p.at=Date.now(); st.pend=p; st.sum=null;
     list.forEach(function(r){ delete st.sel[r.uid]; if(kind==='del') st.hide[r.uid]=true; else { r._b0=!!r.blocked; r._t0=r.blockedAt; r.blocked=(kind==='off'); r.blockedAt=r.blocked?Date.now():0; } });
     st.selAll=false; paint();
@@ -307,7 +309,7 @@
       if(err) failed=p.list.map(function(r){ return r.email; });
       if(failed.length) revert(p,failed);
       if(p.kind==='del'){ var ids={}; p.list.forEach(function(r){ if(failed.indexOf(r.email)<0) ids[r.uid]=true; }); dropRows(ids); }
-      st.sum={kind:p.kind,n:done,fail:failed,why:err||(failed.length?'denied':''),skipped:p.skipped,t:Date.now()};
+      st.sum={kind:p.kind,n:done,fail:failed,why:err||(failed.length?'denied':''),skipped:p.skipped,t:Date.now(),rows:p.det.filter(function(d){ return failed.indexOf(d.k)<0; })};
       paint();
     }
     if(!fn){ fin({error:'offline'}); return; }
@@ -315,10 +317,11 @@
   }
   function sumHtml(){
     var m=st.sum; if(!m) return '';
-    var t=new Date(m.t), hm=('0'+t.getHours()).slice(-2)+':'+('0'+t.getMinutes()).slice(-2), verb=m.kind==='del'?'Deleted':m.kind==='off'?'Deactivated':'Activated';
-    var why=m.why==='denied'?'no permission yet (publish the Firestore rules)':'no connection';
-    return '<div class="du-sm" role="status"><button type="button" class="du-smx" data-a="sum-x" aria-label="Close this summary">\u00d7</button><b>'+(m.n?verb+' '+nUsers(m.n):'Nothing was changed')+'</b><small>'+hm+'</small>'
-      +(m.fail.length?'<div class="du-smf">'+nUsers(m.fail.length)+' could not be changed: '+why+'<details><summary>Show</summary>'+esc(m.fail.join(', '))+'</details></div>':'')
+    var t=new Date(m.t), hm=('0'+t.getHours()).slice(-2)+':'+('0'+t.getMinutes()).slice(-2), verb=m.kind==='del'?'Deleted':m.kind==='off'?'Deactivated':m.kind==='plan'?'Saved':'Activated';
+    var why=m.why==='denied'?'no permission yet (publish the Firestore rules)':m.why==='signin'?'the sign-in was not accepted for this save (sign in again, then try again)':'no connection';
+    var det=(m.rows&&m.rows.length)?'<details class="du-smd"><summary>Show details</summary><div class="du-sml">'+m.rows.map(function(d){ return '<div><b>'+d.n+'</b>'+(d.e?'<span>'+d.e+'</span>':'')+(d.l?'<span>'+d.l+'</span>':'')+'</div>'; }).join('')+'</div></details>':'';
+    return '<div class="du-sm" role="status"><button type="button" class="du-smx" data-a="sum-x" aria-label="Close this report">\u00d7</button><b>'+(m.n?verb+' '+nUsers(m.n):'Nothing was changed')+'</b><small>'+hm+'</small>'+det
+      +(m.fail.length?'<div class="du-smf">'+nUsers(m.fail.length)+' could not be '+(m.kind==='plan'?'saved':'changed')+': '+why+'<details><summary>Show</summary>'+esc(m.fail.join(', '))+'</details></div>':'')
       +(m.skipped?'<div class="du-smf">'+nUsers(m.skipped)+' skipped: subscribed or with a grant</div>':'')+'</div>';
   }
   function actClick(kind){
@@ -367,15 +370,15 @@
     return bar+rh(f==='all'?cnt(rows.length,more):rows.length+(more?'+':''),'ds-rf',false,false)+sbox+'<div class="du-rl">'+(!rows.length?(busy?'':undoHtml()+'<div class="gr-n">'+((st.rq||'').trim()?'No one matches what you typed.':'No one in this filter.')+'</div>'):(pick0.length?barHtml(f,more,rows,allSel)+cfHtml()+undoHtml():'')
       +rows.map(trRow).join(''))+(busy?'<div class="gr-n">'+(need()?'Searching all users…':'Loading…')+'</div>':moreBtn(hasMore('trials')))+'</div>';
   }
-  var PLN={trial:'Free',premium:'Premium',guest:'Guest'};
+  var PLN={trial:'Trial',premium:'Premium',guest:'Guest'};
   var plOpen=false;   // the Plan list under its field is open
   function startLater(){ var sm=dms(st.ef.start,false); if(!sm||sm<=dms(dstr(Date.now()),false)) return false; return Object.keys(st.sel).some(function(k){ var g=grantOf(st.sel[k].email); return g&&!/^_/.test(g.email); }); }
   function tForm(){
     var n=Object.keys(st.sel).length; if(!n){ plOpen=false; return ''; }
     var f=st.ef;
     return '<div class="du-sl"><b>Give a plan</b><span class="du-sn">'+n+(n===1?' person':' people')+'</span><button type="button" data-a="sel-clear">Clear</button></div>'
-      +'<div class="gr-ed du-fm"><div class="du-plwrap"><label><span class="fz">Plan</span><button type="button" class="du-plsel'+(plOpen?' open':'')+'" data-a="plan-pick" aria-haspopup="listbox" aria-expanded="'+plOpen+'"><span>'+esc(PLN[f.plan]||'Free')+'</span></button></label>'
-      +(plOpen?'<div class="du-plist" role="listbox">'+['trial','premium','guest'].map(function(v){ return '<button type="button" role="option" class="du-pli'+(f.plan===v?' on':'')+'" aria-selected="'+(f.plan===v)+'" data-a="plan-set" data-v="'+v+'">'+PLN[v]+'</button>'; }).join('')+'</div>':'')+'</div>'
+      +'<div class="gr-ed du-fm"><div class="du-plwrap"><label><span class="fz">Plan</span><button type="button" class="du-plsel'+(plOpen?' open':'')+'" data-a="plan-pick" aria-haspopup="listbox" aria-expanded="'+plOpen+'"><span>'+esc(PLN[f.plan]||'Trial')+'</span></button></label>'
+      +(plOpen?'<div class="du-plist" role="listbox">'+['guest','trial','premium'].map(function(v){ return '<button type="button" role="option" class="du-pli'+(f.plan===v?' on':'')+'" aria-selected="'+(f.plan===v)+'" data-a="plan-set" data-v="'+v+'">'+PLN[v]+'</button>'; }).join('')+'</div>':'')+'</div>'
       +'<label class="du-dy"><span class="fz">Days (optional)</span><input type="number" min="1" max="36500" inputmode="numeric" data-f="ed" placeholder="from the start" title="Counted from the start date" value="'+esc(f.days)+'"></label>'
       +'<div class="gr-2"><label><span class="fz">Starts</span><input type="date" data-f="es" min="'+dstr(Date.now())+'" value="'+esc(f.start||'')+'"> </label><label><span class="fz">Ends</span><input type="date" data-f="ee" min="'+esc(f.start&&f.start>dstr(Date.now())?f.start:dstr(Date.now()))+'" value="'+esc(f.end)+'"></label></div>'
       +(startLater()?'<div class="gr-hint">Some selected people already have a plan row. It is replaced now, and the new plan starts on the Starts date.</div>':'')
@@ -395,7 +398,7 @@
       :dt?'<div class="du-sub"><div class="du-fbyl du-fp"><span>Date</span></div>'+radios([['start','Joined'],['endAt','Ends'],['blockedAt','Deactivated']],st.dm,'dm')
        +'</div><div class="du-sub"><div class="du-fbyl du-fgap"><span>Range</span></div><div class="du-dr"><label class="du-dl"><small>From</small><input type="date" data-f="df" value="'+esc(st.df)+'"></label><label class="du-dl"><small>To</small><input type="date" data-f="dt" value="'+esc(st.dt)+'"></label></div>'
        +'<small class="du-dn">Leave To empty for everything from the From date.</small></div>'
-      :'<div class="du-sub"><div class="du-fbyl du-fp"><span>Plan</span></div>'+radios([['all','All'],['free','Free'],['guest','Guest'],['premium','Premium'],['lifetime','Lifetime']],st.pl,'pl')
+      :'<div class="du-sub"><div class="du-fbyl du-fp"><span>Plan</span></div>'+radios([['all','All'],['guest','Guest'],['free','Trial'],['premium','Premium'],['lifetime','Lifetime']],st.pl,'pl')
        +'</div><div class="du-sub"><div class="du-fbyl du-fgap"><span>Only</span></div>'+'<div class="du-oc">'+cb('sbo',st.sbo,'Subscribed',st.dash?st.dash.subs:null)+cb('xo',st.xo,'Extended',st.ext?n:null)+cb('bko',st.bko,'Deactivated',null)+cb('dlo',st.dlo,'Deleted',st.dash&&st.dash.deleted!=null?st.dash.deleted:null)+'</div>'+sub+'</div>';
     return '<div class="du-sect du-find"><div class="du-ft">Find users</div><div class="du-fnd"><span>Find by</span>'+radios([['plan','Plan'],['email','Email'],['date','Date']],st.fm,'fm')+'</div>'
       +(st.fm?'<div class="du-fcard">'+body+'</div>':'')+'</div>';
@@ -409,7 +412,7 @@
     if(startMs&&endMs&&endMs<startMs){ st.emsg='Ends must be on or after Starts.'; paint(); return; }
     if(f.plan==='trial'&&!endMs&&!(days>0)){ st.emsg='Enter Ends or Days.'; paint(); return; }
     st.ebusy=true; st.emsg=''; paint();
-    var okN=0, bad='';
+    var okN=0, bad='', badE=[], badK='', done=[];
     var chain=list.reduce(function(p,r){ return p.then(function(){
       var q;
       var g0=grantOf(r.email), hasG=!!(g0&&!/^_/.test(g0.email));
@@ -418,12 +421,13 @@
         q=a.trialExtend({uid:r.uid,from:from,to:to});
       } else { var g=grantOf(r.email);
         q=a.grantSave({email:r.email,plan:f.plan,start:startMs||0,expiry:endMs,days:days||0,admin:!!(g&&g.admin)}); }
-      return q.then(function(x){ if(x&&x.ok) okN++; else if(!bad) bad=errTxt(x&&x.error); },function(){ if(!bad) bad=errTxt('offline'); });
+      return q.then(function(x){ if(x&&x.ok){ okN++; var d=recDet(r); d.l=(PLN[f.plan]||'Trial')+(days?' · '+days+' days':'')+(endMs?' · Ends '+fmtD(endMs):''); done.push(d); } else { if(!bad) bad=errTxt(x&&x.error); if(!badK) badK=(x&&x.error)||''; badE.push(r.email); } },function(){ if(!bad) bad=errTxt('offline'); if(!badK) badK='offline'; badE.push(r.email); });
     }); },Promise.resolve());
     chain.then(function(){
       st.ebusy=false;
       if(okN===list.length){ st.sel={}; st.emsg=''; st.ef={plan:'trial',start:'',end:'',days:''}; }
       else st.emsg='Saved '+okN+' of '+list.length+'. '+bad;
+      st.sum={kind:'plan',n:okN,fail:badE,why:badK,skipped:0,t:Date.now(),rows:done};
       st.adj=null; load(true); loadExt(); st.dash=null; loadStats(); if(tmode()==='search') find('trials'); paint();
     });
   }
