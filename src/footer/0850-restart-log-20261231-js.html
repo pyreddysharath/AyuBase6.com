@@ -28,6 +28,21 @@ html body #sec-app #au-dbg i{font-style:normal;font-weight:800}
   var ev={t:now,k:'start',away:hide?now-hide:-1,how:alive?'reloaded in place':(hide?'rebuilt from scratch':'first start'),nav:nav,keep:kp&&kp.t?kp.t+' ('+dur(now-kp.at)+' old)':'none'};
   add(ev);
   setTimeout(function(){ try{ var a=log(), l=a[a.length-1]; if(l && l.t===ev.t){ l.tab=tabNow()||'?'; put(K,JSON.stringify(a)); paint(); } }catch(e){} },2500);
+  // why Android ended the previous run (Android 11+ keeps this record) and whether this is a new process; asked of the app once it is ready
+  function why(n){
+    try{
+      var N=window.ayuNative; if(!N||!N.lastExit){ if(n<3) setTimeout(function(){ why(n+1); },2500); return; }
+      N.lastExit().then(function(x){
+        if(!x) return; var a=log(), l=a[a.length-1]; if(!l||l.t!==ev.t) return;
+        var e=x.exits&&x.exits[0], fresh=x.procStart&&(ev.t-x.procStart<30000), p=[];
+        p.push(fresh?'new process':'same process');
+        if(x.savedState) p.push('screen restored by Android');
+        if(fresh&&e) p.push('previous run ended: '+e.why+' at '+clock(e.at)+(e.desc?' ('+e.desc+')':''));
+        l.px=p.join(' · '); put(K,JSON.stringify(a)); paint();
+      }).catch(function(){});
+    }catch(e){}
+  }
+  setTimeout(function(){ why(0); },2600);
   document.addEventListener('visibilitychange',function(){
     var t=Date.now();
     if(document.hidden){ put(H,String(t)); return; }
@@ -37,7 +52,7 @@ html body #sec-app #au-dbg i{font-style:normal;font-weight:800}
   window.addEventListener('pagehide',function(){ put(H,String(Date.now())); });
   function line(e){
     var s='<i>'+clock(e.t)+'</i> · ';
-    if(e.k==='start') s+='opened'+(e.away>=0?' after '+dur(e.away)+' away':'')+' · '+esc(e.how)+(e.nav?' ('+esc(e.nav)+')':'')+' · tab '+esc(e.tab||'…')+' · kept tab: '+esc(e.keep);
+    if(e.k==='start') s+='opened'+(e.away>=0?' after '+dur(e.away)+' away':'')+' · '+esc(e.how)+(e.nav?' ('+esc(e.nav)+')':'')+' · tab '+esc(e.tab||'…')+' · kept tab: '+esc(e.keep)+(e.px?' · '+esc(e.px):'');
     else s+='back after '+dur(e.away)+' · '+esc(e.how)+' · tab '+esc(e.tab||'?');
     return '<div>'+s+'</div>';
   }
