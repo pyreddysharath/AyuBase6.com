@@ -30,14 +30,14 @@
   setInterval(function(){
     var now=Date.now(), g=document.querySelector('#alerts-panel .ayu-rem-group'); if(!g||document.hidden) return;
     var list=[].slice.call(g.querySelectorAll('.alert-card')).filter(function(c){ return c.id!=='reminder-hours-card' && c.querySelector('.alert-card-hdr'); });
-    var q=document.getElementById('ayu-qt'); if(q&&q.querySelector('.qt-top[aria-expanded="true"]')) list.push(q);
+    var q=document.getElementById('ayu-qt'); if(q&&q.querySelector('.qt-top[aria-expanded="true"],.qt-i[aria-expanded="true"]')) list.push(q);
     list.forEach(function(c){
       var isQ=c.id==='ayu-qt', open=isQ||!c.classList.contains('collapsed');
       if(!open){ seen.delete(c); return; }
       if(!seen.has(c)){ seen.set(c,now); return; }
       if(now-seen.get(c)<IDLE||stillBusy(c)) return;
       seen.delete(c);
-      var h=isQ?c.querySelector('.qt-top'):c.querySelector('.alert-card-hdr'); if(h) h.click();
+      if(isQ){ if(window.ayuQtClose) window.ayuQtClose(); return; } var h=c.querySelector('.alert-card-hdr'); if(h) h.click();
     });
   },5000);
 })();

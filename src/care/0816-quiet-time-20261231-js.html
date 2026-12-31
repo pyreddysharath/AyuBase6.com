@@ -5,11 +5,14 @@ html body #alerts-panel #ayu-qt .qt-top{position:relative;display:flex;flex-dire
 html body #alerts-panel #ayu-qt .qt-side{flex:none;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:7px;padding:11px 62px 0 16px;color:#fff}
 html body #alerts-panel #ayu-qt .qt-side svg{width:18px;height:18px;flex:none}
 html body #alerts-panel #ayu-qt .qt-vt{font-size:15px;font-weight:800;line-height:1.15;white-space:nowrap}
-html body #alerts-panel #ayu-qt .qt-mid{flex:1;min-width:0;padding:3px 44px 10px 41px;color:#fff;display:flex;flex-direction:column;justify-content:center;gap:5px;font-weight:900;line-height:1.1}
+html body #alerts-panel #ayu-qt .qt-mid{flex:1;min-width:0;padding:3px 72px 10px 41px;color:#fff;display:flex;flex-direction:column;justify-content:center;gap:5px;font-weight:900;line-height:1.1}
 html body #alerts-panel #ayu-qt.qt-off .qt-mid{opacity:.5}
 html body #alerts-panel #ayu-qt .qt-mid div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html body #alerts-panel #ayu-qt .qt-mid small{font-size:.5em;font-weight:800}
 html body #alerts-panel #ayu-qt .qt-mid .qt-more{font-size:11px;font-weight:800;opacity:.85}
+html body #alerts-panel #ayu-qt .qt-i{appearance:none;-webkit-appearance:none;position:absolute;right:44px;bottom:10px;width:22px;height:22px;padding:0;margin:0;border:1.5px solid #fff;border-radius:50%;background:transparent;color:#fff;font:italic 700 13px/1 Georgia,'Times New Roman',serif;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:none;-webkit-tap-highlight-color:transparent}
+html body #alerts-panel #ayu-qt .qt-i[aria-expanded="true"]{background:#fff;color:var(--qt-a)}
+html body #alerts-panel #ayu-qt .qt-note{padding:10px 14px;font-size:12.5px;line-height:1.45;font-weight:600;color:var(--qt-ink);border-bottom:1px solid color-mix(in srgb,var(--qt-a) 22%,#fff)}
 html body #alerts-panel #ayu-qt .qt-ch{color:#fff;position:absolute;right:12px;bottom:10px;width:22px;height:22px;transition:transform .15s}
 html body #alerts-panel #ayu-qt.qt-open .qt-ch{transform:rotate(180deg)}
 html body #alerts-panel #ayu-qt .qt-msw{position:absolute;top:10px;right:12px}
@@ -47,7 +50,7 @@ html body #alerts-panel #ayu-qt .qt-add{appearance:none;-webkit-appearance:none;
 (function(){
   'use strict';
   var Q=window.ayuQuiet; if(!Q) return;
-  var bar=null, open=false;
+  var bar=null, open=false, info=false;
   var MOON='<svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>';
   var CHEV='<svg class="qt-ch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
   function v(t){ var m=/^(\d{1,2}):(\d{2})$/.exec(t||''); return m?(+m[1])*60+(+m[2]):0; }
@@ -74,7 +77,8 @@ html body #alerts-panel #ayu-qt .qt-add{appearance:none;-webkit-appearance:none;
     if(!bar) return;
     var S=Q.get(), on=S.w.filter(function(x){ return x.on!==false; });
     bar.classList.toggle('qt-open',open); bar.classList.toggle('qt-off',!S.on);
-    var h='<div class="qt-top" role="button" tabindex="0" aria-expanded="'+open+'" aria-label="Quiet time: '+(on.length?on.map(plain).join(', '):'off')+'"><div class="qt-side">'+MOON+'<span class="qt-vt">Quiet Time</span></div><div class="qt-mid">'+mid(S)+'</div><span class="qt-msw">'+sw(S.on,'Quiet time','big')+'</span>'+CHEV+'</div>';
+    var h='<div class="qt-top" role="button" tabindex="0" aria-expanded="'+open+'" aria-label="Quiet time: '+(on.length?on.map(plain).join(', '):'off')+'"><div class="qt-side">'+MOON+'<span class="qt-vt">Quiet Time</span></div><div class="qt-mid">'+mid(S)+'</div><span class="qt-msw">'+sw(S.on,'Quiet time','big')+'</span><button type="button" class="qt-i" aria-label="About Quiet time" aria-expanded="'+info+'">i</button>'+CHEV+'</div>';
+    h+=(info?'<div class="qt-note">No break rings during these hours. When a quiet time ends, each break starts again from that moment. Eye Exercise times inside a quiet time are skipped. Your own breaks are not affected.</div>':'');
     h+='<div class="qt-body"'+(open?'':' hidden')+'>';
     S.w.forEach(function(w,i){
       h+='<div class="qt-row'+(w.on!==false?'':' qt-dim')+'" data-i="'+i+'"><span>From</span><button type="button" class="qt-b" data-k="s">'+f12(w.s)+'</button><span>to</span><button type="button" class="qt-b" data-k="e">'+f12(w.e)+'</button><span class="qt-sp"></span>'+sw(w.on!==false,'Quiet time '+(i+1))+'<button type="button" class="qt-x" aria-label="Remove">\u00D7</button></div>';
@@ -84,10 +88,12 @@ html body #alerts-panel #ayu-qt .qt-add{appearance:none;-webkit-appearance:none;
     bar.innerHTML=h;
   }
   function toggleOpen(){ open=!open; draw(); }
+  window.ayuQtClose=function(){ if(!open&&!info) return; open=false; info=false; draw(); };   // the 60-second idle close (Breaks tab)
   function wire(){
     bar.addEventListener('click',function(e){
       var S=Q.get(), t=e.target, row=t.closest&&t.closest('.qt-row');
       if(t.closest('.qt-msw')) return;   // the switch has its own change handler
+      if(t.closest('.qt-i')){ info=!info; draw(); return; }
       if(t.closest('.qt-top')){ toggleOpen(); return; }
       if(t.closest('.qt-add')){
         var last=S.w[S.w.length-1], a=last?Math.min(v(last.e)+60,1380):780;
@@ -119,7 +125,7 @@ html body #alerts-panel #ayu-qt .qt-add{appearance:none;-webkit-appearance:none;
   function place(){
     var g=document.querySelector('#alerts-panel .ayu-rem-group'), ar=g&&g.querySelector('#ayu-cb-addrow'); if(!ar) return false;
     if(!bar){ bar=document.createElement('div'); bar.id='ayu-qt'; draw(); wire(); }
-    if(ar.nextElementSibling!==bar) ar.after(bar);
+    if(ar.previousElementSibling!==bar) ar.before(bar);   // Quiet Time is the last card; the add and reset buttons come after it
     return true;
   }
   var obs=null, raf=0;
