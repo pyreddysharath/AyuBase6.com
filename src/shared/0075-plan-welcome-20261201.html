@@ -53,7 +53,8 @@ try{localStorage.removeItem("ayuBase6-sb");}catch(e){}
   full(true); setTimeout(function(){ if(!fin&&h.classList.contains('ayu-welcome-on')) full(true); },400); setTimeout(function(){ if(!fin&&h.classList.contains('ayu-welcome-on')) full(true); },1200);
   /* Android: the phone holds the whole screen as a picture while the page takes its top strip back, then fades it into the home page, so nothing jumps. Elsewhere: the plain fade. */
   function tlog(){ try{ var n=performance.getEntriesByType('navigation')[0]||{}, f=performance.getEntriesByName('first-contentful-paint')[0], r=function(x){ return x>0?(x/1000).toFixed(1):'?'; }; return 'first paint '+r(f&&f.startTime)+', structure '+r(n.domContentLoadedEventEnd)+', loaded '+r(n.loadEventEnd)+', page shown '+r(window.__ayuBootAt)+', launch done '+r(performance.now()); }catch(e){ return ''; } }
-  function snap(cb){ try{ var C=window.Capacitor; if(C&&C.nativePromise){ C.nativePromise('AyuReminders','launchFinish',{log:tlog()}).then(function(r){ cb(!!(r&&r.snap)); }).catch(function(){ cb(false); }); return; } }catch(e){} cb(false); }
+  function snap(cb){ var got=false; function back(v){ if(got) return; got=true; cb(v); } setTimeout(function(){ back(false); },2000);   /* the phone never answers while the app is out of sight: the launch screen must not wait for it */
+    try{ var C=window.Capacitor; if(C&&C.nativePromise){ C.nativePromise('AyuReminders','launchFinish',{log:tlog()}).then(function(r){ back(!!(r&&r.snap)); }).catch(function(){ back(false); }); return; } }catch(e){} back(false); }
   var bloomAt=0, bloomMs=700, noBloom=false;   /* app: the lotus blooms once while the page loads; the launch ends only after the bloom */
   function bloomLeft(){ if(!bloomAt||noBloom) return 0; return Math.max(0,bloomAt+bloomMs-performance.now()); }
   var gate0=0;
@@ -66,6 +67,11 @@ try{localStorage.removeItem("ayuBase6-sb");}catch(e){}
     if(document.hidden||!ret||!h.classList.contains('ayu-welcome-on')) return;
     try{ w.getAnimations({subtree:true}).forEach(function(x){ try{ x.finish(); }catch(e){} }); }catch(e){}
     noBloom=true; if(!fin) done();
+    setTimeout(function(){ if(h.classList.contains('ayu-welcome-on')){ full(false); h.classList.remove('ayu-welcome-on','ayu-wret'); w.classList.remove('aw-out'); } },900);
+  });
+  /* The launch has finished but its screen is still up when the app comes back to the front (it ended while the app was out of sight): it goes at once */
+  document.addEventListener('visibilitychange',function(){
+    if(document.hidden||!fin) return;
     setTimeout(function(){ if(h.classList.contains('ayu-welcome-on')){ full(false); h.classList.remove('ayu-welcome-on','ayu-wret'); w.classList.remove('aw-out'); } },900);
   });
   var ANDR=!!window.AYU_ANDROID, AD=ANDR?260:0;
