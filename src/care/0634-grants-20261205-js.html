@@ -6,7 +6,7 @@
   var SK='ayuAdmDash';
   function keep(){ try{ if(st.dash&&st.adj) localStorage.setItem(SK,JSON.stringify({dash:{trials:st.dash.trials,running:st.dash.running,ending:st.dash.ending,subs:st.dash.subs,subsEnding:st.dash.subsEnding,deleted:st.dash.deleted,at:st.dash.at||Date.now(),ok:true},adj:st.adj,gc:st.rows?st.rows.filter(function(r){ return !/^_/.test(r.email); }).length:st.gc})); }catch(e){} }
   function fresh(){ var o=fresh0(); try{ var k=JSON.parse(localStorage.getItem(SK)||'null'); if(k&&k.dash&&k.dash.ok){ o.dash=k.dash; o.adj=k.adj||null; o.gc=k.gc==null?null:+k.gc; } }catch(e){} return o; }
-  function fresh0(){ return {gc:null,rows:null,busy:false,err:'',q:'',edit:'',draft:null,msg:'',sec:'trials',pl:'',gpl:'all',adj:null,adjBusy:false,pf:'search',pn:10,tn:10,tall:{rows:[],busy:false,more:true,err:''},pall:{rows:[],busy:false,more:true,err:''},dash:null,dbusy:false,del:{rows:[],busy:false,more:true,err:''},dlo:false,derr:'',tq:'',rq:'',selAll:false,bko:false,sk:'start',sd:'asc',pend:null,sum:null,hide:{},dm:'start',df:'',dt:'',dall:{rows:[],busy:false,more:false,err:''},nm:{},trows:null,tbusy:false,terr:'',fm:'plan',pick:false,xo:false,sbo:false,xb:'',ext:null,extBusy:false,sel:{},ef:{plan:'trial',start:'',end:'',days:''},emsg:'',ebusy:false,pq:'',prows:null,pbusy:false,perr:''}; }
+  function fresh0(){ return {gc:null,rows:null,busy:false,err:'',q:'',edit:'',draft:null,msg:'',sec:'trials',pl:'',adj:null,adjBusy:false,pf:'search',pn:10,tn:10,tall:{rows:[],busy:false,more:true,err:''},pall:{rows:[],busy:false,more:true,err:''},dash:null,dbusy:false,del:{rows:[],busy:false,more:true,err:''},dlo:false,derr:'',tq:'',rq:'',selAll:false,bko:false,sk:'start',sd:'asc',pend:null,sum:null,hide:{},dm:'start',df:'',dt:'',dall:{rows:[],busy:false,more:false,err:''},nm:{},trows:null,tbusy:false,terr:'',fm:'plan',pick:false,xo:false,sbo:false,xb:'',ext:null,extBusy:false,sel:{},ef:{plan:'trial',start:'',end:'',days:''},emsg:'',ebusy:false,pq:'',prows:null,pbusy:false,perr:''}; }
   var st=fresh(), host=null, me='', tmr={};
   function playStats(){
     function f(d){ return d.getFullYear()+'_'+('0'+(d.getMonth()+1)).slice(-2)+'_'+('0'+d.getDate()).slice(-2); }
@@ -111,7 +111,7 @@
     return '<div class="du-rg" role="radiogroup">'+opts.map(function(o){ var on=cur===o[0];
       return '<button type="button" role="radio" aria-checked="'+on+'" class="du-rd'+(on?' on':'')+'" data-a="'+(act||'tf')+'" data-v="'+esc(o[0])+'"><i></i><span>'+esc(o[1])+'</span></button>'; }).join('')+'</div>';
   }
-  function rh(n,act,spin,ing){ return '<div class="du-rh"><span class="du-rt">Users</span>'+(n==null?'':'<span class="du-rc">'+n+'</span>')+'<span class="du-sp"></span>'+(ing?'<small class="gr-ing">Refreshing…</small>':'')+'<button type="button" class="gr-rf'+(spin?' spin':'')+'" data-a="'+act+'" aria-label="Reload the list" title="Reload"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.7-6"/><path d="M20 4v5h-5"/></svg></button></div>'; }
+  function rh(n,act,spin,ing,title){ return '<div class="du-rh"><span class="du-rt">'+(title||'Users')+'</span>'+(n==null?'':'<span class="du-rc">'+n+'</span>')+'<span class="du-sp"></span>'+(ing?'<small class="gr-ing">Refreshing…</small>':'')+'<button type="button" class="gr-rf'+(spin?' spin':'')+'" data-a="'+act+'" aria-label="Reload the list" title="Reload"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.7-6"/><path d="M20 4v5h-5"/></svg></button></div>'; }
   // the count beside Users: the records shown now of all records (the All total from the Dashboard); before that total is known, the old count (with + when more can be loaded)
   function cnt(n,more){ var t=st.dash&&st.dash.trials; if(t==null||isNaN(Number(t))) return n+(more?'+':''); var plain=!(st.rq||'').trim()&&(st.uf||'all')==='all'&&(!st.pl||st.pl==='all'); return plain?String(more?num(t):n):n+(more?'+':''); }
   function hd(t){ return '<div class="du-hd">'+t+'</div>'; }
@@ -319,12 +319,12 @@
     if(!fn){ fin({error:'offline'}); return; }
     try{ (p.kind==='del'?fn.call(a,items):fn.call(a,items,p.kind==='off')).then(fin,function(){ fin({error:'offline'}); }); }catch(x){ fin({error:'offline'}); }
   }
-  function sumHtml(){
-    var m=st.sum; if(!m) return '';
-    var t=new Date(m.t), hm=('0'+t.getHours()).slice(-2)+':'+('0'+t.getMinutes()).slice(-2), verb=m.kind==='del'?'Deleted':m.kind==='off'?'Deactivated':m.kind==='plan'?'Saved':'Activated';
+  function sumHtml(m,xa){
+    m=m||st.sum; if(!m) return '';
+    var t=new Date(m.t), hm=('0'+t.getHours()).slice(-2)+':'+('0'+t.getMinutes()).slice(-2), verb=m.kind==='gdel'?'Removed':m.kind==='del'?'Deleted':m.kind==='off'?'Deactivated':m.kind==='plan'?'Saved':'Activated';
     var why=m.why==='denied'?'no permission yet (publish the Firestore rules)':m.why==='signin'?'the sign-in was not accepted for this save (sign in again, then try again)':'no connection';
     var det=(m.rows&&m.rows.length)?'<details class="du-smd"><summary>Show details</summary><div class="du-sml">'+m.rows.map(function(d){ return '<div><b>'+d.n+'</b>'+(d.e?'<span>'+d.e+'</span>':'')+(d.l?'<span>'+d.l+'</span>':'')+'</div>'; }).join('')+'</div></details>':'';
-    return '<div class="du-sm" role="status"><button type="button" class="du-smx" data-a="sum-x" aria-label="Close this report">\u00d7</button><b>'+(m.n?verb+' '+nUsers(m.n):'Nothing was changed')+'</b><small>'+hm+'</small>'+det
+    return '<div class="du-sm" role="status"><button type="button" class="du-smx" data-a="'+(xa||'sum-x')+'" aria-label="Close this report">\u00d7</button><b>'+(m.n?verb+' '+nUsers(m.n):'Nothing was changed')+'</b><small>'+hm+'</small>'+det
       +(m.fail.length?'<div class="du-smf">'+nUsers(m.fail.length)+' could not be '+(m.kind==='plan'?'saved':'changed')+': '+why+'<details><summary>Show</summary>'+esc(m.fail.join(', '))+'</details></div>':'')
       +(m.skipped?'<div class="du-smf">'+nUsers(m.skipped)+' skipped: subscribed or with a grant</div>':'')+'</div>';
   }
@@ -372,17 +372,21 @@
   var PLN={trial:'Trial',premium:'Premium',guest:'Guest'};
   var plOpen=false;   // the Plan list under its field is open
   function startLater(){ var sm=dms(st.ef.start,false); if(!sm||sm<=dms(dstr(Date.now()),false)) return false; return Object.keys(st.sel).some(function(k){ var g=grantOf(st.sel[k].email); return g&&!/^_/.test(g.email); }); }
-  function tForm(){
-    var n=Object.keys(st.sel).length; if(!n){ plOpen=false; return ''; }
+  // the "Give a plan" panel, for the ticked people of Users (st.sel) and of Grants (gs.sel)
+  function planForm(n,clr,sv,later,busy,msg){
     var f=st.ef;
-    return '<div class="du-sl"><b>Give a plan</b><span class="du-sn">'+n+(n===1?' person':' people')+'</span><button type="button" data-a="sel-clear">Clear</button></div>'
+    return '<div class="du-sl"><b>Give a plan</b><span class="du-sn">'+n+(n===1?' person':' people')+'</span><button type="button" data-a="'+clr+'">Clear</button></div>'
       +'<div class="gr-ed du-fm"><div class="du-plwrap"><label><span class="fz">Plan</span><button type="button" class="du-plsel'+(plOpen?' open':'')+'" data-a="plan-pick" aria-haspopup="listbox" aria-expanded="'+plOpen+'"><span>'+esc(PLN[f.plan]||'Trial')+'</span></button></label>'
       +(plOpen?'<div class="du-plist" role="listbox">'+['guest','trial','premium'].map(function(v){ return '<button type="button" role="option" class="du-pli'+(f.plan===v?' on':'')+'" aria-selected="'+(f.plan===v)+'" data-a="plan-set" data-v="'+v+'">'+PLN[v]+'</button>'; }).join('')+'</div>':'')+'</div>'
       +'<label class="du-dy"><span class="fz">Days (optional)</span><input type="number" min="1" max="36500" inputmode="numeric" data-f="ed" placeholder="from the start" title="Counted from the start date" value="'+esc(f.days)+'"></label>'
       +'<div class="gr-2"><label><span class="fz">Starts</span><input type="date" data-f="es" min="'+dstr(Date.now())+'" value="'+esc(f.start||'')+'"> </label><label><span class="fz">Ends</span><input type="date" data-f="ee" min="'+esc(f.start&&f.start>dstr(Date.now())?f.start:dstr(Date.now()))+'" value="'+esc(f.end)+'"></label></div>'
-      +(startLater()?'<div class="gr-hint">Some selected people already have a plan row. It is replaced now, and the new plan starts on the Starts date.</div>':'')
-      +(st.emsg?'<div class="gr-m">'+esc(st.emsg)+'</div>':'')
-      +'<div class="gr-bt"><button type="button" class="gr-b pri" data-a="ext-save"'+(st.ebusy?' disabled':'')+'>'+(st.ebusy?'Saving…':'Save for '+n)+'</button></div></div>';
+      +(later?'<div class="gr-hint">Some selected people already have a plan row. It is replaced now, and the new plan starts on the Starts date.</div>':'')
+      +(msg?'<div class="gr-m">'+esc(msg)+'</div>':'')
+      +'<div class="gr-bt"><button type="button" class="gr-b pri" data-a="'+sv+'"'+(busy?' disabled':'')+'>'+(busy?'Saving\u2026':'Save for '+n)+'</button></div></div>';
+  }
+  function tForm(){
+    var n=Object.keys(st.sel).length; if(!n){ plOpen=false; return ''; }
+    return planForm(n,'sel-clear','ext-save',startLater(),st.ebusy,st.emsg);
   }
   var FD='<div class="du-fd" aria-hidden="true"></div>';
   function cb(act,on,lab,n){ return '<button type="button" role="checkbox" aria-checked="'+on+'" class="du-cb'+(on?' on':'')+'" data-a="'+act+'"><i>'+(on?'\u2713':'')+'</i><span>'+lab+'</span>'+(n!=null?'<small>'+n+'</small>':'')+'</button>'; }
@@ -478,24 +482,108 @@
   function paint(){
     if(!host||!document.body.contains(host)) return;
     if(st.sec!=='grants'){ host.innerHTML=top()+secBody(); return; }
-    var q=st.q.trim().toLowerCase(), rows=(st.rows||[]).filter(function(r){ return (!q||hay(r).indexOf(q)>=0) && (st.gpl==='all'||/^_/.test(r.email)||planCat2(r)===st.gpl); });
-    var isT=function(r){ return /^_/.test(r.email); };
-    rows=rows.filter(isT).concat(rows.filter(function(r){ return !isT(r); }));   // _readme and _template stay on top
-    var h=rh(st.rows?rows.filter(function(r){ return !isT(r); }).length:null,'gr-rf',st.rf,st.rf);
+    var isT=function(r){ return /^_/.test(r.email); }, rows=st.rows||[], q=st.q.trim().toLowerCase();
+    var notes=rows.filter(isT), life=rows.filter(function(r){ return !isT(r)&&planCat2(r)==='lifetime'; });
+    var users=rows.filter(function(r){ return !isT(r)&&planCat2(r)!=='lifetime'&&!gs.hide[r.email]; }), shownU=users.filter(function(r){ return !q||hay(r).indexOf(q)>=0; });
+    var h=st.rows?'':rh(null,'gr-rf',st.rf,st.rf);   // before the first load only the reload button shows
     if(st.err) h+='<div class="gr-e">'+esc(st.err)+'</div>';
     if(st.busy&&!st.rows) h+='<div class="gr-n">Loading…</div>';
     if(st.rows){
-      h+='<div class="du-sf"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="text" class="gr-s" data-f="q" placeholder="Search name, email or date" value="'+esc(st.q)+'" aria-label="Search name, email or date" autocapitalize="off" autocomplete="off">'+(st.q?'<button type="button" class="du-sx" data-a="gr-clr" aria-label="Clear">\u00d7</button>':'')+'</div>';
-      if(!rows.filter(function(r){ return !isT(r); }).length) h+='<div class="gr-n">'+(st.q?'No match.':st.gpl!=='all'?'No one with this plan.':'No one yet.')+'</div>';
-      rows.forEach(function(r){
-        if(isT(r)&&st.edit===r.email){ h+='<button type="button" class="gr-r gr-tp on" data-a="close" aria-expanded="true"><span class="gr-tag">'+esc(r.email.replace(/^_/,'').toUpperCase())+'</span><b class="gr-em">'+esc(r.email)+'</b>'+CV+'</button><div class="gr-raw">'+(r.raw&&r.raw.length?r.raw.map(function(f){ return '<div><b>'+esc(f[0])+'</b><span>'+esc(f[1])+'</span></div>'; }).join(''):'<div><span>No fields</span></div>')+'</div>'; return; }
-        h+= st.edit===r.email ? '<button type="button" class="gr-r on" data-a="close" aria-expanded="true">'+grLbl(r)+CV+'</button>'+form()
-          : '<button type="button" class="gr-r'+(isT(r)?' gr-tp':'')+'" data-a="open" aria-expanded="false" data-e="'+esc(r.email)+'">'+(isT(r)?'<span class="gr-tag">'+esc(r.email.replace(/^_/,'').toUpperCase())+'</span>':'')+(isT(r)?'<span class="gr-em">'+esc(r.email)+'</span>':grLbl(r))+(r.email==='_readme'?'':tagsOf(chip(r),!!r.admin&&!isT(r)))+CV+'</button>';
-      });
+      h+=rh(notes.length,'gr-rf',st.rf,st.rf,'Notes')+notes.map(row).join('');
+      h+=gHd('Lifetime access',life.length)+(life.length?life.map(row).join(''):'<div class="gr-n">No one yet.</div>');
+      h+=gHd('Users',users.length)+gSearch()+gSumHtml()+gBar(shownU)+gCfHtml()+gUndoHtml();
+      h+=shownU.length?shownU.map(row).join(''):'<div class="gr-n">'+(st.q?'No match.':'No one yet.')+'</div>';
       h+= st.edit==='__new' ? '<div class="gr-r on"><b class="gr-em">New person</b></div>'+form() : '<button type="button" class="gr-add" data-a="new">+ Add grant</button>';
+      h+=gList().length?planForm(gList().length,'g-clear','g-save',gLater(),gs.busy,gs.emsg):'';
+      if(!gList().length) plOpen=false;
     }
     host.innerHTML=top()+h;
-    if(st.edit&&st.edit!=='__new'){} 
+  }
+  function gHd(t,n){ return '<div class="du-rh"><span class="du-rt">'+t+'</span><span class="du-rc">'+n+'</span><span class="du-sp"></span></div>'; }
+  function gSearch(){ return '<div class="du-sf"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="text" class="gr-s" data-f="q" placeholder="Search name, email or date" value="'+esc(st.q)+'" aria-label="Search name, email or date" autocapitalize="off" autocomplete="off">'+(st.q?'<button type="button" class="du-sx" data-a="gr-clr" aria-label="Clear">\u00d7</button>':'')+'</div>'; }
+  // one person of the list: Notes and Lifetime access rows open the editor; Users rows also have a tick box
+  function row(r){
+    var isT=/^_/.test(r.email);
+    if(isT&&st.edit===r.email){ return '<button type="button" class="gr-r gr-tp on" data-a="close" aria-expanded="true"><span class="gr-tag">'+esc(r.email.replace(/^_/,'').toUpperCase())+'</span><b class="gr-em">'+esc(r.email)+'</b>'+CV+'</button><div class="gr-raw">'+(r.raw&&r.raw.length?r.raw.map(function(f){ return '<div><b>'+esc(f[0])+'</b><span>'+esc(f[1])+'</span></div>'; }).join(''):'<div><span>No fields</span></div>')+'</div>'; }
+    if(st.edit===r.email) return '<button type="button" class="gr-r on" data-a="close" aria-expanded="true">'+grLbl(r)+CV+'</button>'+form();
+    if(isT) return '<button type="button" class="gr-r gr-tp" data-a="open" aria-expanded="false" data-e="'+esc(r.email)+'"><span class="gr-tag">'+esc(r.email.replace(/^_/,'').toUpperCase())+'</span><span class="gr-em">'+esc(r.email)+'</span>'+(r.email==='_readme'?'':tagsOf(chip(r),false))+CV+'</button>';
+    if(planCat2(r)==='lifetime'||r.email===me) return '<button type="button" class="gr-r" data-a="open" aria-expanded="false" data-e="'+esc(r.email)+'">'+grLbl(r)+tagsOf(chip(r),!!r.admin)+CV+'</button>';
+    var on=!!gs.sel[r.email], n=st.nm[r.email];
+    return '<div class="du-rw gr-rw'+(on?' sel':'')+'" role="button" tabindex="0" data-a="open" data-e="'+esc(r.email)+'"><button type="button" class="du-ck'+(on?' on':'')+'" data-a="g-pick" data-e="'+esc(r.email)+'" aria-pressed="'+on+'" aria-label="Select '+esc(r.email)+'">'+(on?'\u2713':'')+'</button>'
+      +'<div class="du-tx"><b>'+esc(n||r.email)+'</b>'+(n?'<em class="du-ml">'+esc(r.email)+'</em>':'')+'<em>'+esc(until(r)==='\u2014'?'Lifetime':until(r))+'</em></div>'+tagsOf(chip(r),!!r.admin)+CV+'</div>';
+  }
+  // ── bulk actions on the Users group of Grants: tick people, then Remove or Give a plan ──
+  var gs=gfresh();
+  function gfresh(){ return {sel:{},hide:{},cf:null,pend:null,sum:null,emsg:'',busy:false}; }
+  function gList(){ return Object.keys(gs.sel).map(function(k){ return gs.sel[k]; }); }
+  function gPickable(r){ return r.email!==me&&!/^_/.test(r.email)&&planCat2(r)!=='lifetime'&&!gs.hide[r.email]; }
+  function gShown(){ var q=st.q.trim().toLowerCase(); return (st.rows||[]).filter(function(r){ return gPickable(r)&&(!q||hay(r).indexOf(q)>=0); }); }
+  function gLater(){ var sm=dms(st.ef.start,false); return !!sm&&sm>dms(dstr(Date.now()),false); }
+  var ICG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9.5 7V5h5v2M7 7l.8 12h8.4L17 7M10.2 10.5v6M13.8 10.5v6" fill="none"/></svg>';
+  function gBar(sh){
+    var n=gList().length; if(!sh.length&&!n) return '';
+    return '<div class="du-sar'+(n?' on':'')+'"><button type="button" role="checkbox" aria-checked="'+(n>0)+'" class="du-sa" data-a="g-sel-all"><span class="du-ck'+(n?' on':'')+'" aria-hidden="true">'+(n?'\u2713':'')+'</span><b>'+(n?n+' selected':'Select')+'</b></button>'
+      +(n?'<span class="du-acts"><button type="button" class="du-ab del" data-a="g-del" aria-label="Remove the selected people" title="Remove">'+ICG+'</button></span>':'')+'</div>';
+  }
+  function gCfHtml(){
+    var c=gs.cf; if(!c||gs.pend) return '';
+    return '<div id="du-cf" class="red" role="alertdialog" aria-label="'+esc(c.title)+'"><b>'+esc(c.title)+'</b><p>'+esc(c.text)+'</p><div class="cf-b"><button type="button" class="cf-n" data-a="g-cf-no">Cancel</button><button type="button" class="cf-y red" data-a="g-cf-yes">Remove</button></div></div>';
+  }
+  function gUndoHtml(){
+    var p=gs.pend; if(!p) return '';
+    var gone=Math.min(5,Math.max(0,(Date.now()-p.at)/1000));
+    return '<div id="du-undo" class="red" role="status"><span>'+nUsers(p.list.length)+' removed</span><button type="button" data-a="g-undo">Undo</button><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" style="animation-delay:-'+gone.toFixed(2)+'s"/></svg></div>';
+  }
+  function gSumHtml(){ return sumHtml(gs.sum,'g-sum-x'); }
+  function gDet(r,l){ var n=st.nm[r.email]; return {n:esc(n||r.email),e:n?esc(r.email):'',l:esc(l!=null?l:(planCat2(r)==='lifetime'?'Lifetime':(chipName(r)+' · '+until(r)))),k:r.email}; }
+  function chipName(r){ var m=chip(r).match(/>([^<]+)</); return m?m[1]:''; }
+  function gDelAsk(){
+    var l=gList(); if(!l.length) return;
+    gs.cf={title:'Remove '+nUsers(l.length)+'?',text:'They go back to their normal plan.'}; paint();
+  }
+  function gDelStart(){
+    var l=gList(); gs.cf=null; if(!l.length) return;
+    gFlush(); var p={list:l,det:l.map(function(r){ return gDet(r); }),at:Date.now()};
+    p.t=setTimeout(function(){ gDelRun(p); },5000); gs.pend=p; gs.sum=null;
+    l.forEach(function(r){ gs.hide[r.email]=true; }); gs.sel={}; paint();
+  }
+  function gFlush(){ var p=gs.pend; if(!p) return; clearTimeout(p.t); gDelRun(p); }
+  function gUndo(){ var p=gs.pend; if(!p) return; clearTimeout(p.t); gs.pend=null; p.list.forEach(function(r){ delete gs.hide[r.email]; }); paint(); }
+  function gDelRun(p){
+    if(gs.pend!==p) return; gs.pend=null; var a=api(), bad=[], why='';
+    var chain=p.list.reduce(function(c,r){ return c.then(function(){
+      return a.grantDelete(r.email).then(function(x){ if(!(x&&x.ok)){ bad.push(r.email); if(!why) why=(x&&x.error)||'offline'; } },function(){ bad.push(r.email); if(!why) why='offline'; });
+    }); },Promise.resolve());
+    chain.then(function(){
+      bad.forEach(function(e){ delete gs.hide[e]; });
+      gs.sum={kind:'gdel',n:p.list.length-bad.length,fail:bad,why:why,skipped:0,t:Date.now(),rows:p.det.filter(function(d){ return bad.indexOf(d.k)<0; })};
+      load(true); paint();
+    });
+  }
+  function gSave(){
+    var list=gList(); if(!list.length||gs.busy) return;
+    var f=st.ef, endMs=dms(f.end,true), startMs=dms(f.start,false), today=dms(dstr(Date.now()),false), days=f.days===''?0:parseFloat(f.days), a=api();
+    if(f.days!==''&&!(days>0&&days<36500)){ gs.emsg='Days must be a number above 0.'; paint(); return; }
+    if(startMs&&startMs<today){ gs.emsg='Starts cannot be in the past.'; paint(); return; }
+    if(endMs&&endMs<today){ gs.emsg='Ends cannot be in the past.'; paint(); return; }
+    if(startMs&&endMs&&endMs<startMs){ gs.emsg='Ends must be on or after Starts.'; paint(); return; }
+    if(f.plan==='trial'&&!endMs&&!(days>0)){ gs.emsg='Enter Ends or Days.'; paint(); return; }
+    gs.busy=true; gs.emsg=''; paint();
+    var okN=0, why='', badE=[], done=[], skipped=0;
+    var life=f.plan==='premium'&&!endMs&&!(days>0), lab=(PLN[f.plan]||'Trial')+(life?' (lifetime)':'')+(days?' · '+days+' days':'')+(endMs?' · Ends '+fmtD(endMs):'');
+    var chain=list.reduce(function(c,r){ return c.then(function(){
+      if(subOf(r.email)){ skipped++; return; }   // paying through Google Play: not changed here
+      return a.grantSave({email:r.email,plan:f.plan,start:startMs||0,expiry:endMs,days:days||0,admin:!!r.admin}).then(function(x){
+        if(x&&x.ok){ okN++; done.push(gDet(r,lab)); } else { if(!why) why=(x&&x.error)||''; badE.push(r.email); }
+      },function(){ if(!why) why='offline'; badE.push(r.email); });
+    }); },Promise.resolve());
+    chain.then(function(){
+      gs.busy=false;
+      if(!badE.length){ gs.sel={}; gs.emsg=''; st.ef={plan:'trial',start:'',end:'',days:''}; }
+      else gs.emsg='Saved '+okN+' of '+list.length+'. '+errTxt(why);
+      gs.sum={kind:'plan',n:okN,fail:badE,why:why,skipped:skipped,t:Date.now(),rows:done};
+      load(true);
+    });
   }
   function read(){
     var d=st.draft; [].forEach.call(host.querySelectorAll('[data-f]'),function(el){ var f=el.dataset.f; if(f==='q') return; d[f]= el.type==='checkbox' ? el.checked : el.value; });
@@ -554,7 +642,6 @@
     else if(a==='bko'){ st.pick=true; st.bko=!st.bko; st.selAll=false; st.sel={}; if(st.bko){ st.sbo=false; st.dlo=false; } st.tn=PG; paint(); if(tmode()==='all') loadRest(); }
     else if(a==='xo'){ st.pick=true; st.xo=!st.xo; if(st.xo) st.dlo=false; st.xb=''; st.tn=PG; if(st.xo&&st.ext===null) loadExt(); paint(); }
     else if(a==='xb'){ st.xb=b.dataset.v; st.tn=PG; paint(); }
-    else if(a==='gpl'){ st.gpl=b.dataset.v; paint(); }
     else if(a==='sb'){ if(st.sec==='play'){ st.pf='search'; paint(); } }
     else if(a==='tf'){ if(st.sec==='play'){ st.pf=b.dataset.v; st.pn=PG; if(st.pf==='all'){ st.pall={rows:[],busy:false,more:true,err:''}; } paint(); } }
     else if(a==='more'){ if(st.sec==='play'){ if(st.pf==='all') loadAll('play'); else { st.pn+=PG; paint(); } } else { if(tmode()==='del') loadDel(); else if(tmode()==='all') loadAll('trials'); else if(tmode()==='date') loadDate(true); else { st.tn+=PG; paint(); } } }
@@ -574,6 +661,15 @@
     else if(a==='undo'){ undo(); }
     else if(a==='sum-x'){ st.sum=null; paint(); }
     else if(a==='ext-save'){ extSave(); }
+    else if(a==='g-pick'){ var ge=b.dataset.e, gr=(st.rows||[]).filter(function(x){ return x.email===ge; })[0]; if(gr&&gPickable(gr)){ if(gs.sel[ge]) delete gs.sel[ge]; else gs.sel[ge]=gr; gs.cf=null; gs.emsg=''; paint(); } }
+    else if(a==='g-sel-all'){ gs.cf=null; gs.emsg=''; if(gList().length) gs.sel={}; else gShown().forEach(function(x){ gs.sel[x.email]=x; }); paint(); }
+    else if(a==='g-clear'){ gs.sel={}; gs.cf=null; gs.emsg=''; paint(); }
+    else if(a==='g-del'){ gDelAsk(); }
+    else if(a==='g-cf-no'){ gs.cf=null; paint(); }
+    else if(a==='g-cf-yes'){ gDelStart(); }
+    else if(a==='g-undo'){ gUndo(); }
+    else if(a==='g-sum-x'){ gs.sum=null; paint(); }
+    else if(a==='g-save'){ gSave(); }
     else if(a==='jump'){ st.sec='grants'; st.q=b.dataset.e||''; paint(); }
     else if(a==='fb-open'){ try{ window.open('https://console.firebase.google.com/project/ayubase6/overview','_blank'); }catch(x){} }
     else if(a==='play-open'){ try{ window.open(playStats(),'_blank'); }catch(x){} }
@@ -587,7 +683,7 @@
     var f=e.target&&e.target.dataset&&e.target.dataset.f;
     if(f==='df'||f==='dt'){ st[f]=e.target.value; st.rq=''; st.sel={}; st.selAll=false; st.dall={rows:[],busy:false,more:false,err:''}; if(st.df) loadDate(false); else paint(); return; }
     if(f==='ep'){ st.ef.plan=e.target.value; paint(); return; }
-    if(f==='es'){ var was=startLater(); st.ef.start=e.target.value; if(was!==startLater()) paint(); return; }
+    if(f==='es'){ var was=startLater()+'|'+gLater(); st.ef.start=e.target.value; if(was!==startLater()+'|'+gLater()) paint(); return; }
     if(f==='ee'){ st.ef.end=e.target.value; return; }
     if(f==='ed'){ st.ef.days=e.target.value; return; }
     if(f==='rq'){ st.rq=e.target.value; st.selAll=false; rqApply(); if(need()) loadRest(); return; }
@@ -597,14 +693,14 @@
     mount:function(el,mine){
       if(!el) return; host=el; me=String(mine||'').toLowerCase();
       el.addEventListener('click',click); el.addEventListener('input',input);
-      el.addEventListener('keydown',function(e){ if(e.key==='Enter' && e.target.dataset && e.target.dataset.f==='email'){ e.preventDefault(); save(); } });
+      el.addEventListener('keydown',function(e){ var t=e.target; if(e.key==='Enter' && t.dataset && t.dataset.f==='email'){ e.preventDefault(); save(); } else if((e.key==='Enter'||e.key===' ') && t.classList && t.classList.contains('gr-rw')){ e.preventDefault(); t.click(); } });
       if(st.edit&&st.draft){ /* keep what was being typed */ }
       paint();
       // the list is fetched only when this part of the page is actually on screen
       function maybe(){ /* nothing is fetched on its own: the lists and numbers load only when the admin taps a refresh button or chooses Plan / Email */ }
       try{ var io=new IntersectionObserver(function(en){ if(en.some(function(x){ return x.isIntersecting; })) maybe(); }); io.observe(el); }catch(x){ maybe(); }
     },
-    reset:function(){ st=fresh(); }
+    reset:function(){ st=fresh(); gs=gfresh(); }
   };
 })();
 </script>
