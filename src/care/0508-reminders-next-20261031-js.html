@@ -12,7 +12,7 @@
   // the next time an interval reminder fires: From, then every N minutes up to To, rebuilt each day
   function nextInterval(key){
     var st=(typeof alertState!=='undefined')&&alertState[key];
-    if(!st||!st.enabled||!window.ayuReminderSlots) return null;
+    if(!st||!st.enabled||!window.ayuReminderSlots||(window.ayuHbPaused&&window.ayuHbPaused())) return null;
     // skip days that are not ticked under "On these days"
     var dd=null; try{ dd=window.ayuDays ? window.ayuDays.get(key==='break-ex' ? 'rem-eyeex' : 'rem-'+key) : null; }catch(e){}
     var ts=Date.now(), n=null;
@@ -25,7 +25,7 @@
   }
   // the next listed time on a chosen weekday (Eyes (Exercise) is a clock alarm, not an interval)
   function nextExercise(){
-    var s=(typeof eyeExState!=='undefined')?eyeExState:null; if(!s||!s.enabled||!s.times||!s.weekdays) return null;
+    var s=(typeof eyeExState!=='undefined')?eyeExState:null; if(!s||!s.enabled||!s.times||!s.weekdays||(window.ayuHbPaused&&window.ayuHbPaused())) return null;
     var now=new Date(), times=s.times.slice().sort();
     for(var d=0;d<8;d++){
       var day=new Date(now.getFullYear(),now.getMonth(),now.getDate()+d);
