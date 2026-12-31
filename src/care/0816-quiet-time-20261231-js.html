@@ -1,15 +1,22 @@
 <style>
 /* Breaks > settings icon: a blue "Quiet time on" card in the middle of the top row while the time now is inside a quiet time; the icon opens a simple panel (Quiet time heading with its switch, one white row per time range, + Add quiet time) */
 html body #alerts-panel .ayu-rem-group #ayu-qt{--qt-a:var(--footer-accent,#4098bd);--qt-ink:color-mix(in srgb,var(--footer-accent,#4098bd) 80%,#000);box-sizing:border-box;margin:0;color:var(--qt-ink);font-family:inherit}
-html body #alerts-panel #ayu-qt .qt-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 9px;padding:0 4px 5px;border-bottom:0;background:linear-gradient(90deg,color-mix(in srgb,var(--qt-a) 0%,#fff),color-mix(in srgb,var(--qt-a) 38%,#fff) 22%,color-mix(in srgb,var(--qt-a) 38%,#fff) 78%,color-mix(in srgb,var(--qt-a) 0%,#fff)) bottom/100% 1px no-repeat;font-size:18px;font-weight:800;line-height:1.15}
+html body #alerts-panel #ayu-qt .qt-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 -12px 9px;padding:0 16px 5px;border-bottom:0;background:linear-gradient(90deg,color-mix(in srgb,var(--qt-a) 0%,#fff),color-mix(in srgb,var(--qt-a) 38%,#fff) 9%,color-mix(in srgb,var(--qt-a) 38%,#fff) 91%,color-mix(in srgb,var(--qt-a) 0%,#fff)) bottom/100% 1px no-repeat;font-size:18px;font-weight:800;line-height:1.15}
 html body #alerts-panel #ayu-qt .qt-ttl{display:flex;align-items:center;gap:7px;min-width:0}
 html body #alerts-panel #ayu-qt .qt-i{appearance:none;-webkit-appearance:none;flex:none;width:18px;height:18px;padding:0;margin:0;border:1px solid var(--qt-a);border-radius:50%;background:color-mix(in srgb,var(--qt-a) 16%,#fff);color:var(--qt-ink);font:italic 700 11.5px/1 Georgia,'Times New Roman',serif;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:none;-webkit-tap-highlight-color:transparent}
 html body #alerts-panel #ayu-qt .qt-i[aria-expanded="true"]{background:var(--qt-a);color:#fff}
-html body #alerts-panel #ayu-qt .qt-sw.mn{width:46px;height:26px}
+html body #alerts-panel #ayu-qt .qt-sw.cp{width:38px;height:21px}
+html body #alerts-panel #ayu-qt .qt-sw.cp i{inset:2.5px;border-radius:8px;background:#b7c9d6;box-shadow:0 0 0 2.5px #d4e0e8}
+html body #alerts-panel #ayu-qt .qt-sw.cp i::after{display:none}
+html body #alerts-panel #ayu-qt .qt-sw.cp input:checked + i{background:var(--qt-a);box-shadow:0 0 0 2.5px color-mix(in srgb,var(--qt-a) 62%,#fff)}
+html body #alerts-panel #ayu-qt .qt-sw.cp b{position:absolute;top:5px;left:5px;width:11px;height:11px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;color:#8aa3b4;transition:transform .18s;pointer-events:none}
+html body #alerts-panel #ayu-qt .qt-sw.cp b svg{width:7px;height:7px;display:block;fill:currentColor}
+html body #alerts-panel #ayu-qt .qt-sw.cp input:checked ~ b{transform:translateX(18px);color:var(--qt-a)}
+html body #alerts-panel #ayu-qt .qt-sw.mn{width:40px;height:22px}
 html body #alerts-panel #ayu-qt .qt-sw.mn i::after{display:none}
-html body #alerts-panel #ayu-qt .qt-sw.mn b{position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center;color:#9fb3bf;transition:transform .15s;pointer-events:none}
-html body #alerts-panel #ayu-qt .qt-sw.mn b svg{width:14px;height:14px;display:block;fill:currentColor}
-html body #alerts-panel #ayu-qt .qt-sw.mn input:checked ~ b{transform:translateX(20px);color:var(--qt-a)}
+html body #alerts-panel #ayu-qt .qt-sw.mn b{position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center;color:#9fb3bf;transition:transform .15s;pointer-events:none}
+html body #alerts-panel #ayu-qt .qt-sw.mn b svg{width:12px;height:12px;display:block;fill:currentColor}
+html body #alerts-panel #ayu-qt .qt-sw.mn input:checked ~ b{transform:translateX(18px);color:var(--qt-a)}
 html body #alerts-panel #ayu-qt .qt-sw{position:relative;flex:none;width:34px;height:17px;margin:0;display:inline-block}
 html body #alerts-panel #ayu-qt .qt-sw.lg{width:40px;height:22px}
 html body #alerts-panel #ayu-qt .qt-sw input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;z-index:1}
@@ -58,7 +65,8 @@ html body #alerts-panel .ayu-rem-group #ayu-cb-addrow .cb-add:not(#bb1):not(#bb2
   function f12(t){ return (typeof window.fmt12==='function') ? window.fmt12(t) : t; }
   function save(){ Q.changed(); }
   var MOONK='<b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg></b>';
-  function sw(on,label,cls){ return '<label class="qt-sw'+(cls?' '+cls:'')+'"><input type="checkbox" role="switch"'+(on?' checked':'')+' aria-label="'+label+'"><i></i>'+(cls==='mn'?MOONK:'')+'</label>'; }
+  var BELLK='<b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a6 6 0 0 0-6 6c0 6-3 8-3 8h18s-3-2-3-8a6 6 0 0 0-6-6zM10 19a2 2 0 0 0 4 0z"/></svg></b>';
+  function sw(on,label,cls){ return '<label class="qt-sw'+(cls?' '+cls:'')+'"><input type="checkbox" role="switch"'+(on?' checked':'')+' aria-label="'+label+'"><i></i>'+(cls==='mn'?MOONK:cls==='cp'?BELLK:'')+'</label>'; }
   function draw(){
     if(!bar) return;
     var S=Q.get();
@@ -66,7 +74,7 @@ html body #alerts-panel .ayu-rem-group #ayu-cb-addrow .cb-add:not(#bb1):not(#bb2
     var h='<div class="qt-head"><span class="qt-ttl"><span class="qt-vt">Quiet time</span><button type="button" class="qt-i" aria-label="About Quiet time" aria-expanded="'+noteOpen+'">i</button></span>'+sw(S.on,'Quiet time','mn')+'</div>';
     if(noteOpen) h+='<div class="qt-note">Breaks pause during these hours and start again when they end.</div>';
     S.w.forEach(function(w,i){
-      h+='<div class="qt-row'+(w.on!==false?'':' qt-dim')+'" data-i="'+i+'"><span>From</span><button type="button" class="qt-b" data-k="s">'+f12(w.s)+'</button><span>to</span><button type="button" class="qt-b" data-k="e">'+f12(w.e)+'</button><span class="qt-sp"></span>'+sw(w.on!==false,'Quiet time '+(i+1),'lg')+'<button type="button" class="qt-x" aria-label="Remove">\u00D7</button></div>';
+      h+='<div class="qt-row'+(w.on!==false?'':' qt-dim')+'" data-i="'+i+'"><span>From</span><button type="button" class="qt-b" data-k="s">'+f12(w.s)+'</button><span>to</span><button type="button" class="qt-b" data-k="e">'+f12(w.e)+'</button><span class="qt-sp"></span>'+sw(w.on!==false,'Quiet time '+(i+1),'cp')+'<button type="button" class="qt-x" aria-label="Remove">\u00D7</button></div>';
     });
     if(S.w.length<6) h+='<button type="button" class="qt-add">+ Add quiet time</button>';
     bar.innerHTML=h; drawHint();
