@@ -1,15 +1,15 @@
 <style>
 /* Breaks > Quiet time: a blue box at the bottom of the list, built like the break cards (title down the left, the hours on the right); the chevron opens the hours to change */
 html body #alerts-panel .ayu-rem-group #ayu-qt{box-sizing:border-box;margin:0 0 28px;border-radius:16px;background:var(--footer-accent,#4098bd);color:#fff;box-shadow:0 3px 10px rgba(0,0,0,.16);font-family:inherit;overflow:hidden}
-html body #alerts-panel #ayu-qt .qt-top{display:flex;align-items:stretch;min-height:112px;cursor:pointer;-webkit-tap-highlight-color:transparent;outline:0}
-html body #alerts-panel #ayu-qt .qt-side{flex:none;width:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:8px 0}
+html body #alerts-panel #ayu-qt .qt-top{display:flex;align-items:stretch;min-height:86px;cursor:pointer;-webkit-tap-highlight-color:transparent;outline:0}
+html body #alerts-panel #ayu-qt .qt-side{flex:none;width:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:8px 0}
 html body #alerts-panel #ayu-qt .qt-side svg{width:18px;height:18px;flex:none}
-html body #alerts-panel #ayu-qt .qt-vt{writing-mode:vertical-rl;transform:rotate(180deg);font-size:14px;font-weight:800;white-space:nowrap}
+html body #alerts-panel #ayu-qt .qt-vt{writing-mode:vertical-rl;transform:rotate(180deg);font-size:15px;font-weight:800;line-height:1.15;text-align:center;white-space:nowrap}
 html body #alerts-panel #ayu-qt .qt-ln{flex:none;width:2px;margin:10px 0;background:rgba(255,255,255,.35)}
-html body #alerts-panel #ayu-qt .qt-mid{flex:1;min-width:0;padding:10px 8px 10px 16px;display:flex;flex-direction:column;justify-content:center;gap:3px;font-weight:900;line-height:1.15}
+html body #alerts-panel #ayu-qt .qt-mid{flex:1;min-width:0;padding:6px 8px 6px 16px;display:flex;flex-direction:column;justify-content:center;gap:2px;font-weight:900;line-height:1.1}
 html body #alerts-panel #ayu-qt .qt-mid div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html body #alerts-panel #ayu-qt .qt-mid small{font-size:.5em;font-weight:800}
-html body #alerts-panel #ayu-qt .qt-mid .qt-more{font-size:12px;font-weight:800;opacity:.85}
+html body #alerts-panel #ayu-qt .qt-mid .qt-more{font-size:11px;font-weight:800;opacity:.85}
 html body #alerts-panel #ayu-qt .qt-ch{flex:none;align-self:flex-end;width:22px;height:22px;margin:0 12px 12px 4px;transition:transform .15s}
 html body #alerts-panel #ayu-qt.qt-open .qt-ch{transform:rotate(180deg)}
 html body #alerts-panel #ayu-qt .qt-sw{position:relative;flex:none;width:34px;height:20px;margin:0;display:inline-block}
@@ -50,7 +50,7 @@ html body #alerts-panel #ayu-qt .qt-add{appearance:none;-webkit-appearance:none;
   function mid(S){
     var on=S.w.filter(function(x){ return x.on!==false; }), n=Math.min(on.length,3);
     if(!n) return '<div style="font-size:22px">Off</div>';
-    var fs=n===1?24:n===2?19:16, h='';
+    var fs=n===1?24:n===2?19:15, h='';
     for(var i=0;i<n;i++) h+='<div style="font-size:'+fs+'px">'+range(on[i])+'</div>';
     if(on.length>n) h+='<div class="qt-more">+'+(on.length-n)+' more</div>';
     return h;
@@ -59,7 +59,7 @@ html body #alerts-panel #ayu-qt .qt-add{appearance:none;-webkit-appearance:none;
     if(!bar) return;
     var S=Q.get(), on=S.w.filter(function(x){ return x.on!==false; });
     bar.classList.toggle('qt-open',open);
-    var h='<div class="qt-top" role="button" tabindex="0" aria-expanded="'+open+'" aria-label="Quiet time: '+(on.length?on.map(plain).join(', '):'off')+'"><div class="qt-side">'+MOON+'<span class="qt-vt">Quiet time</span></div><div class="qt-ln"></div><div class="qt-mid">'+mid(S)+'</div>'+CHEV+'</div>';
+    var h='<div class="qt-top" role="button" tabindex="0" aria-expanded="'+open+'" aria-label="Quiet time: '+(on.length?on.map(plain).join(', '):'off')+'"><div class="qt-side">'+MOON+'<span class="qt-vt">Quiet<br>Time</span></div><div class="qt-ln"></div><div class="qt-mid">'+mid(S)+'</div>'+CHEV+'</div>';
     h+='<div class="qt-body"'+(open?'':' hidden')+'>';
     S.w.forEach(function(w,i){
       h+='<div class="qt-row'+(w.on!==false?'':' qt-dim')+'" data-i="'+i+'"><span>From</span><button type="button" class="qt-b" data-k="s">'+f12(w.s)+'</button><span>to</span><button type="button" class="qt-b" data-k="e">'+f12(w.e)+'</button><span class="qt-sp"></span>'+sw(w.on!==false,'Quiet time '+(i+1))+'<button type="button" class="qt-x" aria-label="Remove">\u00D7</button></div>';
