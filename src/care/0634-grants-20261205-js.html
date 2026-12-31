@@ -118,7 +118,7 @@
   function moreBtn(more){ return more?'<button type="button" class="du-more" data-a="more">Show '+PG+' more</button>':''; }
   function playRow(r){
     var on=r.status==='active';
-    return '<div class="du-rw">'+av(r)+'<div class="du-tx"><b>'+esc(r.name||r.email)+'</b><em>'+esc(r.email)+'</em><em>'+(r.start?'Since '+fmtD(r.start):'')+(r.expiry?' · Ends '+fmtD(r.expiry):'')+'</em></div><span class="du-tg '+(on?'a':'e')+'">'+(on?'Active':'Ended')+'</span></div>';
+    return '<div class="du-rw">'+av(r)+'<div class="du-tx"><b>'+esc(r.name||r.email)+'</b><em>'+esc(r.email)+'</em><em>'+(r.start?'Since '+fmtD(r.start):'')+(r.expiry?' · Ends '+fmtD(r.expiry):'')+'</em></div><span class="du-tags '+(on?'a':'e')+'">'+(on?'Active':'Ended')+'</span></div>';
   }
   // the rows of the open list: everything loaded (allRows) and the part on screen (shown)
   function allRows(sec){
@@ -195,6 +195,9 @@
   function planCat(g){ if(!g||/^_/.test(g.email)||!liveGrant(g)) return 'free'; var p=planOf(g); if(p==='premium') return (!g.expiry&&!(g.days>0))?'lifetime':'premium'; if(p==='guest') return 'guest'; return 'free'; }
   function rowPlan(r){ var c=planCat(grantOf(r.email)); return (c==='free'&&subOf(r.email))?'premium':c; }
   function byPlan(l){ if(!st.pl||st.pl==='all') return l; return l.filter(function(r){ return rowPlan(r)===st.pl; }); }
+  // the Admin tag (gold like the Admin icon in the menu), under the plan tag
+  var ADT='<span class="du-ad"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>Admin</span>';
+  function tagsOf(tag,adm){ return adm?'<span class="du-tags">'+tag+ADT+'</span>':tag; }
   function grantOf(email){ var g=null; (st.rows||[]).forEach(function(r){ if(r.email===email) g=r; }); return g; }
   function curRows(){ return allRows('trials'); }
   function loadExt(){
@@ -219,6 +222,7 @@
     } else if(subGone(r.email)){ l1='Subscription ended '+fmtD(subGone(r.email).expiry);
     } else l1=r.start?('Started '+fmtD(r.start)+' · '+(left>0?'Ends ':'Ended ')+fmtD(end)+(left>0?' · '+left+(left===1?' day left':' days left'):'')):'';
     if(r.blocked){ tag='<span class="du-bt">Deactivated</span>'+tag; if(r.blockedAt) l2=(l2?l2+' · ':'')+'Deactivated '+fmtD(r.blockedAt); }
+    tag=tagsOf(tag,!!(g&&g.admin&&!/^_/.test(g.email)));
     return '<div class="'+cls+'">'+ck+'<div class="du-tx"><b>'+esc(r.name||r.email)+'</b>'+(r.name?'<em class="du-ml">'+esc(r.email)+'</em>':'')+'<em>'+esc(l1)+'</em>'+(l2?'<em class="du-l2">'+l2+'</em>':'')+'</div>'+tag+'</div>';
   }
   // quick filter over the people already listed: All / Active (trial or extension still running) / Ended / Trial (on the free trial only: no grant, no subscription)
@@ -486,7 +490,7 @@
       rows.forEach(function(r){
         if(isT(r)&&st.edit===r.email){ h+='<button type="button" class="gr-r gr-tp on" data-a="close" aria-expanded="true"><span class="gr-tag">'+esc(r.email.replace(/^_/,'').toUpperCase())+'</span><b class="gr-em">'+esc(r.email)+'</b>'+CV+'</button><div class="gr-raw">'+(r.raw&&r.raw.length?r.raw.map(function(f){ return '<div><b>'+esc(f[0])+'</b><span>'+esc(f[1])+'</span></div>'; }).join(''):'<div><span>No fields</span></div>')+'</div>'; return; }
         h+= st.edit===r.email ? '<button type="button" class="gr-r on" data-a="close" aria-expanded="true">'+grLbl(r)+CV+'</button>'+form()
-          : '<button type="button" class="gr-r'+(isT(r)?' gr-tp':'')+'" data-a="open" aria-expanded="false" data-e="'+esc(r.email)+'">'+(isT(r)?'<span class="gr-tag">'+esc(r.email.replace(/^_/,'').toUpperCase())+'</span>':'')+(isT(r)?'<span class="gr-em">'+esc(r.email)+'</span>':grLbl(r))+(r.email==='_readme'?'':chip(r))+CV+'</button>';
+          : '<button type="button" class="gr-r'+(isT(r)?' gr-tp':'')+'" data-a="open" aria-expanded="false" data-e="'+esc(r.email)+'">'+(isT(r)?'<span class="gr-tag">'+esc(r.email.replace(/^_/,'').toUpperCase())+'</span>':'')+(isT(r)?'<span class="gr-em">'+esc(r.email)+'</span>':grLbl(r))+(r.email==='_readme'?'':tagsOf(chip(r),!!r.admin&&!isT(r)))+CV+'</button>';
       });
       h+= st.edit==='__new' ? '<div class="gr-r on"><b class="gr-em">New person</b></div>'+form() : '<button type="button" class="gr-add" data-a="new">+ Add grant</button>';
     }
