@@ -1,0 +1,20 @@
+<script>
+/* Admin (menu page): the scrolling Admin area ends exactly where the copyright strip starts, on any phone. It used to stop at a fixed "screen height minus 150", which left an empty frozen band above the strip on some phones. */
+(function(){
+  var raf=0;
+  function fit(){
+    raf=0;
+    try{
+      var s=document.getElementById('sec-admin'); if(!s||!s.offsetParent) return;
+      var ft=s.closest('.app-footer'), cp=ft&&ft.querySelector('.footer-copyright'); if(!cp) return;
+      var room=ft.getBoundingClientRect().bottom-cp.offsetHeight-s.getBoundingClientRect().top;
+      if(room>120) s.style.maxHeight=Math.floor(room)+'px';
+    }catch(e){}
+  }
+  function soon(){ if(!raf) raf=requestAnimationFrame(fit); }
+  window.addEventListener('resize',soon); window.addEventListener('orientationchange',soon);
+  document.addEventListener('click',function(){ setTimeout(soon,60); setTimeout(soon,400); },true);
+  try{ new MutationObserver(soon).observe(document.documentElement,{attributes:true,attributeFilter:['class']}); }catch(e){}
+  window.ayuAdminFit=soon;
+})();
+</script>
