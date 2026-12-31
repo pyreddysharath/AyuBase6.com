@@ -189,6 +189,7 @@
   }
   function playCheck(){ try{ if(window.ayuBilling){ s('ayuBase6-play-chk',String(Date.now())); return window.ayuBilling.state().then(applyPlay); } }catch(e){} }
   document.addEventListener('visibilitychange',function(){ try{ if(!document.hidden && isApp() && load().signed && Date.now()-(+g('ayuBase6-play-chk')||0)>6*3600e3) playCheck(); }catch(e){} });
+  window.addEventListener('online',function(){ try{ if(!document.hidden && isApp() && load().signed && Date.now()-(+g('ayuBase6-play-chk')||0)>3600e3) playCheck(); }catch(e){} });   // back online: ask Google Play again if the last check is over an hour old
   // once the end date has passed, Google Play is asked again at least every half hour while the app is open (a renewal or the end becomes known at once)
   setInterval(function(){ try{ if(!isApp() || document.hidden) return; var o=load(); if(o.signed && o.mode==='premium' && +o.playExp>0 && nowT()>=o.playExp && Date.now()-(+g('ayuBase6-play-chk')||0)>30*60e3) playCheck(); }catch(e){} },60000);   // about every 6 hours while the app is used
   function subscribe(){

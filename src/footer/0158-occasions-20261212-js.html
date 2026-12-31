@@ -77,12 +77,13 @@
         });
         return Promise.all(jobs).then(function(){ return prune(keep,c); });
       }).then(function(){ ls(K_META,JSON.stringify({t:Date.now(),v:2,j:j,s:ns})); });
-    }).catch(function(){ fail=fail||-1; m.t=Date.now()-EVERY+30*60000; ls(K_META,JSON.stringify(m)); }).then(function(){ try{ if(window.ayuOccApply) window.ayuOccApply(jp(K_META,{}).j); var a1=active(clean(jp(K_META,{}).j)); if(a1&&performance.now()<60000) showLaunch(a1); loadNotes(a1); }catch(e){} return fail; });
+    }).catch(function(){ fail=fail||-1; m.t=Date.now()-EVERY+30*60000; m.f=1; ls(K_META,JSON.stringify(m)); }).then(function(){ try{ if(window.ayuOccApply) window.ayuOccApply(jp(K_META,{}).j); var a1=active(clean(jp(K_META,{}).j)); if(a1&&performance.now()<60000) showLaunch(a1); loadNotes(a1); }catch(e){} return fail; });
   }
   var m0=jp(K_META,{}), a0=active(clean(m0.j)); if(a0){ showLaunch(a0); loadNotes(a0); }
   function start(){ setTimeout(function(){ try{ check(); }catch(e){} },m0.j?2500:300); }   // the very first time (nothing saved yet): check at once so the picture can show on the first open
   if(document.readyState==='complete') start(); else window.addEventListener('load',start);
   document.addEventListener('visibilitychange',function(){ if(!document.hidden){ try{ check(); }catch(e){} } });
+  window.addEventListener('online',function(){ try{ if(jp(K_META,{}).f) check(true); }catch(e){} });   // back online after a failed check: ask again at once (nothing extra when the last check worked)
   window.ayuOccCheck=function(){ return check(true); };
   window.ayuOccInfo=function(){ var o=active(clean(jp(K_META,{}).j)); return o?{id:o.id,folder:o.folder,start:o.start,end:o.end}:null; };   // Admin: the occasion this phone shows today (null = the default look)
   // Admin: "Update now" on the Festival wishes card makes this phone read the festival list straight away
