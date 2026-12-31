@@ -1,9 +1,5 @@
 <script id="hb-all-js-20261126">
 (function(){
-  var UP='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 11l6-6 6 6"/><path d="M6 19l6-6 6 6"/></svg>';
-  var DOWN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 5l6 6 6-6"/><path d="M6 13l6 6 6-6"/></svg>';
-  function on(c){ var t=c.querySelector('.alert-enabled-toggle input'); return !!(t&&t.checked); }
-  function cards(){ return [].slice.call(document.querySelectorAll('#alerts-panel .ayu-rem-group .alert-card:not(#reminder-hours-card)')).filter(function(c){ return c.querySelector('.alert-enabled-toggle input'); }); }
   // the switch for all breaks: off = nothing rings; the cards fade and their own switches are locked until it is on again
   function paintMaster(){
     var g=document.querySelector('#alerts-panel .ayu-rem-group'), mi=document.querySelector('.ayu-hb-master input'); if(!g||!mi) return;
@@ -13,32 +9,37 @@
     g.classList.toggle('ayu-hb-paused',off);
     [].forEach.call(g.querySelectorAll('.alert-enabled-toggle input'),function(i){ if(off){ i.dataset.hbd='1'; i.disabled=true; } else if(i.dataset.hbd){ delete i.dataset.hbd; i.disabled=false; } });
   }
-  function paint(){
-    paintMaster();
-    var b=document.getElementById('ayu-hb-all'); if(!b) return;
-    var en=cards(), open=en.some(function(c){ return !c.classList.contains('collapsed'); });
-    b.disabled=!en.length; var md=open?'collapse':'expand'; if(b.dataset.mode===md && b.firstChild) return;   // nothing changed since the last paint
-    b.dataset.mode=md;
-    var txt=open?'Collapse all':'Expand all'; b.innerHTML=open?UP:DOWN; b.setAttribute('aria-label',txt+' sections'); b.title=txt;
-  }
+  function paint(){ paintMaster(); }
   function install(){
-    var g=document.querySelector('#alerts-panel .ayu-rem-group'); if(!g||document.getElementById('ayu-hb-all')) { paint(); return; }
+    var g=document.querySelector('#alerts-panel .ayu-rem-group'); if(!g||document.querySelector('.ayu-hb-allbar')) { paint(); return; }
     var bar=document.createElement('div'); bar.className='ayu-hb-allbar';
-    var b=document.createElement('button'); b.type='button'; b.id='ayu-hb-all'; b.className='ayu-hb-allbtn';
-    b.addEventListener('click',function(){
-      var collapse=b.dataset.mode==='collapse';
-      cards().forEach(function(c){ if(c.classList.contains('collapsed')===collapse) return; var h=c.querySelector('.alert-card-hdr'); if(h) h.click(); });
-      setTimeout(paint,0);
-    });
     var m=document.createElement('label'); m.className='ayu-hb-master';
     m.innerHTML='<input type="checkbox" role="switch" aria-label="All breaks"><i><svg class="mb-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><svg class="mb-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-9.3-5"/><path d="M6.3 6.3A6 6 0 0 0 6 8c0 7-3 9-3 9h14"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/><path d="M2 2l20 20"/></svg></i>';
     m.querySelector('input').addEventListener('change',function(e){ if(window.ayuHbAll) window.ayuHbAll.set(e.target.checked); });
-    bar.appendChild(m); bar.appendChild(b); g.insertBefore(bar,g.firstChild); paint();
+    bar.appendChild(m); g.insertBefore(bar,g.firstChild); paint();
   }
   install(); var n=0,iv=setInterval(function(){ install(); if(++n>40) clearInterval(iv); },500);
   setInterval(paint,700); document.addEventListener('ayu-hb-paused',paint);
   document.addEventListener('change',function(){ setTimeout(paint,0); setTimeout(paint,350); },true);
   document.addEventListener('click',function(){ setTimeout(paint,0); },true);
+  // an open card closes by itself after 60 seconds without a touch, key or scroll inside it
+  var IDLE=60000, seen=new WeakMap();
+  function holder(el){ return el&&el.closest&&el.closest('#alerts-panel .ayu-rem-group .alert-card, #ayu-qt'); }
+  ['pointerdown','keydown','input','wheel','touchmove','focusin'].forEach(function(t){ document.addEventListener(t,function(e){ var h=holder(e.target); if(h) seen.set(h,Date.now()); },true); });
+  function stillBusy(c){ var a=document.activeElement; return !!document.querySelector('.tp-overlay') || (a&&c.contains(a)&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)&&a.type!=='checkbox'); }
+  setInterval(function(){
+    var now=Date.now(), g=document.querySelector('#alerts-panel .ayu-rem-group'); if(!g||document.hidden) return;
+    var list=[].slice.call(g.querySelectorAll('.alert-card')).filter(function(c){ return c.id!=='reminder-hours-card' && c.querySelector('.alert-card-hdr'); });
+    var q=document.getElementById('ayu-qt'); if(q&&q.querySelector('.qt-top[aria-expanded="true"]')) list.push(q);
+    list.forEach(function(c){
+      var isQ=c.id==='ayu-qt', open=isQ||!c.classList.contains('collapsed');
+      if(!open){ seen.delete(c); return; }
+      if(!seen.has(c)){ seen.set(c,now); return; }
+      if(now-seen.get(c)<IDLE||stillBusy(c)) return;
+      seen.delete(c);
+      var h=isQ?c.querySelector('.qt-top'):c.querySelector('.alert-card-hdr'); if(h) h.click();
+    });
+  },5000);
 })();
 </script>
 
