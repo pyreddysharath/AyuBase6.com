@@ -6,7 +6,7 @@
   var SK='ayuAdmDash';
   function keep(){ try{ if(st.dash&&st.adj) localStorage.setItem(SK,JSON.stringify({dash:{trials:st.dash.trials,running:st.dash.running,ending:st.dash.ending,subs:st.dash.subs,subsEnding:st.dash.subsEnding,deleted:st.dash.deleted,at:st.dash.at||Date.now(),ok:true},adj:st.adj,gc:st.rows?st.rows.filter(function(r){ return !/^_/.test(r.email); }).length:st.gc})); }catch(e){} }
   function fresh(){ var o=fresh0(); try{ var k=JSON.parse(localStorage.getItem(SK)||'null'); if(k&&k.dash&&k.dash.ok){ o.dash=k.dash; o.adj=k.adj||null; o.gc=k.gc==null?null:+k.gc; } }catch(e){} return o; }
-  function fresh0(){ return {gc:null,rows:null,busy:false,err:'',q:'',edit:'',draft:null,msg:'',sec:'trials',pl:'',adj:null,adjBusy:false,pf:'search',pn:10,tn:10,tall:{rows:[],busy:false,more:true,err:''},pall:{rows:[],busy:false,more:true,err:''},dash:null,dbusy:false,del:{rows:[],busy:false,more:true,err:''},dlo:false,derr:'',tq:'',rq:'',selAll:false,bko:false,sk:'start',sd:'asc',pend:null,sum:null,hide:{},dm:'start',df:'',dt:'',dall:{rows:[],busy:false,more:false,err:''},nm:{},trows:null,tbusy:false,terr:'',fm:'plan',pick:false,xo:false,sbo:false,xb:'',ext:null,extBusy:false,sel:{},ef:{plan:'trial',start:'',end:'',days:''},emsg:'',ebusy:false,pq:'',prows:null,pbusy:false,perr:''}; }
+  function fresh0(){ return {gc:null,rows:null,busy:false,err:'',edit:'',draft:null,msg:'',sec:'trials',pl:'',adj:null,adjBusy:false,pf:'search',pn:10,tn:10,tall:{rows:[],busy:false,more:true,err:''},pall:{rows:[],busy:false,more:true,err:''},dash:null,dbusy:false,del:{rows:[],busy:false,more:true,err:''},dlo:false,derr:'',tq:'',rq:'',selAll:false,bko:false,sk:'start',sd:'asc',pend:null,sum:null,hide:{},dm:'start',df:'',dt:'',dall:{rows:[],busy:false,more:false,err:''},nm:{},trows:null,tbusy:false,terr:'',fm:'plan',pick:false,xo:false,sbo:false,gro:false,ado:false,xb:'',ext:null,extBusy:false,sel:{},ef:{plan:'trial',start:'',end:'',days:''},emsg:'',ebusy:false,pq:'',prows:null,pbusy:false,perr:''}; }
   var st=fresh(), host=null, me='', tmr={};
   function playStats(){
     function f(d){ return d.getFullYear()+'_'+('0'+(d.getMonth()+1)).slice(-2)+'_'+('0'+d.getDate()).slice(-2); }
@@ -99,8 +99,6 @@
       +'<div class="du-g2 dg">'+m('Trials',num(run),'#13806c','#e3f4ef')+m('Trial ends in 7 days',num(en),'#13806c','#e3f4ef')
       +m('Subscribed',num(L&&L.subs),'#2f6fb5','#e1ecf9')+m('Subscription ends in 7 days',num(L&&L.subsEnding),'#2f6fb5','#e1ecf9')
       +m('Grants',(st.rows||g!=null)?num(g):'\u2013','#5d8f1a','#e9f3d8')+m('Deleted',(L&&L.del!=null)?num(L.del):'\u2013','#b26a00','#fdf0d5')+m('Total users',L?num(L.trials):'\u2013','#0e8fb0','#dff2f8',1)+'</div><div class="du-pr"><button type="button" class="du-pp" data-a="fb-open" aria-label="Open Firebase console"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17L7 4l3 5 2-4 7 12-7 3z" fill="currentColor"/></svg>FIREBASE<b>\u2197</b></button><button type="button" class="du-pp" data-a="play-open" aria-label="Open Play Console"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18l1.5-10-5 4-4.5-7-4.5 7-5-4z" fill="currentColor"/></svg>PLAY CONSOLE<b>\u2197</b></button></div></div>';
-    var sw=[['trials','All',L?num(L.trials):'–'],['grants','Grants',(st.rows||g!=null)?num(g):'–']];
-    h+='<div class="du-sw" role="tablist">'+sw.map(function(x){ return '<button type="button" role="tab" data-a="sec" data-s="'+x[0]+'" class="'+(st.sec===x[0]?'on':'')+'" aria-selected="'+(st.sec===x[0])+'">'+x[1]+(x[2]==='–'?'':'<small>'+x[2]+'</small>')+'</button>'; }).join('')+'</div>';
     return h;
   }
   function av(r){
@@ -140,7 +138,8 @@
   function subGone(email){ var f=null; (st.pall.rows||[]).forEach(function(r){ if(r.email===email&&r.status!=='active'&&r.expiry>0) f=r; }); return f; }
   function subOf(email){ var f=null; (st.pall.rows||[]).forEach(function(r){ if(r.email===email&&r.status==='active') f=r; }); return f; }
   // what feeds the Free list: a typed email search, else Extended only, else everyone
-  function tmode(){ if(!st.fm) return 'none'; if(st.fm==='plan'&&st.dlo) return 'del'; if(st.fm==='date') return st.df?'date':'none'; if(st.fm==='email') return st.tq.trim()?'search':'none'; return st.fm==='plan'?(st.sbo?'sub':(st.bko?'all':(st.xo?'ext':(st.pl||(st.uf&&st.uf!=='all')?'all':'none')))):'all'; }
+  function grMode(){ return st.fm==='plan'&&(st.gro||st.ado); }   // Only: Grants / Admin shows the people of the grants list
+  function tmode(){ if(!st.fm) return 'none'; if(grMode()) return 'grants'; if(st.fm==='plan'&&st.dlo) return 'del'; if(st.fm==='date') return st.df?'date':'none'; if(st.fm==='email') return st.tq.trim()?'search':'none'; return st.fm==='plan'?(st.sbo?'sub':(st.bko?'all':(st.xo?'ext':(st.pl||(st.uf&&st.uf!=='all')?'all':'none')))):'all'; }
   // "All users" in Trials leaves out people who hold a live grant (they are in Grants); a search for their email still finds them
   function noGrant(l){ return l.filter(function(r){ var g=grantOf(r.email); return !(g&&!/^_/.test(g.email)&&liveGrant(g)); }); }
   function shown(sec){ var l=allRows(sec); if(sec==='trials'&&tmode()!=='del') l=byPlan(l); var all=(sec==='play'?st.pf:tmode())==='all'||(sec!=='play'&&(tmode()==='date'||tmode()==='del')); return all?l:l.slice(0,sec==='play'?st.pn:st.tn); }
@@ -206,25 +205,39 @@
     setTimeout(function(){ fin({}); },12000);
     try{ a.extendedList().then(fin,function(){ fin({}); }); }catch(x){ fin({}); }
   }
+  // the right side of a person's row: plan (and Admin) tags, then the days left
+  function dpill(end,start,life){
+    var now=Date.now(); if(life) return '<b class="du-dp l">\u221e no end</b>';
+    if(start>now) return '<b class="du-dp s">Starts '+fmtD(start)+'</b>';
+    if(!end) return '';
+    var left=Math.ceil((end-now)/DAYMS);
+    return left>0?'<b class="du-dp '+(left<=7?'w':'o')+'">'+left+(left===1?' day left':' days left')+'</b>':'<b class="du-dp e">Ended</b>';
+  }
+  function admOf(r,g){ var m=st.ef.adm||'keep'; return m==='give'?true:m==='remove'?false:!!(g&&g.admin); }   // Give a plan: keep each person's admin flag unless told otherwise
+  function gEnd(g){ return g.expiry>0?g.expiry:(g.days>0&&g.start?g.start+g.days*DAYMS:0); }
+  function span(s,e){ return (s?fmtD(s)+' \u2192 ':'')+(e?fmtD(e):'Lifetime access'); }
+  function rcol(tags,pill){ return '<div class="du-rr">'+tags+pill+'</div>'; }
   function trRow(r){
     var now=Date.now(), g=grantOf(r.email), X=r.extendedTo>0, end=effEnd(r), left=Math.ceil((end-now)/DAYMS), on=!!st.sel[r.uid];
-    var pd=paid(r), ck=pd?'<button type="button" class="du-ck off" disabled aria-disabled="true" aria-label="'+esc(r.email)+' is subscribed through Google Play and cannot be selected"></button>'
+    var pd=paid(r), lk=pd||(r.email&&r.email===me), ck=lk?'<button type="button" class="du-ck off" disabled aria-disabled="true" aria-label="'+esc(r.email)+(pd?' is subscribed through Google Play and cannot be selected':' is your own account and cannot be selected here')+'"></button>'
       :'<button type="button" class="du-ck'+(on?' on':'')+'" data-a="pick" data-u="'+esc(r.uid)+'" aria-pressed="'+on+'" aria-label="Select '+esc(r.email)+'">'+(on?'\u2713':'')+'</button>';
-    var l1, l2='', tag='', cls='du-rw';
-    if(pd){ tag='<span class="gr-c p du-pc">'+PI+'Premium</span>'; l1='Subscribed · Ends '+fmtD(subOf(r.email).expiry||0);
-    } else if(g && !/^_/.test(g.email)){
-      var c=chip(g); tag='<button type="button" class="du-gt" data-a="jump" data-e="'+esc(r.email)+'">'+c+'</button>';
-      l1=(planOf(g)==='premium'?'Premium':planOf(g)==='trial'?'Trial grant':'Guest')+' · '+(until(g)==='\u2014'?'Lifetime':until(g));
+    var l1, l2='', tags='', pill='', cls='du-rw', hg=!!(g&&!/^_/.test(g.email));
+    if(pd){ var se=subOf(r.email).expiry||0; tags='<span class="gr-c p du-pc">'+PI+'Premium</span>'; l1='Subscribed \u00b7 Ends '+fmtD(se); pill=dpill(se,0);
+    } else if(hg){
+      tags=chip(g); l1=span(g.start,gEnd(g)); pill=dpill(gEnd(g),g.start,planCat2(g)==='lifetime');
+      cls+=' gr-rw';
     } else if(X){
-      cls+=' du-ex'; tag='<span class="du-xt">Extended</span>';
-      l1='Original end '+fmtD(r.extendedFrom||r.start+TRIALD*DAYMS)+' · Extended to '+fmtD(r.extendedTo);
-      l2='Extended by '+esc(r.extendedBy||'an admin')+(r.extendedAt?' · '+fmtD(r.extendedAt):'');
-    } else if(subGone(r.email)){ l1='Subscription ended '+fmtD(subGone(r.email).expiry);
-    } else l1=r.start?('Started '+fmtD(r.start)+' · '+(left>0?'Ends ':'Ended ')+fmtD(end)+(left>0?' · '+left+(left===1?' day left':' days left'):'')):'';
-    if(r.blocked){ tag='<span class="du-bt">Deactivated</span>'+tag; if(r.blockedAt) l2=(l2?l2+' · ':'')+'Deactivated '+fmtD(r.blockedAt); }
-    tag=tagsOf(tag,!!(g&&g.admin&&!/^_/.test(g.email)));
-    return '<div class="'+cls+'">'+ck+'<div class="du-tx"><b>'+esc(r.name||r.email)+'</b>'+(r.name?'<em class="du-ml">'+esc(r.email)+'</em>':'')+'<em>'+esc(l1)+'</em>'+(l2?'<em class="du-l2">'+l2+'</em>':'')+'</div>'+tag+'</div>';
+      cls+=' du-ex'; tags='<span class="gr-c t">Trial</span><span class="du-xt">Extended</span>'; pill=dpill(end,0);
+      l1='Original end '+fmtD(r.extendedFrom||r.start+TRIALD*DAYMS)+' \u00b7 Extended to '+fmtD(r.extendedTo);
+      l2='Extended by '+esc(r.extendedBy||'an admin')+(r.extendedAt?' \u00b7 '+fmtD(r.extendedAt):'');
+    } else if(subGone(r.email)){ tags='<span class="gr-c t">Trial</span>'; pill=dpill(end,0); l1='Subscription ended '+fmtD(subGone(r.email).expiry);
+    } else { tags='<span class="gr-c t">Trial</span>'; pill=dpill(end,0); l1=r.start?span(r.start,end):''; }
+    if(r.blocked){ tags='<span class="du-bt">Deactivated</span>'+tags; if(r.blockedAt) l2=(l2?l2+' \u00b7 ':'')+'Deactivated '+fmtD(r.blockedAt); }
+    if(hg&&g.admin) tags+=ADT;
+    return '<div class="'+cls+'"'+(hg?' role="button" tabindex="0" data-a="open" data-e="'+esc(r.email)+'"':'')+'>'+ck+'<div class="du-tx"><b>'+esc(r.name||r.email)+'</b>'+(r.name?'<em class="du-ml">'+esc(r.email)+'</em>':'')+'<em>'+esc(l1)+'</em>'+(l2?'<em class="du-l2">'+l2+'</em>':'')+'</div>'+rcol(tags,pill)+'</div>';
   }
+  // a row of the list, and below it the grant editor when that person's row is open
+  function trRowE(r){ var g=grantOf(r.email); return trRow(r)+((st.edit===r.email&&g&&!/^_/.test(g.email))?form():''); }
   // quick filter over the people already listed: All / Active (trial or extension still running) / Ended / Trial (on the free trial only: no grant, no subscription)
   // free text over everything shown or kept for a person (name, email, dates in several writings, plan, days left ...): every typed word must be found
   function recText(r){
@@ -239,13 +252,14 @@
   function pt(){ if(st.selAll) selLoaded(); var a=document.activeElement; if(a&&a.classList&&a.classList.contains('du-rs')&&host&&host.contains(a)) rqApply(); else paint(); }   // while typing in the search box the box itself stays (and keeps the keyboard)
   // ── delete / deactivate / activate the selected users (each can be undone for 5 seconds: the change is only made when the time ends) ──
   function actOk(r){ var g=grantOf(r.email); return !paid(r)&&!(g&&!/^_/.test(g.email)); }   // subscribed people and people with a grant are changed elsewhere
+  function pickOk(r){ return !paid(r)&&r.email!==me; }   // subscribed people and your own account are not ticked in bulk
   function selList(){ return Object.keys(st.sel).map(function(k){ return st.sel[k]; }); }
   function clearSel(){
     st.sel={}; st.selAll=false; st.emsg='';
     if(!need()) [st.tall,st.dall].forEach(function(o){ if(o.bn&&o.rows.length>o.bn){ o.rows=o.rows.slice(0,o.bn); o.more=true; o.auto=0; o.pg=0; } });   // back to the page you were browsing: ticking again takes this page, and the "Select all N" pill is offered again
     paint();
   }
-  function selLoaded(){ qRows(curRows().filter(function(r){ return !paid(r)&&ufTest(r); })).forEach(function(r){ st.sel[r.uid]=r; }); }
+  function selLoaded(){ qRows(curRows().filter(function(r){ return pickOk(r)&&ufTest(r); })).forEach(function(r){ st.sel[r.uid]=r; }); }
   function nUsers(n){ return n+(n===1?' user':' users'); }
   var ICL='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="11" width="13" height="9.5" rx="2.2" fill="currentColor" stroke="none"/><path d="M8.5 11V8.2a3.5 3.5 0 0 1 7 0V11" fill="none"/></svg>',
       ICU='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="11" width="13" height="9.5" rx="2.2" fill="currentColor" stroke="none"/><path d="M8.5 11V8.2a3.5 3.5 0 0 1 6.6-1.7" fill="none"/></svg>',
@@ -339,6 +353,7 @@
   function tRes(){
     var f=tmode(), rows=shown('trials');
     if(f==='none') return '';
+    if(f==='grants') return gRes();
     if(f==='del'){
       if(st.del.err) return '<div class="gr-e">'+esc(st.del.err)+'</div>';
       if(st.del.busy&&!rows.length) return '<div class="gr-n">Loading…</div>';
@@ -363,11 +378,11 @@
     else if(st.ext===null) return '<div class="gr-n">Loading…</div>';
     if(!rows.length) return '<div class="gr-n">'+(st.pl&&st.pl!=='all'?'No match in this plan. Try All.':'No match.')+'</div>';
     var more=((f==='all'&&st.tall.more)||(f==='date'&&st.dall.more)), sr=qRows(rows); rows=sr.filter(ufTest);
-    var pick0=rows.filter(function(r){ return !paid(r); }), allSel=pick0.length>0&&pick0.every(function(r){ return st.sel[r.uid]; });
+    var pick0=rows.filter(pickOk), allSel=pick0.length>0&&pick0.every(function(r){ return st.sel[r.uid]; });
     var sbox='<div class="du-rsw"><input type="search" class="du-s du-rs" data-f="rq" placeholder="Search these users" value="'+esc(st.rq)+'" autocapitalize="off" autocomplete="off" aria-label="Search these users"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></div>';
     var busy=(f==='all'&&st.tall.busy)||(f==='date'&&st.dall.busy);
     return rh(f==='all'?cnt(rows.length,more):rows.length+(more?'+':''),'ds-rf',false,false)+sbox+'<div class="du-rl">'+(!rows.length?(busy?'':undoHtml()+'<div class="gr-n">'+((st.rq||'').trim()?'No one matches what you typed.':'No one in this filter.')+'</div>'):(pick0.length?barHtml(f,more,rows,allSel)+cfHtml()+undoHtml():'')
-      +rows.map(trRow).join(''))+(busy?'<div class="gr-n">'+(need()?'Searching all users…':'Loading…')+'</div>':moreBtn(hasMore('trials')))+'</div>';
+      +rows.map(trRowE).join(''))+(busy?'<div class="gr-n">'+(need()?'Searching all users…':'Loading…')+'</div>':moreBtn(hasMore('trials')))+'</div>';
   }
   var PLN={trial:'Trial',premium:'Premium',guest:'Guest'};
   var plOpen=false;   // the Plan list under its field is open
@@ -379,6 +394,7 @@
       +'<div class="gr-ed du-fm"><div class="du-plwrap"><label><span class="fz">Plan</span><button type="button" class="du-plsel'+(plOpen?' open':'')+'" data-a="plan-pick" aria-haspopup="listbox" aria-expanded="'+plOpen+'"><span>'+esc(PLN[f.plan]||'Trial')+'</span></button></label>'
       +(plOpen?'<div class="du-plist" role="listbox">'+['guest','trial','premium'].map(function(v){ return '<button type="button" role="option" class="du-pli'+(f.plan===v?' on':'')+'" aria-selected="'+(f.plan===v)+'" data-a="plan-set" data-v="'+v+'">'+PLN[v]+'</button>'; }).join('')+'</div>':'')+'</div>'
       +'<label class="du-dy"><span class="fz">Days (optional)</span><input type="number" min="1" max="36500" inputmode="numeric" data-f="ed" placeholder="from the start" title="Counted from the start date" value="'+esc(f.days)+'"></label>'
+      +'<label class="du-dy du-adm"><span class="fz">Admin</span><select data-f="eadm" aria-label="Admin rights">'+[['keep','No change'],['give','Give admin'],['remove','Remove admin']].map(function(o){ return '<option value="'+o[0]+'"'+((f.adm||'keep')===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select></label>'
       +'<div class="gr-2"><label><span class="fz">Starts</span><input type="date" data-f="es" min="'+dstr(Date.now())+'" value="'+esc(f.start||'')+'"> </label><label><span class="fz">Ends</span><input type="date" data-f="ee" min="'+esc(f.start&&f.start>dstr(Date.now())?f.start:dstr(Date.now()))+'" value="'+esc(f.end)+'"></label></div>'
       +(later?'<div class="gr-hint">Some selected people already have a plan row. It is replaced now, and the new plan starts on the Starts date.</div>':'')
       +(msg?'<div class="gr-m">'+esc(msg)+'</div>':'')
@@ -402,7 +418,7 @@
        +'</div><div class="du-sub"><div class="du-fbyl du-fgap"><span>Range</span></div><div class="du-dr"><label class="du-dl"><small>From</small><input type="date" data-f="df" value="'+esc(st.df)+'"></label><label class="du-dl"><small>To</small><input type="date" data-f="dt" value="'+esc(st.dt)+'"></label></div>'
        +'<small class="du-dn">Leave To empty for everything from the From date.</small></div>'
       :'<div class="du-sub"><div class="du-fbyl du-fp"><span>Plan</span></div>'+radios([['all','All'],['guest','Guest'],['free','Trial'],['premium','Premium'],['lifetime','Lifetime']],st.pl,'pl')
-       +'</div><div class="du-sub"><div class="du-fbyl du-fgap"><span>Only</span></div>'+'<div class="du-oc">'+cb('ufa',st.uf==='active','Active',null)+cb('sbo',st.sbo,'Subscribed',st.dash?st.dash.subs:null)+cb('xo',st.xo,'Extended',st.ext?n:null)+cb('ufe',st.uf==='ended','Ended',null)+cb('bko',st.bko,'Deactivated',null)+cb('dlo',st.dlo,'Deleted',st.dash&&st.dash.deleted!=null?st.dash.deleted:null)+'</div>'+sub+'</div>';
+       +'</div><div class="du-sub"><div class="du-fbyl du-fgap"><span>Only</span></div>'+'<div class="du-oc">'+cb('ufa',st.uf==='active','Active',null)+cb('sbo',st.sbo,'Subscribed',st.dash?st.dash.subs:null)+cb('xo',st.xo,'Extended',st.ext?n:null)+cb('ufe',st.uf==='ended','Ended',null)+cb('bko',st.bko,'Deactivated',null)+cb('dlo',st.dlo,'Deleted',st.dash&&st.dash.deleted!=null?st.dash.deleted:null)+cb('gro',st.gro,'Grants',st.rows?st.rows.filter(function(r){ return !/^_/.test(r.email)&&planCat2(r)!=='lifetime'; }).length:null)+cb('ado',st.ado,'Admin',st.rows?st.rows.filter(function(r){ return !/^_/.test(r.email)&&r.admin; }).length:null)+'</div>'+sub+'</div>';
     return '<div class="du-sect du-find"><div class="du-ft">Find users</div><div class="du-fnd"><span>Find by</span>'+radios([['plan','Plan'],['email','Email'],['date','Date']],st.fm,'fm')+'</div>'
       +(st.fm?'<div class="du-fcard">'+body+'</div>':'')+'</div>';
   }
@@ -419,16 +435,16 @@
     var chain=list.reduce(function(p,r){ return p.then(function(){
       var q;
       var g0=grantOf(r.email), hasG=!!(g0&&!/^_/.test(g0.email));
-      if(f.plan==='trial'&&!startMs&&!hasG){
+      if(f.plan==='trial'&&!startMs&&!hasG&&(!f.adm||f.adm==='keep')){   // a plain trial extension; any admin change needs a grant row
         var to=endMs||(r.start+days*DAYMS), from=r.extendedFrom||(r.start+TRIALD*DAYMS);
         q=a.trialExtend({uid:r.uid,from:from,to:to});
       } else { var g=grantOf(r.email);
-        q=a.grantSave({email:r.email,plan:f.plan,start:startMs||0,expiry:endMs,days:days||0,admin:!!(g&&g.admin)}); }
+        q=a.grantSave({email:r.email,plan:f.plan,start:startMs||0,expiry:endMs,days:days||0,admin:admOf(r,g)}); }
       return q.then(function(x){ if(x&&x.ok){ okN++; var d=recDet(r); d.l=(PLN[f.plan]||'Trial')+(days?' · '+days+' days':'')+(endMs?' · Ends '+fmtD(endMs):''); done.push(d); } else { if(!bad) bad=errTxt(x&&x.error); if(!badK) badK=(x&&x.error)||''; badE.push(r.email); } },function(){ if(!bad) bad=errTxt('offline'); if(!badK) badK='offline'; badE.push(r.email); });
     }); },Promise.resolve());
     chain.then(function(){
       st.ebusy=false;
-      if(okN===list.length){ st.sel={}; st.emsg=''; st.ef={plan:'trial',start:'',end:'',days:''}; }
+      if(okN===list.length){ st.sel={}; st.emsg=''; st.ef={plan:'trial',start:'',end:'',days:'',adm:'keep'}; }
       else st.emsg='Saved '+okN+' of '+list.length+'. '+bad;
       st.sum={kind:'plan',n:okN,fail:badE,why:badK,skipped:0,t:Date.now(),rows:done};
       st.adj=null; load(true); loadExt(); st.dash=null; loadStats(); if(tmode()==='search') find('trials'); paint();
@@ -443,8 +459,9 @@
       if(tmode()==='all'&&!st.tall.rows.length&&!st.tall.busy&&!st.tall.err) setTimeout(function(){ loadAll('trials'); },0);
       if(tmode()==='del'&&!st.del.rows.length&&!st.del.busy&&!st.del.err) setTimeout(loadDel,0);
       if(st.pick&&!st.pall.rows.length&&!st.pall.busy&&!st.pall.err) setTimeout(function(){ loadAll('play'); },0);
-      return filterBar()
-        +'<div class="du-res">'+resHtml('trials')+'</div>'+tForm();
+      if(grMode()&&st.rows===null&&!st.busy&&!st.err) setTimeout(function(){ load(false); },0);
+      return gHead()+filterBar()
+        +'<div class="du-res">'+resHtml('trials')+'</div>'+(grMode()?gForm():tForm());
     }
     if(st.pf==='all'&&!st.pall.rows.length&&!st.pall.busy&&!st.pall.err) setTimeout(function(){ loadAll('play'); },0);
     return '<button type="button" class="du-pb" data-a="play-open"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg><span>Open Play Console</span><b>\u2197</b></button>'
@@ -481,26 +498,32 @@
   function planCat2(r){ var p=planOf(r); if(p==='premium') return (!r.expiry&&!(r.days>0))?'lifetime':'premium'; return p; }
   function paint(){
     if(!host||!document.body.contains(host)) return;
-    if(st.sec!=='grants'){ host.innerHTML=top()+secBody(); return; }
-    var isT=function(r){ return /^_/.test(r.email); }, rows=st.rows||[], q=st.q.trim().toLowerCase();
-    var notes=rows.filter(isT), life=rows.filter(function(r){ return !isT(r)&&planCat2(r)==='lifetime'; });
-    var users=rows.filter(function(r){ return !isT(r)&&planCat2(r)!=='lifetime'&&!gs.hide[r.email]; }), shownU=users.filter(function(r){ return !q||hay(r).indexOf(q)>=0; });
-    var h=st.rows?'':rh(null,'gr-rf',st.rf,st.rf);   // before the first load only the reload button shows
-    if(st.err) h+='<div class="gr-e">'+esc(st.err)+'</div>';
-    if(st.busy&&!st.rows) h+='<div class="gr-n">Loading…</div>';
-    if(st.rows){
-      h+=rh(notes.length,'gr-rf',st.rf,st.rf,'Notes')+notes.map(row).join('');
-      h+=gHd('Lifetime access',life.length)+(life.length?life.map(row).join(''):'<div class="gr-n">No one yet.</div>');
-      h+=gHd('Users',users.length)+gSearch()+gSumHtml()+gBar(shownU)+gCfHtml()+gUndoHtml();
-      h+=shownU.length?shownU.map(row).join(''):'<div class="gr-n">'+(st.q?'No match.':'No one yet.')+'</div>';
-      h+= st.edit==='__new' ? '<div class="gr-r on"><b class="gr-em">New person</b></div>'+form() : '<button type="button" class="gr-add" data-a="new">+ Add grant</button>';
-      h+=gList().length?planForm(gList().length,'g-clear','g-save',gLater(),gs.busy,gs.emsg):'';
-      if(!gList().length) plOpen=false;
-    }
-    host.innerHTML=top()+h;
+    host.innerHTML=top()+secBody();
   }
+  // the top of the Users tab: Notes and Lifetime access (kept out of the search and the bulk actions), then + Add grant
+  function gHead(){
+    var isT=function(r){ return /^_/.test(r.email); }, h='';
+    if(!st.rows){
+      h=rh(null,'gr-rf',st.rf,st.rf,'Notes');
+      if(st.err) h+='<div class="gr-e">'+esc(st.err)+'</div>';
+      if(st.busy) h+='<div class="gr-n">Loading\u2026</div>';
+      return h;
+    }
+    var notes=st.rows.filter(isT), life=st.rows.filter(function(r){ return !isT(r)&&planCat2(r)==='lifetime'; });
+    h=rh(notes.length,'gr-rf',st.rf,st.rf,'Notes')+notes.map(row).join('')
+      +gHd('Lifetime access',life.length)+(life.length?life.map(row).join(''):'<div class="gr-n">No one yet.</div>');
+    h+= st.edit==='__new' ? '<div class="gr-r on"><b class="gr-em">New person</b></div>'+form() : '<button type="button" class="gr-add" data-a="new">+ Add grant</button>';
+    return h;
+  }
+  // Only: Grants / Admin: the people of the grants list, with the same search, tick boxes, Remove and Give a plan
+  function gRes(){
+    if(!st.rows) return st.err?'<div class="gr-e">'+esc(st.err)+'</div>':'<div class="gr-n">Loading\u2026</div>';
+    var rows=gShown(), sbox='<div class="du-rsw"><input type="search" class="du-s du-rs" data-f="rq" placeholder="Search these users" value="'+esc(st.rq)+'" autocapitalize="off" autocomplete="off" aria-label="Search these users"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></div>';
+    return rh(rows.length,'gr-rf',st.rf,st.rf,st.ado?'Admins':'Grants')+sbox+gSumHtml()+'<div class="du-rl">'+gBar(rows)+gCfHtml()+gUndoHtml()
+      +(rows.length?rows.map(row).join(''):'<div class="gr-n">'+((st.rq||'').trim()?'No one matches what you typed.':'No one yet.')+'</div>')+'</div>';
+  }
+  function gForm(){ if(!gList().length){ plOpen=false; return ''; } return planForm(gList().length,'g-clear','g-save',gLater(),gs.busy,gs.emsg); }
   function gHd(t,n){ return '<div class="du-rh"><span class="du-rt">'+t+'</span><span class="du-rc">'+n+'</span><span class="du-sp"></span></div>'; }
-  function gSearch(){ return '<div class="du-sf"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="text" class="gr-s" data-f="q" placeholder="Search name, email or date" value="'+esc(st.q)+'" aria-label="Search name, email or date" autocapitalize="off" autocomplete="off">'+(st.q?'<button type="button" class="du-sx" data-a="gr-clr" aria-label="Clear">\u00d7</button>':'')+'</div>'; }
   // one person of the list: Notes and Lifetime access rows open the editor; Users rows also have a tick box
   function row(r){
     var isT=/^_/.test(r.email);
@@ -510,14 +533,22 @@
     if(planCat2(r)==='lifetime'||r.email===me) return '<button type="button" class="gr-r" data-a="open" aria-expanded="false" data-e="'+esc(r.email)+'">'+grLbl(r)+tagsOf(chip(r),!!r.admin)+CV+'</button>';
     var on=!!gs.sel[r.email], n=st.nm[r.email];
     return '<div class="du-rw gr-rw'+(on?' sel':'')+'" role="button" tabindex="0" data-a="open" data-e="'+esc(r.email)+'"><button type="button" class="du-ck'+(on?' on':'')+'" data-a="g-pick" data-e="'+esc(r.email)+'" aria-pressed="'+on+'" aria-label="Select '+esc(r.email)+'">'+(on?'\u2713':'')+'</button>'
-      +'<div class="du-tx"><b>'+esc(n||r.email)+'</b>'+(n?'<em class="du-ml">'+esc(r.email)+'</em>':'')+'<em>'+esc(until(r)==='\u2014'?'Lifetime':until(r))+'</em></div>'+tagsOf(chip(r),!!r.admin)+CV+'</div>';
+      +'<div class="du-tx"><b>'+esc(n||r.email)+'</b>'+(n?'<em class="du-ml">'+esc(r.email)+'</em>':'')+'<em>'+esc(span(r.start,gEnd(r)))+'</em></div>'+rcol(chip(r)+(r.admin?ADT:''),dpill(gEnd(r),r.start,false))+'</div>';
   }
   // ── bulk actions on the Users group of Grants: tick people, then Remove or Give a plan ──
   var gs=gfresh();
   function gfresh(){ return {sel:{},hide:{},cf:null,pend:null,sum:null,emsg:'',busy:false}; }
   function gList(){ return Object.keys(gs.sel).map(function(k){ return gs.sel[k]; }); }
   function gPickable(r){ return r.email!==me&&!/^_/.test(r.email)&&planCat2(r)!=='lifetime'&&!gs.hide[r.email]; }
-  function gShown(){ var q=st.q.trim().toLowerCase(); return (st.rows||[]).filter(function(r){ return gPickable(r)&&(!q||hay(r).indexOf(q)>=0); }); }
+  // the grants shown by Only: Grants (everyone but Lifetime access, which has its own part above) or Only: Admin (every admin), narrowed by the search words
+  function gShown(){
+    var w=(st.rq||'').trim().toLowerCase().split(/\s+/).filter(Boolean);
+    return (st.rows||[]).filter(function(r){
+      if(/^_/.test(r.email)||gs.hide[r.email]) return false;
+      if(st.ado?!r.admin:planCat2(r)==='lifetime') return false;
+      if(!w.length) return true; var h=hay(r); return w.every(function(x){ return h.indexOf(x)>=0; });
+    });
+  }
   function gLater(){ var sm=dms(st.ef.start,false); return !!sm&&sm>dms(dstr(Date.now()),false); }
   var ICG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9.5 7V5h5v2M7 7l.8 12h8.4L17 7M10.2 10.5v6M13.8 10.5v6" fill="none"/></svg>';
   function gBar(sh){
@@ -534,7 +565,7 @@
     var gone=Math.min(5,Math.max(0,(Date.now()-p.at)/1000));
     return '<div id="du-undo" class="red" role="status"><span>'+nUsers(p.list.length)+' removed</span><button type="button" data-a="g-undo">Undo</button><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" style="animation-delay:-'+gone.toFixed(2)+'s"/></svg></div>';
   }
-  function gSumHtml(){ return sumHtml(gs.sum,'g-sum-x'); }
+  function gSumHtml(){ return gs.sum?sumHtml(gs.sum,'g-sum-x'):''; }
   function gDet(r,l){ var n=st.nm[r.email]; return {n:esc(n||r.email),e:n?esc(r.email):'',l:esc(l!=null?l:(planCat2(r)==='lifetime'?'Lifetime':(chipName(r)+' · '+until(r)))),k:r.email}; }
   function chipName(r){ var m=chip(r).match(/>([^<]+)</); return m?m[1]:''; }
   function gDelAsk(){
@@ -573,20 +604,20 @@
     var life=f.plan==='premium'&&!endMs&&!(days>0), lab=(PLN[f.plan]||'Trial')+(life?' (lifetime)':'')+(days?' · '+days+' days':'')+(endMs?' · Ends '+fmtD(endMs):'');
     var chain=list.reduce(function(c,r){ return c.then(function(){
       if(subOf(r.email)){ skipped++; return; }   // paying through Google Play: not changed here
-      return a.grantSave({email:r.email,plan:f.plan,start:startMs||0,expiry:endMs,days:days||0,admin:!!r.admin}).then(function(x){
+      return a.grantSave({email:r.email,plan:f.plan,start:startMs||0,expiry:endMs,days:days||0,admin:admOf(r,r)}).then(function(x){
         if(x&&x.ok){ okN++; done.push(gDet(r,lab)); } else { if(!why) why=(x&&x.error)||''; badE.push(r.email); }
       },function(){ if(!why) why='offline'; badE.push(r.email); });
     }); },Promise.resolve());
     chain.then(function(){
       gs.busy=false;
-      if(!badE.length){ gs.sel={}; gs.emsg=''; st.ef={plan:'trial',start:'',end:'',days:''}; }
+      if(!badE.length){ gs.sel={}; gs.emsg=''; st.ef={plan:'trial',start:'',end:'',days:'',adm:'keep'}; }
       else gs.emsg='Saved '+okN+' of '+list.length+'. '+errTxt(why);
       gs.sum={kind:'plan',n:okN,fail:badE,why:why,skipped:skipped,t:Date.now(),rows:done};
       load(true);
     });
   }
   function read(){
-    var d=st.draft; [].forEach.call(host.querySelectorAll('[data-f]'),function(el){ var f=el.dataset.f; if(f==='q') return; d[f]= el.type==='checkbox' ? el.checked : el.value; });
+    var d=st.draft; [].forEach.call(host.querySelectorAll('.gr-ed:not(.du-fm) [data-f]'),function(el){ var f=el.dataset.f; d[f]= el.type==='checkbox' ? el.checked : el.value; });
   }
   function save(){
     read(); var d=st.draft, a=api(), email=String(d.email||'').trim().toLowerCase();
@@ -629,28 +660,27 @@
     if(plOpen&&!(e.target.closest&&e.target.closest('.du-plwrap'))){ plOpen=false; var pl0=host.querySelector('.du-plist'); if(pl0) pl0.remove(); var pb0=host.querySelector('.du-plsel'); if(pb0){ pb0.classList.remove('open'); pb0.setAttribute('aria-expanded','false'); } }   // a tap anywhere else closes the Plan list
     var b=e.target.closest&&e.target.closest('[data-a]'); if(!b||!host.contains(b)) return; var a=b.dataset.a;
     if(a==='fm'||a==='pl'||a==='dm') setTimeout(nudge,140);   // bring the fields that just appeared into view
-    if(a==='gr-clr'){ st.q=''; paint(); var _q=host.querySelector('[data-f=q]'); if(_q) _q.focus(); }
-    else if(a==='gr-rf'){ load(true); }
+    if(a==='gr-rf'){ load(true); }
     else if(a==='ds-rf'){ st.pick=true; st.dash=null; st.adj=null; loadStats(); if(!st.busy) load(true); st.ext=null; loadExt(); st.tall={rows:[],busy:false,more:true,err:''}; st.pall={rows:[],busy:false,more:true,err:''}; st.del={rows:[],busy:false,more:true,err:''}; if(st.sec==='trials'&&tmode()==='search') find('trials'); if(st.sec==='trials'&&tmode()==='date') loadDate(false); if(st.sec==='play'&&st.pf==='search') find('play'); paint(); }
     else if(a==='pl'){ st.pick=true; st.pl=b.dataset.v; st.tn=PG; paint(); if(tmode()==='all') loadAll('trials'); }
     else if(a==='plan-pick'){ plOpen=!plOpen; paint(); }
     else if(a==='plan-set'){ plOpen=false; if(st.ef.plan!==b.dataset.v) st.ef.plan=b.dataset.v; paint(); }
-    else if(a==='fm'){ st.selAll=false; st.pick=true; var v=b.dataset.v; if(v===st.fm) v=''; st.fm=v; st.tn=PG; st.sel={}; st.rq=''; if(v!=='plan'){ st.uf='all'; st.pl=''; st.bko=false; st.sbo=false; st.xo=false; st.dlo=false; st.xb=''; } if(v!=='email'){ st.tq=''; st.trows=null; st.tbusy=false; st.terr=''; } if(v!=='date'){ st.df=''; st.dt=''; st.dall={rows:[],busy:false,more:false,err:''}; } paint(); if(tmode()==='all') loadAll('trials'); }
+    else if(a==='fm'){ st.selAll=false; st.pick=true; var v=b.dataset.v; if(v===st.fm) v=''; st.fm=v; st.tn=PG; st.sel={}; st.rq=''; if(v!=='plan'){ st.uf='all'; st.pl=''; st.gro=false; st.ado=false; st.bko=false; st.sbo=false; st.xo=false; st.dlo=false; st.xb=''; } if(v!=='email'){ st.tq=''; st.trows=null; st.tbusy=false; st.terr=''; } if(v!=='date'){ st.df=''; st.dt=''; st.dall={rows:[],busy:false,more:false,err:''}; } paint(); if(tmode()==='all') loadAll('trials'); }
     else if(a==='dm'){ st.dm=b.dataset.v; st.sel={}; st.selAll=false; if(st.df) loadDate(false); else paint(); }
-    else if(a==='sbo'){ st.pick=true; st.sbo=!st.sbo; if(st.sbo){ st.dlo=false; st.bko=false; } st.tn=PG; paint(); if(!st.sbo&&st.tq.trim()) find('trials'); }
-    else if(a==='dlo'){ st.pick=true; st.dlo=!st.dlo; if(st.dlo){ st.sbo=false; st.xo=false; st.xb=''; st.bko=false; } st.tn=PG; paint(); }
-    else if(a==='bko'){ st.pick=true; st.bko=!st.bko; st.selAll=false; st.sel={}; if(st.bko){ st.sbo=false; st.dlo=false; } st.tn=PG; paint(); if(tmode()==='all') loadRest(); }
-    else if(a==='xo'){ st.pick=true; st.xo=!st.xo; if(st.xo) st.dlo=false; st.xb=''; st.tn=PG; if(st.xo&&st.ext===null) loadExt(); paint(); }
+    else if(a==='gro'||a==='ado'){ st.pick=true; var gw=!st[a]; st.gro=false; st.ado=false; st[a]=gw; if(gw){ st.sbo=false; st.bko=false; st.dlo=false; st.xo=false; st.xb=''; st.uf='all'; } st.selAll=false; st.sel={}; gs.sel={}; gs.cf=null; st.rq=''; st.tn=PG; paint(); }
+    else if(a==='sbo'){ st.pick=true; st.sbo=!st.sbo; st.gro=false; st.ado=false; if(st.sbo){ st.dlo=false; st.bko=false; } st.tn=PG; paint(); if(!st.sbo&&st.tq.trim()) find('trials'); }
+    else if(a==='dlo'){ st.pick=true; st.dlo=!st.dlo; st.gro=false; st.ado=false; if(st.dlo){ st.sbo=false; st.xo=false; st.xb=''; st.bko=false; } st.tn=PG; paint(); }
+    else if(a==='bko'){ st.pick=true; st.bko=!st.bko; st.gro=false; st.ado=false; st.selAll=false; st.sel={}; if(st.bko){ st.sbo=false; st.dlo=false; } st.tn=PG; paint(); if(tmode()==='all') loadRest(); }
+    else if(a==='xo'){ st.pick=true; st.xo=!st.xo; st.gro=false; st.ado=false; if(st.xo) st.dlo=false; st.xb=''; st.tn=PG; if(st.xo&&st.ext===null) loadExt(); paint(); }
     else if(a==='xb'){ st.xb=b.dataset.v; st.tn=PG; paint(); }
     else if(a==='sb'){ if(st.sec==='play'){ st.pf='search'; paint(); } }
     else if(a==='tf'){ if(st.sec==='play'){ st.pf=b.dataset.v; st.pn=PG; if(st.pf==='all'){ st.pall={rows:[],busy:false,more:true,err:''}; } paint(); } }
     else if(a==='more'){ if(st.sec==='play'){ if(st.pf==='all') loadAll('play'); else { st.pn+=PG; paint(); } } else { if(tmode()==='del') loadDel(); else if(tmode()==='all') loadAll('trials'); else if(tmode()==='date') loadDate(true); else { st.tn+=PG; paint(); } } }
-    else if(a==='sec'){ st.sec=b.dataset.s; st.edit=''; st.draft=null; paint(); }
-    else if(a==='pick'){ st.selAll=false; var u=b.dataset.u, row=curRows().filter(function(x){ return x.uid===u; })[0]; if(row&&!paid(row)){ if(st.sel[u]) delete st.sel[u]; else st.sel[u]=row; st.emsg=''; paint(); } }
-    else if(a==='ufa'||a==='ufe'){ var u=a==='ufa'?'active':'ended'; st.pick=true; st.uf=st.uf===u?'all':u; st.selAll=false; st.tn=PG; paint(); if(tmode()==='all') loadAll('trials'); if(need()) loadRest(); }
+    else if(a==='pick'){ st.selAll=false; var u=b.dataset.u, row=curRows().filter(function(x){ return x.uid===u; })[0]; if(row&&!paid(row)&&row.email!==me){ if(st.sel[u]) delete st.sel[u]; else st.sel[u]=row; st.emsg=''; paint(); } }
+    else if(a==='ufa'||a==='ufe'){ var u=a==='ufa'?'active':'ended'; st.pick=true; st.gro=false; st.ado=false; st.uf=st.uf===u?'all':u; st.selAll=false; st.tn=PG; paint(); if(tmode()==='all') loadAll('trials'); if(need()) loadRest(); }
     else if(a==='sel-all'){ st.cf=null;
       if(selList().length){ clearSel(); }   // ticked: the checkbox clears the selection
-      else { var rr=qRows(curRows().filter(function(x){ return !paid(x)&&ufTest(x); })); rr.forEach(function(x){ st.sel[x.uid]=x; }); st.selAll=false; st.emsg=''; paint(); } }
+      else { var rr=qRows(curRows().filter(function(x){ return pickOk(x)&&ufTest(x); })); rr.forEach(function(x){ st.sel[x.uid]=x; }); st.selAll=false; st.emsg=''; paint(); } }
     else if(a==='sel-clear'){ clearSel(); }
     else if(a==='sk'){ var kv=b.dataset.v; if(kv===st.sk) st.sd=st.sd==='asc'?'desc':'asc'; else { st.sk=kv; st.sd='asc'; }
       st.sel={}; st.selAll=false; st.cf=null; st.tall={rows:[],busy:false,more:true,err:''}; paint(); loadAll('trials'); }
@@ -670,7 +700,6 @@
     else if(a==='g-undo'){ gUndo(); }
     else if(a==='g-sum-x'){ gs.sum=null; paint(); }
     else if(a==='g-save'){ gSave(); }
-    else if(a==='jump'){ st.sec='grants'; st.q=b.dataset.e||''; paint(); }
     else if(a==='fb-open'){ try{ window.open('https://console.firebase.google.com/project/ayubase6/overview','_blank'); }catch(x){} }
     else if(a==='play-open'){ try{ window.open(playStats(),'_blank'); }catch(x){} }
     else if(a==='open'){ var r=(st.rows||[]).filter(function(x){ return x.email===b.dataset.e; })[0]; if(r){ st.edit=r.email; st.draft=fromRow(r); st.msg=''; paint(); } }
@@ -688,7 +717,8 @@
     if(f==='ed'){ st.ef.days=e.target.value; return; }
     if(f==='rq'){ st.rq=e.target.value; st.selAll=false; rqApply(); if(need()) loadRest(); return; }
     if(f==='tq'||f==='pq'){ var sec=f==='pq'?'play':'trials'; st[f]=e.target.value; if(f==='pq'){ st.pn=PG; if(st.pf!=='search'){ st.pf='search'; paint(); var _i=host.querySelector('[data-f=pq]'); if(_i){ _i.focus(); } } } else { st.tn=PG; st.rq=''; st.selAll=false; } clearTimeout(tmr[sec]); tmr[sec]=setTimeout(function(){ find(sec); },350); return; }
-    if(e.target&&e.target.dataset&&e.target.dataset.f==='q'){ var pos=e.target.selectionStart; st.q=e.target.value; paint(); var i=host.querySelector('[data-f=q]'); if(i){ i.focus(); try{ i.setSelectionRange(pos,pos); }catch(x){} } } }
+    if(f==='eadm'){ st.ef.adm=e.target.value; return; }
+  }
   window.ayuGrantsUI={
     mount:function(el,mine){
       if(!el) return; host=el; me=String(mine||'').toLowerCase();
