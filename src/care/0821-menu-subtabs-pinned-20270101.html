@@ -1,4 +1,26 @@
 <style id="menu-subtabs-pinned-20270101">
-/* Menu pages (Info, Legal, Settings, Help ...): the sub tabs stay frozen under the top icon row while the text scrolls behind them. The row reaches up to the icon row (negative margin, same padding), so nothing scrolls in a gap above it. */
+/* Menu pages (Info, Legal, Settings, Help ...) and the Admin pages: every row of tabs stays frozen while only the text scrolls behind it. Each row reaches up to the row above it (negative margin, same padding), so nothing scrolls in a gap. --ayu-sth is the height of the first row (set below). */
 html.ayu-fp2 body .app-footer .footer-subtabs:not(#sx1):not(#sx2):not(#sx3):not(#sx4):not(#sx5):not(#sx6):not(#sx7):not(#sx8):not(#sx9):not(#sx10):not(#sx11):not(#sx12):not(#sx13):not(#sx14){position:sticky !important;top:-8px !important;z-index:7 !important;margin-top:-10px !important;padding-top:10px !important;background:color-mix(in srgb,var(--ayu-c,#1d9a94) 9%,#fff) !important}
+/* Settings: the second row (Notifications) and the Permissions pills sit under the first row */
+html.ayu-fp2 body #sec-notifications #nt-tabs:not(#sx1):not(#sx2):not(#sx3):not(#sx4):not(#sx5):not(#sx6):not(#sx7):not(#sx8):not(#sx9):not(#sx10):not(#sx11):not(#sx12):not(#sx13):not(#sx14):not(#sx15):not(#sx16):not(#sx17):not(#sx18):not(#sx19):not(#sx20):not(#sx21):not(#sx22):not(#sx23):not(#sx24){position:sticky !important;top:calc(var(--ayu-sth,52px) - 8px) !important;z-index:6 !important;margin-top:-10px !important;padding-top:10px !important;background:color-mix(in srgb,var(--ayu-c,#1d9a94) 9%,#fff) !important}
+html.ayu-fp2 body #sec-setup .su-pills:not(#sx1):not(#sx2):not(#sx3):not(#sx4):not(#sx5):not(#sx6):not(#sx7):not(#sx8):not(#sx9):not(#sx10):not(#sx11):not(#sx12):not(#sx13):not(#sx14):not(#sx15):not(#sx16):not(#sx17):not(#sx18):not(#sx19):not(#sx20):not(#sx21):not(#sx22):not(#sx23):not(#sx24){position:sticky !important;top:calc(var(--ayu-sth,52px) - 8px) !important;z-index:6 !important;margin-top:-10px !important;padding-top:12px !important;background:color-mix(in srgb,var(--ayu-c,#1d9a94) 9%,#fff) !important}
+/* Admin: the All / Grants row stays right under the Account / Users / Messages / GitHub row */
+html body #sec-admin .du-sw:not(#sx1):not(#sx2):not(#sx3):not(#sx4):not(#sx5):not(#sx6):not(#sx7):not(#sx8):not(#sx9):not(#sx10):not(#sx11):not(#sx12):not(#sx13):not(#sx14):not(#sx15):not(#sx16):not(#sx17):not(#sx18):not(#sx19):not(#sx20):not(#sx21):not(#sx22):not(#sx23):not(#sx24){position:sticky !important;top:var(--ayu-sth,52px) !important;z-index:5 !important;background:color-mix(in srgb,var(--ayu-c,var(--footer-accent,#1d9a94)) 9%,#fff) !important}
 </style>
+<script>
+(function(){
+  /* --ayu-sth: height of the first frozen row of the open page, so the row under it can freeze right below */
+  function set(){
+    try{
+      var a=document.getElementById('sec-admin'), r=null;
+      if(a&&a.offsetParent) r=a.querySelector('.ayu-tabs'); else [].slice.call(document.querySelectorAll('.app-footer .footer-subtabs')).some(function(e){ if(e.offsetParent){ r=e; return true; } return false; });
+      var h=(r&&r.offsetParent)?Math.round(r.getBoundingClientRect().height):0;
+      if(h>0) document.documentElement.style.setProperty('--ayu-sth',h+'px');
+    }catch(e){}
+  }
+  function later(){ setTimeout(set,60); setTimeout(set,500); }
+  document.addEventListener('click',later,true);
+  window.addEventListener('resize',set); window.addEventListener('load',later);
+  later();
+})();
+</script>
