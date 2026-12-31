@@ -1,0 +1,28 @@
+<style id="resume-clear-20261231">
+/* the instant the app is back on screen, nothing is left half-way: no transition carries on from where it froze */
+html.ayu-resume body *,html.ayu-resume body *::before,html.ayu-resume body *::after{transition:none !important}
+</style>
+<script id="resume-clear-20261231-js">
+/* Coming back from another app (Chrome, Google Play, ...): Android froze the page while the finger was still down on the button that was tapped,
+   so the button would stay pressed (and its press animation would finish late). On return every pressed look is cleared at once. */
+(function(){
+  var raf=0;
+  function clear(){
+    try{
+      var de=document.documentElement; de.classList.add('ayu-resume');
+      var a=document.activeElement; if(a&&a!==document.body&&/^(BUTTON|A)$/.test(a.tagName)&&a.blur) a.blur();
+      // a button still counted as pressed: taking it out of the page and putting it back in the same place releases it (its listeners stay)
+      var list=document.querySelectorAll(':active'), done=[];
+      for(var i=0;i<list.length;i++){
+        var n=list[i]; if(n===de||n===document.body) continue;
+        var b=n.closest?n.closest('button,a,[role="button"],label,.ck'):null; if(!b||done.indexOf(b)>=0||!b.parentNode) continue;
+        done.push(b); var p=b.parentNode, nx=b.nextSibling; p.removeChild(b); p.insertBefore(b,nx);
+      }
+      cancelAnimationFrame(raf); raf=requestAnimationFrame(function(){ raf=requestAnimationFrame(function(){ de.classList.remove('ayu-resume'); }); });
+    }catch(e){ try{ document.documentElement.classList.remove('ayu-resume'); }catch(x){} }
+  }
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden) clear(); });
+  window.addEventListener('pageshow',clear);
+  window.addEventListener('focus',clear);
+})();
+</script>
