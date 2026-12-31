@@ -14,6 +14,8 @@
       var sw=function(){ var c=$(x[2]); return c && (c.querySelector('.alert-enabled-toggle input') || $(x[0]==='eyeex'?'eye-ex-notify':'alert-'+x[0]+'-notify')); };
       if(sw()) out.push(['Day & Breaks › Breaks', x[1], '', sw, goHB(x[2])]);
     });
+    var qsw=function(){ return document.querySelector('#ayu-qt .qt-msw input'); };   // Quiet Time: its own switch, listed with the breaks (it silences them, it is not a reminder itself, so Turn all off / on leave it alone)
+    if(qsw()){ var qa=window.ayuQuiet?window.ayuQuiet.active():[]; out.push(['Day & Breaks › Breaks','Quiet Time',qa.map(function(a){ return clock(a[0])+' – '+clock(a[1]); }).join(' · '),qsw,goHB('ayu-qt'),'quiet']); }
     [].forEach.call(document.querySelectorAll('#custom-reminders-list .custom-reminder-item'),function(it){
       var d={}; try{ d=JSON.parse(it.dataset.reminder||'{}'); }catch(e){}
       var sw=function(){ return it.querySelector('.cri-hdr .master-switch input, .master-switch input'); };
@@ -79,11 +81,12 @@
     var a=$('na-all'); if(a){ var off=!any; a.textContent=off?'Turn all on':'Turn all off'; a.classList.toggle('on',off); }
     try{ if(window.ayuNt) ayuNt.refresh(); }catch(e){}
   }
-  window.ayuNotifAny=function(){ try{ var l=items(); if(!l.length) return true; for(var i=0;i<l.length;i++){ var o=l[i][3](); if(o && o.checked) return true; } return false; }catch(e){ return true; } };
+  function real(){ return items().filter(function(x){ return x[5]!=='quiet'; }); }
+  window.ayuNotifAny=function(){ try{ var l=real(); if(!l.length) return true; for(var i=0;i<l.length;i++){ var o=l[i][3](); if(o && o.checked) return true; } return false; }catch(e){ return true; } };
   // Off: every switch that is on goes off, and the list is kept so On brings back exactly those
-  window.ayuNotifOffAll=function(){ var off=[]; items().forEach(function(x){ var o=x[3](); if(o && o.checked){ off.push(x[0]+'|'+x[1]); o.click(); } }); try{ localStorage.setItem('ayuBase6-mute-restore',JSON.stringify(off)); }catch(e){} setTimeout(build,150); setTimeout(paint,700); };
+  window.ayuNotifOffAll=function(){ var off=[]; real().forEach(function(x){ var o=x[3](); if(o && o.checked){ off.push(x[0]+'|'+x[1]); o.click(); } }); try{ localStorage.setItem('ayuBase6-mute-restore',JSON.stringify(off)); }catch(e){} setTimeout(build,150); setTimeout(paint,700); };
   // Turn all on: every switch goes on
-  window.ayuNotifRestore=function(){ items().forEach(function(x){ var o=x[3](); if(o && !o.checked) o.click(); }); try{ localStorage.removeItem('ayuBase6-mute-restore'); }catch(e){} setTimeout(build,150); setTimeout(paint,700); setTimeout(paint,1500); };
+  window.ayuNotifRestore=function(){ real().forEach(function(x){ var o=x[3](); if(o && !o.checked) o.click(); }); try{ localStorage.removeItem('ayuBase6-mute-restore'); }catch(e){} setTimeout(build,150); setTimeout(paint,700); setTimeout(paint,1500); };
   function visible(){ var s=$('sec-notifications'); return s && s.offsetParent!==null; }
   // fresh whenever Notifications is opened, and kept in step while it is open
   var was=false;

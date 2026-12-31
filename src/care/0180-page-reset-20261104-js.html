@@ -35,14 +35,14 @@
     var hrs=function(){ ls('ayuBase6-reminder-hours',null);   // back to 9:00 AM – 6:00 PM and every day, on the spot
       if(typeof window.resetRemindersToDefault==='function'){ var oc=window.confirm, st=ls('ayubase6_reminder_section_states_v1'); window.confirm=function(){ return true; }; try{ window.resetRemindersToDefault(); }finally{ window.confirm=oc; } if(st!==null) ls('ayubase6_reminder_section_states_v1',st); }
       try{ if(window.ayuDays) window.ayuDays.refresh(); }catch(e){} }; hrs.live=true;
-    var list=[['reminder-hours-card',hrs]];
+    var list=[['reminder-hours-card',function(){ if(window.ayuQuiet&&window.ayuQuiet.reset) window.ayuQuiet.reset(); }]];
     [['alert-card-break','break'],['alert-card-walk','walk'],['alert-card-drink','drink'],['alert-card-posture','posture'],['alert-card-stretch','stretch'],['alert-card-breathe','breathe'],['alert-card-break-ex','eyeex']].forEach(function(x){ list.push([x[0],sect(x[1])]); });
     list.push(['rem-alarm-card',function(){ ls('ayuBase6-rem-alarm',null); ls('ayuBase6-rem-alarms',null); }]);
     list.push(['custom-reminders-card',function(){ var l=$('custom-reminders-list'); if(l) l.innerHTML=''; ls('ayuBase6-my-reminders',null); },'Deletes your reminders']);   // the list is emptied too, or it is saved again as the page reloads
     var pg=document.querySelector('#alerts-panel .alert-page[data-remtab]'), t=pg?pg.dataset.remtab:'';
     var only={breaks:['reminder-hours-card','alert-card-break','alert-card-walk','alert-card-drink','alert-card-posture','alert-card-stretch','alert-card-breathe','alert-card-break-ex'],alarm:['rem-alarm-card'],personal:['custom-reminders-card']}[t];
     if(only) list=list.filter(function(x){ return only.indexOf(x[0])>=0; });
-    var out=list.map(function(x){ var c=$(x[0]); return c ? {name:title(c), clear:x[1], note:x[2]} : null; }).filter(Boolean);
+    var out=list.map(function(x){ var c=$(x[0]); return c ? {name:x[0]==='reminder-hours-card'?'Quiet Time':title(c), clear:x[1], note:x[2]} : null; }).filter(Boolean);
     if((!only || only.indexOf('alert-card-break')>=0) && window.ayuCustomBreaks && window.ayuCustomBreaks.count()) out.push({name:'My own breaks', note:'Deletes them', clear:function(){ window.ayuCustomBreaks.clear(); }, });
     return out;
   }

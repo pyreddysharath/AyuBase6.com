@@ -6,7 +6,8 @@
   // what is on that sends notifications (same things as the dots count)
   function what(){
     var out=[];
-    [['break','Eyes'],['walk','Walk'],['drink','Water'],['posture','Posture'],['stretch','Stretch'],['breathe','Breathing'],['eyeex','Eyes (Exercise)']].forEach(function(x){ var e=$(x[0]==='eyeex'?'eye-ex-notify':'alert-'+x[0]+'-notify'); if(e && e.checked) out.push(x[1]); });
+    var hbOff=!!(window.ayuHbPaused&&window.ayuHbPaused());   // the all-breaks switch is off: no break rings, so none is listed
+    if(!hbOff) [['break','Eyes'],['walk','Walk'],['drink','Water'],['posture','Posture'],['stretch','Stretch'],['breathe','Breathing'],['eyeex','Eyes (Exercise)']].forEach(function(x){ var e=$(x[0]==='eyeex'?'eye-ex-notify':'alert-'+x[0]+'-notify'); if(e && e.checked) out.push(x[1]); });
     try{ if(typeof routineNotificationsEnabled==='function' && routineNotificationsEnabled()) out.push('Checks Notify Me'); }catch(e){}
     var w=J('ayuBase6-routine-alarm'); if(w && w.on) out.push('Wake-up Alarm');
     var l=J('ayuBase6-rem-alarms'); if(!Array.isArray(l)){ var o=J('ayuBase6-rem-alarm'); l=(o && typeof o==='object')?[o]:[]; }
@@ -16,12 +17,21 @@
     return out;
   }
   window.ayuNotifWhat=what;
+  // Quiet Time (and the all-breaks switch) as one short line under the list
+  function quietLine(){
+    try{
+      if(window.ayuHbPaused&&window.ayuHbPaused()) return '<b>Health breaks:</b> off (all-breaks switch)';
+      var a=window.ayuQuiet?window.ayuQuiet.active():[];
+      return a.length ? '<b>Quiet time:</b> '+a.map(function(x){ return clock(x[0])+' – '+clock(x[1]); }).join(' · ') : '';
+    }catch(e){ return ''; }
+  }
   function box(parent,before,id){ var b=$(id); if(!b && parent){ b=document.createElement('p'); b.id=id; b.className='ayu-why'; b.hidden=true; parent.insertBefore(b,before||parent.firstChild); } return b; }
   function paint(){
     var list=what(), txt=list.join(' · ');
     // Settings → Notifications: what is on
     var sec=$('sec-notifications');
-    if(sec){ var t=sec.querySelector('.footer-sec-title'); var b=box(sec,t?t.nextSibling:null,'ayu-why-set'); if(b){ b.hidden=!list.length; if(list.length) b.innerHTML='<b>On:</b> '+txt; } }
+    if(sec){ var t=sec.querySelector('.footer-sec-title'); var b=box(sec,t?t.nextSibling:null,'ayu-why-set'); if(b){ b.hidden=!list.length; if(list.length) b.innerHTML='<b>On:</b> '+txt; }
+      var ql=quietLine(), qb=box(sec,b?b.nextSibling:(t?t.nextSibling:null),'ayu-why-quiet'); if(qb){ qb.hidden=!ql; if(ql&&qb.__h!==ql){ qb.innerHTML=ql; qb.__h=ql; } } }
     // Help: the dot also on Troubleshooting and on its Notifications section, with the reason
     var prob=!!($('tab-help') && $('tab-help').classList.contains('has-prob'));
     var tb=$('subtab-trouble'); if(tb){ var d=tb.querySelector('.fs-dot'); if(!d){ d=document.createElement('i'); d.className='fs-dot'; tb.appendChild(d); } d.classList.toggle('on',prob); }
@@ -40,6 +50,7 @@
   }
   window.ayuNotifWhy=paint;
   function soon(){ [100,1400].forEach(function(t){ setTimeout(function(){ try{ paint(); }catch(e){} },t); }); }
+  document.addEventListener('ayu-quiet-changed',soon); document.addEventListener('ayu-hb-paused',soon);
   document.addEventListener('change',soon,true);
   document.addEventListener('click',soon,true);
   window.addEventListener('storage',soon);
