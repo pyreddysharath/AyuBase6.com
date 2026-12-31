@@ -6,8 +6,7 @@
   // what is on that sends notifications (same things as the dots count)
   function what(){
     var out=[];
-    var hbOff=!!(window.ayuHbPaused&&window.ayuHbPaused());   // the all-breaks switch is off: no break rings, so none is listed
-    if(!hbOff) [['break','Eyes'],['walk','Walk'],['drink','Water'],['posture','Posture'],['stretch','Stretch'],['breathe','Breathing'],['eyeex','Eyes (Exercise)']].forEach(function(x){ var e=$(x[0]==='eyeex'?'eye-ex-notify':'alert-'+x[0]+'-notify'); if(e && e.checked) out.push(x[1]); });
+    [['break','Eyes'],['walk','Walk'],['drink','Water'],['posture','Posture'],['stretch','Stretch'],['breathe','Breathing'],['eyeex','Eyes (Exercise)']].forEach(function(x){ var e=$(x[0]==='eyeex'?'eye-ex-notify':'alert-'+x[0]+'-notify'); if(e && e.checked) out.push(x[1]); });
     try{ if(typeof routineNotificationsEnabled==='function' && routineNotificationsEnabled()) out.push('Checks Notify Me'); }catch(e){}
     var w=J('ayuBase6-routine-alarm'); if(w && w.on) out.push('Wake-up Alarm');
     var l=J('ayuBase6-rem-alarms'); if(!Array.isArray(l)){ var o=J('ayuBase6-rem-alarm'); l=(o && typeof o==='object')?[o]:[]; }
@@ -17,10 +16,9 @@
     return out;
   }
   window.ayuNotifWhat=what;
-  // Quiet Time (and the all-breaks switch) as one short line under the list
+  // Quiet Time as one short line under the list
   function quietLine(){
     try{
-      if(window.ayuHbPaused&&window.ayuHbPaused()) return '<b>Health breaks:</b> off (all-breaks switch)';
       var a=window.ayuQuiet?window.ayuQuiet.active():[];
       return a.length ? '<b>Quiet time:</b> '+a.map(function(x){ return clock(x[0])+' – '+clock(x[1]); }).join(' · ') : '';
     }catch(e){ return ''; }
@@ -50,7 +48,7 @@
   }
   window.ayuNotifWhy=paint;
   function soon(){ [100,1400].forEach(function(t){ setTimeout(function(){ try{ paint(); }catch(e){} },t); }); }
-  document.addEventListener('ayu-quiet-changed',soon); document.addEventListener('ayu-hb-paused',soon);
+  document.addEventListener('ayu-quiet-changed',soon);
   document.addEventListener('change',soon,true);
   document.addEventListener('click',soon,true);
   window.addEventListener('storage',soon);
