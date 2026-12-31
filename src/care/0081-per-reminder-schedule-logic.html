@@ -15,6 +15,15 @@
     {id:'alert-card-break',key:'break',title:'Eyes (20-20-20)'},
     {id:'alert-card-break-ex',key:'break-ex',title:'Eyes (Exercise)'}
   ];
+  // Quiet time: windows in which no Health Break rings (lunch 1:00-2:30 PM by default, more can be added). Each break starts again when a window ends, with its own few minutes' stagger (Eyes +0, Walk +5 ...).
+  const QDEF=()=>({on:true,w:[{on:true,s:'13:00',e:'14:30'}]});
+  let quiet=QDEF();
+  const qVal=t=>{const m=/^(\d{1,2}):(\d{2})$/.exec(t||'');return m?+m[1]*60+(+m[2]):null};
+  function quietActive(){
+    if(!quiet.on)return[];const o=[];
+    quiet.w.forEach(x=>{if(!x||x.on===false)return;const a=qVal(x.s),b=qVal(x.e);if(a!==null&&b!==null&&a<b)o.push([a,b])});
+    return o.sort((p,q)=>p[0]-q[0]);
+  }
   const cards={}, manual={};   // manual[key]=true: that section's From/To was set by hand, so a Wake-up Alarm change leaves it alone
   // The chosen From/To hours (all sections, and each section's own) are kept on this device.
   const HOURS_KEY='ayuBase6-reminder-hours';
@@ -22,12 +31,16 @@
   function saveHours(){
     try{
       const sections={};Object.keys(cards).forEach(k=>{sections[k]={start:cards[k].start,end:cards[k].end}});
-      localStorage.setItem(HOURS_KEY,JSON.stringify({top:{start:topState.start,end:topState.end},sections,manual:manual,days:(window.ayuDays?window.ayuDays.get('rem'):undefined),hbDays:(window.ayuDays&&window.ayuDays.all?window.ayuDays.all():undefined)}));
+      localStorage.setItem(HOURS_KEY,JSON.stringify({top:{start:topState.start,end:topState.end},sections,manual:manual,days:(window.ayuDays?window.ayuDays.get('rem'):undefined),hbDays:(window.ayuDays&&window.ayuDays.all?window.ayuDays.all():undefined),quiet:quiet}));
     }catch(e){}
   }
   function restoreHours(){
     let saved=null;try{saved=JSON.parse(localStorage.getItem(HOURS_KEY)||'null')}catch(e){}
     if(!saved)return;
+    if(saved.quiet&&Array.isArray(saved.quiet.w)){
+      const w=saved.quiet.w.filter(x=>x&&qVal(x.s)!==null&&qVal(x.e)!==null).slice(0,6).map(x=>({on:x.on!==false,s:x.s,e:x.e}));
+      quiet={on:saved.quiet.on!==false,w:w};
+    }
     if(saved.manual&&typeof saved.manual==='object')Object.keys(saved.manual).forEach(k=>{if(saved.manual[k])manual[k]=true});
     if(saved.top&&validTime(saved.top.start)&&validTime(saved.top.end)){topState.start=saved.top.start;topState.end=saved.top.end;wireTopSchedule()}
     specs.forEach(spec=>{
@@ -154,21 +167,45 @@
     return out;
   }
   function stepMs(key){const st=typeof alertState!=='undefined'&&alertState[key];return st&&st.minutes>0?st.minutes*60000:0}
+  // The stretches of one From-To window in which a break can ring: from From to the start of a quiet time, then from the end of that quiet time
+  // (plus the break's own stagger) to the next quiet time or To.
+  function segmentsOf(key,S,E){
+    const act=quietActive(),off=(OFF[key]||0)*60000;
+    if(!act.length)return[[S,E]];
+    const base=new Date(S),Q=[];
+    for(let d=-1;d<=1;d++)act.forEach(([a,b])=>{const y=base.getFullYear(),m=base.getMonth(),dd=base.getDate()+d;Q.push([new Date(y,m,dd,0,a).getTime(),new Date(y,m,dd,0,b).getTime()])});
+    Q.sort((p,q)=>p[0]-q[0]);
+    const out=[];let a=S;
+    for(const [qs,qe] of Q){
+      if(qe<=S)continue;
+      if(qs>E)break;
+      if(qs>a)out.push([a,qs-1]);
+      a=Math.max(a,qe+off);
+    }
+    out.push([a,E]);
+    return out.filter(x=>x[0]<=x[1]);
+  }
   function latestSlot(key,ts){
     const ms=stepMs(key);if(!ms)return null;let best=null;
-    windowsAround(cards[key],ts).forEach(([S,E])=>{if(ts<S)return;const t=Math.min(ts,E),slot=S+Math.floor((t-S)/ms)*ms;if(best===null||slot>best)best=slot});
+    windowsAround(cards[key],ts).forEach(([S,E])=>{if(ts<S)return;segmentsOf(key,S,E).forEach(([a,b])=>{if(ts<a)return;const t=Math.min(ts,b),slot=a+Math.floor((t-a)/ms)*ms;if(best===null||slot>best)best=slot})});
     return best;
   }
   function nextSlot(key,ts){
     const ms=stepMs(key);if(!ms)return null;
     for(const [S,E] of windowsAround(cards[key],ts)){
       if(E<=ts)continue;
-      const slot=ts<S?S:S+(Math.floor((ts-S)/ms)+1)*ms;   // the first reminder is at From
-      if(slot<=E)return slot;
+      for(const [a,b] of segmentsOf(key,S,E)){
+        if(b<=ts)continue;
+        const slot=ts<a?a:a+(Math.floor((ts-a)/ms)+1)*ms;   // the first reminder is at From (or at the end of a quiet time)
+        if(slot<=b)return slot;
+      }
     }
     return null;
   }
   window.ayuReminderSlots={next:nextSlot,latest:latestSlot};
+  const BK=['break','walk','drink','posture','stretch','breathe'];
+  function rearm(){BK.forEach(k=>{if(typeof window.scheduleAlertTimer==='function')window.scheduleAlertTimer(k)})}
+  window.ayuQuiet={get:()=>quiet,active:quietActive,inside(ms){const d=new Date(ms),m=d.getHours()*60+d.getMinutes();return quietActive().some(x=>m>=x[0]&&m<x[1])},changed(){saveHours();rearm();try{if(window.ayuNative&&window.ayuNative.sync)setTimeout(window.ayuNative.sync,200)}catch(e){}}};
   window.ayuSaveHours=saveHours;
   window.ayuHbManual=manual; window.ayuExerciseTimes=updateExerciseTimes;
   window.ayuReminderWindows=function(){return cards};   // read by the reminder rules (Android app)
@@ -197,13 +234,14 @@
   const oldCheck=window.checkEyeExTimes;
   window.checkEyeExTimes=function(){
     const w=cards['break-ex'];if(!w||!inWindow(w.start,w.end))return;
+    if(window.ayuQuiet&&window.ayuQuiet.inside(Date.now()))return;   // Quiet time
     if(window.ayuDays&&!window.ayuDays.ok('rem-eyeex'))return;
     if(typeof oldCheck==='function')oldCheck();
   };
   const oldEyeCountChange=window.onEyeExCountChange;
   window.onEyeExCountChange=function(){if(typeof oldEyeCountChange==='function')oldEyeCountChange();updateExerciseTimes(true)};
   const oldReset=window.resetRemindersToDefault;
-  window.resetRemindersToDefault=function(){try{localStorage.removeItem(HOURS_KEY)}catch(e){}Object.keys(manual).forEach(k=>{delete manual[k]});if(window.ayuDays)window.ayuDays.reset('rem');if(typeof oldReset==='function')oldReset();topState.start=defaults.start;topState.end=defaults.end;wireTopSchedule();Object.keys(cards).forEach(k=>{cards[k].start=hm0(600+(OFF[k]||0));cards[k].end=defaults.end});document.querySelectorAll('#alerts-panel .per-reminder-schedule').forEach(row=>{const spec=specs.find(x=>row.closest('#'+x.id));if(!spec)return;['start','end'].forEach(w=>drawButton(row.querySelector('[data-time="'+w+'"]'),cards[spec.key][w]))});['break','walk','drink'].forEach(k=>window.scheduleAlertTimer(k));updateExerciseTimes()};
+  window.resetRemindersToDefault=function(){try{localStorage.removeItem(HOURS_KEY)}catch(e){}Object.keys(manual).forEach(k=>{delete manual[k]});quiet=QDEF();try{document.dispatchEvent(new Event('ayu-quiet-changed'))}catch(e){}if(window.ayuDays)window.ayuDays.reset('rem');if(typeof oldReset==='function')oldReset();topState.start=defaults.start;topState.end=defaults.end;wireTopSchedule();Object.keys(cards).forEach(k=>{cards[k].start=hm0(600+(OFF[k]||0));cards[k].end=defaults.end});document.querySelectorAll('#alerts-panel .per-reminder-schedule').forEach(row=>{const spec=specs.find(x=>row.closest('#'+x.id));if(!spec)return;['start','end'].forEach(w=>drawButton(row.querySelector('[data-time="'+w+'"]'),cards[spec.key][w]))});['break','walk','drink'].forEach(k=>window.scheduleAlertTimer(k));updateExerciseTimes()};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
 })();
 </script>

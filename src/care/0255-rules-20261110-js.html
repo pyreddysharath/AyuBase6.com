@@ -13,11 +13,13 @@
     var rules = { v:1, tz:'UTC', phone: (typeof NUDGE_IS_PHONE!=='undefined' && !!NUDGE_IS_PHONE), reminders:[], exercise:null, checks:null, custom:[] };
     try{ rules.tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; }catch(e){}
     var wins = (typeof window.ayuReminderWindows==='function') ? window.ayuReminderWindows() : {};
+    var qa = (window.ayuQuiet && remOn) ? window.ayuQuiet.active() : [];
     if(remOn) ['break','walk','drink','posture','stretch','breathe'].forEach(function(key){
       var st = typeof alertState!=='undefined' && alertState[key]; if(!st || !st.enabled || !(st.minutes>0)) return;
       var w = wins[key] || {}, lab = ALERT_LABELS[key];
-      var rr={ key:key, title:lab.title, body:lab.msg, every:st.minutes, from:toMin(w.start), to:toMin(w.end) }; var rd=window.ayuDays&&window.ayuDays.get('rem-'+key); if(rd&&rd.length<7) rr.days=rd.slice(); rules.reminders.push(rr);
+      var rr={ key:key, title:lab.title, body:lab.msg, every:st.minutes, from:toMin(w.start), to:toMin(w.end) }; var rd=window.ayuDays&&window.ayuDays.get('rem-'+key); if(rd&&rd.length<7) rr.days=rd.slice(); if(qa.length){ rr.q=1; rr.off=(window.ayuHbOffsets||{})[key]||0; } rules.reminders.push(rr);
     });
+    if(qa.length) rules.quiet = qa.map(function(x){ return { from:x[0], to:x[1] }; });   // Quiet time (Breaks): no break rings inside these hours; each starts again when one ends
     if(remOn && typeof eyeExState!=='undefined' && eyeExState.enabled && eyeExState.times && eyeExState.times.length){
       var times = eyeExState.times.map(toMin).filter(function(m){ return m!==null; });
       if(times.length) rules.exercise = { title:'Eye Exercise', body:'Follow the dot with your eyes for 30 seconds.', times:times, weekdays:(window.ayuDays ? window.ayuDays.get('rem-eyeex').slice() : eyeExState.weekdays) };
