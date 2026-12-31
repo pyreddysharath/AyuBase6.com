@@ -36,7 +36,7 @@
   var LANGS=[['en','English'],['bn','Bengali'],['gu','Gujarati'],['hi','Hindi'],['kn','Kannada'],['ml','Malayalam'],['mr','Marathi'],['ta','Tamil'],['te','Telugu']];
   function langOf(c){ var o=jget(SK)[key(c)]; return (o && o.lang) || 'en'; }
   function setSpeak(c,v,lang){ var o=jget(SK), old=o[key(c)]||{}; o[key(c)]={on:!!v,voice:'',lang:lang||old.lang||'en',picked:!!(lang||old.picked)}; jset(SK,o); }
-  // rings every N minutes from "from" to "to" (overnight allowed); the first ring is one interval after From
+  // rings every N minutes from "from" to "to" (overnight allowed); the first ring is at From
   function slotDelta(c,m){
     var a=c.from, b=c.to; if(a===b){ a=0; b=1439; }
     if(a<b){ return (m<a||m>b) ? -1 : m-a; } if(m>=a) return m-a; if(m<=b) return m+1440-a; return -1;
@@ -48,7 +48,7 @@
     for(var d=-1; d<=7 && !best; d++){
       var day=new Date(now.getFullYear(),now.getMonth(),now.getDate()+d);
       if((c.days||[]).indexOf(day.getDay())<0) continue;
-      for(var k=ev; k<=span; k+=ev){ var t=new Date(day.getFullYear(),day.getMonth(),day.getDate(),0,a+k); if(t>now){ best=t; break; } }
+      for(var k=0; k<=span; k+=ev){ var t=new Date(day.getFullYear(),day.getMonth(),day.getDate(),0,a+k); if(t>now){ best=t; break; } }
     }
     if(!best) return '';
     var diff=Math.round((new Date(best.getFullYear(),best.getMonth(),best.getDate())-new Date(now.getFullYear(),now.getMonth(),now.getDate()))/864e5);
@@ -240,7 +240,7 @@
         r.custom=r.custom||[];
         nw.forEach(function(c){
           r.reminders=r.reminders||[];
-          var o={ key:key(c), title:c.name, body:'Time for your break.', every:c.every, from:c.from, to:c.to, afterFrom:true, sound:(c.muted?'none':(c.sound||'xylophone')), vibrate:vibOf(c) };
+          var o={ key:key(c), title:c.name, body:'Time for your break.', every:c.every, from:c.from, to:c.to, sound:(c.muted?'none':(c.sound||'xylophone')), vibrate:vibOf(c) };
           if(c.days && c.days.length && c.days.length<7) o.days=c.days.slice();
           // no Read aloud for breaks you add: the app cannot know what name you type, so it is never spoken
           r.reminders.push(o);

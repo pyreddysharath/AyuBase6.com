@@ -86,9 +86,10 @@
     var k0=hbKey(); if(hbLast===null){ return; } if(k0===hbLast) return; hbLast=k0;
     var W=null; try{ W=(typeof window.ayuReminderWindows==='function') ? window.ayuReminderWindows() : null; }catch(e){}
     if(!W) return;
-    var f=wakeMin()+150, t=wakeAlarmOn() ? [hhmm(f),hhmm(f+480)] : ['10:00','18:00'], ch=false, M=window.ayuHbManual||{};
+    var f=wakeMin()+150, base=wakeAlarmOn() ? f : 600, O=window.ayuHbOffsets||{}, ch=false, M=window.ayuHbManual||{};   // every break keeps its own few minutes after the start (Eyes 0, Walk +5 ...)
     Object.keys(HB).forEach(function(k){
       var st=W[k], card=$(HB[k]); if(!st || !card || M[k]) return;
+      var t=[hhmm(base+(O[k]||0)), hhmm(base+480)];
       if(st.start!==t[0] || st.end!==t[1]){ st.start=t[0]; st.end=t[1]; ch=true; }
       ['start','end'].forEach(function(w){ draw(card.querySelector('.per-reminder-schedule [data-time="'+w+'"]'),st[w]); });
       try{ if(k==='break-ex'){ if(typeof window.ayuExerciseTimes==='function') window.ayuExerciseTimes(false); } else if(typeof window.scheduleAlertTimer==='function') window.scheduleAlertTimer(k); }catch(e){}
