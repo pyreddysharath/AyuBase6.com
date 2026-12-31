@@ -41,14 +41,24 @@
     var a=c.from, b=c.to; if(a===b){ a=0; b=1439; }
     if(a<b){ return (m<a||m>b) ? -1 : m-a; } if(m>=a) return m-a; if(m<=b) return m+1440-a; return -1;
   }
+  // Quiet time (Breaks): your own breaks are silent inside it too, and a break that rings every N minutes starts its count again when a quiet time ends
+  function qAct(){ try{ return (window.ayuQuiet && window.ayuQuiet.active()) || []; }catch(e){ return []; } }
+  function qCount(c,dl,qa){   // minutes since this break's count (re)started: -1 while inside a quiet time
+    var a=(c.from===c.to)?0:c.from, st=0;
+    for(var i=0;i<qa.length;i++){ var qs=qa[i][0], qe=qa[i][1]; if(!(qs<qe)) continue; var base=((qs-a)%1440+1440)%1440;
+      for(var sh=-1440;sh<=0;sh+=1440){ var s0=base+sh, e0=s0+(qe-qs); if(e0<=0) continue; if(dl>=s0&&dl<e0) return -1; if(e0<=dl) st=Math.max(st,e0); } }
+    return dl-st;
+  }
   function dayTxt(days){ var d=(days&&days.length)?days:[0,1,2,3,4,5,6], on={}; d.forEach(function(x){ on[x]=1; }); var N=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], k=Object.keys(on).map(Number).sort().join(''); if(k==='0123456') return 'Daily'; if(k==='12345') return 'Weekdays'; if(k==='06') return 'Weekends'; return ORDER.filter(function(x){ return on[x]; }).map(function(x){ return N[x]; }).join(' \u00b7 '); }
   function nextText(c){
     if(!c.on || !v2(c)) return '';
-    var a=c.from, b=c.to; if(a===b){ a=0; b=1439; } var span=a<b ? b-a : b+1440-a, now=new Date(), best=null, ev=Math.max(1,c.every);
+    var a=c.from, b=c.to; if(a===b){ a=0; b=1439; } var span=a<b ? b-a : b+1440-a, now=new Date(), best=null, ev=Math.max(1,c.every), qa=qAct();
     for(var d=-1; d<=7 && !best; d++){
       var day=new Date(now.getFullYear(),now.getMonth(),now.getDate()+d);
       if((c.days||[]).indexOf(day.getDay())<0) continue;
-      for(var k=0; k<=span; k+=ev){ var t=new Date(day.getFullYear(),day.getMonth(),day.getDate(),0,a+k); if(t>now){ best=t; break; } }
+      for(var k=0; k<=span; k+=(qa.length?1:ev)){
+        if(qa.length){ var q=qCount(c,k,qa); if(q<0||q%ev!==0) continue; }
+        var t=new Date(day.getFullYear(),day.getMonth(),day.getDate(),0,a+k); if(t>now){ best=t; break; } }
     }
     if(!best) return '';
     var diff=Math.round((new Date(best.getFullYear(),best.getMonth(),best.getDate())-new Date(now.getFullYear(),now.getMonth(),now.getDate()))/864e5);
@@ -218,9 +228,11 @@
     try{
       if(window.ayuLeader===false) return;
       var n=new Date(), hm=p2(n.getHours())+':'+p2(n.getMinutes()), day=n.getFullYear()+'-'+p2(n.getMonth()+1)+'-'+p2(n.getDate());
+      var qa=qAct();
       list.forEach(function(c){
         if(c.draft || !c.on || (c.days||[]).indexOf(n.getDay())<0) return;
-        if(v2(c)){ var dl=slotDelta(c,n.getHours()*60+n.getMinutes()); if(dl<=0 || dl%c.every!==0) return; } else if((c.times||[]).indexOf(hm)<0) return;
+        if(v2(c)){ var dl=slotDelta(c,n.getHours()*60+n.getMinutes()); if(dl<=0) return; var qc=qCount(c,dl,qa); if(qc<0 || qc%c.every!==0) return; }
+        else { if((c.times||[]).indexOf(hm)<0) return; if(qa.length && window.ayuQuiet.inside(n.getTime())) return; }
         var k=c.id+day+hm; if(last[k]) return; last[k]=1;
         if(!('Notification' in window) || Notification.permission!=='granted') return;
         if(typeof showNudgeNotification==='function') showNudgeNotification(c.name,'Time for your break.',{key:'cb'+c.id,theme:'reminders'});
@@ -239,10 +251,12 @@
         if((!on.length && !nw.length) || typeof Notification==='undefined' || Notification.permission!=='granted') return r;
         if(!r){ r={ v:1, tz:'UTC', phone:(typeof NUDGE_IS_PHONE!=='undefined' && !!NUDGE_IS_PHONE), reminders:[], exercise:null, checks:null, custom:[] }; try{ r.tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'; }catch(e){} }
         r.custom=r.custom||[];
+        var qa=qAct(); if(qa.length && !r.quiet) r.quiet=qa.map(function(x){ return { from:x[0], to:x[1] }; });
         nw.forEach(function(c){
           r.reminders=r.reminders||[];
           var o={ key:key(c), title:c.name, body:'Time for your break.', every:c.every, from:c.from, to:c.to, sound:(c.muted?'none':(c.sound||'xylophone')), vibrate:vibOf(c) };
           if(c.days && c.days.length && c.days.length<7) o.days=c.days.slice();
+          if(r.quiet) o.q=1;   // silent in Quiet time, like the built-in breaks
           // no Read aloud for breaks you add: the app cannot know what name you type, so it is never spoken
           r.reminders.push(o);
         });
@@ -250,6 +264,7 @@
           var o={ id:'cb-'+c.id, name:c.name, mode:'selected', times:c.times.map(toMin).filter(function(m){ return m!==null; }) };
           if(c.days && c.days.length && c.days.length<7) o.days=c.days.slice();
           if(c.muted) o.sound='none';
+          if(r.quiet) o.q=1;
           r.custom.push(o);
         });
       }catch(e){}
@@ -258,8 +273,13 @@
     P._cb=true; return true;
   }
   window.ayuCustomBreaks={ count:function(){ return list.length; }, clear:function(){ list=[]; save(); var g=group(); if(g){ g.querySelectorAll('.alert-card.ayu-cb,.cb-undo').forEach(function(c){ c.remove(); }); } } };
+  document.addEventListener('ayu-quiet-changed',function(){ try{ repaintAll(); }catch(e){} });
   window.addEventListener('ayu-restored',function(){ list=load(); render(); });
-  var n=0, iv=setInterval(function(){ render(); wrap(); if(++n>80) clearInterval(iv); },250);
+  function repaintAll(){ var g=group(); if(!g) return; list.forEach(function(c){ var card=$('#alert-card-cb-'+c.id,g); if(card && !c.draft) paint(card,c); }); }
+  function hookQ(){   // a change in Quiet time refreshes the "Next" time of your own breaks
+    var Q=window.ayuQuiet; if(!Q) return; if(Q._cb) return; var ch=Q.changed; Q.changed=function(){ var r=ch.apply(this,arguments); try{ repaintAll(); }catch(e){} return r; }; Q._cb=1;
+  }
+  var n=0, iv=setInterval(function(){ render(); wrap(); hookQ(); if(++n>80) clearInterval(iv); },250);
   render();
   if(group()) new MutationObserver(function(){ if(!$('#ayu-cb-addrow') || list.some(function(c){ return !$('#alert-card-cb-'+c.id); })) render(); }).observe(group(),{childList:true});
 })();
