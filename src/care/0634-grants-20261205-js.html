@@ -502,7 +502,7 @@
     if(!host||!document.body.contains(host)) return;
     host.innerHTML=top()+secBody();
   }
-  // the top of the Users tab: Notes, Lifetime access and Admin (kept out of the search, the list and the bulk actions)
+  // the top of the Users tab: Notes and Admin (kept out of the search, the list and the bulk actions)
   function gHead(){
     var isT=function(r){ return /^_/.test(r.email); }, h='';
     if(!st.rows){
@@ -511,9 +511,8 @@
       if(st.busy) h+='<div class="gr-n">Loading\u2026</div>';
       return h;
     }
-    var notes=st.rows.filter(isT), adm=st.rows.filter(function(r){ return !isT(r)&&r.admin; }), life=st.rows.filter(function(r){ return !isT(r)&&!r.admin&&planCat2(r)==='lifetime'; });
+    var notes=st.rows.filter(isT), adm=st.rows.filter(function(r){ return !isT(r)&&r.admin; });
     h=rh(notes.length,'gr-rf',st.rf,st.rf,'Notes',st.nat)+notes.map(row).join('')
-      +gHd('Lifetime access',life.length)+(life.length?life.map(row).join(''):'<div class="gr-n">No one yet.</div>')
       +gHd('Admin',adm.length)+(adm.length?adm.map(row).join(''):'<div class="gr-n">No one yet.</div>');
     return h;
   }
@@ -526,14 +525,14 @@
   }
   function gForm(){ if(!gList().length){ plOpen=false; return ''; } return planForm(gList().length,'g-clear','g-save',gLater(),gs.busy,gs.emsg); }
   function gHd(t,n){ return '<div class="du-rh"><span class="du-rt">'+t+'</span><span class="du-rc">'+n+'</span><span class="du-sp"></span></div>'; }
-  // one person of the list: Notes and Lifetime access rows open the editor; Users rows also have a tick box
+  // one person of the list: Notes, Admin and Lifetime rows open the editor; Users rows also have a tick box
   function row(r){
     var isT=/^_/.test(r.email);
     if(isT&&st.edit===r.email){ return '<button type="button" class="gr-r gr-tp on" data-a="close" aria-expanded="true"><span class="gr-tag">'+esc(r.email.replace(/^_/,'').toUpperCase())+'</span><b class="gr-em">'+esc(r.email)+'</b>'+CV+'</button><div class="gr-raw">'+(r.raw&&r.raw.length?r.raw.map(function(f){ return '<div><b>'+esc(f[0])+'</b><span>'+esc(f[1])+'</span></div>'; }).join(''):'<div><span>No fields</span></div>')+'</div>'; }
     if(st.edit===r.email) return '<button type="button" class="gr-r on" data-a="close" aria-expanded="true">'+grLbl(r)+CV+'</button>'+form();
     if(isT) return '<button type="button" class="gr-r gr-tp" data-a="open" aria-expanded="false" data-e="'+esc(r.email)+'"><span class="gr-tag">'+esc(r.email.replace(/^_/,'').toUpperCase())+'</span><span class="gr-em">'+esc(r.email)+'</span>'+(r.email==='_readme'?'':chip(r))+CV+'</button>';
     if(r.admin||planCat2(r)==='lifetime'){
-      var lf=planCat2(r)==='lifetime';   // Lifetime access and Admin rows: the plan chip and the days left, or just Lifetime
+      var lf=planCat2(r)==='lifetime';   // Admin and Lifetime rows: the plan chip and the days left, or just Lifetime
       return '<button type="button" class="gr-r" data-a="open" aria-expanded="false" data-e="'+esc(r.email)+'">'+grLbl(r,lf)+(lf?rcol('',dpill(0,0,true)):rcol(chip(r),dpill(gEnd(r),r.start,false)))+CV+'</button>';
     }
     var on=!!gs.sel[r.email], n=st.nm[r.email];
@@ -545,12 +544,12 @@
   function gfresh(){ return {sel:{},hide:{},cf:null,pend:null,sum:null,emsg:'',busy:false}; }
   function gList(){ return Object.keys(gs.sel).map(function(k){ return gs.sel[k]; }); }
   function gPickable(r){ return !/^_/.test(r.email)&&!r.admin&&planCat2(r)!=='lifetime'&&!gs.hide[r.email]; }
-  // the grants shown by Only: Grants (everyone but the Lifetime access and Admin parts above), narrowed by the search words
+  // the grants shown by Only: Grants (everyone but the Admin part above; Lifetime people show here and under Find by Plan), narrowed by the search words
   function gShown(){
     var w=(st.rq||'').trim().toLowerCase().split(/\s+/).filter(Boolean);
     return (st.rows||[]).filter(function(r){
       if(/^_/.test(r.email)||gs.hide[r.email]) return false;
-      if(r.admin||planCat2(r)==='lifetime') return false;   // Lifetime access and Admin have their own parts above
+      if(r.admin) return false;   // Admin has its own part above
       if(!w.length) return true; var h=hay(r); return w.every(function(x){ return h.indexOf(x)>=0; });
     });
   }
