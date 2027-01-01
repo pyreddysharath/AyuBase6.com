@@ -4,11 +4,12 @@
 (function(){
   // only the dashboard numbers, the Notes (_readme, _template) and the Admin people are kept on this device (no other names or emails): shown at once, refreshed by the ↻ buttons, by the first Find and after each change
   var SK='ayuAdmDash', NK='ayuAdmNotes';
-  function keepNotes(){ try{ st.nat=Date.now(); localStorage.setItem(NK,JSON.stringify({rows:st.rows.filter(function(r){ return /^_/.test(r.email); }),adm:st.rows.filter(function(r){ return !/^_/.test(r.email)&&r.admin; }),at:st.nat})); }catch(e){} }
+  // Notes and Admin come from the same list but are refreshed separately: `only` is 'n' (Notes), 'a' (Admin) or empty (both)
+  function keepNotes(rows,only){ try{ var t=Date.now(); if(only!=='a'){ st.nc=rows.filter(function(r){ return /^_/.test(r.email); }); st.nat=t; } if(only!=='n'){ st.ac=rows.filter(function(r){ return !/^_/.test(r.email)&&r.admin; }); st.aat=t; } localStorage.setItem(NK,JSON.stringify({rows:st.nc||[],adm:st.ac||[],at:st.nat||0,aat:st.aat||0})); }catch(e){} }
   function atTxt(t){ if(!t) return ''; var d=new Date(t); return (d.toDateString()===new Date().toDateString()?'':d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})+', ')+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',hour12:false}); }
   function keep(){ try{ if(st.dash&&st.adj&&!st.dstale) localStorage.setItem(SK,JSON.stringify({dash:{trials:st.dash.trials,running:st.dash.running,ending:st.dash.ending,subs:st.dash.subs,subsEnding:st.dash.subsEnding,deleted:st.dash.deleted,admins:st.dash.admins,blocked:st.dash.blocked,at:st.dash.at||Date.now(),ok:true},adj:st.adj,gc:st.rows?st.rows.filter(function(r){ return !/^_/.test(r.email); }).length:st.gc})); }catch(e){} }
   function fresh(){ var o=fresh0(); try{ var k=JSON.parse(localStorage.getItem(SK)||'null'); if(k&&k.dash&&k.dash.ok){ o.dash=k.dash; o.adj=k.adj||null; o.gc=k.gc==null?null:+k.gc; } }catch(e){}
-    try{ var n=JSON.parse(localStorage.getItem(NK)||'null'); if(n&&Array.isArray(n.rows)){ o.nc=n.rows; o.ac=Array.isArray(n.adm)?n.adm:null; o.nat=n.at||0; } }catch(e){}
+    try{ var n=JSON.parse(localStorage.getItem(NK)||'null'); if(n&&Array.isArray(n.rows)){ o.nc=n.rows; o.ac=Array.isArray(n.adm)?n.adm:null; o.nat=n.at||0; o.aat=n.aat||n.at||0; } }catch(e){}
     return o; }
   function fresh0(){ return {ts:{},gd:null,gc:null,rows:null,busy:false,err:'',edit:'',draft:null,msg:'',sec:'trials',pl:'',adj:null,adjBusy:false,pf:'search',pn:10,tn:10,tall:{rows:[],busy:false,more:true,err:''},pall:{rows:[],busy:false,more:true,err:''},dash:null,dbusy:false,del:{rows:[],busy:false,more:true,err:''},dlo:false,derr:'',tq:'',rq:'',selAll:false,bko:false,sk:'start',sd:'asc',pend:null,sum:null,hide:{},dm:'start',df:'',dt:'',dall:{rows:[],busy:false,more:false,err:''},nm:{},trows:null,tbusy:false,terr:'',fm:'plan',pick:false,xo:false,sbo:false,gro:false,xb:'',ext:null,extBusy:false,sel:{},ef:{plan:'trial',start:'',end:'',days:''},emsg:'',ebusy:false,pq:'',prows:null,pbusy:false,perr:'',nc:null,ac:null,nat:0,dstale:false,auto:false}; }
   var st=fresh(), host=null, me='', tmr={};
@@ -36,15 +37,16 @@
     return '—';
   }
   var seq=0;
-  function load(force){
+  function load(force,only){
     var a=api(); if(!a||!a.grantsList){ st.err='Not available here.'; paint(); return; }
     if(st.busy && !force) return;
-    var my=++seq, done=false, t0=Date.now(); st.rf=!!force; st.busy=true; st.err=''; paint();
+    var my=++seq, done=false, t0=Date.now(); st.rf=force?(only||true):false; st.busy=true; st.err=''; paint();
     function fin(r){ if(done||my!==seq) return; done=true;
       var w=force?1000-(Date.now()-t0):0; if(w>0){ setTimeout(function(){ if(my!==seq) return; st.busy=false; st.rf=false; fin2(r); },w); return; }
       st.busy=false; st.rf=false; fin2(r); }
     function fin2(r){
-      if(r&&r.rows){ st.rows=r.rows.sort(function(x,y){ return x.email<y.email?-1:1; }); st.err=''; keep(); keepNotes(); setTimeout(loadAdj,0); if(!st.dash && !st.dbusy) setTimeout(loadStats,0); }   // the total beside Users (10 of N) comes with the list
+      if(r&&r.rows&&only){ st.err=''; keepNotes(r.rows,only); }   // only the Notes or only the Admin part
+      else if(r&&r.rows){ st.rows=r.rows.sort(function(x,y){ return x.email<y.email?-1:1; }); st.err=''; keep(); keepNotes(st.rows); setTimeout(loadAdj,0); if(!st.dash && !st.dbusy) setTimeout(loadStats,0); }   // the total beside Users (10 of N) comes with the list
       else st.err=errTxt(r&&r.error);
       paint(); }
     setTimeout(function(){ fin({error:'offline'}); },12000);   // never stay on "loading" for ever
@@ -493,12 +495,12 @@
     var s=st.sec;
     if(s==='trials'){
       // Plan is shown first, but nothing is fetched until you pick something (a plan, a filter, Email or Date)
-      if(st.pick&&st.rows===null&&!st.busy&&!st.err) setTimeout(function(){ refreshAll(true); },0);
+      if(st.pick&&!st.first&&!st.busy&&!st.err){ st.first=true; setTimeout(function(){ refreshAll(true); },0); }
       if(st.pick&&st.ext===null&&!st.extBusy) setTimeout(loadExt,0);
       if(tmode()==='all'&&!st.tall.rows.length&&!st.tall.busy&&!st.tall.err) setTimeout(function(){ loadAll('trials'); },0);
       if(tmode()==='del'&&!st.del.rows.length&&!st.del.busy&&!st.del.err) setTimeout(loadDel,0);
       if(st.pick&&!st.pall.rows.length&&!st.pall.busy&&!st.pall.err) setTimeout(function(){ loadAll('play'); },0);
-      if(grMode()&&st.rows===null&&!st.busy&&!st.err) setTimeout(function(){ refreshAll(true); },0);
+      if(grMode()&&!st.first&&!st.busy&&!st.err){ st.first=true; setTimeout(function(){ refreshAll(true); },0); }
       return gHead()+addSec()+filterBar()
         +'<div class="du-res">'+resHtml('trials')+'</div>'+(grMode()?gForm():tForm());
     }
@@ -542,11 +544,11 @@
   // the top of the Users tab: Notes and Admin (kept out of the search, the list and the bulk actions)
   function gHead(){
     var isT=function(r){ return /^_/.test(r.email); }, h='';
-    var notes=st.rows?st.rows.filter(isT):(st.nc||[]), adm=st.rows?st.rows.filter(function(r){ return !isT(r)&&r.admin; }):(st.ac||[]);
+    var notes=st.nc||(st.rows?st.rows.filter(isT):[]), adm=st.ac||(st.rows?st.rows.filter(function(r){ return !isT(r)&&r.admin; }):[]);
     var inN=notes.some(function(r){ return r.email===st.edit; }), inA=adm.some(function(r){ return r.email===st.edit; });   // a row being edited keeps its part open
     var nO=!!st.nOpen||inN, aO=!!st.aOpen||inA;
-    h=rh(null,'gr-rf',st.rf,st.rf,'Notes',nO?st.nat:0,{k:'notes',o:nO})+(nO?notes.map(row).join(''):'')
-      +rh((st.rows||st.ac)?adm.length:null,'gr-rf',st.rf,st.rf,'Admin',aO?st.nat:0,{k:'admin',o:aO})+(aO?((st.rows||st.ac)?(adm.length?adm.map(row).join(''):'<div class="gr-n">No one yet.</div>'):''):'');
+    h=rh(null,'nt-rf',st.rf===true||st.rf==='n',st.rf===true||st.rf==='n','Notes',nO?st.nat:0,{k:'notes',o:nO})+(nO?notes.map(row).join(''):'')
+      +rh((st.rows||st.ac)?adm.length:null,'ad-rf',st.rf===true||st.rf==='a',st.rf===true||st.rf==='a','Admin',aO?st.aat:0,{k:'admin',o:aO})+(aO?((st.rows||st.ac)?(adm.length?adm.map(row).join(''):'<div class="gr-n">No one yet.</div>'):''):'');
     if(st.err) h+='<div class="gr-e">'+esc(st.err)+'</div>';
     if(st.busy&&!st.rows) h+='<div class="gr-n">Loading\u2026</div>';
     return h;
@@ -555,7 +557,7 @@
   function gRes(){
     if(!st.rows) return st.err?'<div class="gr-e">'+esc(st.err)+'</div>':'<div class="gr-n">Loading\u2026</div>';
     var rows=gShown(), sbox='<div class="du-rsw"><input type="search" class="du-s du-rs" data-f="rq" placeholder="Search these users" value="'+esc(st.rq)+'" autocapitalize="off" autocomplete="off" aria-label="Search these users"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></div>';
-    return rh(rows.length,'gr-rf',st.rf,st.rf,'Grants')+sbox+gSumHtml()+'<div class="du-rl">'+gBar(rows)+gCfHtml()+gUndoHtml()
+    return rh(rows.length,'gr-rf',st.rf===true,st.rf===true,'Grants')+sbox+gSumHtml()+'<div class="du-rl">'+gBar(rows)+gCfHtml()+gUndoHtml()
       +(rows.length?rows.map(row).join(''):'<div class="gr-n">'+((st.rq||'').trim()?'No one matches what you typed.':'No one yet.')+'</div>')+'</div>';
   }
   function gForm(){ if(!gList().length){ plOpen=false; return ''; } return planForm(gList().length,'g-clear','g-save',gLater(),gs.busy,gs.emsg); }
@@ -713,6 +715,8 @@
     var b=e.target.closest&&e.target.closest('[data-a]'); if(!b||!host.contains(b)) return; var a=b.dataset.a;
     if(a==='fm'||a==='pl'||a==='dm') setTimeout(nudge,140);   // bring the fields that just appeared into view
     if(a==='gr-rf'){ load(true); }
+    else if(a==='nt-rf'){ if(!st.busy) load(true,'n'); }
+    else if(a==='ad-rf'){ if(!st.busy) load(true,'a'); }
     else if(a==='u-info'){ st.uInfo=!st.uInfo; paint(); }
     else if(a==='sec-tg'){ var k=b.dataset.s==='admin'?'aOpen':'nOpen'; st[k]=!st[k]; paint(); }
     else if(a==='ds-rf'){ st.pick=true; st.dash=null; st.adj=null; loadStats(); if(!st.busy) load(true); st.ext=null; loadExt(); st.tall={rows:[],busy:false,more:true,err:''}; st.pall={rows:[],busy:false,more:true,err:''}; st.del={rows:[],busy:false,more:true,err:''}; if(st.sec==='trials'&&tmode()==='search') find('trials'); if(st.sec==='trials'&&tmode()==='date') loadDate(false); if(st.sec==='play'&&st.pf==='search') find('play'); paint(); }
@@ -788,7 +792,7 @@
       if(st.edit&&st.draft){ /* keep what was being typed */ }
       paint();
       // the list is fetched only when this part of the page is actually on screen
-      function maybe(){ /* nothing is fetched on its own, except once on a fresh install (nothing saved yet); after that the saved numbers show and refresh on Find, a change or the refresh buttons */ if(!st.auto&&!st.dash&&st.nc===null&&st.ac===null){ st.auto=true; refreshAll(true); } }
+      function maybe(){ /* nothing is fetched on its own, except once on a fresh install (nothing saved yet); after that the saved numbers show and refresh on Find, a change or the refresh buttons */ if(!st.auto&&!st.dash&&st.nc===null&&st.ac===null){ st.auto=true; st.first=true; refreshAll(true); } }
       try{ var io=new IntersectionObserver(function(en){ if(en.some(function(x){ return x.isIntersecting; })) maybe(); }); io.observe(el); }catch(x){ maybe(); }
     },
     reset:function(){ st=fresh(); gs=gfresh(); }
