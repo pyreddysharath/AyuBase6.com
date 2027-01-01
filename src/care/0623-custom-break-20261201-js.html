@@ -52,13 +52,15 @@
   function dayTxt(days){ var d=(days&&days.length)?days:[0,1,2,3,4,5,6], on={}; d.forEach(function(x){ on[x]=1; }); var N=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], k=Object.keys(on).map(Number).sort().join(''); if(k==='0123456') return 'Daily'; if(k==='12345') return 'Weekdays'; if(k==='06') return 'Weekends'; return ORDER.filter(function(x){ return on[x]; }).map(function(x){ return N[x]; }).join(' \u00b7 '); }
   function nextText(c){
     if(!c.on || !v2(c)) return '';
-    var a=c.from, b=c.to; if(a===b){ a=0; b=1439; } var span=a<b ? b-a : b+1440-a, now=new Date(), best=null, ev=Math.max(1,c.every), qa=qAct();
+    var a=c.from, b=c.to; if(a===b){ a=0; b=1439; } var span=a<b ? b-a : b+1440-a, now=new Date(), best=null, ev=Math.max(1,c.every), qa=qAct(), mu=0;
+    try{ mu=window.ayuQuiet.muted()?window.ayuQuiet.muteUntil():0; }catch(e){}   // Mute all: the next ring is after it ends
+    if(mu<0) return '';
     for(var d=-1; d<=7 && !best; d++){
       var day=new Date(now.getFullYear(),now.getMonth(),now.getDate()+d);
       if((c.days||[]).indexOf(day.getDay())<0) continue;
       for(var k=0; k<=span; k+=(qa.length?1:ev)){
         if(qa.length){ var q=qCount(c,k,qa); if(q<0||q%ev!==0) continue; }
-        var t=new Date(day.getFullYear(),day.getMonth(),day.getDate(),0,a+k); if(t>now){ best=t; break; } }
+        var t=new Date(day.getFullYear(),day.getMonth(),day.getDate(),0,a+k); if(t>now&&t.getTime()>=mu){ best=t; break; } }
     }
     if(!best) return '';
     var diff=Math.round((new Date(best.getFullYear(),best.getMonth(),best.getDate())-new Date(now.getFullYear(),now.getMonth(),now.getDate()))/864e5);
@@ -276,6 +278,7 @@
   }
   window.ayuCustomBreaks={ count:function(){ return list.length; }, clear:function(){ list=[]; save(); var g=group(); if(g){ g.querySelectorAll('.alert-card.ayu-cb,.cb-undo').forEach(function(c){ c.remove(); }); } } };
   document.addEventListener('ayu-quiet-changed',function(){ try{ repaintAll(); }catch(e){} });
+  document.addEventListener('ayu-mute-changed',function(){ try{ repaintAll(); }catch(e){} });
   window.addEventListener('ayu-restored',function(){ list=load(); render(); });
   function repaintAll(){ var g=group(); if(!g) return; list.forEach(function(c){ var card=$('#alert-card-cb-'+c.id,g); if(card && !c.draft) paint(card,c); }); }
   function hookQ(){   // a change in Quiet time refreshes the "Next" time of your own breaks

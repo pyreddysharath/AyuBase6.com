@@ -9,13 +9,16 @@
     var d=new Date(ts), diff=dayNo(d)-dayNo(new Date());
     return (diff<=0 ? '' : diff===1 ? 'tomorrow ' : DAYS[d.getDay()]+' ')+clock12(d);
   }
+  // Mute all: the first ring can only be after the mute ends (0 = not muted, -1 = until the person turns it off: no next time)
+  function muteEnd(){ var Q=window.ayuQuiet; return (Q&&Q.muted&&Q.muted())?Q.muteUntil():0; }
   // the next time an interval reminder fires: From, then every N minutes up to To, rebuilt each day
   function nextInterval(key){
     var st=(typeof alertState!=='undefined')&&alertState[key];
     if(!st||!st.enabled||!window.ayuReminderSlots) return null;
     // skip days that are not ticked under "On these days"
     var dd=null; try{ dd=window.ayuDays ? window.ayuDays.get(key==='break-ex' ? 'rem-eyeex' : 'rem-'+key) : null; }catch(e){}
-    var ts=Date.now(), n=null;
+    var ts=Date.now(), n=null, mu=muteEnd();
+    if(mu<0) return null; if(mu>ts) ts=mu-1;
     for(var i=0;i<16;i++){
       n=window.ayuReminderSlots.next(key,ts);
       if(!n||!dd||!dd.length||dd.indexOf(new Date(n).getDay())>=0) return n;
@@ -26,14 +29,14 @@
   // the next listed time on a chosen weekday (Eyes (Exercise) is a clock alarm, not an interval)
   function nextExercise(){
     var s=(typeof eyeExState!=='undefined')?eyeExState:null; if(!s||!s.enabled||!s.times||!s.weekdays) return null;
-    var now=new Date(), times=s.times.slice().sort();
+    var now=new Date(), times=s.times.slice().sort(), mu=muteEnd(); if(mu<0) return null;
     for(var d=0;d<8;d++){
       var day=new Date(now.getFullYear(),now.getMonth(),now.getDate()+d);
       if(s.weekdays.indexOf(day.getDay())<0) continue;
       for(var i=0;i<times.length;i++){
         var p=String(times[i]).split(':').map(Number); if(p.length<2||isNaN(p[0])||isNaN(p[1])) continue;
         var dt=new Date(day.getFullYear(),day.getMonth(),day.getDate(),p[0],p[1]);
-        if(dt.getTime()>now.getTime() && !(window.ayuQuiet && window.ayuQuiet.inside(dt.getTime()))) return dt.getTime();
+        if(dt.getTime()>now.getTime() && dt.getTime()>=mu && !(window.ayuQuiet && window.ayuQuiet.inside(dt.getTime()))) return dt.getTime();
       }
     }
     return null;
@@ -69,6 +72,7 @@
     });
   }
   document.addEventListener('ayu-reminders-changed',function(){ setTimeout(render,0); });
+  document.addEventListener('ayu-mute-changed',function(){ setTimeout(render,0); });
   ['change','click','input'].forEach(function(ev){ document.addEventListener(ev,function(){ setTimeout(render,60); },true); });
   document.addEventListener('visibilitychange',function(){ if(!document.hidden) render(); });
   setInterval(render,10000);

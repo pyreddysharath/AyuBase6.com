@@ -6,7 +6,7 @@
   var SK='ayuAdmDash', NK='ayuAdmNotes';
   function keepNotes(){ try{ st.nat=Date.now(); localStorage.setItem(NK,JSON.stringify({rows:st.rows.filter(function(r){ return /^_/.test(r.email); }),at:st.nat})); }catch(e){} }
   function atTxt(t){ if(!t) return ''; var d=new Date(t); return (d.toDateString()===new Date().toDateString()?'':d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})+', ')+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',hour12:false}); }
-  function keep(){ try{ if(st.dash&&st.adj) localStorage.setItem(SK,JSON.stringify({dash:{trials:st.dash.trials,running:st.dash.running,ending:st.dash.ending,subs:st.dash.subs,subsEnding:st.dash.subsEnding,deleted:st.dash.deleted,at:st.dash.at||Date.now(),ok:true},adj:st.adj,gc:st.rows?st.rows.filter(function(r){ return !/^_/.test(r.email); }).length:st.gc})); }catch(e){} }
+  function keep(){ try{ if(st.dash&&st.adj) localStorage.setItem(SK,JSON.stringify({dash:{trials:st.dash.trials,running:st.dash.running,ending:st.dash.ending,subs:st.dash.subs,subsEnding:st.dash.subsEnding,deleted:st.dash.deleted,admins:st.dash.admins,blocked:st.dash.blocked,at:st.dash.at||Date.now(),ok:true},adj:st.adj,gc:st.rows?st.rows.filter(function(r){ return !/^_/.test(r.email); }).length:st.gc})); }catch(e){} }
   function fresh(){ var o=fresh0(); try{ var k=JSON.parse(localStorage.getItem(SK)||'null'); if(k&&k.dash&&k.dash.ok){ o.dash=k.dash; o.adj=k.adj||null; o.gc=k.gc==null?null:+k.gc; } }catch(e){}
     try{ var n=JSON.parse(localStorage.getItem(NK)||'null'); if(n&&Array.isArray(n.rows)){ o.nc=n.rows; o.nat=n.at||0; } }catch(e){}
     return o; }
@@ -93,7 +93,7 @@
     var at=d&&d.at?atTxt(d.at):'';
     var m=function(l,v,c,bg,w){ return '<div class="du-m dm'+(w?' du-mw':'')+'" style="--dc:'+c+';--db:'+bg+'"><span>'+l+'</span><b>'+v+'</b></div>'; };
     // the numbers change only when the new ones are complete (counts AND the grant adjustment): while a refresh is running the last complete numbers stay, so nothing shows a raw number first and then jumps
-    if(d&&st.adj) st.last={run:Math.max(0,d.running-st.adj.running),en:Math.max(0,d.ending-st.adj.ending),subs:d.subs,subsEnding:d.subsEnding,del:d.deleted,trials:d.trials,at:d.at};
+    if(d&&st.adj) st.last={run:Math.max(0,d.running-st.adj.running),en:Math.max(0,d.ending-st.adj.ending),subs:d.subs,subsEnding:d.subsEnding,del:d.deleted,adm:d.admins,blk:d.blocked,trials:d.trials,at:d.at};
     var L=st.last||null;
     if(L) at=atTxt(L.at);
     var run=L?L.run:null, en=L?L.en:null;
@@ -101,7 +101,7 @@
       +(st.derr?'<div class="gr-e">'+esc(st.derr)+'</div>':'')
       +'<div class="du-g2 dg">'+m('Trials',num(run),'#13806c','#e3f4ef')+m('Trial ends in 7 days',num(en),'#13806c','#e3f4ef')
       +m('Subscribed',num(L&&L.subs),'#2f6fb5','#e1ecf9')+m('Subscription ends in 7 days',num(L&&L.subsEnding),'#2f6fb5','#e1ecf9')
-      +m('Grants',(st.rows||g!=null)?num(g):'\u2013','#5d8f1a','#e9f3d8')+m('Deleted',(L&&L.del!=null)?num(L.del):'\u2013','#b26a00','#fdf0d5')+m('Total users',L?num(L.trials):'\u2013','#0e8fb0','#dff2f8',1)+'</div><div class="du-pr"><button type="button" class="du-pp" data-a="fb-open" aria-label="Open Firebase console"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17L7 4l3 5 2-4 7 12-7 3z" fill="currentColor"/></svg>FIREBASE<b>\u2197</b></button><button type="button" class="du-pp" data-a="play-open" aria-label="Open Play Console"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18l1.5-10-5 4-4.5-7-4.5 7-5-4z" fill="currentColor"/></svg>PLAY CONSOLE<b>\u2197</b></button></div></div>';
+      +m('Admin',(L&&L.adm!=null)?num(L.adm):'\u2013','#7a5bb5','#eee8f8')+m('Grants',(st.rows||g!=null)?num(g):'\u2013','#5d8f1a','#e9f3d8')+m('Deactivated',(L&&L.blk!=null)?num(L.blk):'\u2013','#a8483d','#f9e6e3')+m('Deleted',(L&&L.del!=null)?num(L.del):'\u2013','#b26a00','#fdf0d5')+m('Total users',L?num(L.trials):'\u2013','#0e8fb0','#dff2f8',1)+'</div><div class="du-pr"><button type="button" class="du-pp" data-a="fb-open" aria-label="Open Firebase console"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17L7 4l3 5 2-4 7 12-7 3z" fill="currentColor"/></svg>FIREBASE<b>\u2197</b></button><button type="button" class="du-pp" data-a="play-open" aria-label="Open Play Console"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18l1.5-10-5 4-4.5-7-4.5 7-5-4z" fill="currentColor"/></svg>PLAY CONSOLE<b>\u2197</b></button></div></div>';
     return h;
   }
   function av(r){
@@ -114,7 +114,9 @@
   }
   function rh(n,act,spin,ing,title,at){ return '<div class="du-rh"><span class="du-rt">'+(title||'Users')+'</span>'+(n==null?'':'<span class="du-rc">'+n+'</span>')+'<span class="du-sp"></span>'+(ing?'<small class="gr-ing">Refreshing…</small>':(at?'<small class="gr-ing">Last updated '+esc(atTxt(at))+'</small>':''))+'<button type="button" class="gr-rf'+(spin?' spin':'')+'" data-a="'+act+'" aria-label="Reload the list" title="Reload"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.7-6"/><path d="M20 4v5h-5"/></svg></button></div>'; }
   // the count beside Users: the records shown now of all records (the All total from the Dashboard); before that total is known, the old count (with + when more can be loaded)
-  function cnt(n,more){ var t=st.dash&&st.dash.trials; if(t==null||isNaN(Number(t))) return n+(more?'+':''); var plain=!(st.rq||'').trim()&&(st.uf||'all')==='all'&&(!st.pl||st.pl==='all'); return plain?String(more?num(t):n):n+(more?'+':''); }
+  // everyone except the admins (the Users list, its count and Select all leave the admins out; the Dashboard's Total users keeps them)
+  function ut(){ var t=st.dash&&st.dash.trials; if(t==null||isNaN(Number(t))) return null; var a=st.dash.admins; return (a!=null&&!isNaN(Number(a)))?Math.max(0,Number(t)-Number(a)):Number(t); }
+  function cnt(n,more){ var t=ut(); if(t==null) return n+(more?'+':''); var plain=!(st.rq||'').trim()&&(st.uf||'all')==='all'&&(!st.pl||st.pl==='all'); return plain?String(more?num(t):n):n+(more?'+':''); }
   function hd(t){ return '<div class="du-hd">'+t+'</div>'; }
   function moreBtn(more){ return more?'<button type="button" class="du-more" data-a="more">Show '+PG+' more</button>':''; }
   function playRow(r){
@@ -275,7 +277,7 @@
   // beside "N selected": the pill that takes everyone (while more users are still unloaded)
   function linkHtml(f,more,rows,allSel){
     if(!selList().length) return '';
-    if(allSel&&more&&!st.selAll){ var t=st.dash&&st.dash.trials; return '<button type="button" class="du-sl2" data-a="sel-every">Select all '+((f==='all'&&t!=null&&!isNaN(Number(t)))?num(t):'matching')+'</button>'; }
+    if(allSel&&more&&!st.selAll){ var t=ut(); return '<button type="button" class="du-sl2" data-a="sel-every">Select all '+((f==='all'&&t!=null)?num(t):'matching')+'</button>'; }
     if(st.selAll&&more) return '<span class="du-sl2 busy">Selecting everyone\u2026</span>';
     return '';
   }
@@ -421,7 +423,7 @@
        +'<small class="du-dn">Leave To empty for everything from the From date.</small></div>'
       :'<div class="du-sub"><div class="du-fbyl du-fp"><span>Plan</span></div>'+radios([['all','All'],['guest','Guest'],['free','Trial'],['premium','Premium'],['lifetime','Lifetime']],st.pl,'pl')
        +'</div><div class="du-sub"><div class="du-fbyl du-fgap"><span>Only</span></div>'+'<div class="du-oc">'+cb('ufa',st.uf==='active','Active',null)+cb('sbo',st.sbo,'Subscribed',st.dash?st.dash.subs:null)+cb('xo',st.xo,'Extended',st.ext?n:null)+cb('ufe',st.uf==='ended','Ended',null)+cb('bko',st.bko,'Deactivated',null)+cb('dlo',st.dlo,'Deleted',st.dash&&st.dash.deleted!=null?st.dash.deleted:null)+cb('gro',st.gro,'Grants',st.rows?st.rows.filter(function(r){ return !/^_/.test(r.email)&&planCat2(r)!=='lifetime'&&!r.admin; }).length:null)+'</div>'+sub+'</div>';
-    return '<div class="du-sect du-find"><div class="du-ft">Find users</div><div class="du-fnd"><span>Find by</span>'+radios([['plan','Plan'],['email','Email'],['date','Date']],st.fm,'fm')+'</div>'
+    return '<div class="du-sect du-find"><div class="du-ft">Find non-admin users</div><div class="du-fnd"><span>Find by</span>'+radios([['plan','Plan'],['email','Email'],['date','Date']],st.fm,'fm')+'</div>'
       +(st.fm?'<div class="du-fcard">'+body+'</div>':'')+'</div>';
   }
   function extSave(){

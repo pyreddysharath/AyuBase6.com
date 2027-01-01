@@ -207,12 +207,14 @@ html.ayu-welcome-on #ayu-wb,html.ayu-welcome-on #ayu-wp{display:none}
             c(F.query(F.collection(f.db,'subs'),F.where('status','==','active'))).catch(function(){ return 0; }),
             F.getDocs(F.query(tr,F.orderBy('extendedTo'),F.limit(1000))).catch(function(){ return null; }),
             F.getDocs(F.query(F.collection(f.db,'subs'),F.where('expiry','>',T.fromMillis(now)),F.where('expiry','<=',T.fromMillis(now+7*D)),F.limit(1000))).then(function(qs){ var n=0; qs.forEach(function(d){ if((d.data()||{}).status==='active') n++; }); return n; }).catch(function(){ return 0; }),
-            c(F.collection(f.db,'trialsKept')).catch(function(){ return null; })]).then(function(a){
+            c(F.collection(f.db,'trialsKept')).catch(function(){ return null; }),
+            c(F.query(F.collection(f.db,'grants'),F.where('admin','==',true))).catch(function(){ return null; }),
+            c(F.query(tr,F.where('blocked','==',true))).catch(function(){ return null; })]).then(function(a){
             var running=a[1], ending=a[2];
             if(a[4]) a[4].forEach(function(d){ var x=d.data()||{}, st=ms(x.start), to=ms(x.extendedTo); if(!st||!to) return;   // extended trials: their new end date decides
               var inBase=st>now-30*D, inEnding=inBase&&st<=now-23*D, active=to>now, soon=active&&to<=now+7*D;
               if(inBase&&!active) running--; if(!inBase&&active) running++; if(inEnding) ending--; if(soon) ending++; });
-            return {ok:true,trials:a[0],running:Math.max(0,running),ending:Math.max(0,ending),subs:a[3],subsEnding:a[5],deleted:a[6],at:now};
+            return {ok:true,trials:a[0],running:Math.max(0,running),ending:Math.max(0,ending),subs:a[3],subsEnding:a[5],deleted:a[6],admins:a[7],blocked:a[8],at:now};
           });
         });
       }).catch(function(e){ return {error:(e&&e.code==='permission-denied')?'denied':'offline'}; });
