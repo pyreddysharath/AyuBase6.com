@@ -37,7 +37,7 @@
     return '—';
   }
   var seq=0;
-  function load(force,only){
+  function load(force,only,wn){
     var a=api(); if(!a||!a.grantsList){ st.err='Not available here.'; paint(); return; }
     if(st.busy && !force) return;
     var my=++seq, done=false, t0=Date.now(); st.rf=force?(only||true):false; st.busy=true; st.err=''; paint();
@@ -46,7 +46,7 @@
       st.busy=false; st.rf=false; fin2(r); }
     function fin2(r){
       if(r&&r.rows&&only){ st.err=''; keepNotes(r.rows,only); }   // only the Notes or only the Admin part
-      else if(r&&r.rows){ st.rows=r.rows.sort(function(x,y){ return x.email<y.email?-1:1; }); st.err=''; keep(); keepNotes(st.rows); setTimeout(loadAdj,0); if(!st.dash && !st.dbusy) setTimeout(loadStats,0); }   // the total beside Users (10 of N) comes with the list
+      else if(r&&r.rows){ st.rows=r.rows.sort(function(x,y){ return x.email<y.email?-1:1; }); st.err=''; keep(); keepNotes(st.rows,(st.nc&&!wn)?'a':''); setTimeout(loadAdj,0); if(!st.dash && !st.dbusy) setTimeout(loadStats,0); }   // the total beside Users (10 of N) comes with the list
       else st.err=errTxt(r&&r.error);
       paint(); }
     setTimeout(function(){ fin({error:'offline'}); },12000);   // never stay on "loading" for ever
@@ -103,10 +103,10 @@
     setTimeout(function(){ fin({error:'offline'}); },12000);
     try{ a.adminStats().then(fin,function(){ fin({error:'offline'}); }); }catch(x){ fin({error:'offline'}); }
   }
-  // the Dashboard and Admin are refreshed together (Notes come in the same list): with the first Find (or on a fresh install) and after each change to a person; the old numbers stay until the new ones are complete
-  function refreshAll(soft){
+  // the Dashboard and Admin are refreshed together (Notes come in the same list but the saved Notes are left alone, see load): with the first Find (or on a fresh install) and after each change to a person; the old numbers stay until the new ones are complete
+  function refreshAll(soft,note){
     var a=api(); if(st.dbusy) st.again=true; else if(a&&a.adminStats){ st.dstale=true; loadStats(); }
-    st.adj=null; load(!soft);
+    st.adj=null; load(!soft,0,note);
   }
   // people who hold a Premium grant are not on a free trial: they are taken out of the free-trial numbers
   function loadAdj(){
@@ -675,7 +675,7 @@
     }).then(function(r){
       if(r===null) return;
       st.busy=false;
-      if(r&&r.ok){ st.edit=''; st.draft=null; st.msg=''; refreshAll(); }
+      if(r&&r.ok){ st.edit=''; st.draft=null; st.msg=''; refreshAll(false,/^_/.test(email)); }
       else { st.msg=errTxt(r&&r.error); paint(); }
     },function(){ st.busy=false; st.msg=errTxt('offline'); paint(); });
   }
@@ -696,7 +696,7 @@
     st.busy=true; paint();
     a.grantDelete(g.email).then(function(r){
       st.busy=false;
-      if(r&&r.ok){ if(d&&d.email===g.email){ st.edit=''; st.draft=null; } refreshAll(); } else { st.msg=errTxt(r&&r.error); paint(); }
+      if(r&&r.ok){ if(d&&d.email===g.email){ st.edit=''; st.draft=null; } refreshAll(false,/^_/.test(g.email)); } else { st.msg=errTxt(r&&r.error); paint(); }
     },function(){ st.busy=false; st.msg=errTxt('offline'); paint(); });
   }
   function gdYes(){ var g=st.gd; if(!g||g.phase!=='ask') return; g.phase='wait'; g.at=Date.now(); g.t=setTimeout(function(){ gdRun(g); },5000); paint(); }
