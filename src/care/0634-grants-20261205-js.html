@@ -239,7 +239,7 @@
     } else if(subGone(r.email)){ tags='<span class="gr-c t">Trial</span>'; pill=dpill(end,0); l1='Subscription ended '+fmtD(subGone(r.email).expiry);
     } else { tags='<span class="gr-c t">Trial</span>'; pill=dpill(end,0); l1=r.start?span(r.start,end):''; }
     if(r.blocked){ tags='<span class="du-bt">Deactivated</span>'+tags; if(r.blockedAt) l2=(l2?l2+' \u00b7 ':'')+'Deactivated '+fmtD(r.blockedAt); }
-    return '<div class="'+cls+'"'+(hg?' role="button" tabindex="0" data-a="open" data-e="'+esc(r.email)+'"':'')+'>'+ck+'<div class="du-tx"><b>'+esc(r.name||r.email)+'</b>'+(r.name?'<em class="du-ml">'+esc(r.email)+'</em>':'')+''+(l1?'<em>'+esc(l1)+'</em>':'')+(l2?'<em class="du-l2">'+l2+'</em>':'')+'</div>'+rcol(tags,pill)+'</div>';
+    return '<div class="'+cls+'"'+(hg?' role="button" tabindex="0" data-a="open" data-e="'+esc(r.email)+'" aria-expanded="'+(st.edit===r.email)+'"':'')+'>'+ck+'<div class="du-tx"><b>'+esc(r.name||r.email)+'</b>'+(r.name?'<em class="du-ml">'+esc(r.email)+'</em>':'')+''+(l1?'<em>'+esc(l1)+'</em>':'')+(l2?'<em class="du-l2">'+l2+'</em>':'')+'</div>'+rcol(tags,pill)+'</div>';
   }
   // a row of the list, and below it the grant editor when that person's row is open
   function trRowE(r){ var g=grantOf(r.email); return trRow(r)+((st.edit===r.email&&g&&!/^_/.test(g.email))?form():''); }
@@ -706,6 +706,7 @@
     else if(a==='g-save'){ gSave(); }
     else if(a==='fb-open'){ try{ window.open('https://console.firebase.google.com/project/ayubase6/overview','_blank'); }catch(x){} }
     else if(a==='play-open'){ try{ window.open(playStats(),'_blank'); }catch(x){} }
+    else if(a==='open'&&st.edit===b.dataset.e){ st.edit=''; st.draft=null; st.msg=''; paint(); }   // a second tap on the open person closes it
     else if(a==='open'){ var r=(st.rows||st.nc||[]).filter(function(x){ return x.email===b.dataset.e; })[0]; if(r){ st.edit=r.email; st.draft=fromRow(r); st.msg=''; paint(); } }
     else if(a==='close'||a==='cancel'){ st.edit=''; st.draft=null; st.msg=''; paint(); }
     else if(a==='save'){ save(); }
