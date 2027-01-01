@@ -69,7 +69,7 @@
     var d=st.draft, own=d.email===me, gd=st.gd&&st.gd.email===d.email?st.gd:null, g=grantOf(d.email), t=trialOf(d.email);
     var canPlan=!!(g&&!/^_/.test(g.email))&&!own&&!d.nw, canDel=!!t&&!own&&!paid(t), off=st.busy||!!gd;
     return '<div class="gr-ed">'
-      +'<label class="gr-fl"><span>Email</span><input type="email" data-f="email" value="'+esc(d.email)+'" placeholder="name@gmail.com" autocapitalize="off" autocomplete="off" readonly></label>'
+      +'<label class="gr-fl"><span>Email</span><input type="email" data-f="email" value="'+esc(d.email)+'" placeholder="name@gmail.com" autocapitalize="off" autocomplete="off"'+(d.add?'':' readonly')+'></label>'
       +'<label class="gr-fl"><span>Plan</span><select data-f="plan">'+[['guest','Guest'],['trial','Trial'],['premium','Premium']].map(function(o){ return '<option value="'+o[0]+'"'+(d.plan===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select></label>'
       +'<div class="gr-fl gr-dt"><span>Dates</span><input type="date" data-f="start" value="'+esc(d.start)+'" aria-label="Starts"><i aria-hidden="true">\u2192</i><input type="date" data-f="expiry" value="'+esc(d.expiry)+'" aria-label="Ends"></div>'
       +'<label class="gr-fl"><span>Days</span><input type="number" min="1" max="36500" inputmode="numeric" data-f="days" value="'+esc(d.days)+'" placeholder="optional" aria-label="Days, optional, counted from the start"></label>'
@@ -139,7 +139,7 @@
       return '<button type="button" role="radio" aria-checked="'+on+'" class="du-rd'+(on?' on':'')+'" data-a="'+(act||'tf')+'" data-v="'+esc(o[0])+'"><i></i><span>'+esc(o[1])+'</span></button>'; }).join('')+'</div>';
   }
   // heading of a list: Notes and Admin fold (chevron, closed at first); the results heading (Users / Grants) is small and plain
-  function rh(n,act,spin,ing,title,at,fold){ var sub=!title||title==='Grants'; return '<div class="du-rh'+(fold?' du-rhc'+(fold.o?' on':''):'')+'"'+(fold?' role="button" tabindex="0" data-a="sec-tg" data-s="'+fold.k+'" aria-expanded="'+!!fold.o+'"':'')+'><span class="du-rt'+(sub?' du-rq':'')+'">'+(title||'Users')+'</span>'+(n==null?'':'<span class="du-rc">'+n+'</span>')+'<span class="du-sp"></span>'+(ing?'<small class="gr-ing">Refreshing…</small>':(at?'<small class="gr-ing">Last updated '+esc(atTxt(at))+'</small>':''))+'<button type="button" class="gr-rf'+(spin?' spin':'')+'" data-a="'+act+'" aria-label="Reload the list" title="Reload"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.7-6"/><path d="M20 4v5h-5"/></svg></button>'+(fold?CV:'')+'</div>'; }
+  function rh(n,act,spin,ing,title,at,fold){ var sub=!title||title==='Grants'; return '<div class="du-rh'+(fold?' du-rhc'+(fold.o?' on':''):'')+'"'+(fold?' role="button" tabindex="0" data-a="sec-tg" data-s="'+fold.k+'" aria-expanded="'+!!fold.o+'"':'')+'><span class="du-rt'+(sub?' du-rq':'')+'">'+(title?title:(n==null?'Users':'<span class="du-rc">'+n+'</span> '+(String(n)==='1'?'user':'users')+' found'))+'</span>'+((n==null||!title)?'':'<span class="du-rc">'+n+'</span>')+'<span class="du-sp"></span>'+(ing?'<small class="gr-ing">Refreshing…</small>':(at?'<small class="gr-ing">Last updated '+esc(atTxt(at))+'</small>':''))+'<button type="button" class="gr-rf'+(spin?' spin':'')+'" data-a="'+act+'" aria-label="Reload the list" title="Reload"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.7-6"/><path d="M20 4v5h-5"/></svg></button>'+(fold?CV:'')+'</div>'; }
   // the count beside Users: the records shown now of all records (the All total from the Dashboard); before that total is known, the old count (with + when more can be loaded)
   // everyone except the admins (the Users list, its count and Select all leave the admins out; the Dashboard's Total users keeps them)
   function ut(){ var t=st.dash&&st.dash.trials; if(t==null||isNaN(Number(t))) return null; var a=st.dash.admins; return (a!=null&&!isNaN(Number(a)))?Math.max(0,Number(t)-Number(a)):Number(t); }
@@ -413,7 +413,7 @@
     var sbox='<div class="du-rsw"><input type="search" class="du-s du-rs" data-f="rq" placeholder="Search these users" value="'+esc(st.rq)+'" autocapitalize="off" autocomplete="off" aria-label="Search these users"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></div>';
     var busy=(f==='all'&&st.tall.busy)||(f==='date'&&st.dall.busy);
     return rh(f==='all'?cnt(rows.length,more):rows.length+(more?'+':''),'ds-rf',false,false)+sbox+'<div class="du-rl">'+(!rows.length?(busy?'':undoHtml()+'<div class="gr-n">'+((st.rq||'').trim()?'No one matches what you typed.':'No one in this filter.')+'</div>'):(pick0.length?barHtml(f,more,rows,allSel)+cfHtml()+undoHtml():'')
-      +rows.map(function(r,i){ return trRowE(r,i); }).join(''))+(busy?'<div class="gr-n">'+(need()?'Searching all users…':'Loading…')+'</div>':moreBtn(hasMore('trials')))+'</div>';
+      +(rows.length?FD:'')+rows.map(function(r,i){ return trRowE(r,i); }).join(''))+(busy?'<div class="gr-n">'+(need()?'Searching all users…':'Loading…')+'</div>':moreBtn(hasMore('trials')))+'</div>';
   }
   var PLN={trial:'Trial',premium:'Premium',guest:'Guest'};
   var plOpen=false;   // the Plan list under its field is open
@@ -453,6 +453,13 @@
     return '<div class="du-sect du-find"><div class="du-ft">Find non-admin users<button type="button" class="cf-i" data-a="u-info" aria-expanded="'+!!st.uInfo+'" aria-label="About giving, removing and deleting">i</button></div>'+(st.uInfo?'<div class="cf-info">'+UINFO+'</div>':'')+'<div class="du-fnd"><span>Find by</span>'+radios([['plan','Plan'],['email','Email'],['date','Date']],st.fm,'fm')+'</div>'
       +(st.fm?'<div class="du-fcard">'+body+'</div>':'')+'</div>';
   }
+  // Add user: a section between Admin and Find non-admin users; the + opens the same form as an open person, with the email editable
+  var ADDK='*new', PLUS='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+  function addSec(){
+    var on=st.edit===ADDK&&!!st.draft;
+    return '<div class="du-sect du-find du-addu"><div class="du-ft">Add user<span class="du-sp"></span><button type="button" class="gr-rf'+(on?' on':'')+'" data-a="add-tg" aria-expanded="'+on+'" aria-label="'+(on?'Close Add user':'Add user')+'" title="'+(on?'Close':'Add user')+'">'+PLUS+'</button></div>'
+      +(on?'<div class="du-rw al1 on du-nw"><div class="du-tx"><b>New user</b><em>Type the Gmail address, choose a plan</em></div></div>'+form():'')+'</div>';
+  }
   function extSave(){
     var list=Object.keys(st.sel).map(function(k){ return st.sel[k]; }); if(!list.length||st.ebusy) return;
     var f=st.ef, endMs=dms(f.end,true), startMs=dms(f.start,false), today=dms(dstr(Date.now()),false), days=f.days===''?0:parseFloat(f.days), a=api();
@@ -491,7 +498,7 @@
       if(tmode()==='del'&&!st.del.rows.length&&!st.del.busy&&!st.del.err) setTimeout(loadDel,0);
       if(st.pick&&!st.pall.rows.length&&!st.pall.busy&&!st.pall.err) setTimeout(function(){ loadAll('play'); },0);
       if(grMode()&&st.rows===null&&!st.busy&&!st.err) setTimeout(function(){ refreshAll(true); },0);
-      return gHead()+filterBar()
+      return gHead()+addSec()+filterBar()
         +'<div class="du-res">'+resHtml('trials')+'</div>'+(grMode()?gForm():tForm());
     }
     if(st.pf==='all'&&!st.pall.rows.length&&!st.pall.busy&&!st.pall.err) setTimeout(function(){ loadAll('play'); },0);
@@ -515,7 +522,7 @@
   function rqApply(){
     var el=host&&host.querySelector('.du-res'); if(!el) return; var tmp=document.createElement('div'); tmp.innerHTML=resHtml('trials');
     var nl=tmp.querySelector('.du-rl'), ol=el.querySelector('.du-rl'); if(!nl||!ol){ upRes('trials'); return; }
-    ol.innerHTML=nl.innerHTML; var nc=tmp.querySelector('.du-rc'), oc=el.querySelector('.du-rc'); if(nc&&oc) oc.textContent=nc.textContent;
+    ol.innerHTML=nl.innerHTML; var nc=tmp.querySelector('.du-rt'), oc=el.querySelector('.du-rt'); if(nc&&oc) oc.innerHTML=nc.innerHTML;
   }
   function upRes(sec){ if(st.sec!==sec||!host) return; var el=host.querySelector('.du-res'); if(el) el.innerHTML=resHtml(sec); }
   // what the Grants search looks in: name, email and the dates (written like 17 Dec 2026, 17/12/2026, 2026-12-17 or December 2026)
@@ -749,6 +756,7 @@
     else if(a==='play-open'){ try{ window.open(playStats(),'_blank'); }catch(x){} }
     else if(a==='open'&&st.edit===b.dataset.e){ gdStop(); st.edit=''; st.draft=null; st.msg=''; paint(); }   // a second tap on the open person closes it
     else if(a==='open'){ gdStop(); var em=b.dataset.e, r=(st.rows||(st.nc||[]).concat(st.ac||[])).filter(function(x){ return x.email===em; })[0], t=curRows().filter(function(x){ return x.email===em; })[0]; if(r){ st.edit=r.email; st.draft=fromRow(r); st.msg=''; paint(); } else if(t){ st.edit=t.email; st.draft=fromTrial(t); st.msg=''; paint(); } }
+    else if(a==='add-tg'){ gdStop(); if(st.edit===ADDK){ st.edit=''; st.draft=null; } else { st.edit=ADDK; st.draft={email:'',plan:'premium',start:'',expiry:'',days:'',admin:false,e0:'',add:true}; } st.msg=''; paint(); var ae=host.querySelector('.du-addu input[data-f=email]'); if(ae) ae.focus(); }
     else if(a==='close'||a==='cancel'){ gdStop(); st.edit=''; st.draft=null; st.msg=''; paint(); }
     else if(a==='save'){ save(); }
     else if(a==='gd-no'){ gdStop(); paint(); }
