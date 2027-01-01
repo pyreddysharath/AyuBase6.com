@@ -1,0 +1,62 @@
+<style id="occasion-preview-20270101">
+/* Admin > Preview > Occasions: the festival chips and the Launch / Notification rows, in the section's colour */
+html body #sec-admin .ayu-oc{margin-top:18px}
+html body #sec-admin .ayu-ad-day.ayu-ad-hold{display:none}   /* Days left shows only for Trial, so no empty gap sits above Occasions */
+html body #sec-admin .ayu-oc-ch{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}
+html body #sec-admin .ayu-oc-ch button{border:1.5px solid color-mix(in srgb,var(--ayu-c,var(--footer-accent,#1d9a94)) 45%,#fff);background:#fff;color:color-mix(in srgb,var(--ayu-c,var(--footer-accent,#1d9a94)) 80%,#000);border-radius:999px;padding:6px 13px;font:700 12.5px/1.2 "Lexend Ayu",system-ui,sans-serif;cursor:pointer}
+html body #sec-admin .ayu-oc-ch button.on{background:color-mix(in srgb,var(--ayu-c,var(--footer-accent,#1d9a94)) 80%,#000);border-color:color-mix(in srgb,var(--ayu-c,var(--footer-accent,#1d9a94)) 80%,#000);color:#fff}
+html body #sec-admin .ayu-oc-r{display:flex;align-items:center;justify-content:space-between;gap:10px;background:color-mix(in srgb,var(--ayu-c,var(--footer-accent,#1d9a94)) 10%,#fff);border-radius:14px;padding:10px 12px;margin-bottom:8px}
+html body #sec-admin .ayu-oc-r span{min-width:0}
+html body #sec-admin .ayu-oc-r b{display:block;font:800 14px/1.2 "Lexend Ayu",system-ui,sans-serif;color:color-mix(in srgb,var(--ayu-c,var(--footer-accent,#1d9a94)) 80%,#000)}
+html body #sec-admin .ayu-oc-r small{display:block;margin-top:2px;font:600 12px/1.3 "Lexend Ayu",system-ui,sans-serif;color:#4d6470;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html body #sec-admin .ayu-oc-r button{flex:none;border:0;border-radius:999px;background:color-mix(in srgb,var(--ayu-c,var(--footer-accent,#1d9a94)) 80%,#000);color:#fff;padding:9px 18px;font:800 12.5px/1 "Lexend Ayu",system-ui,sans-serif;cursor:pointer}
+html body #sec-admin .ayu-oc-r button:disabled{opacity:.4;cursor:default}
+html body #sec-admin .ayu-oc-s{min-height:16px;margin:4px 2px 0;font:600 12px/1.3 "Lexend Ayu",system-ui,sans-serif;color:#4d6470}
+</style>
+<script id="occasion-preview-20270101-js">
+/* Admin > Preview > Occasions: pick a festival, then see the launch picture full screen (same layer as the real launch) and, in the app, the wish as a real notification.
+   The list is the one the phone already saved (occasions.json); only when nothing is saved yet it is read from the app's own copy (the website's copy on the site). Nothing is read until the Preview tab opens. */
+(function(){
+  var sel='', list=null, NAMES={newyear:'New Year'};
+  function esc(t){ return String(t).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function label(o){ var f=String(o.folder); return NAMES[f]||(f.charAt(0).toUpperCase()+f.slice(1)); }
+  function when(t){ var n=Date.parse(String(t||'').replace(/-/g,' ')); return isNaN(n)?0:n; }   // "25-Dec-2026" as a time
+  function first(l){   // the festival on now, else the next one, else the first
+    var n=Date.now(), a=l.filter(function(o){ return when(o.start)<=n && n<when(o.end)+864e5; })[0];
+    if(!a) a=l.filter(function(o){ return when(o.start)>n; }).sort(function(x,y){ return when(x.start)-when(y.start); })[0]||l[0];
+    return a?a.folder:'';
+  }
+  function load(){
+    if(list) return Promise.resolve(list);
+    var m=null; try{ m=JSON.parse(localStorage.getItem('ayuOccMeta')||'null'); }catch(e){}
+    var p=(m&&m.j&&Array.isArray(m.j.occasions))?Promise.resolve(m.j):fetch('/occasions/occasions.json').then(function(r){ return r.ok?r.json():null; });
+    return p.then(function(j){ list=((j&&j.occasions)||[]).filter(function(o){ return o&&/^[a-z0-9\-]{1,40}$/.test(o.folder||''); }); return list; }).catch(function(){ return (list=[]); });
+  }
+  function cur(){ return list.filter(function(o){ return o.folder===sel; })[0]; }
+  function paint(el){
+    if(!list.length){ el.innerHTML=''; return; }
+    if(!cur()) sel=first(list);
+    var o=cur(), msg=String(o.occasionDayNotificationMessage||'').trim(), app=!!window.AYU_ANDROID;
+    el.innerHTML='<div class="ayu-ad-h">Occasions</div>'
+      +'<div class="ayu-oc-ch">'+list.map(function(x){ return '<button type="button" data-k="'+x.folder+'" class="'+(x.folder===sel?'on':'')+'">'+esc(label(x))+'</button>'; }).join('')+'</div>'
+      +'<div class="ayu-oc-r"><span><b>Launch</b><small>Full-screen picture</small></span><button type="button" data-oc="launch">Preview</button></div>'
+      +(app?'<div class="ayu-oc-r"><span><b>Notification</b><small>'+(msg?esc(msg):'No wish message')+'</small></span><button type="button" data-oc="note"'+(msg?'':' disabled')+'>Preview</button></div>':'')
+      +'<p class="ayu-oc-s" role="status"></p>';
+  }
+  function say(el,t){ var s=el.querySelector('.ayu-oc-s'); if(s) s.textContent=t; }
+  function mount(el){
+    if(!el) return;
+    load().then(function(){ if(el.isConnected) paint(el); });
+    el.onclick=function(e){
+      var b=e.target.closest&&e.target.closest('button'); if(!b||!list) return;
+      if(b.dataset.k){ sel=b.dataset.k; paint(el); return; }
+      if(b.dataset.oc==='launch'){ say(el,''); if(window.ayuOccPreview) ayuOccPreview(sel).then(function(ok){ if(!ok) say(el,'The picture could not be loaded.'); }); return; }
+      if(b.dataset.oc==='note'){
+        var o=cur(); if(!o||!window.ayuOccWish) return; say(el,'');
+        ayuOccWish(o.occasionDayNotificationMessage).then(function(r){ say(el,r&&r.ok?'Sent. Pull down your notifications.':'Turn on notifications for the app first.'); });
+      }
+    };
+  }
+  window.ayuOccPv={mount:mount};
+})();
+</script>

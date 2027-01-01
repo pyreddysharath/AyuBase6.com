@@ -23,18 +23,22 @@
       }); return best;
     }
     function pname(f){ return f+'.webp'; }   // always the phone picture; on a wide screen it is laid out across the width (see wideOf)
-    window.ayuOccShow=function(u,key,fb){
-      if(window.__ayuOccDone) return; window.__ayuOccDone=true; ls(K_SEEN,key);
+    /** The full-screen festival picture: the same layer for the real launch and for the Admin preview. `drop` runs when the picture cannot be loaded. */
+    function layer(u,fb,drop){
       var d=document.createElement('div'); d.id='ayu-occ-launch'; d.setAttribute('role','img'); d.setAttribute('aria-label','Festival greeting');
       var w=document.createElement('div'); w.className='ol-w'; var im=document.createElement('img'); im.alt=''; w.appendChild(im); d.appendChild(w);
-      var gone=false;
-      function drop(){ if(gone) return; gone=true; try{ d.remove(); }catch(e){} H.classList.remove('ayu-occ-pre'); H.classList.remove('ayu-occ-hold'); H.classList.remove('ayu-occ-wait'); window.__ayuOccBusy=false; }
       im.onerror=function(){ if(fb){ var f=fb; fb=null; f().then(function(x){ if(x) im.src=x; else drop(); }); } else drop(); };   // no picture: nothing is shown
       function fit(){ var W=d.clientWidth||window.innerWidth, Hh=d.clientHeight||window.innerHeight, nw=im.naturalWidth||672, nh=im.naturalHeight||1480;
         var k=((nw>nh)===(W>Hh))?Math.max(W/nw,Hh/nh):Math.min(W/nw,Hh/nh);   // the picture covers the screen when its shape matches, else it sits whole in the middle
         w.style.width=nw*k+'px'; w.style.height=nh*k+'px'; }
+      return {d:d,im:im,fit:fit};
+    }
+    window.ayuOccShow=function(u,key,fb){
+      if(window.__ayuOccDone) return; window.__ayuOccDone=true; ls(K_SEEN,key);
+      var gone=false, L=layer(u,fb,drop), d=L.d, im=L.im, fit=L.fit;
+      function drop(){ if(gone) return; gone=true; try{ d.remove(); }catch(e){} H.classList.remove('ayu-occ-pre'); H.classList.remove('ayu-occ-hold'); H.classList.remove('ayu-occ-wait'); window.__ayuOccBusy=false; }
       im.onload=function(){ fit(); try{ H.style.setProperty('--ayu-occ-launch','url("'+u+'")'); H.classList.add('ayu-occ-wel'); }catch(e){} }; im.src=u;   // the sign-in screen uses the same picture
-      d.appendChild(w); H.classList.remove('ayu-occ-wait'); H.classList.add('ayu-occ-hold'); if(app){ d.style.opacity='0'; d.style.transition='opacity .9s ease'; } H.appendChild(d);
+      H.classList.remove('ayu-occ-wait'); H.classList.add('ayu-occ-hold'); if(app){ d.style.opacity='0'; d.style.transition='opacity .9s ease'; } H.appendChild(d);
       if(app){ void d.offsetWidth; d.style.opacity='1'; setTimeout(function(){ d.style.transition=''; d.style.opacity=''; H.classList.add('ayu-occ-pre'); },950); } else H.classList.add('ayu-occ-pre');
       fit(); window.addEventListener('resize',fit); try{ if(window.ResizeObserver) new ResizeObserver(fit).observe(d); }catch(e){} setTimeout(fit,300); setTimeout(fit,1000);
       var t0=Date.now();
@@ -83,6 +87,17 @@
         .then(function(b){ return (b&&wide&&name===f+'.webp')?wideOf(b):b; }).then(blob);
     }
     window.ayuOccFile=file; window.ayuOccName=pname;
+    /** Admin > Preview > Launch: the festival's launch picture full screen, laid out exactly as the launch lays it out; a tap closes it. Changes nothing else (not counted as seen). */
+    window.ayuOccPreview=function(f){
+      if(document.getElementById('ayu-occ-launch')) return Promise.resolve(false);
+      return file(f,pname(f)).then(function(u){
+        if(!u) return false;
+        var gone=false, L=layer(u,null,end);
+        function end(){ if(gone) return; gone=true; L.d.classList.add('ol-out'); window.removeEventListener('resize',L.fit); setTimeout(function(){ try{ L.d.remove(); }catch(e){} },320); }
+        L.im.onload=L.fit; L.im.src=u; L.d.addEventListener('click',end); H.appendChild(L.d); L.fit(); window.addEventListener('resize',L.fit); setTimeout(L.fit,300);
+        return true;
+      });
+    };
     function trim(u){   // the logo without its empty edges, and its width / height
       return new Promise(function(res){
         var im=new Image(); im.onload=function(){ try{
