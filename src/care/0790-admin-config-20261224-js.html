@@ -112,6 +112,10 @@ html body #sec-admin .cf-box.c{margin-bottom:10px!important}
     var CK='ayuAdmCfg';
     try{ var ck=JSON.parse(localStorage.getItem(CK)||'null'); if(ck&&ck.v){ st.v=clean(ck.v); st.loaded=true; st.at=ck.at||0; } }catch(e){}
     function keepCfg(){ try{ localStorage.setItem(CK,JSON.stringify({v:st.v,at:st.at})); }catch(e){} }
+    // the JSON files last read are kept on this device too (they are public files of the repository): opened at once, read again with the ↻ button
+    var JK='ayuAdmJf', JC={};
+    try{ JC=JSON.parse(localStorage.getItem(JK)||'{}')||{}; }catch(e){}
+    function keepJf(p,f){ try{ JC[p]={txt:f.txt,sha:f.sha}; var t=JSON.stringify(JC); if(t.length<300000) localStorage.setItem(JK,t); }catch(e){} }
     function upAt(t){ if(!t) return ''; var d=new Date(t); return (d.toDateString()===new Date().toDateString()?'':d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})+', ')+d.toLocaleTimeString('en-GB', {hour:'2-digit',minute:'2-digit',hour12:false}); }
   function esc(t){ return String(t==null?'':t).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
   function F(){ return window.ayuMsgFile; }
@@ -186,7 +190,11 @@ html body #sec-admin .cf-box.c{margin-bottom:10px!important}
     'config/OurOtherSites.json':'<h5>What it does</h5><p>The intro line and the list of sites shown under More from us.</p><h5>What you can change</h5>'+L(['<code>content</code>: the intro line.','<code>sites</code>: each has <code>site</code> (the name), <code>url</code> (https) and <code>information</code> (one line about it).'])+'<h5>Who reads it</h5><p>The app and the website.</p>',
     'content/reminders/reminders.json':'<h5>What it does</h5><p>The videos and pictures the reminders use, such as the eye exercise video.</p><h5>What you can change</h5>'+L(['<code>version</code>: the list version.','<code>items</code>: each has a <code>name</code>, <code>type</code>, <code>file</code>, <code>poster</code> (the picture shown first) and length in <code>seconds</code>.'])+'<h5>Careful with</h5>'+L(['The files named here must already be in the repository.'])+'<h5>Who reads it</h5><p>The app and the website.</p>'
   };
-  function jfSt(p){ return st.jf[p]||(st.jf[p]={txt:'',sha:'',busy:false,msg:'',bad:false,loaded:false,top:'o'}); }
+  function jfSt(p){
+    if(!st.jf[p]){ var c=JC[p], top='o'; if(c) try{ top=Array.isArray(JSON.parse(c.txt))?'a':'o'; }catch(e){}
+      st.jf[p]={txt:c?c.txt:'',sha:c?c.sha:'',busy:false,msg:'',bad:false,loaded:!!c,top:top}; }
+    return st.jf[p];
+  }
   function jfPanel(p){
     var f=jfSt(p), has=!!(F()&&F().tok());
     return '<div class="cf-jp"><textarea class="cf-jt" data-f="jtx" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="'+esc(p)+'"'+(f.loaded?'':' readonly')+'>'+esc(f.busy&&!f.loaded?'Loading\u2026':f.txt)+'</textarea>'
@@ -203,7 +211,7 @@ html body #sec-admin .cf-box.c{margin-bottom:10px!important}
   }
   function jfLoad(p){
     var f=jfSt(p); f.busy=true; f.msg=''; f.bad=false; paint();
-    F().rawFile(p).then(function(r){ f.busy=false; f.loaded=true; f.txt=r.text; f.sha=r.sha; try{ f.top=Array.isArray(JSON.parse(r.text))?'a':'o'; }catch(e){ f.top='o'; } paint(); },
+    F().rawFile(p).then(function(r){ f.busy=false; f.loaded=true; f.txt=r.text; f.sha=r.sha; try{ f.top=Array.isArray(JSON.parse(r.text))?'a':'o'; }catch(e){ f.top='o'; } keepJf(p,f); paint(); },
       function(e){ f.busy=false; f.msg=F().err(e); f.bad=true; if(e&&(e.code===401||e.code===403)&&F().tok()) F().setTok(''); paint(); });
   }
   function jfSave(p){
@@ -217,7 +225,7 @@ html body #sec-admin .cf-box.c{margin-bottom:10px!important}
       if(bad){ f.msg=bad; f.bad=true; paint(); return; }
     }
     var txt=f.txt.replace(/\s+$/,'')+'\n'; f.busy=true; f.msg=''; f.bad=false; paint();
-    F().putFile(p,txt,f.sha).then(function(r){ f.busy=false; f.txt=txt; if(r.sha) f.sha=r.sha; f.msg='\u2713 Saved'; f.bad=false; paint(); if(!r.sha) jfLoad(p); else markRefreshed(); if(p==='occasions/occasions.json') ocCheck(); },
+    F().putFile(p,txt,f.sha).then(function(r){ f.busy=false; f.txt=txt; if(r.sha) f.sha=r.sha; f.msg='\u2713 Saved'; f.bad=false; if(r.sha) keepJf(p,f); paint(); if(!r.sha) jfLoad(p); else markRefreshed(); if(p==='occasions/occasions.json') ocCheck(); },
       function(e){ f.busy=false; f.bad=true; f.msg=(e&&(e.code===409||e.code===422))?'The file changed meanwhile. Tap the refresh button at the top, then redo your edit.':F().err(e); if(e&&(e.code===401||e.code===403)) F().setTok(''); paint(); });
   }
   var SAVEI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';

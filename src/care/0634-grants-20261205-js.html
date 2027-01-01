@@ -2,11 +2,15 @@
 /* Admin: the people who have been given access (Firebase grants/{email}) — view, search, edit, add and remove, at the bottom of the Admin page.
    Used by the app, the phone browser (plan code, 0630) and the desktop website (0633). Talks to window.ayuAuth.grantsList / grantSave / grantDelete. */
 (function(){
-  // only the dashboard numbers are kept on this device (no names, no emails): shown at once, refreshed with the ↻ button
-  var SK='ayuAdmDash';
+  // only the dashboard numbers and the Notes (_readme, _template) are kept on this device (no names, no emails): shown at once, refreshed with the ↻ button
+  var SK='ayuAdmDash', NK='ayuAdmNotes';
+  function keepNotes(){ try{ st.nat=Date.now(); localStorage.setItem(NK,JSON.stringify({rows:st.rows.filter(function(r){ return /^_/.test(r.email); }),at:st.nat})); }catch(e){} }
+  function atTxt(t){ if(!t) return ''; var d=new Date(t); return (d.toDateString()===new Date().toDateString()?'':d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})+', ')+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',hour12:false}); }
   function keep(){ try{ if(st.dash&&st.adj) localStorage.setItem(SK,JSON.stringify({dash:{trials:st.dash.trials,running:st.dash.running,ending:st.dash.ending,subs:st.dash.subs,subsEnding:st.dash.subsEnding,deleted:st.dash.deleted,at:st.dash.at||Date.now(),ok:true},adj:st.adj,gc:st.rows?st.rows.filter(function(r){ return !/^_/.test(r.email); }).length:st.gc})); }catch(e){} }
-  function fresh(){ var o=fresh0(); try{ var k=JSON.parse(localStorage.getItem(SK)||'null'); if(k&&k.dash&&k.dash.ok){ o.dash=k.dash; o.adj=k.adj||null; o.gc=k.gc==null?null:+k.gc; } }catch(e){} return o; }
-  function fresh0(){ return {gc:null,rows:null,busy:false,err:'',edit:'',draft:null,msg:'',sec:'trials',pl:'',adj:null,adjBusy:false,pf:'search',pn:10,tn:10,tall:{rows:[],busy:false,more:true,err:''},pall:{rows:[],busy:false,more:true,err:''},dash:null,dbusy:false,del:{rows:[],busy:false,more:true,err:''},dlo:false,derr:'',tq:'',rq:'',selAll:false,bko:false,sk:'start',sd:'asc',pend:null,sum:null,hide:{},dm:'start',df:'',dt:'',dall:{rows:[],busy:false,more:false,err:''},nm:{},trows:null,tbusy:false,terr:'',fm:'plan',pick:false,xo:false,sbo:false,gro:false,xb:'',ext:null,extBusy:false,sel:{},ef:{plan:'trial',start:'',end:'',days:''},emsg:'',ebusy:false,pq:'',prows:null,pbusy:false,perr:''}; }
+  function fresh(){ var o=fresh0(); try{ var k=JSON.parse(localStorage.getItem(SK)||'null'); if(k&&k.dash&&k.dash.ok){ o.dash=k.dash; o.adj=k.adj||null; o.gc=k.gc==null?null:+k.gc; } }catch(e){}
+    try{ var n=JSON.parse(localStorage.getItem(NK)||'null'); if(n&&Array.isArray(n.rows)){ o.nc=n.rows; o.nat=n.at||0; } }catch(e){}
+    return o; }
+  function fresh0(){ return {gc:null,rows:null,busy:false,err:'',edit:'',draft:null,msg:'',sec:'trials',pl:'',adj:null,adjBusy:false,pf:'search',pn:10,tn:10,tall:{rows:[],busy:false,more:true,err:''},pall:{rows:[],busy:false,more:true,err:''},dash:null,dbusy:false,del:{rows:[],busy:false,more:true,err:''},dlo:false,derr:'',tq:'',rq:'',selAll:false,bko:false,sk:'start',sd:'asc',pend:null,sum:null,hide:{},dm:'start',df:'',dt:'',dall:{rows:[],busy:false,more:false,err:''},nm:{},trows:null,tbusy:false,terr:'',fm:'plan',pick:false,xo:false,sbo:false,gro:false,xb:'',ext:null,extBusy:false,sel:{},ef:{plan:'trial',start:'',end:'',days:''},emsg:'',ebusy:false,pq:'',prows:null,pbusy:false,perr:'',nc:null,nat:0}; }
   var st=fresh(), host=null, me='', tmr={};
   function playStats(){
     function f(d){ return d.getFullYear()+'_'+('0'+(d.getMonth()+1)).slice(-2)+'_'+('0'+d.getDate()).slice(-2); }
@@ -40,7 +44,7 @@
       var w=force?1000-(Date.now()-t0):0; if(w>0){ setTimeout(function(){ if(my!==seq) return; st.busy=false; st.rf=false; fin2(r); },w); return; }
       st.busy=false; st.rf=false; fin2(r); }
     function fin2(r){
-      if(r&&r.rows){ st.rows=r.rows.sort(function(x,y){ return x.email<y.email?-1:1; }); st.err=''; keep(); setTimeout(loadAdj,0); if(!st.dash && !st.dbusy) setTimeout(loadStats,0); }   // the total beside Users (10 of N) comes with the list
+      if(r&&r.rows){ st.rows=r.rows.sort(function(x,y){ return x.email<y.email?-1:1; }); st.err=''; keep(); keepNotes(); setTimeout(loadAdj,0); if(!st.dash && !st.dbusy) setTimeout(loadStats,0); }   // the total beside Users (10 of N) comes with the list
       else st.err=errTxt(r&&r.error);
       paint(); }
     setTimeout(function(){ fin({error:'offline'}); },12000);   // never stay on "loading" for ever
@@ -86,12 +90,12 @@
   }
   function top(){
     var d=st.dash, adj=st.adj||{running:0,ending:0}, g=st.rows?st.rows.filter(function(r){ return !/^_/.test(r.email); }).length:st.gc;
-    var at=d&&d.at?(new Date(d.at).toDateString()===new Date().toDateString()?'':new Date(d.at).toLocaleDateString('en-GB',{day:'numeric',month:'short'})+', ')+new Date(d.at).toLocaleTimeString('en-GB', {hour:'2-digit',minute:'2-digit',hour12:false}):'';
+    var at=d&&d.at?atTxt(d.at):'';
     var m=function(l,v,c,bg,w){ return '<div class="du-m dm'+(w?' du-mw':'')+'" style="--dc:'+c+';--db:'+bg+'"><span>'+l+'</span><b>'+v+'</b></div>'; };
     // the numbers change only when the new ones are complete (counts AND the grant adjustment): while a refresh is running the last complete numbers stay, so nothing shows a raw number first and then jumps
     if(d&&st.adj) st.last={run:Math.max(0,d.running-st.adj.running),en:Math.max(0,d.ending-st.adj.ending),subs:d.subs,subsEnding:d.subsEnding,del:d.deleted,trials:d.trials,at:d.at};
     var L=st.last||null;
-    if(L) at=(new Date(L.at).toDateString()===new Date().toDateString()?'':new Date(L.at).toLocaleDateString('en-GB',{day:'numeric',month:'short'})+', ')+new Date(L.at).toLocaleTimeString('en-GB', {hour:'2-digit',minute:'2-digit',hour12:false});
+    if(L) at=atTxt(L.at);
     var run=L?L.run:null, en=L?L.en:null;
     var h='<div class="du-d"><div class="du-dh">Dashboard<small>'+(st.dbusy?'Loading…':(at?'Last updated '+esc(at):''))+'<button type="button" class="du-rf'+(st.dbusy?' spin':'')+'" data-a="ds-rf" aria-label="Refresh the numbers" title="Refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.7-6"/><path d="M20 4v5h-5"/></svg></button></small></div>'
       +(st.derr?'<div class="gr-e">'+esc(st.derr)+'</div>':'')
@@ -108,7 +112,7 @@
     return '<div class="du-rg" role="radiogroup">'+opts.map(function(o){ var on=cur===o[0];
       return '<button type="button" role="radio" aria-checked="'+on+'" class="du-rd'+(on?' on':'')+'" data-a="'+(act||'tf')+'" data-v="'+esc(o[0])+'"><i></i><span>'+esc(o[1])+'</span></button>'; }).join('')+'</div>';
   }
-  function rh(n,act,spin,ing,title){ return '<div class="du-rh"><span class="du-rt">'+(title||'Users')+'</span>'+(n==null?'':'<span class="du-rc">'+n+'</span>')+'<span class="du-sp"></span>'+(ing?'<small class="gr-ing">Refreshing…</small>':'')+'<button type="button" class="gr-rf'+(spin?' spin':'')+'" data-a="'+act+'" aria-label="Reload the list" title="Reload"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.7-6"/><path d="M20 4v5h-5"/></svg></button></div>'; }
+  function rh(n,act,spin,ing,title,at){ return '<div class="du-rh"><span class="du-rt">'+(title||'Users')+'</span>'+(n==null?'':'<span class="du-rc">'+n+'</span>')+'<span class="du-sp"></span>'+(ing?'<small class="gr-ing">Refreshing…</small>':(at?'<small class="gr-ing">Last updated '+esc(atTxt(at))+'</small>':''))+'<button type="button" class="gr-rf'+(spin?' spin':'')+'" data-a="'+act+'" aria-label="Reload the list" title="Reload"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.7-6"/><path d="M20 4v5h-5"/></svg></button></div>'; }
   // the count beside Users: the records shown now of all records (the All total from the Dashboard); before that total is known, the old count (with + when more can be loaded)
   function cnt(n,more){ var t=st.dash&&st.dash.trials; if(t==null||isNaN(Number(t))) return n+(more?'+':''); var plain=!(st.rq||'').trim()&&(st.uf||'all')==='all'&&(!st.pl||st.pl==='all'); return plain?String(more?num(t):n):n+(more?'+':''); }
   function hd(t){ return '<div class="du-hd">'+t+'</div>'; }
@@ -502,13 +506,13 @@
   function gHead(){
     var isT=function(r){ return /^_/.test(r.email); }, h='';
     if(!st.rows){
-      h=rh(null,'gr-rf',st.rf,st.rf,'Notes');
+      var nc=st.nc||[]; h=rh(nc.length||null,'gr-rf',st.rf,st.rf,'Notes',st.nat)+nc.map(row).join('');   // the Notes kept on this device, until the list is read
       if(st.err) h+='<div class="gr-e">'+esc(st.err)+'</div>';
       if(st.busy) h+='<div class="gr-n">Loading\u2026</div>';
       return h;
     }
     var notes=st.rows.filter(isT), adm=st.rows.filter(function(r){ return !isT(r)&&r.admin; }), life=st.rows.filter(function(r){ return !isT(r)&&!r.admin&&planCat2(r)==='lifetime'; });
-    h=rh(notes.length,'gr-rf',st.rf,st.rf,'Notes')+notes.map(row).join('')
+    h=rh(notes.length,'gr-rf',st.rf,st.rf,'Notes',st.nat)+notes.map(row).join('')
       +gHd('Lifetime access',life.length)+(life.length?life.map(row).join(''):'<div class="gr-n">No one yet.</div>')
       +gHd('Admin',adm.length)+(adm.length?adm.map(row).join(''):'<div class="gr-n">No one yet.</div>');
     return h;
@@ -702,7 +706,7 @@
     else if(a==='g-save'){ gSave(); }
     else if(a==='fb-open'){ try{ window.open('https://console.firebase.google.com/project/ayubase6/overview','_blank'); }catch(x){} }
     else if(a==='play-open'){ try{ window.open(playStats(),'_blank'); }catch(x){} }
-    else if(a==='open'){ var r=(st.rows||[]).filter(function(x){ return x.email===b.dataset.e; })[0]; if(r){ st.edit=r.email; st.draft=fromRow(r); st.msg=''; paint(); } }
+    else if(a==='open'){ var r=(st.rows||st.nc||[]).filter(function(x){ return x.email===b.dataset.e; })[0]; if(r){ st.edit=r.email; st.draft=fromRow(r); st.msg=''; paint(); } }
     else if(a==='close'||a==='cancel'){ st.edit=''; st.draft=null; st.msg=''; paint(); }
     else if(a==='save'){ save(); }
     else if(a==='del'){ del(); }
