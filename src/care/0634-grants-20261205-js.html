@@ -10,7 +10,7 @@
   function fresh(){ var o=fresh0(); try{ var k=JSON.parse(localStorage.getItem(SK)||'null'); if(k&&k.dash&&k.dash.ok){ o.dash=k.dash; o.adj=k.adj||null; o.gc=k.gc==null?null:+k.gc; } }catch(e){}
     try{ var n=JSON.parse(localStorage.getItem(NK)||'null'); if(n&&Array.isArray(n.rows)){ o.nc=n.rows; o.nat=n.at||0; } }catch(e){}
     return o; }
-  function fresh0(){ return {gc:null,rows:null,busy:false,err:'',edit:'',draft:null,msg:'',sec:'trials',pl:'',adj:null,adjBusy:false,pf:'search',pn:10,tn:10,tall:{rows:[],busy:false,more:true,err:''},pall:{rows:[],busy:false,more:true,err:''},dash:null,dbusy:false,del:{rows:[],busy:false,more:true,err:''},dlo:false,derr:'',tq:'',rq:'',selAll:false,bko:false,sk:'start',sd:'asc',pend:null,sum:null,hide:{},dm:'start',df:'',dt:'',dall:{rows:[],busy:false,more:false,err:''},nm:{},trows:null,tbusy:false,terr:'',fm:'plan',pick:false,xo:false,sbo:false,gro:false,xb:'',ext:null,extBusy:false,sel:{},ef:{plan:'trial',start:'',end:'',days:''},emsg:'',ebusy:false,pq:'',prows:null,pbusy:false,perr:'',nc:null,nat:0}; }
+  function fresh0(){ return {ts:{},gd:null,gc:null,rows:null,busy:false,err:'',edit:'',draft:null,msg:'',sec:'trials',pl:'',adj:null,adjBusy:false,pf:'search',pn:10,tn:10,tall:{rows:[],busy:false,more:true,err:''},pall:{rows:[],busy:false,more:true,err:''},dash:null,dbusy:false,del:{rows:[],busy:false,more:true,err:''},dlo:false,derr:'',tq:'',rq:'',selAll:false,bko:false,sk:'start',sd:'asc',pend:null,sum:null,hide:{},dm:'start',df:'',dt:'',dall:{rows:[],busy:false,more:false,err:''},nm:{},trows:null,tbusy:false,terr:'',fm:'plan',pick:false,xo:false,sbo:false,gro:false,xb:'',ext:null,extBusy:false,sel:{},ef:{plan:'trial',start:'',end:'',days:''},emsg:'',ebusy:false,pq:'',prows:null,pbusy:false,perr:'',nc:null,nat:0}; }
   var st=fresh(), host=null, me='', tmr={};
   function playStats(){
     function f(d){ return d.getFullYear()+'_'+('0'+(d.getMonth()+1)).slice(-2)+'_'+('0'+d.getDate()).slice(-2); }
@@ -51,9 +51,13 @@
     try{ a.grantsList().then(fin,function(){ fin({error:'offline'}); }); }catch(x){ fin({error:'offline'}); }
   }
   function errTxt(e){ return e==='denied'?'Not allowed. Publish the updated Firestore rules (firebase/SETUP.md in the app repository), then tap ↻.':e==='signin'?'Sign-in not accepted. Sign in again, then retry.':e==='offline'?'Could not reach the server. Check the internet and tap ↻.':'Could not load the list.'; }
-  function fromRow(r){ return {email:r.email,plan:planOf(r),start:dstr(r.start),expiry:dstr(r.expiry),days:r.days>0?String(r.days):'',admin:!!r.admin}; }
+  // the open person shows the dates that really apply: the grant's own, else the free trial's start, and the end worked out from the days
+  function tStart(email){ var t=null; curRows().forEach(function(x){ if(x.email===email) t=x; }); return (t&&t.start)||(st.ts&&st.ts[email])||0; }
+  function fromRow(r){ var s0=r.start>0?r.start:tStart(r.email), e0=gEnd({expiry:r.expiry,days:r.days,start:s0}); return {email:r.email,plan:planOf(r),start:dstr(s0),expiry:dstr(e0),days:r.days>0?String(r.days):'',admin:!!r.admin,e0:dstr(e0)}; }
+  // someone on the free trial only (no grant yet): the trial's own dates
+  function fromTrial(t){ return {email:t.email,plan:'trial',start:dstr(t.start),expiry:dstr(effEnd(t)),days:'',admin:false,e0:dstr(effEnd(t)),nw:true}; }
   function form(){
-    var d=st.draft, own=d.email===me;
+    var d=st.draft, own=d.email===me, gd=st.gd&&st.gd.email===d.email?st.gd:null, gw=!!(gd&&gd.phase==='wait');
     return '<div class="gr-ed">'
       +'<label>Email<input type="email" data-f="email" value="'+esc(d.email)+'" placeholder="name@gmail.com" autocapitalize="off" autocomplete="off" readonly></label>'
       +'<label>Plan<select data-f="plan">'+[['guest','Guest'],['trial','Trial'],['premium','Premium']].map(function(o){ return '<option value="'+o[0]+'"'+(d.plan===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select></label>'
@@ -62,9 +66,15 @@
       +'<small class="gr-hint">Leave Ends and Days empty for Lifetime (Premium).</small>'
       +(own?'':'<label class="gr-ck"><input type="checkbox" data-f="admin"'+(d.admin?' checked':'')+'> Give admin rights</label>')   // not on your own row: it could not be changed there anyway
       +(st.msg?'<div class="gr-m">'+esc(st.msg)+'</div>':'')
-      +'<div class="gr-bt"><button type="button" class="gr-b pri" data-a="save"'+(st.busy?' disabled':'')+'>Save</button>'
-      +(own?'':'<button type="button" class="gr-b del" data-a="del"'+(st.busy?' disabled':'')+'>Remove</button>')
-      +'<button type="button" class="gr-b" data-a="cancel">Cancel</button></div></div>';
+      +'<div class="gr-bt"><button type="button" class="gr-b pri" data-a="save"'+(st.busy||gw?' disabled':'')+'>Save</button><button type="button" class="gr-b" data-a="cancel">Cancel</button></div>'
+      +((own||d.nw)?'':'<div class="gr-dl">'+(gd?'':'<button type="button" class="gr-b del" data-a="del"'+(st.busy?' disabled':'')+'>Delete</button>')+gdHtml(gd,d.email)+'</div>')+'</div>';
+  }
+  // Delete asks first, then waits 5 seconds with an Undo just below; only then is the plan row removed (the person goes back to the normal plan)
+  function gdHtml(g,email){
+    if(!g||g.email!==email) return '';
+    if(g.phase==='ask') return '<div class="gr-cf" role="alertdialog" aria-label="Delete this plan"><b>Delete this plan?</b><p>'+esc(email)+' goes back to the normal plan.</p><div class="gr-cfb"><button type="button" class="gr-b" data-a="gd-no">Cancel</button><button type="button" class="gr-b del on" data-a="gd-yes">Delete</button></div></div>';
+    var gone=Math.min(5,Math.max(0,(Date.now()-(g.at||Date.now()))/1000));
+    return '<div class="gr-und" role="status"><span>Plan deleted</span><button type="button" data-a="gd-undo">Undo</button><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" style="animation-delay:-'+gone.toFixed(2)+'s"/></svg></div>';
   }
   var CV='<svg class="gr-cv" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
 
@@ -85,7 +95,7 @@
     var prem={}, em=st.rows.filter(function(r){ return !/^_/.test(r.email); }).map(function(r){ if(planOf(r)==='premium'&&liveGrant(r)) prem[r.email]=1; return r.email; });
     if(!em.length){ st.adj={running:0,ending:0}; paint(); return; }
     st.adjBusy=true;
-    function fin(r){ st.adjBusy=false; var now=Date.now(), run=0, en=0; ((r&&r.rows)||[]).forEach(function(t){ if(t.name) st.nm[t.email]=t.name; if(!prem[t.email]) return; var e=effEnd(t); if(e>now){ run++; if(e<=now+7*DAYMS) en++; } }); st.adj={running:run,ending:en}; keep(); paint(); }
+    function fin(r){ st.adjBusy=false; var now=Date.now(), run=0, en=0; ((r&&r.rows)||[]).forEach(function(t){ if(t.name) st.nm[t.email]=t.name; if(t.start) st.ts[t.email]=t.start; if(!prem[t.email]) return; var e=effEnd(t); if(e>now){ run++; if(e<=now+7*DAYMS) en++; } }); st.adj={running:run,ending:en}; keep(); paint(); }
     try{ a.trialsByEmails(em).then(fin,function(){ st.adjBusy=false; }); }catch(x){ st.adjBusy=false; }
   }
   function top(){
@@ -228,21 +238,21 @@
     var pd=paid(r), lk=pd||(r.email&&r.email===me), ck=lk?'<button type="button" class="du-ck off" disabled aria-disabled="true" aria-label="'+esc(r.email)+(pd?' is subscribed through Google Play and cannot be selected':' is your own account and cannot be selected here')+'"></button>'
       :'<button type="button" class="du-ck'+(on?' on':'')+'" data-a="pick" data-u="'+esc(r.uid)+'" aria-pressed="'+on+'" aria-label="Select '+esc(r.email)+'">'+(on?'\u2713':'')+'</button>';
     var l1, l2='', tags='', pill='', cls='du-rw', hg=!!(g&&!/^_/.test(g.email));
-    if(pd){ var se=subOf(r.email).expiry||0; tags='<span class="gr-c p du-pc">'+PI+'Premium</span>'; l1='Subscribed \u00b7 Ends '+fmtD(se); pill=dpill(se,0);
+    if(pd){ var se=subOf(r.email).expiry||0; tags='<span class="gr-c p du-pc">'+PI+'Premium</span>'; l1='Subscribed \u00b7 '+span(subOf(r.email).start,se); pill=dpill(se,0);
     } else if(hg){
-      var lf=planCat2(g)==='lifetime'; tags=lf?'':chip(g); l1=lf?'':span(g.start,gEnd(g)); pill=dpill(gEnd(g),g.start,lf);
+      var g2=g.start>0?g:{email:g.email,plan:g.plan,expiry:g.expiry,days:g.days,admin:g.admin,start:r.start||0}, lf=planCat2(g2)==='lifetime'; tags=lf?'':chip(g2); l1=span(g2.start,lf?0:gEnd(g2)); pill=dpill(gEnd(g2),g.start,lf);   // a grant without a start counts its days from the free trial's start, like the app does
       cls+=' gr-rw';
     } else if(X){
       cls+=' du-ex'; tags='<span class="gr-c t">Trial</span><span class="du-xt">Extended</span>'; pill=dpill(end,0);
-      l1='Original end '+fmtD(r.extendedFrom||r.start+TRIALD*DAYMS)+' \u00b7 Extended to '+fmtD(r.extendedTo);
-      l2='Extended by '+esc(r.extendedBy||'an admin')+(r.extendedAt?' \u00b7 '+fmtD(r.extendedAt):'');
+      l1=span(r.start,r.extendedTo);
+      l2='Original end '+fmtD(r.extendedFrom||r.start+TRIALD*DAYMS)+' \u00b7 Extended by '+esc(r.extendedBy||'an admin')+(r.extendedAt?' \u00b7 '+fmtD(r.extendedAt):'');
     } else if(subGone(r.email)){ tags='<span class="gr-c t">Trial</span>'; pill=dpill(end,0); l1='Subscription ended '+fmtD(subGone(r.email).expiry);
     } else { tags='<span class="gr-c t">Trial</span>'; pill=dpill(end,0); l1=r.start?span(r.start,end):''; }
     if(r.blocked){ tags='<span class="du-bt">Deactivated</span>'+tags; if(r.blockedAt) l2=(l2?l2+' \u00b7 ':'')+'Deactivated '+fmtD(r.blockedAt); }
-    return '<div class="'+cls+'"'+(hg?' role="button" tabindex="0" data-a="open" data-e="'+esc(r.email)+'" aria-expanded="'+(st.edit===r.email)+'"':'')+'>'+ck+'<div class="du-tx"><b>'+esc(r.name||r.email)+'</b>'+(r.name?'<em class="du-ml">'+esc(r.email)+'</em>':'')+''+(l1?'<em>'+esc(l1)+'</em>':'')+(l2?'<em class="du-l2">'+l2+'</em>':'')+'</div>'+rcol(tags,pill)+'</div>';
+    return '<div class="'+cls+(st.edit===r.email?' on':'')+'"'+(r.email?' role="button" tabindex="0" data-a="open" data-e="'+esc(r.email)+'" aria-expanded="'+(st.edit===r.email)+'"':'')+'>'+ck+'<div class="du-tx"><b>'+esc(r.name||r.email)+'</b>'+(r.name?'<em class="du-ml">'+esc(r.email)+'</em>':'')+''+(l1?'<em>'+esc(l1)+'</em>':'')+(l2?'<em class="du-l2">'+l2+'</em>':'')+'</div>'+rcol(tags,pill)+'</div>';
   }
   // a row of the list, and below it the grant editor when that person's row is open
-  function trRowE(r){ var g=grantOf(r.email); return trRow(r)+((st.edit===r.email&&g&&!/^_/.test(g.email))?form():''); }
+  function trRowE(r){ return trRow(r)+((st.edit===r.email&&st.draft&&!/^_/.test(r.email))?form():''); }
   // quick filter over the people already listed: All / Active (trial or extension still running) / Ended / Trial (on the free trial only: no grant, no subscription)
   // free text over everything shown or kept for a person (name, email, dates in several writings, plan, days left ...): every typed word must be found
   function recText(r){
@@ -628,6 +638,7 @@
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ st.msg='Enter a valid email.'; paint(); return; }
     var days=d.days===''?0:parseFloat(d.days); if(d.days!==''&&!(days>0&&days<36500)){ st.msg='Days must be a number above 0.'; paint(); return; }
     var s=dms(d.start,false), e=dms(d.expiry,true);
+    if(days&&d.expiry&&d.expiry===d.e0&&d.e0) e=0;   // the end shown was only worked out from the days: keep the days as the rule
     if(s&&e&&e<s){ st.msg='Ends must be after Starts.'; paint(); return; }
     st.msg=''; st.busy=true; paint();
     // someone who pays through Google Play is not changed here (one look-up, only when you press Save)
@@ -643,15 +654,18 @@
       else { st.msg=errTxt(r&&r.error); paint(); }
     },function(){ st.busy=false; st.msg=errTxt('offline'); paint(); });
   }
-  function del(){
-    var d=st.draft, a=api(); if(!d||d.email===me) return;
-    if(!confirm('Remove '+d.email+'? They go back to their normal plan.')) return;
-    st.busy=true; st.msg=''; paint();
-    a.grantDelete(d.email).then(function(r){
+  function del(){ var d=st.draft; if(!d||d.email===me||d.nw||st.busy) return; st.gd={email:d.email,phase:'ask'}; paint(); }
+  function gdRun(g){
+    if(st.gd!==g) return; var a=api(), d=st.draft; st.gd=null;
+    if(!a||!a.grantDelete){ paint(); return; }
+    st.busy=true; paint();
+    a.grantDelete(g.email).then(function(r){
       st.busy=false;
-      if(r&&r.ok){ st.edit=''; st.draft=null; load(true); } else { st.msg=errTxt(r&&r.error); paint(); }
+      if(r&&r.ok){ if(d&&d.email===g.email){ st.edit=''; st.draft=null; } load(true); } else { st.msg=errTxt(r&&r.error); paint(); }
     },function(){ st.busy=false; st.msg=errTxt('offline'); paint(); });
   }
+  function gdYes(){ var g=st.gd; if(!g||g.phase!=='ask') return; g.phase='wait'; g.at=Date.now(); g.t=setTimeout(function(){ gdRun(g); },5000); paint(); }
+  function gdStop(){ var g=st.gd; if(g&&g.t) clearTimeout(g.t); st.gd=null; }
   // bring the new fields into view; once the first person is listed, scroll just enough to show that record too
   var nudgeId=0;
   function nudge(){ var id=++nudgeId, tries=0;
@@ -706,10 +720,13 @@
     else if(a==='g-save'){ gSave(); }
     else if(a==='fb-open'){ try{ window.open('https://console.firebase.google.com/project/ayubase6/overview','_blank'); }catch(x){} }
     else if(a==='play-open'){ try{ window.open(playStats(),'_blank'); }catch(x){} }
-    else if(a==='open'&&st.edit===b.dataset.e){ st.edit=''; st.draft=null; st.msg=''; paint(); }   // a second tap on the open person closes it
-    else if(a==='open'){ var r=(st.rows||st.nc||[]).filter(function(x){ return x.email===b.dataset.e; })[0]; if(r){ st.edit=r.email; st.draft=fromRow(r); st.msg=''; paint(); } }
-    else if(a==='close'||a==='cancel'){ st.edit=''; st.draft=null; st.msg=''; paint(); }
+    else if(a==='open'&&st.edit===b.dataset.e){ gdStop(); st.edit=''; st.draft=null; st.msg=''; paint(); }   // a second tap on the open person closes it
+    else if(a==='open'){ gdStop(); var em=b.dataset.e, r=(st.rows||st.nc||[]).filter(function(x){ return x.email===em; })[0], t=curRows().filter(function(x){ return x.email===em; })[0]; if(r){ st.edit=r.email; st.draft=fromRow(r); st.msg=''; paint(); } else if(t){ st.edit=t.email; st.draft=fromTrial(t); st.msg=''; paint(); } }
+    else if(a==='close'||a==='cancel'){ gdStop(); st.edit=''; st.draft=null; st.msg=''; paint(); }
     else if(a==='save'){ save(); }
+    else if(a==='gd-no'){ gdStop(); paint(); }
+    else if(a==='gd-yes'){ gdYes(); }
+    else if(a==='gd-undo'){ gdStop(); paint(); }
     else if(a==='del'){ del(); }
   }
   function input(e){
