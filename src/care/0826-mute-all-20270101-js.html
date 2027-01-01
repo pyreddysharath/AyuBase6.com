@@ -1,0 +1,76 @@
+<style>
+/* Breaks > settings icon > "Mute all": one switch with three times (1 hour, Until tomorrow, Until I turn on). Every break stays silent meanwhile, built-in and your own. Sits above Quiet time in the same panel. */
+html body #alerts-panel #ayu-mute{--qt-a:var(--footer-accent,#4098bd);--qt-ink:color-mix(in srgb,var(--footer-accent,#4098bd) 80%,#000);box-sizing:border-box;margin:0 0 20px;color:var(--qt-ink);font-family:inherit}
+html body #alerts-panel #ayu-mute .mu-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 -12px 10px;padding:0 16px;font-size:18px;font-weight:800;line-height:1.15}
+html body #alerts-panel #ayu-mute .mu-ttl{display:flex;align-items:center;gap:7px;min-width:0}
+html body #alerts-panel #ayu-mute .mu-vt{position:relative;padding-left:11px}
+html body #alerts-panel #ayu-mute .mu-vt::before{content:"";position:absolute;left:0;top:1px;bottom:1px;width:4px;border-radius:3px;background:var(--qt-a)}
+html body #alerts-panel #ayu-mute .mu-i{appearance:none;-webkit-appearance:none;position:relative;flex:none;width:13px;height:13px;padding:0;margin:0;border:1px solid #96d0e7;border-radius:50%;background:#e1f1f8;color:#41aad4;font:italic 700 8.5px/1 Georgia,'Times New Roman',serif;cursor:pointer}
+html body #alerts-panel #ayu-mute .mu-i::after{content:"";position:absolute;inset:-9px}
+html body #alerts-panel #ayu-mute .mu-i[aria-expanded="true"]{background:#41aad4;border-color:#41aad4;color:#fff}
+html body #alerts-panel #ayu-mute .mu-sw{position:relative;flex:none;width:38px;height:21px;margin:0;display:inline-block}
+html body #alerts-panel #ayu-mute .mu-sw input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;z-index:1}
+html body #alerts-panel #ayu-mute .mu-sw i{position:absolute;inset:2.5px;border-radius:8px;background:#b7c9d6;box-shadow:0 0 0 2.5px #d4e0e8;transition:background .15s}
+html body #alerts-panel #ayu-mute .mu-sw input:checked + i{background:var(--qt-a);box-shadow:0 0 0 2.5px color-mix(in srgb,var(--qt-a) 62%,#fff)}
+html body #alerts-panel #ayu-mute .mu-sw input:focus-visible + i{outline:2px solid var(--qt-a);outline-offset:3px}
+html body #alerts-panel #ayu-mute .mu-sw b{position:absolute;top:5px;left:5px;width:11px;height:11px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;color:#8aa3b4;transition:transform .18s;pointer-events:none}
+html body #alerts-panel #ayu-mute .mu-sw b svg{width:7px;height:7px;display:block;fill:currentColor}
+html body #alerts-panel #ayu-mute .mu-sw input:checked ~ b{transform:translateX(18px);color:var(--qt-a)}
+html body #alerts-panel #ayu-mute .mu-note{margin:0 0 10px;padding:12px 14px;border-radius:10px;background:var(--tint,#f1fafe);color:var(--deep,#3d829f);font-size:12.5px;line-height:1.45;font-weight:400}
+html body #alerts-panel #ayu-mute .mu-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0 4px}
+html body #alerts-panel #ayu-mute .mu-c{appearance:none;-webkit-appearance:none;flex:1 1 auto;min-width:0;border:0;border-radius:10px;background:color-mix(in srgb,var(--qt-a) 14%,#fff);color:var(--qt-ink);padding:6px 5px;min-height:32px;font:inherit;font-size:clamp(9.5px,3vw,12.5px);font-weight:800;line-height:1.2;white-space:nowrap;cursor:pointer}
+html body #alerts-panel #ayu-mute .mu-c.mu-sel{background:var(--qt-a);color:#fff}
+html body #alerts-panel #ayu-mute .mu-at{margin:8px 0 0;padding:0 4px;font-size:12.5px;font-weight:700;opacity:.8}
+</style>
+<script id="mute-all-20270101-js">
+(function(){
+  'use strict';
+  var Q=window.ayuQuiet; if(!Q||!Q.muteSet) return;
+  var el=null, noteOpen=false, shown='', grp=null;
+  var BELLOFF='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a6 6 0 0 0-6 6c0 6-3 8-3 8h18s-3-2-3-8a6 6 0 0 0-6-6zM10 19a2 2 0 0 0 4 0z"/><path d="M3 3l18 18" stroke="currentColor" stroke-width="3" stroke-linecap="round" fill="none"/></svg>';
+  var KINDS=[['h1','1 hour'],['tm','Until tomorrow'],['inf','Until I turn on']];
+  function until(k){ if(k==='h1') return Date.now()+3600000; if(k==='inf') return -1; var d=new Date(); return new Date(d.getFullYear(),d.getMonth(),d.getDate()+1,7,0).getTime(); }   // tomorrow 7:00 AM
+  function draw(){
+    if(!el) return;
+    var on=Q.muted(), k=Q.muteKind(), txt=on?Q.muteText():'';
+    var key=[on,k,txt,noteOpen].join('|'); if(key===shown) return; shown=key;
+    var h='<div class="mu-head"><span class="mu-ttl"><span class="mu-vt">Mute all</span><button type="button" class="mu-i" aria-label="About Mute all" aria-expanded="'+noteOpen+'">i</button></span><label class="mu-sw"><input type="checkbox" role="switch" aria-label="Mute all"'+(on?' checked':'')+'><i></i><b>'+BELLOFF+'</b></label></div>';
+    if(noteOpen) h+='<div class="mu-note">Every break stays silent until the time you choose, including the ones you added. Quiet time keeps working after that.</div>';
+    h+='<div class="mu-chips">'+KINDS.map(function(x){ return '<button type="button" class="mu-c'+(on&&k===x[0]?' mu-sel':'')+'" data-k="'+x[0]+'">'+x[1]+'</button>'; }).join('')+'</div>';
+    if(on) h+='<div class="mu-at">'+txt+'</div>';
+    el.innerHTML=h;
+  }
+  function wire(){
+    el.addEventListener('click',function(e){
+      var t=e.target;
+      if(t.closest&&t.closest('.mu-i')){ noteOpen=!noteOpen; draw(); return; }
+      var c=t.closest&&t.closest('.mu-c'); if(!c) return;
+      Q.muteSet(until(c.dataset.k),c.dataset.k); draw();
+    });
+    el.addEventListener('change',function(e){
+      var inp=e.target; if(!inp||inp.type!=='checkbox') return;
+      if(inp.checked) Q.muteSet(until(Q.muteKind()),Q.muteKind()); else Q.muteSet(0);
+      draw();
+    });
+  }
+  function place(){
+    var panel=document.getElementById('ayu-bs-panel'), qt=document.getElementById('ayu-qt'); if(!panel||!qt||qt.parentNode!==panel) return false;
+    grp=panel.parentNode;
+    if(!el){ el=document.createElement('div'); el.id='ayu-mute'; draw(); wire(); }
+    if(el.parentNode!==panel||el.nextSibling!==qt) panel.insertBefore(el,qt);
+    return true;
+  }
+  var obs=null, raf=0;
+  function start(){
+    if(!place()){ setTimeout(start,600); return; }
+    if(obs) obs.disconnect();
+    obs=new MutationObserver(function(){ if(raf) return; raf=requestAnimationFrame(function(){ raf=0; place(); }); });
+    obs.observe(grp,{childList:true}); obs.observe(document.getElementById('ayu-bs-panel'),{childList:true});
+  }
+  function again(){ shown=''; draw(); }
+  document.addEventListener('ayu-quiet-changed',again);   // Reset
+  document.addEventListener('ayu-mute-changed',draw);
+  setInterval(draw,20000); document.addEventListener('visibilitychange',function(){ if(!document.hidden) draw(); });   // the time ends by itself: the switch turns off
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',start,{once:true}); else setTimeout(start,400);
+})();
+</script>

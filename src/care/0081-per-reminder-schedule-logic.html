@@ -39,7 +39,9 @@
     if(!saved)return;
     if(saved.quiet&&Array.isArray(saved.quiet.w)){
       const w=saved.quiet.w.filter(x=>x&&qVal(x.s)!==null&&qVal(x.e)!==null).slice(0,6).map(x=>({on:x.on!==false,s:x.s,e:x.e}));
+      const mu=saved.quiet.mute;   // Mute all (Breaks): u = until this time (ms), -1 = until turned off; k = the last choice
       quiet={on:saved.quiet.on!==false,w:w};
+      if(mu&&Number.isFinite(+mu.u)&&+mu.u!==0)quiet.mute={u:+mu.u,k:['h1','tm','inf'].includes(mu.k)?mu.k:'tm'};
     }
     if(saved.manual&&typeof saved.manual==='object')Object.keys(saved.manual).forEach(k=>{if(saved.manual[k])manual[k]=true});
     if(saved.top&&validTime(saved.top.start)&&validTime(saved.top.end)){topState.start=saved.top.start;topState.end=saved.top.end;wireTopSchedule()}
@@ -208,6 +210,17 @@
   window.ayuQuiet={get:()=>quiet,active:quietActive,inside(ms){const d=new Date(ms),m=d.getHours()*60+d.getMinutes();return quietActive().some(x=>m>=x[0]&&m<x[1])},changed(){saveHours();rearm();try{if(window.ayuNative&&window.ayuNative.sync)setTimeout(window.ayuNative.sync,200)}catch(e){}}};
   // the switch for all breaks (Breaks tab, beside Expand all)
   window.ayuQuiet.reset=function(){quiet=QDEF();saveHours();rearm();try{document.dispatchEvent(new Event('ayu-quiet-changed'));if(window.ayuNative&&window.ayuNative.sync)setTimeout(window.ayuNative.sync,200)}catch(e){}};   // the reset list: Quiet Time and the all-breaks switch back to the start
+  // Mute all (Breaks): every break, the built-in ones and your own, stays silent until the chosen time; Quiet time is not needed meanwhile.
+  const MUK=['h1','tm','inf'];
+  window.ayuQuiet.muted=function(ms){const u=quiet.mute&&quiet.mute.u;return !!u&&(u<0||(ms||Date.now())<u)};
+  window.ayuQuiet.muteUntil=function(){return window.ayuQuiet.muted()?quiet.mute.u:0};   // read by the reminder rules (Android app)
+  window.ayuQuiet.muteKind=function(){return (quiet.mute&&MUK.includes(quiet.mute.k))?quiet.mute.k:'tm'};
+  window.ayuQuiet.muteText=function(){
+    if(!window.ayuQuiet.muted())return '';const u=quiet.mute.u;if(u<0)return 'Muted until you turn it on';
+    const d=new Date(u),n=new Date(),hm=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),t=typeof window.fmt12==='function'?window.fmt12(hm):hm;
+    return 'Muted until '+(d.toDateString()===n.toDateString()?'':'tomorrow, ')+t;
+  };
+  window.ayuQuiet.muteSet=function(u,k){quiet.mute={u:u,k:k||window.ayuQuiet.muteKind()};saveHours();try{document.dispatchEvent(new Event('ayu-mute-changed'));if(window.ayuNative&&window.ayuNative.sync)setTimeout(window.ayuNative.sync,200)}catch(e){}};
   window.ayuSaveHours=saveHours;
   window.ayuHbManual=manual; window.ayuExerciseTimes=updateExerciseTimes;
   window.ayuReminderWindows=function(){return cards};   // read by the reminder rules (Android app)
@@ -217,6 +230,7 @@
     const now=Date.now(),slot=latestSlot(key,now);
     if(slot===null||slot===lastSlot[key])return;
     lastSlot[key]=slot;
+    if(window.ayuQuiet&&window.ayuQuiet.muted(now))return;   // Mute all
     if(window.ayuDays&&!window.ayuDays.ok('rem-'+key))return;   // not one of this section's days
     // a reminder more than 5 minutes late (a phone that was asleep, a page just opened) is skipped, not fired stale
     if(now-slot<=GRACE&&typeof window.fireAlert==='function')window.fireAlert(key);
@@ -236,7 +250,7 @@
   const oldCheck=window.checkEyeExTimes;
   window.checkEyeExTimes=function(){
     const w=cards['break-ex'];if(!w||!inWindow(w.start,w.end))return;
-    if(window.ayuQuiet&&window.ayuQuiet.inside(Date.now()))return;   // Quiet time
+    if(window.ayuQuiet&&(window.ayuQuiet.inside(Date.now())||window.ayuQuiet.muted()))return;   // Quiet time, Mute all
     if(window.ayuDays&&!window.ayuDays.ok('rem-eyeex'))return;
     if(typeof oldCheck==='function')oldCheck();
   };
