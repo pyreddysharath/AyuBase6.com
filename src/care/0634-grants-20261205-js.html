@@ -112,7 +112,8 @@
     return '<div class="du-rg" role="radiogroup">'+opts.map(function(o){ var on=cur===o[0];
       return '<button type="button" role="radio" aria-checked="'+on+'" class="du-rd'+(on?' on':'')+'" data-a="'+(act||'tf')+'" data-v="'+esc(o[0])+'"><i></i><span>'+esc(o[1])+'</span></button>'; }).join('')+'</div>';
   }
-  function rh(n,act,spin,ing,title,at){ return '<div class="du-rh"><span class="du-rt">'+(title||'Users')+'</span>'+(n==null?'':'<span class="du-rc">'+n+'</span>')+'<span class="du-sp"></span>'+(ing?'<small class="gr-ing">Refreshing…</small>':(at?'<small class="gr-ing">Last updated '+esc(atTxt(at))+'</small>':''))+'<button type="button" class="gr-rf'+(spin?' spin':'')+'" data-a="'+act+'" aria-label="Reload the list" title="Reload"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.7-6"/><path d="M20 4v5h-5"/></svg></button></div>'; }
+  // heading of a list: Notes and Admin fold (chevron, closed at first); the results heading (Users / Grants) is small and plain
+  function rh(n,act,spin,ing,title,at,fold){ var sub=!title||title==='Grants'; return '<div class="du-rh'+(fold?' du-rhc'+(fold.o?' on':''):'')+'"'+(fold?' role="button" tabindex="0" data-a="sec-tg" data-s="'+fold.k+'" aria-expanded="'+!!fold.o+'"':'')+'><span class="du-rt'+(sub?' du-rq':'')+'">'+(title||'Users')+'</span>'+(n==null?'':'<span class="du-rc">'+n+'</span>')+'<span class="du-sp"></span>'+(ing?'<small class="gr-ing">Refreshing…</small>':(at?'<small class="gr-ing">Last updated '+esc(atTxt(at))+'</small>':''))+'<button type="button" class="gr-rf'+(spin?' spin':'')+'" data-a="'+act+'" aria-label="Reload the list" title="Reload"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.7-6"/><path d="M20 4v5h-5"/></svg></button>'+(fold?CV:'')+'</div>'; }
   // the count beside Users: the records shown now of all records (the All total from the Dashboard); before that total is known, the old count (with + when more can be loaded)
   // everyone except the admins (the Users list, its count and Select all leave the admins out; the Dashboard's Total users keeps them)
   function ut(){ var t=st.dash&&st.dash.trials; if(t==null||isNaN(Number(t))) return null; var a=st.dash.admins; return (a!=null&&!isNaN(Number(a)))?Math.max(0,Number(t)-Number(a)):Number(t); }
@@ -507,15 +508,13 @@
   // the top of the Users tab: Notes and Admin (kept out of the search, the list and the bulk actions)
   function gHead(){
     var isT=function(r){ return /^_/.test(r.email); }, h='';
-    if(!st.rows){
-      var nc=st.nc||[]; h=rh(nc.length||null,'gr-rf',st.rf,st.rf,'Notes',st.nat)+nc.map(row).join('');   // the Notes kept on this device, until the list is read
-      if(st.err) h+='<div class="gr-e">'+esc(st.err)+'</div>';
-      if(st.busy) h+='<div class="gr-n">Loading\u2026</div>';
-      return h;
-    }
-    var notes=st.rows.filter(isT), adm=st.rows.filter(function(r){ return !isT(r)&&r.admin; });
-    h=rh(notes.length,'gr-rf',st.rf,st.rf,'Notes',st.nat)+notes.map(row).join('')
-      +gHd('Admin',adm.length)+(adm.length?adm.map(row).join(''):'<div class="gr-n">No one yet.</div>');
+    var notes=st.rows?st.rows.filter(isT):(st.nc||[]), adm=st.rows?st.rows.filter(function(r){ return !isT(r)&&r.admin; }):[];
+    var inN=notes.some(function(r){ return r.email===st.edit; }), inA=adm.some(function(r){ return r.email===st.edit; });   // a row being edited keeps its part open
+    var nO=!!st.nOpen||inN, aO=!!st.aOpen||inA;
+    h=rh(null,'gr-rf',st.rf,st.rf,'Notes',nO?st.nat:0,{k:'notes',o:nO})+(nO?notes.map(row).join(''):'')
+      +rh(st.rows?adm.length:null,'gr-rf',st.rf,st.rf,'Admin',0,{k:'admin',o:aO})+(aO?(st.rows?(adm.length?adm.map(row).join(''):'<div class="gr-n">No one yet.</div>'):''):'');
+    if(st.err) h+='<div class="gr-e">'+esc(st.err)+'</div>';
+    if(st.busy&&!st.rows) h+='<div class="gr-n">Loading\u2026</div>';
     return h;
   }
   // Only: Grants / Admin: the people of the grants list, with the same search, tick boxes, Remove and Give a plan
@@ -526,7 +525,6 @@
       +(rows.length?rows.map(row).join(''):'<div class="gr-n">'+((st.rq||'').trim()?'No one matches what you typed.':'No one yet.')+'</div>')+'</div>';
   }
   function gForm(){ if(!gList().length){ plOpen=false; return ''; } return planForm(gList().length,'g-clear','g-save',gLater(),gs.busy,gs.emsg); }
-  function gHd(t,n){ return '<div class="du-rh"><span class="du-rt">'+t+'</span><span class="du-rc">'+n+'</span><span class="du-sp"></span></div>'; }
   // one person of the list: Notes, Admin and Lifetime rows open the editor; Users rows also have a tick box
   function row(r){
     var isT=/^_/.test(r.email);
@@ -666,6 +664,7 @@
     var b=e.target.closest&&e.target.closest('[data-a]'); if(!b||!host.contains(b)) return; var a=b.dataset.a;
     if(a==='fm'||a==='pl'||a==='dm') setTimeout(nudge,140);   // bring the fields that just appeared into view
     if(a==='gr-rf'){ load(true); }
+    else if(a==='sec-tg'){ var k=b.dataset.s==='admin'?'aOpen':'nOpen'; st[k]=!st[k]; paint(); }
     else if(a==='ds-rf'){ st.pick=true; st.dash=null; st.adj=null; loadStats(); if(!st.busy) load(true); st.ext=null; loadExt(); st.tall={rows:[],busy:false,more:true,err:''}; st.pall={rows:[],busy:false,more:true,err:''}; st.del={rows:[],busy:false,more:true,err:''}; if(st.sec==='trials'&&tmode()==='search') find('trials'); if(st.sec==='trials'&&tmode()==='date') loadDate(false); if(st.sec==='play'&&st.pf==='search') find('play'); paint(); }
     else if(a==='pl'){ st.pick=true; st.pl=b.dataset.v; st.tn=PG; paint(); if(tmode()==='all') loadAll('trials'); }
     else if(a==='plan-pick'){ plOpen=!plOpen; paint(); }
