@@ -31,14 +31,7 @@ html body #sec-about .ab-brand .ab-s{color:#6db33f;font-style:italic}
       var nm=r.querySelector('.ab-nm'); if(!nm||!nm.offsetWidth) return;
       var hw=hd.getBoundingClientRect().width, nw=nm.getBoundingClientRect().width; if(!(hw>20&&nw>20)) return;
       var ratio=hw/nw; if(Math.abs(ratio-1)>.008){ var cur=parseFloat(getComputedStyle(nm).fontSize)||24; r.style.setProperty('--ab-fs',(cur*ratio).toFixed(2)+'px'); }
-      // "Life Basics" sits exactly under the middle of the name, whatever font or size the phone shows (the letters themselves, not their boxes)
-      var tg=r.querySelector('.ab-tg');
-      if(tg){ tg.style.transform=''; var a=mid(nm), b=mid(tg); if(isFinite(a)&&isFinite(b)&&Math.abs(a-b)>.5) tg.style.transform='translateX('+(a-b).toFixed(1)+'px)'; } }catch(e){}
-  }
-  function mid(el){   // the middle of the letters: the text runs only, less the space the last letter carries
-    var rg=document.createRange(); rg.selectNodeContents(el); var rs=rg.getClientRects(), l=1e9, rt=-1e9;
-    for(var i=0;i<rs.length;i++){ if(rs[i].width<1||rs[i].width>el.getBoundingClientRect().width+1) continue; l=Math.min(l,rs[i].left); rt=Math.max(rt,rs[i].right); }
-    var ls=parseFloat(getComputedStyle(el).letterSpacing)||0; return (l+(rt-ls))/2;
+    }catch(e){}   // "Life Basics" is centred under the name by the layout itself (no measuring)
   }
   window.addEventListener('resize',function(){ sync(); }); document.addEventListener('click',function(){ setTimeout(sync,60); setTimeout(sync,400); },true); setInterval(sync,1200);
   function go(){ sync(); build(); if(!done&&++tries<40) setTimeout(go,250); }
