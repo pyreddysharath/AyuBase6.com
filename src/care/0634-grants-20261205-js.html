@@ -142,7 +142,7 @@
       return '<button type="button" role="radio" aria-checked="'+on+'" class="du-rd'+(on?' on':'')+'" data-a="'+(act||'tf')+'" data-v="'+esc(o[0])+'"><i></i><span>'+esc(o[1])+'</span></button>'; }).join('')+'</div>';
   }
   // heading of a list: Notes and Admin fold (chevron, closed at first); the results heading (Users / Grants) is small and plain
-  function rh(n,act,spin,ing,title,at,fold){ var sub=!title||title==='Grants'; return '<div class="du-rh'+(fold?' du-rhc'+(fold.o?' on':''):'')+'"'+(fold?' role="button" tabindex="0" data-a="sec-tg" data-s="'+fold.k+'" aria-expanded="'+!!fold.o+'"':'')+'><span class="du-rt'+(sub?' du-rq':'')+'">'+(title?title:(n==null?'Users':'<span class="du-rc">'+n+'</span> '+(String(n)==='1'?'user':'users')+' found'))+'</span>'+((n==null||!title)?'':'<span class="du-rc">'+n+'</span>')+'<span class="du-sp"></span>'+(ing?'<small class="gr-ing">Refreshing…</small>':(at?'<small class="gr-ing">Last updated '+esc(atTxt(at))+'</small>':''))+'<button type="button" class="gr-rf'+(spin?' spin':'')+'" data-a="'+act+'" aria-label="Reload the list" title="Reload"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.7-6"/><path d="M20 4v5h-5"/></svg></button>'+(fold?CV:'')+'</div>'; }
+  function rh(n,act,spin,ing,title,at,fold){ var sub=!title||title==='Grants'; return '<div class="du-rh'+(!title?' du-rhu':'')+(fold?' du-rhc'+(fold.o?' on':''):'')+'"'+(fold?' role="button" tabindex="0" data-a="sec-tg" data-s="'+fold.k+'" aria-expanded="'+!!fold.o+'"':'')+'><span class="du-rt'+(sub?' du-rq':'')+'">'+(title?title:(n==null?'Users':'<span class="du-rc">'+n+'</span> '+(String(n)==='1'?'user':'users')+' found'))+'</span>'+((n==null||!title)?'':'<span class="du-rc">'+n+'</span>')+'<span class="du-sp"></span>'+(ing?'<small class="gr-ing">Refreshing…</small>':(at?'<small class="gr-ing">Last updated '+esc(atTxt(at))+'</small>':''))+'<button type="button" class="gr-rf'+(spin?' spin':'')+'" data-a="'+act+'" aria-label="Reload the list" title="Reload"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.7-6"/><path d="M20 4v5h-5"/></svg></button>'+(fold?CV:'')+'</div>'; }
   // the count beside Users: the records shown now of all records (the All total from the Dashboard); before that total is known, the old count (with + when more can be loaded)
   // everyone except the admins (the Users list, its count and Select all leave the admins out; the Dashboard's Total users keeps them)
   function ut(){ var t=st.dash&&st.dash.trials; if(t==null||isNaN(Number(t))) return null; var a=st.dash.admins; return (a!=null&&!isNaN(Number(a)))?Math.max(0,Number(t)-Number(a)):Number(t); }
@@ -415,7 +415,7 @@
     var pick0=rows.filter(pickOk), allSel=pick0.length>0&&pick0.every(function(r){ return st.sel[r.uid]; });
     var sbox='<div class="du-rsw"><input type="search" class="du-s du-rs" data-f="rq" placeholder="Search these users" value="'+esc(st.rq)+'" autocapitalize="off" autocomplete="off" aria-label="Search these users"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></div>';
     var busy=(f==='all'&&st.tall.busy)||(f==='date'&&st.dall.busy);
-    return FD+rh(f==='all'?cnt(rows.length,more):rows.length+(more?'+':''),'ds-rf',false,false)+sbox+'<div class="du-rl">'+(!rows.length?(busy?'':undoHtml()+'<div class="gr-n">'+((st.rq||'').trim()?'No one matches what you typed.':'No one in this filter.')+'</div>'):(pick0.length?barHtml(f,more,rows,allSel)+cfHtml()+undoHtml():'')
+    return rh(f==='all'?cnt(rows.length,more):rows.length+(more?'+':''),'ds-rf',false,false)+sbox+'<div class="du-rl">'+(!rows.length?(busy?'':undoHtml()+'<div class="gr-n">'+((st.rq||'').trim()?'No one matches what you typed.':'No one in this filter.')+'</div>'):(pick0.length?barHtml(f,more,rows,allSel)+cfHtml()+undoHtml():'')
       +rows.map(function(r,i){ return trRowE(r,i); }).join(''))+(busy?'<div class="gr-n">'+(need()?'Searching all users…':'Loading…')+'</div>':moreBtn(hasMore('trials')))+'</div>';
   }
   var PLN={trial:'Trial',premium:'Premium',guest:'Guest'};
@@ -438,7 +438,6 @@
     var n=Object.keys(st.sel).length; if(!n){ plOpen=false; return ''; }
     return planForm(n,'sel-clear','ext-save',startLater(),st.ebusy,st.emsg);
   }
-  var FD='<div class="du-fd" aria-hidden="true"></div>';
   function cb(act,on,lab,n){ return '<button type="button" role="checkbox" aria-checked="'+on+'" class="du-cb'+(on?' on':'')+'" data-a="'+act+'"><i>'+(on?'\u2713':'')+'</i><span>'+lab+'</span>'+(n!=null?'<small>'+n+'</small>':'')+'</button>'; }
   function filterBar(){
     var n=(st.ext||[]).length, adm={}, em=st.fm==='email';
