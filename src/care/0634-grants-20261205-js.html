@@ -47,20 +47,19 @@
     try{ a.grantsList().then(fin,function(){ fin({error:'offline'}); }); }catch(x){ fin({error:'offline'}); }
   }
   function errTxt(e){ return e==='denied'?'Not allowed. Publish the updated Firestore rules (firebase/SETUP.md in the app repository), then tap ↻.':e==='signin'?'Sign-in not accepted. Sign in again, then retry.':e==='offline'?'Could not reach the server. Check the internet and tap ↻.':'Could not load the list.'; }
-  function blank(){ return {email:'',plan:'premium',start:'',expiry:'',days:'',admin:false,isNew:true}; }
-  function fromRow(r){ return {email:r.email,plan:planOf(r),start:dstr(r.start),expiry:dstr(r.expiry),days:r.days>0?String(r.days):'',admin:!!r.admin,isNew:false}; }
+  function fromRow(r){ return {email:r.email,plan:planOf(r),start:dstr(r.start),expiry:dstr(r.expiry),days:r.days>0?String(r.days):'',admin:!!r.admin}; }
   function form(){
-    var d=st.draft, own=!d.isNew && d.email===me;
+    var d=st.draft, own=d.email===me;
     return '<div class="gr-ed">'
-      +'<label>Email<input type="email" data-f="email" value="'+esc(d.email)+'" placeholder="name@gmail.com" autocapitalize="off" autocomplete="off"'+(d.isNew?'':' readonly')+'></label>'
+      +'<label>Email<input type="email" data-f="email" value="'+esc(d.email)+'" placeholder="name@gmail.com" autocapitalize="off" autocomplete="off" readonly></label>'
       +'<label>Plan<select data-f="plan">'+[['guest','Guest'],['trial','Trial'],['premium','Premium']].map(function(o){ return '<option value="'+o[0]+'"'+(d.plan===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select></label>'
       +'<div class="gr-2"><label>Starts<input type="date" data-f="start" value="'+esc(d.start)+'"></label><label>Ends<input type="date" data-f="expiry" value="'+esc(d.expiry)+'"></label></div>'
       +'<label>Days <small>(optional, counted from the start)</small><input type="number" min="1" max="36500" inputmode="numeric" data-f="days" value="'+esc(d.days)+'"></label>'
       +'<small class="gr-hint">Leave Ends and Days empty for Lifetime (Premium).</small>'
       +(own?'':'<label class="gr-ck"><input type="checkbox" data-f="admin"'+(d.admin?' checked':'')+'> Give admin rights</label>')   // not on your own row: it could not be changed there anyway
       +(st.msg?'<div class="gr-m">'+esc(st.msg)+'</div>':'')
-      +'<div class="gr-bt"><button type="button" class="gr-b pri" data-a="save"'+(st.busy?' disabled':'')+'>'+(d.isNew?'Add':'Save')+'</button>'
-      +(d.isNew||own?'':'<button type="button" class="gr-b del" data-a="del"'+(st.busy?' disabled':'')+'>Remove</button>')
+      +'<div class="gr-bt"><button type="button" class="gr-b pri" data-a="save"'+(st.busy?' disabled':'')+'>Save</button>'
+      +(own?'':'<button type="button" class="gr-b del" data-a="del"'+(st.busy?' disabled':'')+'>Remove</button>')
       +'<button type="button" class="gr-b" data-a="cancel">Cancel</button></div></div>';
   }
   var CV='<svg class="gr-cv" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
@@ -207,7 +206,7 @@
   }
   // the right side of a person's row: plan (and Admin) tags, then the days left
   function dpill(end,start,life){
-    var now=Date.now(); if(life) return '<b class="du-dp l">\u221e no end</b>';
+    var now=Date.now(); if(life) return '<b class="du-dp l">Lifetime</b>';
     if(start>now) return '<b class="du-dp s">Starts '+fmtD(start)+'</b>';
     if(!end) return '';
     var left=Math.ceil((end-now)/DAYMS);
@@ -216,7 +215,7 @@
   function admOf(r,g){ var m=st.ef.adm||'keep'; return m==='give'?true:m==='remove'?false:!!(g&&g.admin); }   // Give a plan: keep each person's admin flag unless told otherwise
   function gEnd(g){ return g.expiry>0?g.expiry:(g.days>0&&g.start?g.start+g.days*DAYMS:0); }
   function span(s,e){ return (s?fmtD(s)+' \u2192 ':'')+(e?fmtD(e):'Lifetime access'); }
-  function rcol(tags,pill){ return '<div class="du-rr">'+tags+pill+'</div>'; }
+  function rcol(tags,pill){ return '<span class="du-rr">'+tags+pill+'</span>'; }
   function trRow(r){
     var now=Date.now(), g=grantOf(r.email), X=r.extendedTo>0, end=effEnd(r), left=Math.ceil((end-now)/DAYMS), on=!!st.sel[r.uid];
     var pd=paid(r), lk=pd||(r.email&&r.email===me), ck=lk?'<button type="button" class="du-ck off" disabled aria-disabled="true" aria-label="'+esc(r.email)+(pd?' is subscribed through Google Play and cannot be selected':' is your own account and cannot be selected here')+'"></button>'
@@ -224,7 +223,7 @@
     var l1, l2='', tags='', pill='', cls='du-rw', hg=!!(g&&!/^_/.test(g.email));
     if(pd){ var se=subOf(r.email).expiry||0; tags='<span class="gr-c p du-pc">'+PI+'Premium</span>'; l1='Subscribed \u00b7 Ends '+fmtD(se); pill=dpill(se,0);
     } else if(hg){
-      tags=chip(g); l1=span(g.start,gEnd(g)); pill=dpill(gEnd(g),g.start,planCat2(g)==='lifetime');
+      var lf=planCat2(g)==='lifetime'; tags=lf?'':chip(g); l1=lf?'':span(g.start,gEnd(g)); pill=dpill(gEnd(g),g.start,lf);
       cls+=' gr-rw';
     } else if(X){
       cls+=' du-ex'; tags='<span class="gr-c t">Trial</span><span class="du-xt">Extended</span>'; pill=dpill(end,0);
@@ -233,8 +232,8 @@
     } else if(subGone(r.email)){ tags='<span class="gr-c t">Trial</span>'; pill=dpill(end,0); l1='Subscription ended '+fmtD(subGone(r.email).expiry);
     } else { tags='<span class="gr-c t">Trial</span>'; pill=dpill(end,0); l1=r.start?span(r.start,end):''; }
     if(r.blocked){ tags='<span class="du-bt">Deactivated</span>'+tags; if(r.blockedAt) l2=(l2?l2+' \u00b7 ':'')+'Deactivated '+fmtD(r.blockedAt); }
-    if(hg&&g.admin) tags+=ADT;
-    return '<div class="'+cls+'"'+(hg?' role="button" tabindex="0" data-a="open" data-e="'+esc(r.email)+'"':'')+'>'+ck+'<div class="du-tx"><b>'+esc(r.name||r.email)+'</b>'+(r.name?'<em class="du-ml">'+esc(r.email)+'</em>':'')+'<em>'+esc(l1)+'</em>'+(l2?'<em class="du-l2">'+l2+'</em>':'')+'</div>'+rcol(tags,pill)+'</div>';
+    if(hg&&g.admin) tags=(planCat2(g)==='lifetime'?ADT+tags:tags+ADT);   // a lifetime person: Admin first, and Lifetime takes the place of the days left
+    return '<div class="'+cls+'"'+(hg?' role="button" tabindex="0" data-a="open" data-e="'+esc(r.email)+'"':'')+'>'+ck+'<div class="du-tx"><b>'+esc(r.name||r.email)+'</b>'+(r.name?'<em class="du-ml">'+esc(r.email)+'</em>':'')+''+(l1?'<em>'+esc(l1)+'</em>':'')+(l2?'<em class="du-l2">'+l2+'</em>':'')+'</div>'+rcol(tags,pill)+'</div>';
   }
   // a row of the list, and below it the grant editor when that person's row is open
   function trRowE(r){ var g=grantOf(r.email); return trRow(r)+((st.edit===r.email&&g&&!/^_/.test(g.email))?form():''); }
@@ -494,13 +493,13 @@
       p.push(fmtD(t),n2(d.getDate())+'/'+n2(d.getMonth()+1)+'/'+d.getFullYear(),dstr(t),d.toLocaleDateString('en-GB',{month:'long',year:'numeric'}),d.toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})); });
     return p.join('|').toLowerCase();
   }
-  function grLbl(r){ var n=st.nm[r.email]; return '<span class="gr-em">'+(n?'<b>'+esc(n)+'</b><i>'+esc(r.email)+'</i>':'<b>'+esc(r.email)+'</b>')+(/^_/.test(r.email)?'':'<i class="gr-vd">'+esc(until(r)==='\u2014'?'Lifetime':until(r))+'</i>')+'</span>'; }
+  function grLbl(r,noEnd){ var n=st.nm[r.email]; return '<span class="gr-em">'+(n?'<b>'+esc(n)+'</b><i>'+esc(r.email)+'</i>':'<b>'+esc(r.email)+'</b>')+(/^_/.test(r.email)||noEnd?'':'<i class="gr-vd">'+esc(until(r)==='\u2014'?'Lifetime':until(r))+'</i>')+'</span>'; }
   function planCat2(r){ var p=planOf(r); if(p==='premium') return (!r.expiry&&!(r.days>0))?'lifetime':'premium'; return p; }
   function paint(){
     if(!host||!document.body.contains(host)) return;
     host.innerHTML=top()+secBody();
   }
-  // the top of the Users tab: Notes and Lifetime access (kept out of the search and the bulk actions), then + Add grant
+  // the top of the Users tab: Notes and Lifetime access (kept out of the search and the bulk actions)
   function gHead(){
     var isT=function(r){ return /^_/.test(r.email); }, h='';
     if(!st.rows){
@@ -512,7 +511,6 @@
     var notes=st.rows.filter(isT), life=st.rows.filter(function(r){ return !isT(r)&&planCat2(r)==='lifetime'; });
     h=rh(notes.length,'gr-rf',st.rf,st.rf,'Notes')+notes.map(row).join('')
       +gHd('Lifetime access',life.length)+(life.length?life.map(row).join(''):'<div class="gr-n">No one yet.</div>');
-    h+= st.edit==='__new' ? '<div class="gr-r on"><b class="gr-em">New person</b></div>'+form() : '<button type="button" class="gr-add" data-a="new">+ Add grant</button>';
     return h;
   }
   // Only: Grants / Admin: the people of the grants list, with the same search, tick boxes, Remove and Give a plan
@@ -530,7 +528,10 @@
     if(isT&&st.edit===r.email){ return '<button type="button" class="gr-r gr-tp on" data-a="close" aria-expanded="true"><span class="gr-tag">'+esc(r.email.replace(/^_/,'').toUpperCase())+'</span><b class="gr-em">'+esc(r.email)+'</b>'+CV+'</button><div class="gr-raw">'+(r.raw&&r.raw.length?r.raw.map(function(f){ return '<div><b>'+esc(f[0])+'</b><span>'+esc(f[1])+'</span></div>'; }).join(''):'<div><span>No fields</span></div>')+'</div>'; }
     if(st.edit===r.email) return '<button type="button" class="gr-r on" data-a="close" aria-expanded="true">'+grLbl(r)+CV+'</button>'+form();
     if(isT) return '<button type="button" class="gr-r gr-tp" data-a="open" aria-expanded="false" data-e="'+esc(r.email)+'"><span class="gr-tag">'+esc(r.email.replace(/^_/,'').toUpperCase())+'</span><span class="gr-em">'+esc(r.email)+'</span>'+(r.email==='_readme'?'':tagsOf(chip(r),false))+CV+'</button>';
-    if(planCat2(r)==='lifetime'||r.email===me) return '<button type="button" class="gr-r" data-a="open" aria-expanded="false" data-e="'+esc(r.email)+'">'+grLbl(r)+tagsOf(chip(r),!!r.admin)+CV+'</button>';
+    if(planCat2(r)==='lifetime'||r.email===me){
+      var lf=planCat2(r)==='lifetime';   // a lifetime person: Admin first, then Lifetime where the days left would be
+      return '<button type="button" class="gr-r" data-a="open" aria-expanded="false" data-e="'+esc(r.email)+'">'+grLbl(r,lf)+(lf?rcol(r.admin?ADT:'',dpill(0,0,true)):rcol(chip(r)+(r.admin?ADT:''),dpill(gEnd(r),r.start,false)))+CV+'</button>';
+    }
     var on=!!gs.sel[r.email], n=st.nm[r.email];
     return '<div class="du-rw gr-rw'+(on?' sel':'')+'" role="button" tabindex="0" data-a="open" data-e="'+esc(r.email)+'"><button type="button" class="du-ck'+(on?' on':'')+'" data-a="g-pick" data-e="'+esc(r.email)+'" aria-pressed="'+on+'" aria-label="Select '+esc(r.email)+'">'+(on?'\u2713':'')+'</button>'
       +'<div class="du-tx"><b>'+esc(n||r.email)+'</b>'+(n?'<em class="du-ml">'+esc(r.email)+'</em>':'')+'<em>'+esc(span(r.start,gEnd(r)))+'</em></div>'+rcol(chip(r)+(r.admin?ADT:''),dpill(gEnd(r),r.start,false))+'</div>';
@@ -625,7 +626,6 @@
     var days=d.days===''?0:parseFloat(d.days); if(d.days!==''&&!(days>0&&days<36500)){ st.msg='Days must be a number above 0.'; paint(); return; }
     var s=dms(d.start,false), e=dms(d.expiry,true);
     if(s&&e&&e<s){ st.msg='Ends must be after Starts.'; paint(); return; }
-    if(d.isNew && st.rows && st.rows.some(function(r){ return r.email===email; })){ st.msg='That email is already in the list; tap it to edit.'; paint(); return; }
     st.msg=''; st.busy=true; paint();
     // someone who pays through Google Play is not changed here (one look-up, only when you press Save)
     var chk=(subOf(email)||!a.subsFind)?Promise.resolve({ok:true,rows:subOf(email)?[subOf(email)]:[]}):a.subsFind(email);
@@ -641,7 +641,7 @@
     },function(){ st.busy=false; st.msg=errTxt('offline'); paint(); });
   }
   function del(){
-    var d=st.draft, a=api(); if(!d||d.isNew||d.email===me) return;
+    var d=st.draft, a=api(); if(!d||d.email===me) return;
     if(!confirm('Remove '+d.email+'? They go back to their normal plan.')) return;
     st.busy=true; st.msg=''; paint();
     a.grantDelete(d.email).then(function(r){
@@ -703,7 +703,6 @@
     else if(a==='fb-open'){ try{ window.open('https://console.firebase.google.com/project/ayubase6/overview','_blank'); }catch(x){} }
     else if(a==='play-open'){ try{ window.open(playStats(),'_blank'); }catch(x){} }
     else if(a==='open'){ var r=(st.rows||[]).filter(function(x){ return x.email===b.dataset.e; })[0]; if(r){ st.edit=r.email; st.draft=fromRow(r); st.msg=''; paint(); } }
-    else if(a==='new'){ st.edit='__new'; st.draft=blank(); st.msg=''; paint(); var i=host.querySelector('[data-f=email]'); if(i) try{ i.focus(); }catch(x){} }
     else if(a==='close'||a==='cancel'){ st.edit=''; st.draft=null; st.msg=''; paint(); }
     else if(a==='save'){ save(); }
     else if(a==='del'){ del(); }
