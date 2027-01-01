@@ -9,8 +9,8 @@ html body #sec-about .ab-brand .ab-b{color:#6db33f;font-style:italic;font-weight
 
 html body #sec-about .ab-brand .ab-tx{display:flex;flex-direction:column;align-items:center}
 html body #sec-about .ab-brand .ab-tg{margin-top:3px;font-family:'Montserrat Ayu',Montserrat,sans-serif;font-weight:700;font-size:calc(var(--ab-fs,24px)*.36);line-height:1;letter-spacing:.34em;padding-left:.34em;white-space:nowrap;text-align:center}
-html body #sec-about .ab-brand .ab-l{color:#3272ab;font-style:normal}
-html body #sec-about .ab-brand .ab-s{color:#6db33f;font-style:italic}
+html body #sec-about .ab-brand .ab-lf{color:#3272ab;font-style:normal}
+html body #sec-about .ab-brand .ab-bs{color:#6db33f;font-style:italic}
 </style>
 <script>
 (function(){
@@ -22,15 +22,8 @@ html body #sec-about .ab-brand .ab-s{color:#6db33f;font-style:italic}
     var c=m.cloneNode(true); c.removeAttribute('id'); c.removeAttribute('class'); c.removeAttribute('style'); c.setAttribute('aria-hidden','true'); c.setAttribute('focusable','false');
     var ids={}; [].forEach.call(c.querySelectorAll('[id]'),function(e){ var n='abb'+e.id; ids[e.id]=n; e.id=n; });
     var h=c.outerHTML; Object.keys(ids).forEach(function(k){ h=h.split('url(#'+k+')').join('url(#'+ids[k]+')'); });
-    var d=document.createElement('div'); d.className='ab-brand'; d.innerHTML='<div class="ab-row">'+h+'<div class="ab-tx"><span class="ab-nm"><span class="ab-a">Ayu</span><span class="ab-b">Base6</span></span><div class="ab-tg"><span class="ab-l">LIFE</span> <span class="ab-s">BASICS</span></div></div></div><div class="ab-dbg" style="font:600 9px/1.3 monospace;color:#333;white-space:pre;text-align:left;margin-top:6px"></div>';
+    var d=document.createElement('div'); d.className='ab-brand'; d.innerHTML='<div class="ab-row">'+h+'<div class="ab-tx"><span class="ab-nm"><span class="ab-a">Ayu</span><span class="ab-b">Base6</span></span><div class="ab-tg"><span class="ab-lf">LIFE</span> <span class="ab-bs">BASICS</span></div></div></div>';
     sec.insertBefore(d,sec.firstChild); done=true; sync(); sync();
-  }
-  function dbg(){   // TEMPORARY: numbers that show why "LIFE BASICS" is off-centre on a phone (removed after the next check)
-    try{ var r=document.querySelector('#sec-about .ab-brand'), o=r&&r.querySelector('.ab-dbg'); if(!o) return;
-      var q=function(c){ return r.querySelector(c); }, R=function(e){ var b=e.getBoundingClientRect(); return Math.round(b.left)+'-'+Math.round(b.right); }, C=function(e){ return getComputedStyle(e); };
-      var nm=q('.ab-nm'), tg=q('.ab-tg'), tx=q('.ab-tx'), a=q('.ab-a'), b=q('.ab-b'), l=q('.ab-l'), s2=q('.ab-s'), cn=C(nm), ct=C(tg);
-      o.textContent='828 dpr '+devicePixelRatio+' w '+innerWidth+' zoom '+(C(document.documentElement).zoom||'')+'\ntx '+R(tx)+' nm '+R(nm)+' tg '+R(tg)+'\nA '+R(a)+' B '+R(b)+' L '+R(l)+' S '+R(s2)+'\nfs '+cn.fontSize+' tgfs '+ct.fontSize+' ls '+ct.letterSpacing+' pl '+ct.paddingLeft+'\nvar '+(r.style.getPropertyValue('--ab-fs')||'-')+' ff '+cn.fontFamily.slice(0,14)+' ok '+document.fonts.check('700 20px "Montserrat Ayu"')+' ta '+ct.textAlign+' tw '+ct.width;
-    }catch(e){ }
   }
   function sync(){   // the logo and name are sized to match what the header actually shows, on every screen
     try{ var hd=document.getElementById('app-logo'), mk=document.getElementById('app-logo-mark'), r=document.querySelector('#sec-about .ab-brand'); if(!hd||!r) return;
@@ -40,7 +33,6 @@ html body #sec-about .ab-brand .ab-s{color:#6db33f;font-style:italic}
       var ratio=hw/nw; if(Math.abs(ratio-1)>.008){ var cur=parseFloat(getComputedStyle(nm).fontSize)||24; r.style.setProperty('--ab-fs',(cur*ratio).toFixed(2)+'px'); }
     }catch(e){}   // "Life Basics" is centred under the name by the layout itself (no measuring)
   }
-  window.addEventListener('resize',function(){ sync(); dbg(); }); setInterval(dbg,1500); document.addEventListener('click',function(){ setTimeout(sync,60); setTimeout(sync,400); },true); setInterval(sync,1200);
   function go(){ sync(); build(); if(!done&&++tries<40) setTimeout(go,250); }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',go); else go();
 })();
