@@ -70,7 +70,8 @@
     var canPlan=!!(g&&!/^_/.test(g.email))&&!own&&!d.nw, canDel=!!t&&!own&&!paid(t), off=st.busy||!!gd;
     return '<div class="gr-ed">'
       +'<label class="gr-fl"><span>Email</span><input type="email" data-f="email" value="'+esc(d.email)+'" placeholder="name@gmail.com" autocapitalize="off" autocomplete="off"'+(d.add?'':' readonly')+'></label>'
-      +'<label class="gr-fl"><span>Plan</span><select data-f="plan">'+[['guest','Guest'],['trial','Trial'],['premium','Premium']].map(function(o){ return '<option value="'+o[0]+'"'+(d.plan===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select></label>'
+      +'<div class="gr-fl"><span>Plan</span><div class="du-plwrap"><input type="hidden" data-f="plan" value="'+esc(d.plan)+'"><button type="button" class="du-plsel'+(d.pp?' open':'')+'" data-a="pp-pick" aria-haspopup="listbox" aria-expanded="'+!!d.pp+'"><span>'+esc(PLN[d.plan]||'Trial')+'</span></button>'
+        +(d.pp?'<div class="du-plist" role="listbox">'+['guest','trial','premium'].map(function(v){ return '<button type="button" role="option" class="du-pli'+(d.plan===v?' on':'')+'" aria-selected="'+(d.plan===v)+'" data-a="pp-set" data-v="'+v+'">'+PLN[v]+'</button>'; }).join('')+'</div>':'')+'</div></div>'
       +'<div class="gr-fl gr-dt"><span>Dates</span><input type="date" data-f="start" value="'+esc(d.start)+'" aria-label="Starts"><i aria-hidden="true">\u2192</i><input type="date" data-f="expiry" value="'+esc(d.expiry)+'" aria-label="Ends"></div>'
       +'<label class="gr-fl"><span>Days</span><input type="number" min="1" max="36500" inputmode="numeric" data-f="days" value="'+esc(d.days)+'" placeholder="optional" aria-label="Days, optional, counted from the start"></label>'
       +(own?'':'<label class="gr-ck"><input type="checkbox" data-f="admin"'+(d.admin?' checked':'')+'> Give admin rights</label>')   // not on your own row: it could not be changed there anyway
@@ -412,8 +413,8 @@
     var pick0=rows.filter(pickOk), allSel=pick0.length>0&&pick0.every(function(r){ return st.sel[r.uid]; });
     var sbox='<div class="du-rsw"><input type="search" class="du-s du-rs" data-f="rq" placeholder="Search these users" value="'+esc(st.rq)+'" autocapitalize="off" autocomplete="off" aria-label="Search these users"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></div>';
     var busy=(f==='all'&&st.tall.busy)||(f==='date'&&st.dall.busy);
-    return rh(f==='all'?cnt(rows.length,more):rows.length+(more?'+':''),'ds-rf',false,false)+sbox+'<div class="du-rl">'+(!rows.length?(busy?'':undoHtml()+'<div class="gr-n">'+((st.rq||'').trim()?'No one matches what you typed.':'No one in this filter.')+'</div>'):(pick0.length?barHtml(f,more,rows,allSel)+cfHtml()+undoHtml():'')
-      +(rows.length?FD:'')+rows.map(function(r,i){ return trRowE(r,i); }).join(''))+(busy?'<div class="gr-n">'+(need()?'Searching all users…':'Loading…')+'</div>':moreBtn(hasMore('trials')))+'</div>';
+    return FD+rh(f==='all'?cnt(rows.length,more):rows.length+(more?'+':''),'ds-rf',false,false)+sbox+'<div class="du-rl">'+(!rows.length?(busy?'':undoHtml()+'<div class="gr-n">'+((st.rq||'').trim()?'No one matches what you typed.':'No one in this filter.')+'</div>'):(pick0.length?barHtml(f,more,rows,allSel)+cfHtml()+undoHtml():'')
+      +rows.map(function(r,i){ return trRowE(r,i); }).join(''))+(busy?'<div class="gr-n">'+(need()?'Searching all users…':'Loading…')+'</div>':moreBtn(hasMore('trials')))+'</div>';
   }
   var PLN={trial:'Trial',premium:'Premium',guest:'Guest'};
   var plOpen=false;   // the Plan list under its field is open
@@ -449,7 +450,7 @@
        +'</div><div class="du-sub"><div class="du-fbyl du-fgap"><span>Range</span></div><div class="du-dr"><label class="du-dl"><small>From</small><input type="date" data-f="df" value="'+esc(st.df)+'"></label><label class="du-dl"><small>To</small><input type="date" data-f="dt" value="'+esc(st.dt)+'"></label></div>'
        +'<small class="du-dn">Leave To empty for everything from the From date.</small></div>'
       :'<div class="du-sub"><div class="du-fbyl du-fp"><span>Plan</span></div>'+radios([['all','All'],['guest','Guest'],['free','Trial'],['premium','Premium'],['lifetime','Lifetime']],st.pl,'pl')
-       +'</div><div class="du-sub"><div class="du-fbyl du-fgap"><span>Only</span></div>'+'<div class="du-oc">'+cb('ufa',st.uf==='active','Active',null)+cb('sbo',st.sbo,'Subscribed',st.dash?st.dash.subs:null)+cb('xo',st.xo,'Extended',st.ext?n:null)+cb('ufe',st.uf==='ended','Ended',null)+cb('bko',st.bko,'Deactivated',null)+cb('dlo',st.dlo,'Deleted',st.dash&&st.dash.deleted!=null?st.dash.deleted:null)+cb('gro',st.gro,'Grants',st.rows?st.rows.filter(function(r){ return !/^_/.test(r.email)&&planCat2(r)!=='lifetime'&&!r.admin; }).length:null)+'</div>'+sub+'</div>';
+       +'</div><div class="du-sub"><div class="du-fbyl du-fgap"><span>Only</span></div>'+'<div class="du-oc">'+cb('ufa',st.uf==='active','Active',null)+cb('sbo',st.sbo,'Subscribed',st.dash?st.dash.subs:null)+cb('gro',st.gro,'Grants',st.rows?st.rows.filter(function(r){ return !/^_/.test(r.email)&&planCat2(r)!=='lifetime'&&!r.admin; }).length:null)+cb('xo',st.xo,'Extended',st.ext?n:null)+cb('ufe',st.uf==='ended','Ended',null)+cb('bko',st.bko,'Deactivated',null)+cb('dlo',st.dlo,'Deleted',st.dash&&st.dash.deleted!=null?st.dash.deleted:null)+'</div>'+sub+'</div>';
     return '<div class="du-sect du-find"><div class="du-ft">Find non-admin users<button type="button" class="cf-i" data-a="u-info" aria-expanded="'+!!st.uInfo+'" aria-label="About giving, removing and deleting">i</button></div>'+(st.uInfo?'<div class="cf-info">'+UINFO+'</div>':'')+'<div class="du-fnd"><span>Find by</span>'+radios([['plan','Plan'],['email','Email'],['date','Date']],st.fm,'fm')+'</div>'
       +(st.fm?'<div class="du-fcard">'+body+'</div>':'')+'</div>';
   }
@@ -458,7 +459,7 @@
   function addSec(){
     var on=st.edit===ADDK&&!!st.draft;
     return '<div class="du-sect du-find du-addu"><div class="du-ft">Add user<span class="du-sp"></span><button type="button" class="gr-rf'+(on?' on':'')+'" data-a="add-tg" aria-expanded="'+on+'" aria-label="'+(on?'Close Add user':'Add user')+'" title="'+(on?'Close':'Add user')+'">'+PLUS+'</button></div>'
-      +(on?'<div class="du-rw al1 on du-nw"><div class="du-tx"><b>New user</b><em>Type the Gmail address, choose a plan</em></div></div>'+form():'')+'</div>';
+      +(on?form():'')+'</div>';
   }
   function extSave(){
     var list=Object.keys(st.sel).map(function(k){ return st.sel[k]; }); if(!list.length||st.ebusy) return;
@@ -708,6 +709,7 @@
       if(++tries<=14) setTimeout(go,150); })(); }
   function click(e){
     if(plOpen&&!(e.target.closest&&e.target.closest('.du-plwrap'))){ plOpen=false; var pl0=host.querySelector('.du-plist'); if(pl0) pl0.remove(); var pb0=host.querySelector('.du-plsel'); if(pb0){ pb0.classList.remove('open'); pb0.setAttribute('aria-expanded','false'); } }   // a tap anywhere else closes the Plan list
+    if(st.draft&&st.draft.pp&&!(e.target.closest&&e.target.closest('.gr-ed .du-plwrap'))){ read(); st.draft.pp=false; var pl1=host.querySelector('.gr-ed .du-plist'); if(pl1) pl1.remove(); var pb1=host.querySelector('.gr-ed .du-plsel'); if(pb1){ pb1.classList.remove('open'); pb1.setAttribute('aria-expanded','false'); } }   // a tap anywhere else closes the person's Plan list
     var b=e.target.closest&&e.target.closest('[data-a]'); if(!b||!host.contains(b)) return; var a=b.dataset.a;
     if(a==='fm'||a==='pl'||a==='dm') setTimeout(nudge,140);   // bring the fields that just appeared into view
     if(a==='gr-rf'){ load(true); }
@@ -715,6 +717,8 @@
     else if(a==='sec-tg'){ var k=b.dataset.s==='admin'?'aOpen':'nOpen'; st[k]=!st[k]; paint(); }
     else if(a==='ds-rf'){ st.pick=true; st.dash=null; st.adj=null; loadStats(); if(!st.busy) load(true); st.ext=null; loadExt(); st.tall={rows:[],busy:false,more:true,err:''}; st.pall={rows:[],busy:false,more:true,err:''}; st.del={rows:[],busy:false,more:true,err:''}; if(st.sec==='trials'&&tmode()==='search') find('trials'); if(st.sec==='trials'&&tmode()==='date') loadDate(false); if(st.sec==='play'&&st.pf==='search') find('play'); paint(); }
     else if(a==='pl'){ st.pick=true; st.pl=b.dataset.v; st.tn=PG; paint(); if(tmode()==='all') loadAll('trials'); }
+    else if(a==='pp-pick'){ read(); st.draft.pp=!st.draft.pp; paint(); }
+    else if(a==='pp-set'){ read(); st.draft.plan=b.dataset.v; st.draft.pp=false; paint(); }
     else if(a==='plan-pick'){ plOpen=!plOpen; paint(); }
     else if(a==='plan-set'){ plOpen=false; if(st.ef.plan!==b.dataset.v) st.ef.plan=b.dataset.v; paint(); }
     else if(a==='fm'){ st.selAll=false; st.pick=true; var v=b.dataset.v; if(v===st.fm) v=''; st.fm=v; st.tn=PG; st.sel={}; st.rq=''; if(v!=='plan'){ st.uf='all'; st.pl=''; st.gro=false; st.bko=false; st.sbo=false; st.xo=false; st.dlo=false; st.xb=''; } if(v!=='email'){ st.tq=''; st.trows=null; st.tbusy=false; st.terr=''; } if(v!=='date'){ st.df=''; st.dt=''; st.dall={rows:[],busy:false,more:false,err:''}; } paint(); if(tmode()==='all') loadAll('trials'); }
@@ -756,7 +760,7 @@
     else if(a==='play-open'){ try{ window.open(playStats(),'_blank'); }catch(x){} }
     else if(a==='open'&&st.edit===b.dataset.e){ gdStop(); st.edit=''; st.draft=null; st.msg=''; paint(); }   // a second tap on the open person closes it
     else if(a==='open'){ gdStop(); var em=b.dataset.e, r=(st.rows||(st.nc||[]).concat(st.ac||[])).filter(function(x){ return x.email===em; })[0], t=curRows().filter(function(x){ return x.email===em; })[0]; if(r){ st.edit=r.email; st.draft=fromRow(r); st.msg=''; paint(); } else if(t){ st.edit=t.email; st.draft=fromTrial(t); st.msg=''; paint(); } }
-    else if(a==='add-tg'){ gdStop(); if(st.edit===ADDK){ st.edit=''; st.draft=null; } else { st.edit=ADDK; st.draft={email:'',plan:'premium',start:'',expiry:'',days:'',admin:false,e0:'',add:true}; } st.msg=''; paint(); var ae=host.querySelector('.du-addu input[data-f=email]'); if(ae) ae.focus(); }
+    else if(a==='add-tg'){ gdStop(); if(st.edit===ADDK){ st.edit=''; st.draft=null; } else { st.edit=ADDK; st.draft={email:'',plan:'premium',start:'',expiry:'',days:'',admin:false,e0:'',add:true}; } st.msg=''; paint(); }
     else if(a==='close'||a==='cancel'){ gdStop(); st.edit=''; st.draft=null; st.msg=''; paint(); }
     else if(a==='save'){ save(); }
     else if(a==='gd-no'){ gdStop(); paint(); }
