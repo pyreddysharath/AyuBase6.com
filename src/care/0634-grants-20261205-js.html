@@ -2,15 +2,15 @@
 /* Admin: the people who have been given access (Firebase grants/{email}) — view, search, edit, add and remove, at the bottom of the Admin page.
    Used by the app, the phone browser (plan code, 0630) and the desktop website (0633). Talks to window.ayuAuth.grantsList / grantSave / grantDelete. */
 (function(){
-  // only the dashboard numbers and the Notes (_readme, _template) are kept on this device (no names, no emails): shown at once, refreshed with the ↻ button
+  // only the dashboard numbers, the Notes (_readme, _template) and the Admin people are kept on this device (no other names or emails): shown at once, refreshed by the ↻ buttons, by each new Find and after each change
   var SK='ayuAdmDash', NK='ayuAdmNotes';
-  function keepNotes(){ try{ st.nat=Date.now(); localStorage.setItem(NK,JSON.stringify({rows:st.rows.filter(function(r){ return /^_/.test(r.email); }),at:st.nat})); }catch(e){} }
+  function keepNotes(){ try{ st.nat=Date.now(); localStorage.setItem(NK,JSON.stringify({rows:st.rows.filter(function(r){ return /^_/.test(r.email); }),adm:st.rows.filter(function(r){ return !/^_/.test(r.email)&&r.admin; }),at:st.nat})); }catch(e){} }
   function atTxt(t){ if(!t) return ''; var d=new Date(t); return (d.toDateString()===new Date().toDateString()?'':d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})+', ')+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',hour12:false}); }
-  function keep(){ try{ if(st.dash&&st.adj) localStorage.setItem(SK,JSON.stringify({dash:{trials:st.dash.trials,running:st.dash.running,ending:st.dash.ending,subs:st.dash.subs,subsEnding:st.dash.subsEnding,deleted:st.dash.deleted,admins:st.dash.admins,blocked:st.dash.blocked,at:st.dash.at||Date.now(),ok:true},adj:st.adj,gc:st.rows?st.rows.filter(function(r){ return !/^_/.test(r.email); }).length:st.gc})); }catch(e){} }
+  function keep(){ try{ if(st.dash&&st.adj&&!st.dstale) localStorage.setItem(SK,JSON.stringify({dash:{trials:st.dash.trials,running:st.dash.running,ending:st.dash.ending,subs:st.dash.subs,subsEnding:st.dash.subsEnding,deleted:st.dash.deleted,admins:st.dash.admins,blocked:st.dash.blocked,at:st.dash.at||Date.now(),ok:true},adj:st.adj,gc:st.rows?st.rows.filter(function(r){ return !/^_/.test(r.email); }).length:st.gc})); }catch(e){} }
   function fresh(){ var o=fresh0(); try{ var k=JSON.parse(localStorage.getItem(SK)||'null'); if(k&&k.dash&&k.dash.ok){ o.dash=k.dash; o.adj=k.adj||null; o.gc=k.gc==null?null:+k.gc; } }catch(e){}
-    try{ var n=JSON.parse(localStorage.getItem(NK)||'null'); if(n&&Array.isArray(n.rows)){ o.nc=n.rows; o.nat=n.at||0; } }catch(e){}
+    try{ var n=JSON.parse(localStorage.getItem(NK)||'null'); if(n&&Array.isArray(n.rows)){ o.nc=n.rows; o.ac=Array.isArray(n.adm)?n.adm:null; o.nat=n.at||0; } }catch(e){}
     return o; }
-  function fresh0(){ return {ts:{},gd:null,gc:null,rows:null,busy:false,err:'',edit:'',draft:null,msg:'',sec:'trials',pl:'',adj:null,adjBusy:false,pf:'search',pn:10,tn:10,tall:{rows:[],busy:false,more:true,err:''},pall:{rows:[],busy:false,more:true,err:''},dash:null,dbusy:false,del:{rows:[],busy:false,more:true,err:''},dlo:false,derr:'',tq:'',rq:'',selAll:false,bko:false,sk:'start',sd:'asc',pend:null,sum:null,hide:{},dm:'start',df:'',dt:'',dall:{rows:[],busy:false,more:false,err:''},nm:{},trows:null,tbusy:false,terr:'',fm:'plan',pick:false,xo:false,sbo:false,gro:false,xb:'',ext:null,extBusy:false,sel:{},ef:{plan:'trial',start:'',end:'',days:''},emsg:'',ebusy:false,pq:'',prows:null,pbusy:false,perr:'',nc:null,nat:0}; }
+  function fresh0(){ return {ts:{},gd:null,gc:null,rows:null,busy:false,err:'',edit:'',draft:null,msg:'',sec:'trials',pl:'',adj:null,adjBusy:false,pf:'search',pn:10,tn:10,tall:{rows:[],busy:false,more:true,err:''},pall:{rows:[],busy:false,more:true,err:''},dash:null,dbusy:false,del:{rows:[],busy:false,more:true,err:''},dlo:false,derr:'',tq:'',rq:'',selAll:false,bko:false,sk:'start',sd:'asc',pend:null,sum:null,hide:{},dm:'start',df:'',dt:'',dall:{rows:[],busy:false,more:false,err:''},nm:{},trows:null,tbusy:false,terr:'',fm:'plan',pick:false,xo:false,sbo:false,gro:false,xb:'',ext:null,extBusy:false,sel:{},ef:{plan:'trial',start:'',end:'',days:''},emsg:'',ebusy:false,pq:'',prows:null,pbusy:false,perr:'',nc:null,ac:null,nat:0,dstale:false,rat:0,auto:false}; }
   var st=fresh(), host=null, me='', tmr={};
   function playStats(){
     function f(d){ return d.getFullYear()+'_'+('0'+(d.getMonth()+1)).slice(-2)+'_'+('0'+d.getDate()).slice(-2); }
@@ -96,10 +96,16 @@
   function liveGrant(r){ var now=Date.now(); if(r.start>now) return false; if(r.expiry>0) return r.expiry>now; if(r.days>0&&r.start) return r.start+r.days*DAYMS>now; return true; }
   function loadStats(){
     var a=api(); if(!a||!a.adminStats||st.dbusy) return; st.dbusy=true; st.derr=''; paint();
-    var done=false; function fin(r){ if(done) return; done=true; st.dbusy=false; if(r&&r.ok){ st.dash=r; if(!st.dash.at) st.dash.at=Date.now(); keep(); } else st.derr=errTxt(r&&r.error); paint(); }
+    var done=false; function fin(r){ if(done) return; done=true; st.dbusy=false; if(st.again){ st.again=false; loadStats(); return; } st.dstale=false; if(r&&r.ok){ st.dash=r; if(!st.dash.at) st.dash.at=Date.now(); keep(); } else st.derr=errTxt(r&&r.error); paint(); }
     setTimeout(function(){ fin({error:'offline'}); },12000);
     try{ a.adminStats().then(fin,function(){ fin({error:'offline'}); }); }catch(x){ fin({error:'offline'}); }
   }
+  // the Dashboard and Admin are refreshed together (Notes come in the same list): with each new Find (not with "Show more") and after each change; the old numbers stay until the new ones are complete
+  function refreshAll(soft){
+    var a=api(); if(st.dbusy) st.again=true; else if(a&&a.adminStats){ st.dstale=true; loadStats(); }
+    st.rat=Date.now(); st.adj=null; load(!soft);
+  }
+  function tick(){ if(st.dbusy||st.busy||st.adjBusy||Date.now()-st.rat<30000) return; refreshAll(true); }
   // people who hold a Premium grant are not on a free trial: they are taken out of the free-trial numbers
   function loadAdj(){
     var a=api(); if(!a||!a.trialsByEmails||!st.rows||st.adj||st.adjBusy) return;
@@ -114,7 +120,7 @@
     var at=d&&d.at?atTxt(d.at):'';
     var m=function(l,v,c,bg,w){ return '<div class="du-m dm'+(w?' du-mw':'')+'" style="--dc:'+c+';--db:'+bg+'"><span>'+l+'</span><b>'+v+'</b></div>'; };
     // the numbers change only when the new ones are complete (counts AND the grant adjustment): while a refresh is running the last complete numbers stay, so nothing shows a raw number first and then jumps
-    if(d&&st.adj) st.last={run:Math.max(0,d.running-st.adj.running),en:Math.max(0,d.ending-st.adj.ending),subs:d.subs,subsEnding:d.subsEnding,del:d.deleted,adm:d.admins,blk:d.blocked,trials:d.trials,at:d.at};
+    if(d&&st.adj&&!st.dstale) st.last={run:Math.max(0,d.running-st.adj.running),en:Math.max(0,d.ending-st.adj.ending),subs:d.subs,subsEnding:d.subsEnding,del:d.deleted,adm:d.admins,blk:d.blocked,trials:d.trials,at:d.at};
     var L=st.last||null;
     if(L) at=atTxt(L.at);
     var run=L?L.run:null, en=L?L.en:null;
@@ -178,6 +184,7 @@
     if(!o.rows.length) o.auto=0;
     o.busy=true; o.err=''; if(sec==='trials') pt(); else paint();
     var after=o.rows.length?o.rows[o.rows.length-1].email:'', done=false, pg=(sec==='trials'&&need())?50:PG;
+    if(!after) tick();
     function fin(r){ if(done) return; done=true; o.busy=false; if(srt&&r&&r.error==='unavailable'){ st.nosort=true; paint(); loadAll(sec); return; }   // an older app without the sorted read: the list stays in email order
       if(r&&r.rows){ o.rows=o.rows.concat(r.rows); o.more=r.rows.length>=pg; if(!need()) o.bn=o.rows.length; } else o.err=errTxt(r&&r.error); if(sec==='trials') pt(); else paint(); if(sec==='trials'&&!o.err&&o.more&&(need()?(o.auto=(o.auto||0)+1)<30:(shown('trials').length<st.tn&&(o.auto=(o.auto||0)+1)<8))) loadAll('trials'); if(sec==='play'&&!o.err&&o.more&&(o.auto=(o.auto||0)+1)<20) loadAll('play'); }
     setTimeout(function(){ fin({error:'offline'}); },12000);
@@ -189,6 +196,7 @@
     var o=st.del, a=api(); if(!a||!a.deletedList||o.busy||!o.more) return;
     o.busy=true; o.err=''; paint();
     var after=o.rows.length?o.rows[o.rows.length-1].email:'', done=false;
+    if(!after) tick();
     function fin(r){ if(done) return; done=true; o.busy=false; if(r&&r.rows){ o.rows=o.rows.concat(r.rows); o.more=r.rows.length>=PG; } else o.err=errTxt(r&&r.error); paint(); }
     setTimeout(function(){ fin({error:'offline'}); },12000);
     try{ a.deletedList(after,PG).then(fin,function(){ fin({error:'offline'}); }); }catch(x){ fin({error:'offline'}); }
@@ -200,7 +208,7 @@
   function dRange(){ var f=dms(st.df,false); if(!f) return null; var t=st.dt?dms(st.dt,true):4102444800000; if(t<f) return {bad:true}; return {from:f,to:t+1000}; }   // To empty: everything from the From date onward
   function loadDate(more){
     var a=api(), o=st.dall, r=dRange(); if(r&&r.bad){ paint(); return; } if(!r||!a||!a.trialsByDate||o.busy) return;
-    if(!more) st.dall=o={rows:[],busy:false,more:false,err:''};
+    if(!more){ st.dall=o={rows:[],busy:false,more:false,err:''}; tick(); }
     var last=o.rows.length?o.rows[o.rows.length-1]:null, fld=st.dm, my=(tmr.dn=(tmr.dn||0)+1);
     o.busy=true; o.err=''; pt();
     var pg=need()?50:PG, done=false; function fin(x){ if(done||my!==tmr.dn) return; done=true; o.busy=false; if(x&&x.rows){ o.rows=o.rows.concat(x.rows); o.more=x.rows.length>=pg; if(!need()) o.bn=o.rows.length; } else o.err=errTxt(x&&x.error); pt(); if(!o.err&&o.more&&need()&&(o.pg=(o.pg||0)+1)<30) loadDate(true); }
@@ -473,19 +481,19 @@
       if(okN===list.length){ st.sel={}; st.emsg=''; st.ef={plan:'trial',start:'',end:'',days:'',adm:'keep'}; }
       else st.emsg='Saved '+okN+' of '+list.length+'. '+bad;
       st.sum={kind:'plan',n:okN,fail:badE,why:badK,skipped:0,t:Date.now(),rows:done};
-      st.adj=null; load(true); loadExt(); st.dash=null; loadStats(); if(tmode()==='search') find('trials'); paint();
+      refreshAll(); loadExt(); if(tmode()==='search') find('trials'); paint();
     });
   }
   function secBody(){
     var s=st.sec;
     if(s==='trials'){
       // Plan is shown first, but nothing is fetched until you pick something (a plan, a filter, Email or Date)
-      if(st.pick&&st.rows===null&&!st.busy&&!st.err) setTimeout(function(){ load(false); },0);
+      if(st.pick&&st.rows===null&&!st.busy&&!st.err) setTimeout(function(){ refreshAll(true); },0);
       if(st.pick&&st.ext===null&&!st.extBusy) setTimeout(loadExt,0);
       if(tmode()==='all'&&!st.tall.rows.length&&!st.tall.busy&&!st.tall.err) setTimeout(function(){ loadAll('trials'); },0);
       if(tmode()==='del'&&!st.del.rows.length&&!st.del.busy&&!st.del.err) setTimeout(loadDel,0);
       if(st.pick&&!st.pall.rows.length&&!st.pall.busy&&!st.pall.err) setTimeout(function(){ loadAll('play'); },0);
-      if(grMode()&&st.rows===null&&!st.busy&&!st.err) setTimeout(function(){ load(false); },0);
+      if(grMode()&&st.rows===null&&!st.busy&&!st.err) setTimeout(function(){ refreshAll(true); },0);
       return gHead()+filterBar()
         +'<div class="du-res">'+resHtml('trials')+'</div>'+(grMode()?gForm():tForm());
     }
@@ -502,7 +510,7 @@
     if(sec==='trials'&&st.sbo){ upRes(sec); return; }
     if(!q){ st[key]=null; st[er]=''; st[busy]=false; upRes(sec); return; }
     if(!fn){ st[er]='Not available here.'; upRes(sec); return; }
-    st[busy]=true; st[er]=''; upRes(sec);
+    st[busy]=true; st[er]=''; tick(); upRes(sec);
     var done=false; function fin(r){ if(done||my!==tmr[sec+'n']) return; done=true; st[busy]=false; if(r&&r.rows) st[key]=r.rows; else { st[key]=null; st[er]=errTxt(r&&r.error); } upRes(sec); }
     setTimeout(function(){ fin({error:'offline'}); },12000);
     try{ fn.call(a,q).then(fin,function(){ fin({error:'offline'}); }); }catch(x){ fin({error:'offline'}); }
@@ -529,11 +537,11 @@
   // the top of the Users tab: Notes and Admin (kept out of the search, the list and the bulk actions)
   function gHead(){
     var isT=function(r){ return /^_/.test(r.email); }, h='';
-    var notes=st.rows?st.rows.filter(isT):(st.nc||[]), adm=st.rows?st.rows.filter(function(r){ return !isT(r)&&r.admin; }):[];
+    var notes=st.rows?st.rows.filter(isT):(st.nc||[]), adm=st.rows?st.rows.filter(function(r){ return !isT(r)&&r.admin; }):(st.ac||[]);
     var inN=notes.some(function(r){ return r.email===st.edit; }), inA=adm.some(function(r){ return r.email===st.edit; });   // a row being edited keeps its part open
     var nO=!!st.nOpen||inN, aO=!!st.aOpen||inA;
     h=rh(null,'gr-rf',st.rf,st.rf,'Notes',nO?st.nat:0,{k:'notes',o:nO})+(nO?notes.map(row).join(''):'')
-      +rh(st.rows?adm.length:null,'gr-rf',st.rf,st.rf,'Admin',0,{k:'admin',o:aO})+(aO?(st.rows?(adm.length?adm.map(row).join(''):'<div class="gr-n">No one yet.</div>'):''):'');
+      +rh((st.rows||st.ac)?adm.length:null,'gr-rf',st.rf,st.rf,'Admin',aO?st.nat:0,{k:'admin',o:aO})+(aO?((st.rows||st.ac)?(adm.length?adm.map(row).join(''):'<div class="gr-n">No one yet.</div>'):''):'');
     if(st.err) h+='<div class="gr-e">'+esc(st.err)+'</div>';
     if(st.busy&&!st.rows) h+='<div class="gr-n">Loading\u2026</div>';
     return h;
@@ -613,7 +621,7 @@
     chain.then(function(){
       bad.forEach(function(e){ delete gs.hide[e]; });
       gs.sum={kind:'gdel',n:p.list.length-bad.length,fail:bad,why:why,skipped:0,t:Date.now(),rows:p.det.filter(function(d){ return bad.indexOf(d.k)<0; })};
-      load(true); paint();
+      refreshAll(); paint();
     });
   }
   function gSave(){
@@ -638,7 +646,7 @@
       if(!badE.length){ gs.sel={}; gs.emsg=''; st.ef={plan:'trial',start:'',end:'',days:'',adm:'keep'}; }
       else gs.emsg='Saved '+okN+' of '+list.length+'. '+errTxt(why);
       gs.sum={kind:'plan',n:okN,fail:badE,why:why,skipped:skipped,t:Date.now(),rows:done};
-      load(true);
+      refreshAll();
     });
   }
   function read(){
@@ -661,7 +669,7 @@
     }).then(function(r){
       if(r===null) return;
       st.busy=false;
-      if(r&&r.ok){ st.edit=''; st.draft=null; st.msg=''; load(true); }
+      if(r&&r.ok){ st.edit=''; st.draft=null; st.msg=''; refreshAll(); }
       else { st.msg=errTxt(r&&r.error); paint(); }
     },function(){ st.busy=false; st.msg=errTxt('offline'); paint(); });
   }
@@ -673,7 +681,7 @@
       st.busy=true; paint();
       a.trialsDelete([{uid:t.uid,email:t.email}]).then(function(x){
         st.busy=false; var ok=x&&!x.error&&!((x.failed||[]).length);
-        if(ok){ var ids={}; ids[t.uid]=true; dropRows(ids); st.edit=''; st.draft=null; st.msg=''; st.sum={kind:'del',n:1,fail:[],why:'',skipped:0,t:Date.now(),rows:[recDet(t)]}; load(true); }
+        if(ok){ var ids={}; ids[t.uid]=true; dropRows(ids); st.edit=''; st.draft=null; st.msg=''; st.sum={kind:'del',n:1,fail:[],why:'',skipped:0,t:Date.now(),rows:[recDet(t)]}; refreshAll(); }
         else { st.msg=errTxt(x&&x.error||'denied'); paint(); }
       },function(){ st.busy=false; st.msg=errTxt('offline'); paint(); });
       return;
@@ -682,7 +690,7 @@
     st.busy=true; paint();
     a.grantDelete(g.email).then(function(r){
       st.busy=false;
-      if(r&&r.ok){ if(d&&d.email===g.email){ st.edit=''; st.draft=null; } load(true); } else { st.msg=errTxt(r&&r.error); paint(); }
+      if(r&&r.ok){ if(d&&d.email===g.email){ st.edit=''; st.draft=null; } refreshAll(); } else { st.msg=errTxt(r&&r.error); paint(); }
     },function(){ st.busy=false; st.msg=errTxt('offline'); paint(); });
   }
   function gdYes(){ var g=st.gd; if(!g||g.phase!=='ask') return; g.phase='wait'; g.at=Date.now(); g.t=setTimeout(function(){ gdRun(g); },5000); paint(); }
@@ -743,7 +751,7 @@
     else if(a==='fb-open'){ try{ window.open('https://console.firebase.google.com/project/ayubase6/overview','_blank'); }catch(x){} }
     else if(a==='play-open'){ try{ window.open(playStats(),'_blank'); }catch(x){} }
     else if(a==='open'&&st.edit===b.dataset.e){ gdStop(); st.edit=''; st.draft=null; st.msg=''; paint(); }   // a second tap on the open person closes it
-    else if(a==='open'){ gdStop(); var em=b.dataset.e, r=(st.rows||st.nc||[]).filter(function(x){ return x.email===em; })[0], t=curRows().filter(function(x){ return x.email===em; })[0]; if(r){ st.edit=r.email; st.draft=fromRow(r); st.msg=''; paint(); } else if(t){ st.edit=t.email; st.draft=fromTrial(t); st.msg=''; paint(); } }
+    else if(a==='open'){ gdStop(); var em=b.dataset.e, r=(st.rows||(st.nc||[]).concat(st.ac||[])).filter(function(x){ return x.email===em; })[0], t=curRows().filter(function(x){ return x.email===em; })[0]; if(r){ st.edit=r.email; st.draft=fromRow(r); st.msg=''; paint(); } else if(t){ st.edit=t.email; st.draft=fromTrial(t); st.msg=''; paint(); } }
     else if(a==='close'||a==='cancel'){ gdStop(); st.edit=''; st.draft=null; st.msg=''; paint(); }
     else if(a==='save'){ save(); }
     else if(a==='gd-no'){ gdStop(); paint(); }
@@ -771,7 +779,7 @@
       if(st.edit&&st.draft){ /* keep what was being typed */ }
       paint();
       // the list is fetched only when this part of the page is actually on screen
-      function maybe(){ /* nothing is fetched on its own: the lists and numbers load only when the admin taps a refresh button or chooses Plan / Email */ }
+      function maybe(){ /* nothing is fetched on its own, except once on a fresh install (nothing saved yet); after that the saved numbers show and refresh on Find, a change or the refresh buttons */ if(!st.auto&&!st.dash&&st.nc===null&&st.ac===null){ st.auto=true; refreshAll(true); } }
       try{ var io=new IntersectionObserver(function(en){ if(en.some(function(x){ return x.isIntersecting; })) maybe(); }); io.observe(el); }catch(x){ maybe(); }
     },
     reset:function(){ st=fresh(); gs=gfresh(); }
