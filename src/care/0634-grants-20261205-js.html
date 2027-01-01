@@ -56,25 +56,32 @@
   function fromRow(r){ var s0=r.start>0?r.start:tStart(r.email), e0=gEnd({expiry:r.expiry,days:r.days,start:s0}); return {email:r.email,plan:planOf(r),start:dstr(s0),expiry:dstr(e0),days:r.days>0?String(r.days):'',admin:!!r.admin,e0:dstr(e0)}; }
   // someone on the free trial only (no grant yet): the trial's own dates
   function fromTrial(t){ return {email:t.email,plan:'trial',start:dstr(t.start),expiry:dstr(effEnd(t)),days:'',admin:false,e0:dstr(effEnd(t)),nw:true}; }
+  function trialOf(email){ var t=null; curRows().forEach(function(x){ if(x.email===email) t=x; }); return t; }
+  var ICK='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z"/><path d="M9 12h6"/></svg>',
+      ITR='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>';
+  // the open person: label on the left, field on the right; Save and Cancel, and on the right "Remove plan" (only the plan row) and "Delete" (the whole record)
   function form(){
-    var d=st.draft, own=d.email===me, gd=st.gd&&st.gd.email===d.email?st.gd:null, gw=!!(gd&&gd.phase==='wait');
+    var d=st.draft, own=d.email===me, gd=st.gd&&st.gd.email===d.email?st.gd:null, g=grantOf(d.email), t=trialOf(d.email);
+    var canPlan=!!(g&&!/^_/.test(g.email))&&!own&&!d.nw, canDel=!!t&&!own&&!paid(t), off=st.busy||!!gd;
     return '<div class="gr-ed">'
-      +'<label>Email<input type="email" data-f="email" value="'+esc(d.email)+'" placeholder="name@gmail.com" autocapitalize="off" autocomplete="off" readonly></label>'
-      +'<label>Plan<select data-f="plan">'+[['guest','Guest'],['trial','Trial'],['premium','Premium']].map(function(o){ return '<option value="'+o[0]+'"'+(d.plan===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select></label>'
-      +'<div class="gr-2"><label>Starts<input type="date" data-f="start" value="'+esc(d.start)+'"></label><label>Ends<input type="date" data-f="expiry" value="'+esc(d.expiry)+'"></label></div>'
-      +'<label>Days <small>(optional, counted from the start)</small><input type="number" min="1" max="36500" inputmode="numeric" data-f="days" value="'+esc(d.days)+'"></label>'
-      +'<small class="gr-hint">Leave Ends and Days empty for Lifetime (Premium).</small>'
+      +'<label class="gr-fl"><span>Email</span><input type="email" data-f="email" value="'+esc(d.email)+'" placeholder="name@gmail.com" autocapitalize="off" autocomplete="off" readonly></label>'
+      +'<label class="gr-fl"><span>Plan</span><select data-f="plan">'+[['guest','Guest'],['trial','Trial'],['premium','Premium']].map(function(o){ return '<option value="'+o[0]+'"'+(d.plan===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select></label>'
+      +'<div class="gr-fl gr-dt"><span>Dates</span><input type="date" data-f="start" value="'+esc(d.start)+'" aria-label="Starts"><i aria-hidden="true">\u2192</i><input type="date" data-f="expiry" value="'+esc(d.expiry)+'" aria-label="Ends"></div>'
+      +'<label class="gr-fl"><span>Days</span><input type="number" min="1" max="36500" inputmode="numeric" data-f="days" value="'+esc(d.days)+'" aria-label="Days, optional, counted from the start"></label>'
+      +'<small class="gr-hint">Days are counted from the start. Leave Ends and Days empty for Lifetime (Premium).</small>'
       +(own?'':'<label class="gr-ck"><input type="checkbox" data-f="admin"'+(d.admin?' checked':'')+'> Give admin rights</label>')   // not on your own row: it could not be changed there anyway
       +(st.msg?'<div class="gr-m">'+esc(st.msg)+'</div>':'')
-      +'<div class="gr-bt"><button type="button" class="gr-b pri" data-a="save"'+(st.busy||gw?' disabled':'')+'>Save</button><button type="button" class="gr-b" data-a="cancel">Cancel</button></div>'
-      +((own||d.nw)?'':'<div class="gr-dl">'+(gd?'':'<button type="button" class="gr-b del" data-a="del"'+(st.busy?' disabled':'')+'>Delete</button>')+gdHtml(gd,d.email)+'</div>')+'</div>';
+      +'<div class="gr-bt"><button type="button" class="gr-b pri" data-a="save"'+(off?' disabled':'')+'>Save</button><button type="button" class="gr-b" data-a="cancel">Cancel</button>'
+      +((canPlan||canDel)?'<span class="gr-ic">'+(canPlan?'<button type="button" class="gr-i pl" data-a="rp"'+(off?' disabled':'')+'><i>'+ICK+'</i>Remove plan</button>':'')+(canDel?'<button type="button" class="gr-i" data-a="del"'+(off?' disabled':'')+'><i>'+ITR+'</i>Delete</button>':'')+'</span>':'')+'</div>'
+      +gdHtml(gd,d.email)+'</div>';
   }
-  // Delete asks first, then waits 5 seconds with an Undo just below; only then is the plan row removed (the person goes back to the normal plan)
+  // both ask first, then wait 5 seconds with an Undo just below; only then it happens. "Remove plan" takes the plan row away (the person goes back to the free trial); "Delete" deletes the person's whole record
   function gdHtml(g,email){
     if(!g||g.email!==email) return '';
-    if(g.phase==='ask') return '<div class="gr-cf" role="alertdialog" aria-label="Delete this plan"><b>Delete this plan?</b><p>'+esc(email)+' goes back to the normal plan.</p><div class="gr-cfb"><button type="button" class="gr-b" data-a="gd-no">Cancel</button><button type="button" class="gr-b del on" data-a="gd-yes">Delete</button></div></div>';
+    var u=g.kind==='user';
+    if(g.phase==='ask') return '<div class="gr-cf" role="alertdialog" aria-label="'+(u?'Delete this person':'Remove this plan')+'"><b>'+(u?'Delete this person?':'Remove this plan?')+'</b><p>'+esc(email)+(u?'\u2019s record is deleted and they are signed out at their next app start.':' goes back to the free trial.')+'</p><div class="gr-cfb"><button type="button" class="gr-b" data-a="gd-no">Cancel</button><button type="button" class="gr-b del on" data-a="gd-yes">'+(u?'Delete':'Remove plan')+'</button></div></div>';
     var gone=Math.min(5,Math.max(0,(Date.now()-(g.at||Date.now()))/1000));
-    return '<div class="gr-und" role="status"><span>Plan deleted</span><button type="button" data-a="gd-undo">Undo</button><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" style="animation-delay:-'+gone.toFixed(2)+'s"/></svg></div>';
+    return '<div class="gr-und" role="status"><span>'+(u?'Person deleted':'Plan removed')+'</span><button type="button" data-a="gd-undo">Undo</button><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" style="animation-delay:-'+gone.toFixed(2)+'s"/></svg></div>';
   }
   var CV='<svg class="gr-cv" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
 
@@ -654,9 +661,19 @@
       else { st.msg=errTxt(r&&r.error); paint(); }
     },function(){ st.busy=false; st.msg=errTxt('offline'); paint(); });
   }
-  function del(){ var d=st.draft; if(!d||d.email===me||d.nw||st.busy) return; st.gd={email:d.email,phase:'ask'}; paint(); }
+  function gdAsk(kind){ var d=st.draft; if(!d||d.email===me||st.busy) return; st.gd={email:d.email,kind:kind,phase:'ask'}; paint(); }
   function gdRun(g){
     if(st.gd!==g) return; var a=api(), d=st.draft; st.gd=null;
+    if(g.kind==='user'){
+      var t=trialOf(g.email); if(!a||!a.trialsDelete||!t){ paint(); return; }
+      st.busy=true; paint();
+      a.trialsDelete([{uid:t.uid,email:t.email}]).then(function(x){
+        st.busy=false; var ok=x&&!x.error&&!((x.failed||[]).length);
+        if(ok){ var ids={}; ids[t.uid]=true; dropRows(ids); st.edit=''; st.draft=null; st.msg=''; st.sum={kind:'del',n:1,fail:[],why:'',skipped:0,t:Date.now(),rows:[recDet(t)]}; load(true); }
+        else { st.msg=errTxt(x&&x.error||'denied'); paint(); }
+      },function(){ st.busy=false; st.msg=errTxt('offline'); paint(); });
+      return;
+    }
     if(!a||!a.grantDelete){ paint(); return; }
     st.busy=true; paint();
     a.grantDelete(g.email).then(function(r){
@@ -727,7 +744,8 @@
     else if(a==='gd-no'){ gdStop(); paint(); }
     else if(a==='gd-yes'){ gdYes(); }
     else if(a==='gd-undo'){ gdStop(); paint(); }
-    else if(a==='del'){ del(); }
+    else if(a==='del'){ gdAsk('user'); }
+    else if(a==='rp'){ gdAsk('plan'); }
   }
   function input(e){
     var f=e.target&&e.target.dataset&&e.target.dataset.f;
