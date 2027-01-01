@@ -60,6 +60,11 @@
   var ICK='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z"/><path d="M9 12h6"/></svg>',
       ITR='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>';
   // the open person: label on the left, field on the right; Save and Cancel, and on the right "Remove plan" (only the plan row) and "Delete" (the whole record)
+  // the help behind the i beside "Find non-admin users"
+  var UINFO='<h5>Giving a plan</h5><p>Open a person, choose the plan and the Dates. Days (optional) are counted from the start date. Leave Ends and Days empty for Lifetime (Premium).</p>'
+    +'<h5>Remove plan</h5><p>Takes away the plan you gave. The person goes back to the free trial, or to \u201cFree trial ended\u201d if the 30 days are over. It asks first, and Undo stays for 5 seconds.</p>'
+    +'<h5>Delete</h5><p>Deletes the person\u2019s whole record. They are signed out at their next app start. Not available on your own row or for people subscribed through Google Play. It asks first, and Undo stays for 5 seconds.</p>'
+    +'<h5>Deactivate</h5><p>Locks the person out without deleting them. Activate lets them back in.</p>';
   function form(){
     var d=st.draft, own=d.email===me, gd=st.gd&&st.gd.email===d.email?st.gd:null, g=grantOf(d.email), t=trialOf(d.email);
     var canPlan=!!(g&&!/^_/.test(g.email))&&!own&&!d.nw, canDel=!!t&&!own&&!paid(t), off=st.busy||!!gd;
@@ -67,8 +72,7 @@
       +'<label class="gr-fl"><span>Email</span><input type="email" data-f="email" value="'+esc(d.email)+'" placeholder="name@gmail.com" autocapitalize="off" autocomplete="off" readonly></label>'
       +'<label class="gr-fl"><span>Plan</span><select data-f="plan">'+[['guest','Guest'],['trial','Trial'],['premium','Premium']].map(function(o){ return '<option value="'+o[0]+'"'+(d.plan===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select></label>'
       +'<div class="gr-fl gr-dt"><span>Dates</span><input type="date" data-f="start" value="'+esc(d.start)+'" aria-label="Starts"><i aria-hidden="true">\u2192</i><input type="date" data-f="expiry" value="'+esc(d.expiry)+'" aria-label="Ends"></div>'
-      +'<label class="gr-fl"><span>Days</span><input type="number" min="1" max="36500" inputmode="numeric" data-f="days" value="'+esc(d.days)+'" aria-label="Days, optional, counted from the start"></label>'
-      +'<small class="gr-hint">Days are counted from the start. Leave Ends and Days empty for Lifetime (Premium).</small>'
+      +'<label class="gr-fl"><span>Days</span><input type="number" min="1" max="36500" inputmode="numeric" data-f="days" value="'+esc(d.days)+'" placeholder="optional" aria-label="Days, optional, counted from the start"></label>'
       +(own?'':'<label class="gr-ck"><input type="checkbox" data-f="admin"'+(d.admin?' checked':'')+'> Give admin rights</label>')   // not on your own row: it could not be changed there anyway
       +(st.msg?'<div class="gr-m">'+esc(st.msg)+'</div>':'')
       +'<div class="gr-bt"><button type="button" class="gr-b pri" data-a="save"'+(off?' disabled':'')+'>Save</button><button type="button" class="gr-b" data-a="cancel">Cancel</button>'
@@ -240,11 +244,11 @@
   function gEnd(g){ return g.expiry>0?g.expiry:(g.days>0&&g.start?g.start+g.days*DAYMS:0); }
   function span(s,e){ return (s?fmtD(s)+' \u2192 ':'')+(e?fmtD(e):'Lifetime access'); }
   function rcol(tags,pill){ return '<span class="du-rr">'+tags+pill+'</span>'; }
-  function trRow(r){
+  function trRow(r,i){
     var now=Date.now(), g=grantOf(r.email), X=r.extendedTo>0, end=effEnd(r), left=Math.ceil((end-now)/DAYMS), on=!!st.sel[r.uid];
     var pd=paid(r), lk=pd||(r.email&&r.email===me), ck=lk?'<button type="button" class="du-ck off" disabled aria-disabled="true" aria-label="'+esc(r.email)+(pd?' is subscribed through Google Play and cannot be selected':' is your own account and cannot be selected here')+'"></button>'
       :'<button type="button" class="du-ck'+(on?' on':'')+'" data-a="pick" data-u="'+esc(r.uid)+'" aria-pressed="'+on+'" aria-label="Select '+esc(r.email)+'">'+(on?'\u2713':'')+'</button>';
-    var l1, l2='', tags='', pill='', cls='du-rw', hg=!!(g&&!/^_/.test(g.email));
+    var l1, l2='', tags='', pill='', cls='du-rw al'+((i||0)%2), hg=!!(g&&!/^_/.test(g.email));
     if(pd){ var se=subOf(r.email).expiry||0; tags='<span class="gr-c p du-pc">'+PI+'Premium</span>'; l1='Subscribed \u00b7 '+span(subOf(r.email).start,se); pill=dpill(se,0);
     } else if(hg){
       var g2=g.start>0?g:{email:g.email,plan:g.plan,expiry:g.expiry,days:g.days,admin:g.admin,start:r.start||0}, lf=planCat2(g2)==='lifetime'; tags=lf?'':chip(g2); l1=span(g2.start,lf?0:gEnd(g2)); pill=dpill(gEnd(g2),g.start,lf);   // a grant without a start counts its days from the free trial's start, like the app does
@@ -259,7 +263,7 @@
     return '<div class="'+cls+(st.edit===r.email?' on':'')+'"'+(r.email?' role="button" tabindex="0" data-a="open" data-e="'+esc(r.email)+'" aria-expanded="'+(st.edit===r.email)+'"':'')+'>'+ck+'<div class="du-tx"><b>'+esc(r.name||r.email)+'</b>'+(r.name?'<em class="du-ml">'+esc(r.email)+'</em>':'')+''+(l1?'<em>'+esc(l1)+'</em>':'')+(l2?'<em class="du-l2">'+l2+'</em>':'')+'</div>'+rcol(tags,pill)+'</div>';
   }
   // a row of the list, and below it the grant editor when that person's row is open
-  function trRowE(r){ return trRow(r)+((st.edit===r.email&&st.draft&&!/^_/.test(r.email))?form():''); }
+  function trRowE(r,i){ return trRow(r,i)+((st.edit===r.email&&st.draft&&!/^_/.test(r.email))?form():''); }
   // quick filter over the people already listed: All / Active (trial or extension still running) / Ended / Trial (on the free trial only: no grant, no subscription)
   // free text over everything shown or kept for a person (name, email, dates in several writings, plan, days left ...): every typed word must be found
   function recText(r){
@@ -404,7 +408,7 @@
     var sbox='<div class="du-rsw"><input type="search" class="du-s du-rs" data-f="rq" placeholder="Search these users" value="'+esc(st.rq)+'" autocapitalize="off" autocomplete="off" aria-label="Search these users"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></div>';
     var busy=(f==='all'&&st.tall.busy)||(f==='date'&&st.dall.busy);
     return rh(f==='all'?cnt(rows.length,more):rows.length+(more?'+':''),'ds-rf',false,false)+sbox+'<div class="du-rl">'+(!rows.length?(busy?'':undoHtml()+'<div class="gr-n">'+((st.rq||'').trim()?'No one matches what you typed.':'No one in this filter.')+'</div>'):(pick0.length?barHtml(f,more,rows,allSel)+cfHtml()+undoHtml():'')
-      +rows.map(trRowE).join(''))+(busy?'<div class="gr-n">'+(need()?'Searching all users…':'Loading…')+'</div>':moreBtn(hasMore('trials')))+'</div>';
+      +rows.map(function(r,i){ return trRowE(r,i); }).join(''))+(busy?'<div class="gr-n">'+(need()?'Searching all users…':'Loading…')+'</div>':moreBtn(hasMore('trials')))+'</div>';
   }
   var PLN={trial:'Trial',premium:'Premium',guest:'Guest'};
   var plOpen=false;   // the Plan list under its field is open
@@ -441,7 +445,7 @@
        +'<small class="du-dn">Leave To empty for everything from the From date.</small></div>'
       :'<div class="du-sub"><div class="du-fbyl du-fp"><span>Plan</span></div>'+radios([['all','All'],['guest','Guest'],['free','Trial'],['premium','Premium'],['lifetime','Lifetime']],st.pl,'pl')
        +'</div><div class="du-sub"><div class="du-fbyl du-fgap"><span>Only</span></div>'+'<div class="du-oc">'+cb('ufa',st.uf==='active','Active',null)+cb('sbo',st.sbo,'Subscribed',st.dash?st.dash.subs:null)+cb('xo',st.xo,'Extended',st.ext?n:null)+cb('ufe',st.uf==='ended','Ended',null)+cb('bko',st.bko,'Deactivated',null)+cb('dlo',st.dlo,'Deleted',st.dash&&st.dash.deleted!=null?st.dash.deleted:null)+cb('gro',st.gro,'Grants',st.rows?st.rows.filter(function(r){ return !/^_/.test(r.email)&&planCat2(r)!=='lifetime'&&!r.admin; }).length:null)+'</div>'+sub+'</div>';
-    return '<div class="du-sect du-find"><div class="du-ft">Find non-admin users</div><div class="du-fnd"><span>Find by</span>'+radios([['plan','Plan'],['email','Email'],['date','Date']],st.fm,'fm')+'</div>'
+    return '<div class="du-sect du-find"><div class="du-ft">Find non-admin users<button type="button" class="cf-i" data-a="u-info" aria-expanded="'+!!st.uInfo+'" aria-label="About giving, removing and deleting">i</button></div>'+(st.uInfo?'<div class="cf-info">'+UINFO+'</div>':'')+'<div class="du-fnd"><span>Find by</span>'+radios([['plan','Plan'],['email','Email'],['date','Date']],st.fm,'fm')+'</div>'
       +(st.fm?'<div class="du-fcard">'+body+'</div>':'')+'</div>';
   }
   function extSave(){
@@ -695,6 +699,7 @@
     var b=e.target.closest&&e.target.closest('[data-a]'); if(!b||!host.contains(b)) return; var a=b.dataset.a;
     if(a==='fm'||a==='pl'||a==='dm') setTimeout(nudge,140);   // bring the fields that just appeared into view
     if(a==='gr-rf'){ load(true); }
+    else if(a==='u-info'){ st.uInfo=!st.uInfo; paint(); }
     else if(a==='sec-tg'){ var k=b.dataset.s==='admin'?'aOpen':'nOpen'; st[k]=!st[k]; paint(); }
     else if(a==='ds-rf'){ st.pick=true; st.dash=null; st.adj=null; loadStats(); if(!st.busy) load(true); st.ext=null; loadExt(); st.tall={rows:[],busy:false,more:true,err:''}; st.pall={rows:[],busy:false,more:true,err:''}; st.del={rows:[],busy:false,more:true,err:''}; if(st.sec==='trials'&&tmode()==='search') find('trials'); if(st.sec==='trials'&&tmode()==='date') loadDate(false); if(st.sec==='play'&&st.pf==='search') find('play'); paint(); }
     else if(a==='pl'){ st.pick=true; st.pl=b.dataset.v; st.tn=PG; paint(); if(tmode()==='all') loadAll('trials'); }
