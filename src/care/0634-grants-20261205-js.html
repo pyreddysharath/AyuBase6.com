@@ -2,7 +2,7 @@
 /* Admin: the people who have been given access (Firebase grants/{email}) — view, search, edit, add and remove, at the bottom of the Admin page.
    Used by the app, the phone browser (plan code, 0630) and the desktop website (0633). Talks to window.ayuAuth.grantsList / grantSave / grantDelete. */
 (function(){
-  // only the dashboard numbers, the Notes (_readme, _template) and the Admin people are kept on this device (no other names or emails): shown at once, refreshed by the ↻ buttons, by each new Find and after each change
+  // only the dashboard numbers, the Notes (_readme, _template) and the Admin people are kept on this device (no other names or emails): shown at once, refreshed by the ↻ buttons, by the first Find and after each change
   var SK='ayuAdmDash', NK='ayuAdmNotes';
   function keepNotes(){ try{ st.nat=Date.now(); localStorage.setItem(NK,JSON.stringify({rows:st.rows.filter(function(r){ return /^_/.test(r.email); }),adm:st.rows.filter(function(r){ return !/^_/.test(r.email)&&r.admin; }),at:st.nat})); }catch(e){} }
   function atTxt(t){ if(!t) return ''; var d=new Date(t); return (d.toDateString()===new Date().toDateString()?'':d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})+', ')+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',hour12:false}); }
@@ -10,7 +10,7 @@
   function fresh(){ var o=fresh0(); try{ var k=JSON.parse(localStorage.getItem(SK)||'null'); if(k&&k.dash&&k.dash.ok){ o.dash=k.dash; o.adj=k.adj||null; o.gc=k.gc==null?null:+k.gc; } }catch(e){}
     try{ var n=JSON.parse(localStorage.getItem(NK)||'null'); if(n&&Array.isArray(n.rows)){ o.nc=n.rows; o.ac=Array.isArray(n.adm)?n.adm:null; o.nat=n.at||0; } }catch(e){}
     return o; }
-  function fresh0(){ return {ts:{},gd:null,gc:null,rows:null,busy:false,err:'',edit:'',draft:null,msg:'',sec:'trials',pl:'',adj:null,adjBusy:false,pf:'search',pn:10,tn:10,tall:{rows:[],busy:false,more:true,err:''},pall:{rows:[],busy:false,more:true,err:''},dash:null,dbusy:false,del:{rows:[],busy:false,more:true,err:''},dlo:false,derr:'',tq:'',rq:'',selAll:false,bko:false,sk:'start',sd:'asc',pend:null,sum:null,hide:{},dm:'start',df:'',dt:'',dall:{rows:[],busy:false,more:false,err:''},nm:{},trows:null,tbusy:false,terr:'',fm:'plan',pick:false,xo:false,sbo:false,gro:false,xb:'',ext:null,extBusy:false,sel:{},ef:{plan:'trial',start:'',end:'',days:''},emsg:'',ebusy:false,pq:'',prows:null,pbusy:false,perr:'',nc:null,ac:null,nat:0,dstale:false,rat:0,auto:false}; }
+  function fresh0(){ return {ts:{},gd:null,gc:null,rows:null,busy:false,err:'',edit:'',draft:null,msg:'',sec:'trials',pl:'',adj:null,adjBusy:false,pf:'search',pn:10,tn:10,tall:{rows:[],busy:false,more:true,err:''},pall:{rows:[],busy:false,more:true,err:''},dash:null,dbusy:false,del:{rows:[],busy:false,more:true,err:''},dlo:false,derr:'',tq:'',rq:'',selAll:false,bko:false,sk:'start',sd:'asc',pend:null,sum:null,hide:{},dm:'start',df:'',dt:'',dall:{rows:[],busy:false,more:false,err:''},nm:{},trows:null,tbusy:false,terr:'',fm:'plan',pick:false,xo:false,sbo:false,gro:false,xb:'',ext:null,extBusy:false,sel:{},ef:{plan:'trial',start:'',end:'',days:''},emsg:'',ebusy:false,pq:'',prows:null,pbusy:false,perr:'',nc:null,ac:null,nat:0,dstale:false,auto:false}; }
   var st=fresh(), host=null, me='', tmr={};
   function playStats(){
     function f(d){ return d.getFullYear()+'_'+('0'+(d.getMonth()+1)).slice(-2)+'_'+('0'+d.getDate()).slice(-2); }
@@ -100,12 +100,11 @@
     setTimeout(function(){ fin({error:'offline'}); },12000);
     try{ a.adminStats().then(fin,function(){ fin({error:'offline'}); }); }catch(x){ fin({error:'offline'}); }
   }
-  // the Dashboard and Admin are refreshed together (Notes come in the same list): with each new Find (not with "Show more") and after each change; the old numbers stay until the new ones are complete
+  // the Dashboard and Admin are refreshed together (Notes come in the same list): with the first Find (or on a fresh install) and after each change to a person; the old numbers stay until the new ones are complete
   function refreshAll(soft){
     var a=api(); if(st.dbusy) st.again=true; else if(a&&a.adminStats){ st.dstale=true; loadStats(); }
-    st.rat=Date.now(); st.adj=null; load(!soft);
+    st.adj=null; load(!soft);
   }
-  function tick(){ if(st.dbusy||st.busy||st.adjBusy||Date.now()-st.rat<30000) return; refreshAll(true); }
   // people who hold a Premium grant are not on a free trial: they are taken out of the free-trial numbers
   function loadAdj(){
     var a=api(); if(!a||!a.trialsByEmails||!st.rows||st.adj||st.adjBusy) return;
@@ -184,7 +183,6 @@
     if(!o.rows.length) o.auto=0;
     o.busy=true; o.err=''; if(sec==='trials') pt(); else paint();
     var after=o.rows.length?o.rows[o.rows.length-1].email:'', done=false, pg=(sec==='trials'&&need())?50:PG;
-    if(!after) tick();
     function fin(r){ if(done) return; done=true; o.busy=false; if(srt&&r&&r.error==='unavailable'){ st.nosort=true; paint(); loadAll(sec); return; }   // an older app without the sorted read: the list stays in email order
       if(r&&r.rows){ o.rows=o.rows.concat(r.rows); o.more=r.rows.length>=pg; if(!need()) o.bn=o.rows.length; } else o.err=errTxt(r&&r.error); if(sec==='trials') pt(); else paint(); if(sec==='trials'&&!o.err&&o.more&&(need()?(o.auto=(o.auto||0)+1)<30:(shown('trials').length<st.tn&&(o.auto=(o.auto||0)+1)<8))) loadAll('trials'); if(sec==='play'&&!o.err&&o.more&&(o.auto=(o.auto||0)+1)<20) loadAll('play'); }
     setTimeout(function(){ fin({error:'offline'}); },12000);
@@ -196,7 +194,6 @@
     var o=st.del, a=api(); if(!a||!a.deletedList||o.busy||!o.more) return;
     o.busy=true; o.err=''; paint();
     var after=o.rows.length?o.rows[o.rows.length-1].email:'', done=false;
-    if(!after) tick();
     function fin(r){ if(done) return; done=true; o.busy=false; if(r&&r.rows){ o.rows=o.rows.concat(r.rows); o.more=r.rows.length>=PG; } else o.err=errTxt(r&&r.error); paint(); }
     setTimeout(function(){ fin({error:'offline'}); },12000);
     try{ a.deletedList(after,PG).then(fin,function(){ fin({error:'offline'}); }); }catch(x){ fin({error:'offline'}); }
@@ -208,7 +205,7 @@
   function dRange(){ var f=dms(st.df,false); if(!f) return null; var t=st.dt?dms(st.dt,true):4102444800000; if(t<f) return {bad:true}; return {from:f,to:t+1000}; }   // To empty: everything from the From date onward
   function loadDate(more){
     var a=api(), o=st.dall, r=dRange(); if(r&&r.bad){ paint(); return; } if(!r||!a||!a.trialsByDate||o.busy) return;
-    if(!more){ st.dall=o={rows:[],busy:false,more:false,err:''}; tick(); }
+    if(!more) st.dall=o={rows:[],busy:false,more:false,err:''};
     var last=o.rows.length?o.rows[o.rows.length-1]:null, fld=st.dm, my=(tmr.dn=(tmr.dn||0)+1);
     o.busy=true; o.err=''; pt();
     var pg=need()?50:PG, done=false; function fin(x){ if(done||my!==tmr.dn) return; done=true; o.busy=false; if(x&&x.rows){ o.rows=o.rows.concat(x.rows); o.more=x.rows.length>=pg; if(!need()) o.bn=o.rows.length; } else o.err=errTxt(x&&x.error); pt(); if(!o.err&&o.more&&need()&&(o.pg=(o.pg||0)+1)<30) loadDate(true); }
@@ -510,7 +507,7 @@
     if(sec==='trials'&&st.sbo){ upRes(sec); return; }
     if(!q){ st[key]=null; st[er]=''; st[busy]=false; upRes(sec); return; }
     if(!fn){ st[er]='Not available here.'; upRes(sec); return; }
-    st[busy]=true; st[er]=''; tick(); upRes(sec);
+    st[busy]=true; st[er]=''; upRes(sec);
     var done=false; function fin(r){ if(done||my!==tmr[sec+'n']) return; done=true; st[busy]=false; if(r&&r.rows) st[key]=r.rows; else { st[key]=null; st[er]=errTxt(r&&r.error); } upRes(sec); }
     setTimeout(function(){ fin({error:'offline'}); },12000);
     try{ fn.call(a,q).then(fin,function(){ fin({error:'offline'}); }); }catch(x){ fin({error:'offline'}); }
