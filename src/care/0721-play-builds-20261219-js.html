@@ -1,5 +1,5 @@
 <style id="play-builds-20261219">
-/* Info → App Update, admin accounts only: the "Admin view · Google Play" section below Check for update (in the open section's colour, with a gold crown) */
+/* Info → App Update, admin accounts only: the "Admin view · Google Play" section below Check for update (in the open section's colour, with the Google Play icon) */
 html body #sec-app #au-play{box-sizing:border-box;margin:46px 0 8px;text-align:left}
 html body #sec-app #au-play .ap-top{position:relative;z-index:0;display:flex;align-items:center;gap:10px;margin-bottom:8px}
 html body #sec-app #au-play .ap-top::before{content:"";position:absolute;z-index:-1;left:-10px;right:-10px;top:-20px;bottom:-4px;background:var(--ap-bg,transparent);-webkit-mask-image:linear-gradient(to bottom,transparent,#000 8px);mask-image:linear-gradient(to bottom,transparent,#000 8px);pointer-events:none}
@@ -8,7 +8,6 @@ html body #sec-app #au-play .ap-top i:first-child{background:linear-gradient(90d
 html body #sec-app #au-play .ap-top i:last-child{background:linear-gradient(90deg,var(--footer-accent,#4f9e30),rgba(0,0,0,0))}
 html body #sec-app #au-play .ap-chip{display:flex;align-items:center;gap:6px;background:color-mix(in srgb,var(--footer-accent,#4f9e30) 82%,#000);color:#fff;border-radius:999px;padding:4px 12px;font-weight:800;font-size:12px;letter-spacing:.4px}
 html body #sec-app #au-play .ap-go:not(#q1){border:0;border-bottom:4px solid color-mix(in srgb,var(--footer-accent,#4f9e30) 60%,#000);font-family:inherit;line-height:1.2;cursor:pointer;box-shadow:0 3px 8px rgba(0,0,0,.25);-webkit-tap-highlight-color:transparent}
-html body #sec-app #au-play .ap-go b{font-size:15px;margin-left:2px}
 html body #sec-app #au-play .ap-go:active{transform:translateY(2px);border-bottom-width:2px;box-shadow:0 1px 4px rgba(0,0,0,.25)}
 html body #sec-app #au-play .ap-kb:not(#q1){border:0;border-bottom:3px solid color-mix(in srgb,var(--footer-accent,#4f9e30) 60%,#000);font-family:inherit;line-height:1.3;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.22);-webkit-tap-highlight-color:transparent}
 html body #sec-app #au-play .ap-kb:active{transform:translateY(1px);border-bottom-width:2px}
@@ -41,7 +40,7 @@ html body #sec-app #au-play .ap-sep:not(#pw1):not(#pw2):not(#pw3):not(#pw4):not(
   function cache(){ try{ return JSON.parse(localStorage.getItem(K)||'null')||{}; }catch(e){ return {}; } }
   function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
   var RF='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>';
-  var CR='<svg viewBox="0 0 24 24"><path d="M3 18h18l1.5-10-5 4-4.5-7-4.5 7-5-4z" fill="currentColor"/></svg>';
+  var CR='<svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="4,2 4,22 13,12" fill="#2196f3"/><polygon points="4,2 13,12 14.6,8.1" fill="#34c759"/><polygon points="14.6,8.1 13,12 14.6,15.9 21,12" fill="#ffd21f"/><polygon points="4,22 13,12 14.6,15.9" fill="#ff4b55"/></svg>';   // the Google Play icon (own colours)
   var busy=false, bad=false, lastGet=0;
   function get(o){
     // reads the file. Checking for an app update and reading the Play numbers go together: a get() also asks for an update check (unless it came from one)
@@ -109,7 +108,7 @@ html body #sec-app #au-play .ap-sep:not(#pw1):not(#pw2):not(#pw3):not(#pw4):not(
     var d=cache().data;
     if(!card || !admin()){ if(box) box.remove(); unlift(); return; }
     var tm=busy?'Checking…':(bad?(d?'Could not refresh \u00b7 showing saved values':'Could not refresh'):(d&&cache().at?'Last checked '+when(new Date(cache().at).toISOString()):(d?'':'Not loaded yet')));
-    var html='<div class="ap-top"><i></i><button type="button" class="ap-chip ap-go" aria-label="Open Play Console">'+CR+'GOOGLE PLAY<b>\u2197</b></button><i></i></div><div class="ap-box'+(bad&&!busy?' ap-old':'')+'">'
+    var html='<div class="ap-top"><i></i><button type="button" class="ap-chip ap-go" aria-label="Open Play Console">'+CR+'PLAY CONSOLE</button><i></i></div><div class="ap-box'+(bad&&!busy?' ap-old':'')+'">'
       +(function(m){ return m; })(mine())+(d?(function(ny){ return row('Internal testing',d.internal,ny==='Update not available yet'?'':ny,d.internal&&d.internal.since?(pend(d.internal)?'Uploaded on ':'Published on ')+stamp(d.internal.since):'',!!ny||pend(d.internal),'internal'); })(notYet(d.internal))+row('Production',d.production,'',d.production&&d.production.since?(pend(d.production)?'Uploaded on ':'Published on ')+stamp(d.production.since):'',pend(d.production),'production'):'<div class="ap-r"><div class="ap-k">Not loaded yet</div></div>')
       +'</div>';   /* no "Last checked" strip or refresh button here: the one under Check for update covers both */
     if(!box){ box=document.createElement('div'); box.id='au-play'; card.insertAdjacentElement('afterend',box);
