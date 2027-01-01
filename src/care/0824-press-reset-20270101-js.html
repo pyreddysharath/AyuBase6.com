@@ -1,0 +1,15 @@
+<script id="press-reset-20270101-js">
+/* A button that opens another window (Google Play, Firebase, a link) stays drawn as pressed when the person comes back, because the phone never sees the finger lift. When the app is shown again, the last pressed button is released. */
+(function(){
+  var last=null;
+  document.addEventListener('pointerdown',function(e){ last=e.target.closest?e.target.closest('button,a,[role="button"]'):null; },true);
+  function release(){
+    var b=last; last=null; if(!b) return;
+    try{ b.blur(); }catch(e){}
+    var p=b.style.pointerEvents; b.style.pointerEvents='none';   // the pressed look goes once the button is no longer under the finger
+    requestAnimationFrame(function(){ requestAnimationFrame(function(){ b.style.pointerEvents=p; }); });
+  }
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden) release(); });
+  window.addEventListener('pageshow',release); window.addEventListener('focus',release);
+})();
+</script>
