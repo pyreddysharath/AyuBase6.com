@@ -5,6 +5,11 @@ html body #sec-admin .ayu-ad-day.ayu-ad-hold{display:none}   /* Days left shows 
 html body #sec-admin .ayu-oc-ch{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0 12px}
 html body #sec-admin .ayu-oc-ch button{border:1.5px solid color-mix(in srgb,var(--ayu-c,var(--footer-accent,#1d9a94)) 45%,#fff);background:#fff;color:color-mix(in srgb,var(--ayu-c,var(--footer-accent,#1d9a94)) 80%,#000);border-radius:999px;padding:4px 10px;font:700 12px/1.2 "Lexend Ayu",system-ui,sans-serif;cursor:pointer}
 html body #sec-admin .ayu-oc-ch button.on{background:color-mix(in srgb,var(--ayu-c,var(--footer-accent,#1d9a94)) 80%,#000);border-color:color-mix(in srgb,var(--ayu-c,var(--footer-accent,#1d9a94)) 80%,#000);color:#fff}
+html body #sec-admin .ayu-oc-dt{display:flex;gap:8px;margin:0 0 12px;padding:8px;border-radius:14px;background:color-mix(in srgb,var(--ayu-c,var(--footer-accent,#1d9a94)) 18%,#fff);color:color-mix(in srgb,var(--ayu-c,var(--footer-accent,#1d9a94)) 80%,#000);font-family:"Lexend Ayu",system-ui,sans-serif}
+html body #sec-admin .ayu-oc-dt>div{flex:1 1 0;min-width:0;background:#fff;border-radius:10px;padding:7px 4px;text-align:center}
+html body #sec-admin .ayu-oc-dt small{display:block;font-size:clamp(8px,2.6vw,9.5px);letter-spacing:.07em;font-weight:700;opacity:.75;text-transform:uppercase;white-space:nowrap}
+html body #sec-admin .ayu-oc-dt b{display:block;margin-top:2px;font-size:15px;font-weight:800;line-height:1.2;white-space:nowrap}
+html body #sec-admin .ayu-oc-dt i{display:block;font-style:normal;font-size:10px;opacity:.7}
 html body #sec-admin .ayu-oc-r{display:flex;align-items:center;justify-content:space-between;gap:10px;background:color-mix(in srgb,var(--ayu-c,var(--footer-accent,#1d9a94)) 18%,#fff);border-radius:14px;padding:10px 12px;margin-bottom:8px}
 html body #sec-admin .ayu-oc-r span{min-width:0}
 html body #sec-admin .ayu-oc-r b{display:block;font:800 14px/1.2 "Lexend Ayu",system-ui,sans-serif;color:color-mix(in srgb,var(--ayu-c,var(--footer-accent,#1d9a94)) 80%,#000)}
@@ -32,6 +37,8 @@ html body #sec-admin .ayu-oc-s{min-height:16px;margin:4px 2px 0;font:600 12px/1.
     var p=(m&&m.j&&Array.isArray(m.j.occasions))?Promise.resolve(m.j):fetch('/occasions/occasions.json').then(function(r){ return r.ok?r.json():null; });
     return p.then(function(j){ list=((j&&j.occasions)||[]).filter(function(o){ return o&&/^[a-z0-9\-]{1,40}$/.test(o.folder||''); }); return list; }).catch(function(){ return (list=[]); });
   }
+  var MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  function tile(lab,t){ var n=when(t); if(!n) return '<div><small>'+lab+'</small><b>-</b><i>&nbsp;</i></div>'; var d=new Date(n); return '<div><small>'+lab+'</small><b>'+d.getDate()+' '+MON[d.getMonth()]+'</b><i>'+d.getFullYear()+'</i></div>'; }
   function cur(){ return list.filter(function(o){ return o.folder===sel; })[0]; }
   function paint(el){
     if(!list.length){ el.innerHTML=''; return; }
@@ -39,6 +46,7 @@ html body #sec-admin .ayu-oc-s{min-height:16px;margin:4px 2px 0;font:600 12px/1.
     var o=cur(), msg=String(o.occasionDayNotificationMessage||'').trim(), app=!!window.AYU_ANDROID;
     el.innerHTML='<div class="ayu-ad-h">Occasions</div>'
       +'<div class="ayu-oc-ch">'+list.map(function(x){ return '<button type="button" data-k="'+x.folder+'" class="'+(x.folder===sel?'on':'')+'">'+esc(label(x))+'</button>'; }).join('')+'</div>'
+      +'<div class="ayu-oc-dt">'+tile('Festival day',o.occasionDay)+tile('Starts',o.start)+tile('Ends',o.end)+'</div>'
       +'<div class="ayu-oc-r"><span><b>Launch</b><small>Full-screen picture</small></span><button type="button" data-oc="launch">Preview</button></div>'
       +(app?'<div class="ayu-oc-r"><span><b>Notification</b><small>'+(msg?esc(msg):'No wish message')+'</small></span><button type="button" data-oc="note"'+(msg?'':' disabled')+'>Preview</button></div>':'')
       +'<p class="ayu-oc-s" role="status"></p>';
@@ -53,7 +61,7 @@ html body #sec-admin .ayu-oc-s{min-height:16px;margin:4px 2px 0;font:600 12px/1.
       if(b.dataset.oc==='launch'){ say(el,''); if(window.ayuOccPreview) ayuOccPreview(sel).then(function(ok){ if(!ok) say(el,'The picture could not be loaded.'); }); return; }
       if(b.dataset.oc==='note'){
         var o=cur(); if(!o||!window.ayuOccWish) return; say(el,'');
-        ayuOccWish(o.occasionDayNotificationMessage).then(function(r){ say(el,r&&r.ok?'':'Turn on notifications for the app first.'); });
+        ayuOccWish(o.occasionDayNotificationMessage, o.occasionDayNotificationWish).then(function(r){ say(el,r&&r.ok?'':'Turn on notifications for the app first.'); });
       }
     };
   }
