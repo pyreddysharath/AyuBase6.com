@@ -92,8 +92,8 @@
   }
   var CV='<svg class="gr-cv" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
 
-  // ── Dashboard, the Trials / Subscribed / Grants switch, and the two lists with search, Show all and "Show 10 more" ──
-  var DAYMS=864e5, TRIALD=30, PG=10;
+  // ── Dashboard, the Trials / Subscribed / Grants switch, and the two lists with search, Show all and "Show 20 more" ──
+  var DAYMS=864e5, TRIALD=30, PG=20;
   function num(v){ return v==null?'–':Number(v).toLocaleString('en-IN'); }
   function effEnd(r){ return r.extendedTo>0?r.extendedTo:r.start+TRIALD*DAYMS; }
   function liveGrant(r){ var now=Date.now(); if(r.start>now) return false; if(r.expiry>0) return r.expiry>now; if(r.days>0&&r.start) return r.start+r.days*DAYMS>now; return true; }
@@ -157,7 +157,7 @@
   function ut(){ var t=st.dash&&st.dash.trials; if(t==null||isNaN(Number(t))) return null; var a=st.dash.admins; return (a!=null&&!isNaN(Number(a)))?Math.max(0,Number(t)-Number(a)):Number(t); }
   function cnt(n,more){ var t=ut(); if(t==null) return n+(more?'+':''); var plain=!(st.rq||'').trim()&&(st.uf||'all')==='all'&&(!st.pl||st.pl==='all'); return plain?String(more?num(t):n):n+(more?'+':''); }
   function hd(t){ return '<div class="du-hd">'+t+'</div>'; }
-  function moreBtn(more){ return more?'<button type="button" class="du-more" data-a="more">Show '+PG+' more</button>':''; }
+  function moreBtn(more,n){ return more&&n!==0?'<button type="button" class="du-more" data-a="more">Show '+PG+' more</button>':''; }
   function playRow(r){
     var on=r.status==='active';
     return '<div class="du-rw">'+av(r)+'<div class="du-tx"><b>'+esc(r.name||r.email)+'</b><em>'+esc(r.email)+'</em><em>'+(r.start?'Since '+fmtD(r.start):'')+(r.expiry?' · Ends '+fmtD(r.expiry):'')+'</em></div><span class="du-tags '+(on?'a':'e')+'">'+(on?'Active':'Ended')+'</span></div>';
@@ -234,7 +234,7 @@
     var rows=shown('play');
     if(all&&o.busy&&!rows.length) return '<div class="gr-n">Loading…</div>';
     if(!rows.length) return '<div class="gr-n">'+(all?'No subscribers yet.':'No match.')+'</div>';
-    return rh(rows.length+((all&&o.more)?'+':''),'ds-rf',false,false)+rows.map(playRow).join('')+(all&&o.busy?'<div class="gr-n">Loading…</div>':moreBtn(hasMore('play')));
+    return rh(rows.length+((all&&o.more)?'+':''),'ds-rf',false,false)+rows.map(playRow).join('')+(all&&o.busy?'<div class="gr-n">Loading…</div>':moreBtn(hasMore('play'),rows.length));
   }
   // ── Trials: pick people, edit below, save (plan Trial = extend; Premium or Guest = a grant row) ──
   function planCat(g){ if(!g||/^_/.test(g.email)||!liveGrant(g)) return 'free'; var p=planOf(g); if(p==='premium') return (!g.expiry&&!(g.days>0))?'lifetime':'premium'; if(p==='guest') return 'guest'; return 'free'; }
@@ -401,13 +401,13 @@
       if(st.del.err) return '<div class="gr-e">'+esc(st.del.err)+'</div>';
       if(st.del.busy&&!rows.length) return '<div class="gr-n">Loading…</div>';
       if(!rows.length) return '<div class="gr-n">No deleted accounts.</div>';
-      return rh(rows.length+(st.del.more?'+':''),'ds-rf',false,false)+rows.map(delRow).join('')+(st.del.busy?'<div class="gr-n">Loading…</div>':moreBtn(st.del.more));
+      return rh(rows.length+(st.del.more?'+':''),'ds-rf',false,false)+rows.map(delRow).join('')+(st.del.busy?'<div class="gr-n">Loading…</div>':moreBtn(st.del.more,rows.length));
     }
     if(f==='sub'){
       if(st.pall.err) return '<div class="gr-e">'+esc(st.pall.err)+'</div>';
       if(st.pall.busy&&!st.pall.rows.length) return '<div class="gr-n">Loading…</div>';
       if(!rows.length) return '<div class="gr-n">'+(st.pl&&st.pl!=='all'?'No match in this plan. Try All.':'No match.')+'</div>';
-      return rh(rows.length,'ds-rf',false,false)+rows.map(playRow).join('')+moreBtn(hasMore('trials'));
+      return rh(rows.length,'ds-rf',false,false)+rows.map(playRow).join('')+moreBtn(hasMore('trials'),rows.length);
     }
     if(f==='date'){
       var dr=dRange(); if(dr&&dr.bad) return '<div class="gr-e">To must be on or after From.</div>';
@@ -425,7 +425,7 @@
     var sbox='<div class="du-rsw"><input type="search" class="du-s du-rs" data-f="rq" placeholder="Search these users" value="'+esc(st.rq)+'" autocapitalize="off" autocomplete="off" aria-label="Search these users"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></div>';
     var busy=(f==='all'&&st.tall.busy)||(f==='date'&&st.dall.busy);
     return rh(f==='all'?cnt(rows.length,more):rows.length+(more?'+':''),'ds-rf',false,false)+sbox+'<div class="du-rl">'+(!rows.length?(busy?'':undoHtml()+'<div class="gr-n">'+((st.rq||'').trim()?'No one matches what you typed.':'No one in this filter.')+'</div>'):(pick0.length?barHtml(f,more,rows,allSel)+cfHtml()+undoHtml():'')
-      +rows.map(function(r,i){ return trRowE(r,i); }).join(''))+(busy?'<div class="gr-n">'+(need()?'Searching all users…':'Loading…')+'</div>':moreBtn(hasMore('trials')))+'</div>';
+      +rows.map(function(r,i){ return trRowE(r,i); }).join(''))+(busy?'<div class="gr-n">'+(need()?'Searching all users…':'Loading…')+'</div>':moreBtn(hasMore('trials'),rows.length))+'</div>';
   }
   var PLN={trial:'Trial',premium:'Premium',guest:'Guest'};
   var plOpen=false;   // the Plan list under its field is open
