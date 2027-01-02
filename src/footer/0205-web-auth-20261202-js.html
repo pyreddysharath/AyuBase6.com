@@ -222,33 +222,6 @@ html.ayu-welcome-on #ayu-wb,html.ayu-welcome-on #ayu-wp{display:none}
         });
       }).catch(function(e){ return {error:(e&&e.code==='permission-denied')?'denied':'offline'}; });
     },
-    // Admin only: the Dashboard numbers for one period (y: year; m: 0-11 for one month, -1 for the whole year). Run only when the admin taps Submit.
-    adminPeriod:function(y,m){
-      return user().then(function(u){
-        if(!u) return {error:'signin'};
-        return sdk.then(function(f){
-          var F=f.F, T=F.Timestamp, D=864e5, now=Date.now(), a=m<0?Date.UTC(y,0,1):Date.UTC(y,m,1), b=m<0?Date.UTC(y+1,0,1):Date.UTC(y,m+1,1);
-          var tr=F.collection(f.db,'trials'), sb=F.collection(f.db,'subs'), tt=function(v){ return T.fromMillis(v); };
-          return Promise.all([
-            F.getCountFromServer(F.query(tr,F.where('start','>=',tt(a)),F.where('start','<',tt(b)))).then(function(r){ return r.data().count; }),
-            F.getDocs(F.query(tr,F.where('start','>=',tt(a-30*D)),F.where('start','<',tt(b-30*D)),F.limit(2000))),
-            F.getDocs(F.query(tr,F.where('extendedTo','>=',tt(a)),F.where('extendedTo','<',tt(b)),F.limit(2000))),
-            F.getDocs(F.query(sb,F.limit(2000))),
-            F.getCountFromServer(F.query(F.collection(f.db,'trialsKept'),F.where('deletedAt','>=',tt(a)),F.where('deletedAt','<',tt(b)))).then(function(r){ return r.data().count; }).catch(function(){ return null; }),
-            F.getDocs(F.query(F.collection(f.db,'grants'),F.limit(2000))).catch(function(){ return null; })
-          ]).then(function(r){
-            var subAny={}, subOn={}, gone={}, ended={}, gift={};   // people with a grant are not "trial ended": their plan comes from the grant
-            if(r[5]) r[5].forEach(function(d){ gift[String(d.id||'').toLowerCase()]=1; });
-            r[3].forEach(function(d){ var x=d.data()||{}, e=String(x.email||'').toLowerCase(), ex=ms(x.expiry); if(!e) return; subAny[e]=1; if(x.status==='active') subOn[e]=1; else if(ex>=a&&ex<b&&ex<=now) gone[e]=1; });
-            function trialEnd(x){ var to=ms(x.extendedTo); return to>0?to:ms(x.start)+30*D; }
-            function add(d){ var x=d.data()||{}, e=String(x.email||d.id||'').toLowerCase(), en=trialEnd(x); if(en>=a&&en<b&&en<=now&&!subAny[e]&&!gift[e]) ended[d.id]=1; }
-            r[1].forEach(add); r[2].forEach(add);
-            var se=0; Object.keys(gone).forEach(function(e){ if(!subOn[e]) se++; });
-            return {ok:true,y:y,m:m,joined:r[0],trialEnded:Object.keys(ended).length,subEnded:se,deleted:r[4],at:now};
-          });
-        });
-      }).catch(function(e){ return {error:(e&&e.code==='permission-denied')?'denied':'offline'}; });
-    },
     trialsPage:function(after,n){
       return user().then(function(u){
         if(!u) return {error:'signin'};

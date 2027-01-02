@@ -126,39 +126,20 @@
     function fin(r){ st.adjBusy=false; var now=Date.now(), o=base(); ((r&&r.rows)||[]).forEach(function(t){ if(t.name) st.nm[t.email]=t.name; if(t.start) st.ts[t.email]=t.start; if(!ok) return; var k=low(t.email), on=effEnd(t)>now; if(E[k]){ if(on) o.seRun++; else o.seEnd++; } else { o.withDoc++; if(on) o.running++; } }); st.adj=o; keep(); paint(); }
     try{ a.trialsByEmails(em).then(fin,function(){ st.adjBusy=false; }); }catch(x){ st.adjBusy=false; }
   }
-  // Dashboard filter: a year and a month (or All months); Submit loads that period only, the live numbers are not reloaded
-  var MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-  function perTxt(P){ return (P.m>=0?MON[P.m]+' ':'')+P.y; }
-  function perPanel(){
-    var now=new Date(), cy=now.getFullYear(), cm=now.getMonth(), y=st.pFy||cy, mo=st.pFm==null?-1:st.pFm, ys='', ms='';
-    for(var i=2026;i<=Math.max(cy,2026);i++) ys+='<button type="button" class="du-pch'+(i===y?' on':'')+'" data-a="pf-y" data-v="'+i+'">'+i+'</button>';
-    ms='<button type="button" class="du-pch'+(mo<0?' on':'')+'" data-a="pf-m" data-v="-1">All</button>';
-    MON.forEach(function(n,k){ var fut=y===cy&&k>cm; ms+='<button type="button" class="du-pch'+(mo===k?' on':'')+'"'+(fut?' disabled':'')+' data-a="pf-m" data-v="'+k+'">'+n+'</button>'; });
-    return '<div class="du-fp"><div class="du-fpl">Year</div><div class="du-fpy">'+ys+'</div><div class="du-fpl">Month</div><div class="du-fpm">'+ms+'</div><div class="du-fpb"><button type="button" class="du-pgo" data-a="pf-go"'+(st.pPbusy?' disabled':'')+'>Submit</button><button type="button" class="du-pcl" data-a="pf-close">Cancel</button></div></div>';
-  }
-  function runPeriod(){
-    var a=api(); if(!a||!a.adminPeriod||st.pPbusy) return; var cy=new Date().getFullYear(), y=st.pFy||cy, mo=st.pFm==null?-1:st.pFm; st.pPbusy=true; st.pPerr=''; paint();
-    var done=false; function fin(r){ if(done) return; done=true; st.pPbusy=false; if(r&&r.ok){ st.pPer=r; st.pFo=false; } else st.pPerr=errTxt(r&&r.error); paint(); }
-    setTimeout(function(){ fin({error:'offline'}); },20000);
-    try{ a.adminPeriod(y,mo).then(fin,function(){ fin({error:'offline'}); }); }catch(x){ fin({error:'offline'}); }
-  }
   function top(){
     var d=st.dash, g=st.rows?st.rows.filter(function(r){ return !/^_/.test(r.email); }).length:st.gc;
     var at=d&&d.at?atTxt(d.at):'';
-    var P=st.pPer, m=function(l,v,c,bg,w,x){ return '<div class="du-m dm'+(w?' du-mw':'')+(x?' du-mu':'')+'" style="--dc:'+c+';--db:'+bg+'"><span>'+l+'</span><b>'+v+'</b></div>'; };
+    var m=function(l,v,c,bg,w){ return '<div class="du-m dm'+(w?' du-mw':'')+'" style="--dc:'+c+';--db:'+bg+'"><span>'+l+'</span><b>'+v+'</b></div>'; };
     // the numbers change only when the new ones are complete (counts AND the grant adjustment): while a refresh is running the last complete numbers stay, so nothing shows a raw number first and then jumps
     if(d&&st.adj&&!st.dstale){ var J=st.adj; var rn=Math.max(0,d.running-J.running); st.last={run:rn,te:J.E!=null&&J.withDoc!=null?Math.max(0,d.trials-J.withDoc-J.seEnd-rn):null,subs:J.S!=null?J.S:d.subs,se:J.E!=null?Math.max(0,J.E-J.seRun):null,del:d.deleted,adm:J.A!=null?J.A:d.admins,blk:J.B!=null?J.B:d.blocked,gr:J.G,trials:d.trials,at:d.at}; }
     var L=st.last||null;
     if(L) at=atTxt(L.at);
     var run=L?L.run:null;
-    var h='<div class="du-d"><div class="du-dh">Dashboard'+'<button type="button" class="du-fl'+(st.pFo||P?' on':'')+'" data-a="pf-open" aria-label="Filter by year and month" title="Filter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16l-6 7.5V19l-4-2v-4.5z"/></svg></button><small>'+(st.pPbusy?'Loading…':(P?'<button type="button" class="du-pc" data-a="pf-live" aria-label="Back to the live numbers">'+esc(perTxt(P))+'<i aria-hidden="true">×</i></button>':(st.dbusy?'Loading…':(at?'Last updated '+esc(at):''))))+'<button type="button" class="du-rf'+(st.dbusy?' spin':'')+'" data-a="ds-rf" aria-label="Refresh the numbers" title="Refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.7-6"/><path d="M20 4v5h-5"/></svg></button></small></div>'
-      +(st.derr?'<div class="gr-e">'+esc(st.derr)+'</div>':'')+(st.pPerr?'<div class="gr-e">'+esc(st.pPerr)+'</div>':'')+(st.pFo?perPanel():'')
-      +'<div class="du-g2 dg">'+(P?m('Trials',num(run),'#13806c','#e3f4ef')+m('Trial ended',num(P.trialEnded),'#13806c','#e3f4ef')
-      +m('Subscribed',num(L&&L.subs),'#2f6fb5','#e1ecf9')+m('Subscription ended',num(P.subEnded),'#2f6fb5','#e1ecf9')
-      +m('Admin',(L&&L.adm!=null)?num(L.adm):'\u2013','#7a5bb5','#eee8f8')+m('Grants',(L&&L.gr!=null)?num(L.gr):((st.rows||g!=null)?num(g):'\u2013'),'#5d8f1a','#e9f3d8')+m('Deactivated',(L&&L.blk!=null)?num(L.blk):'\u2013','#a8483d','#f9e6e3')+m('Deleted',num(P.deleted),'#b26a00','#fdf0d5')+m('Joined',num(P.joined),'#0e8fb0','#dff2f8',1)
-      :m('Trials',num(run),'#13806c','#e3f4ef')+m('Trial ended',num(L&&L.te),'#13806c','#e3f4ef')
+    var h='<div class="du-d"><div class="du-dh">Dashboard<small>'+(st.dbusy?'Loading…':(at?'Last updated '+esc(at):''))+'<button type="button" class="du-rf'+(st.dbusy?' spin':'')+'" data-a="ds-rf" aria-label="Refresh the numbers" title="Refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.7-6"/><path d="M20 4v5h-5"/></svg></button></small></div>'
+      +(st.derr?'<div class="gr-e">'+esc(st.derr)+'</div>':'')
+      +'<div class="du-g2 dg">'+m('Trials',num(run),'#13806c','#e3f4ef')+m('Trial ended',num(L&&L.te),'#13806c','#e3f4ef')
       +m('Subscribed',num(L&&L.subs),'#2f6fb5','#e1ecf9')+m('Subscription ended',num(L&&L.se),'#2f6fb5','#e1ecf9')
-      +m('Admin',(L&&L.adm!=null)?num(L.adm):'\u2013','#7a5bb5','#eee8f8')+m('Grants',(L&&L.gr!=null)?num(L.gr):((st.rows||g!=null)?num(g):'\u2013'),'#5d8f1a','#e9f3d8')+m('Deactivated',(L&&L.blk!=null)?num(L.blk):'\u2013','#a8483d','#f9e6e3')+m('Deleted',(L&&L.del!=null)?num(L.del):'\u2013','#b26a00','#fdf0d5')+m('Total users',L?num(L.trials):'\u2013','#0e8fb0','#dff2f8',1))+'</div><div class="du-pr"><button type="button" class="du-pp" data-a="fb-open" aria-label="Open Firebase console"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17L7 4l3 5 2-4 7 12-7 3z" fill="#ffca28"/><path d="M5 17L7 4l3 5 2-4 7 12-7 3z" fill="#f57c00" clip-path="inset(54% 0 0 0)"/></svg>FIREBASE</button><button type="button" class="du-pp" data-a="play-open" aria-label="Open Play statistics"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="4,2 4,22 13,12" fill="#2196f3"/><polygon points="4,2 13,12 14.6,8.1" fill="#34c759"/><polygon points="14.6,8.1 13,12 14.6,15.9 21,12" fill="#ffd21f"/><polygon points="4,22 13,12 14.6,15.9" fill="#ff4b55"/></svg>PLAY STATISTICS</button></div></div>';
+      +m('Admin',(L&&L.adm!=null)?num(L.adm):'\u2013','#7a5bb5','#eee8f8')+m('Grants',(L&&L.gr!=null)?num(L.gr):((st.rows||g!=null)?num(g):'\u2013'),'#5d8f1a','#e9f3d8')+m('Deactivated',(L&&L.blk!=null)?num(L.blk):'\u2013','#a8483d','#f9e6e3')+m('Deleted',(L&&L.del!=null)?num(L.del):'\u2013','#b26a00','#fdf0d5')+m('Total users',L?num(L.trials):'\u2013','#0e8fb0','#dff2f8',1)+'</div><div class="du-pr"><button type="button" class="du-pp" data-a="fb-open" aria-label="Open Firebase console"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17L7 4l3 5 2-4 7 12-7 3z" fill="#ffca28"/><path d="M5 17L7 4l3 5 2-4 7 12-7 3z" fill="#f57c00" clip-path="inset(54% 0 0 0)"/></svg>FIREBASE</button><button type="button" class="du-pp" data-a="play-open" aria-label="Open Play statistics"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="4,2 4,22 13,12" fill="#2196f3"/><polygon points="4,2 13,12 14.6,8.1" fill="#34c759"/><polygon points="14.6,8.1 13,12 14.6,15.9 21,12" fill="#ffd21f"/><polygon points="4,22 13,12 14.6,15.9" fill="#ff4b55"/></svg>PLAY STATISTICS</button></div></div>';
     return h;
   }
   function av(r){
@@ -751,17 +732,11 @@
     else if(a==='ad-rf'){ if(!st.busy) load(true,'a'); }
     else if(a==='u-info'){ st.uInfo=!st.uInfo; paint(); }
     else if(a==='sec-tg'){ var k=b.dataset.s==='admin'?'aOpen':'nOpen'; st[k]=!st[k]; paint(); }
-    else if(a==='ds-rf'){ st.pPer=null; st.pFo=false; st.pPerr=''; st.pick=true; st.dash=null; st.adj=null; loadStats(); if(!st.busy) load(true); st.ext=null; loadExt(); st.tall={rows:[],busy:false,more:true,err:''}; st.pall={rows:[],busy:false,more:true,err:''}; st.del={rows:[],busy:false,more:true,err:''}; if(st.sec==='trials'&&tmode()==='search') find('trials'); if(st.sec==='trials'&&tmode()==='date') loadDate(false); if(st.sec==='play'&&st.pf==='search') find('play'); paint(); }
+    else if(a==='ds-rf'){ st.pick=true; st.dash=null; st.adj=null; loadStats(); if(!st.busy) load(true); st.ext=null; loadExt(); st.tall={rows:[],busy:false,more:true,err:''}; st.pall={rows:[],busy:false,more:true,err:''}; st.del={rows:[],busy:false,more:true,err:''}; if(st.sec==='trials'&&tmode()==='search') find('trials'); if(st.sec==='trials'&&tmode()==='date') loadDate(false); if(st.sec==='play'&&st.pf==='search') find('play'); paint(); }
     else if(a==='pl'){ st.pick=true; st.pl=b.dataset.v; st.tn=PG; paint(); if(tmode()==='all') loadAll('trials'); }
     else if(a==='pp-pick'){ read(); st.draft.pp=!st.draft.pp; paint(); }
     else if(a==='pp-set'){ read(); st.draft.plan=b.dataset.v; st.draft.pp=false; paint(); }
     else if(a==='plan-cancel'){ pOn=false; plOpen=false; paint(); }
-    else if(a==='pf-open'){ st.pFo=!st.pFo; paint(); }
-    else if(a==='pf-y'){ st.pFy=+b.getAttribute('data-v'); var n=new Date(); if(st.pFy===n.getFullYear()&&st.pFm>n.getMonth()) st.pFm=-1; paint(); }
-    else if(a==='pf-m'){ st.pFm=+b.getAttribute('data-v'); paint(); }
-    else if(a==='pf-go'){ runPeriod(); }
-    else if(a==='pf-close'){ st.pFo=false; paint(); }
-    else if(a==='pf-live'){ st.pPer=null; st.pFo=false; st.pPerr=''; paint(); }
     else if(a==='plan-open'){ pOn=true; paint(); setTimeout(function(){ var e=host.querySelector('.du-fm'); if(e&&e.scrollIntoView) e.scrollIntoView({block:'end',behavior:'smooth'}); /* the bottom of the panel ends at the bottom of the page */ },0); }
     else if(a==='plan-pick'){ plOpen=!plOpen; paint(); }
     else if(a==='plan-set'){ plOpen=false; if(st.ef.plan!==b.dataset.v) st.ef.plan=b.dataset.v; paint(); }
