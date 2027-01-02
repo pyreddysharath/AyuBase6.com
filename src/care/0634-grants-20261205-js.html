@@ -429,6 +429,9 @@
   }
   var PLN={trial:'Trial',premium:'Premium',guest:'Guest'};
   var plOpen=false;   // the Plan list under its field is open
+  var pOn=false;   // the Give a plan panel is open (it opens from the Add a plan button once people are ticked)
+  var PLUS='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+  function addBtn(){ return '<button type="button" class="du-addp" data-a="plan-open">'+PLUS+'Add a plan</button>'; }
   function startLater(){ var sm=dms(st.ef.start,false); if(!sm||sm<=dms(dstr(Date.now()),false)) return false; return Object.keys(st.sel).some(function(k){ var g=grantOf(st.sel[k].email); return g&&!/^_/.test(g.email); }); }
   // the "Give a plan" panel, for the ticked people of Users (st.sel) and of Grants (gs.sel)
   function planForm(n,clr,sv,later,busy,msg){
@@ -444,7 +447,8 @@
       +'<div class="gr-bt"><button type="button" class="gr-b pri" data-a="'+sv+'"'+(busy?' disabled':'')+'>'+(busy?'Saving\u2026':'Save for '+n)+'</button></div></div>';
   }
   function tForm(){
-    var n=Object.keys(st.sel).length; if(!n){ plOpen=false; return ''; }
+    var n=Object.keys(st.sel).length; if(!n){ plOpen=false; pOn=false; return ''; }
+    if(!pOn) return addBtn();
     return planForm(n,'sel-clear','ext-save',startLater(),st.ebusy,st.emsg);
   }
   function cb(act,on,lab,n){ return '<button type="button" role="checkbox" aria-checked="'+on+'" class="du-cb'+(on?' on':'')+'" data-a="'+act+'"><i>'+(on?'\u2713':'')+'</i><span>'+lab+'</span>'+(n!=null?'<small>'+n+'</small>':'')+'</button>'; }
@@ -568,7 +572,7 @@
     return rh(rows.length,'gr-rf',st.rf===true,st.rf===true,'Grants')+sbox+gSumHtml()+'<div class="du-rl">'+gBar(rows)+gCfHtml()+gUndoHtml()
       +(rows.length?rows.map(row).join(''):'<div class="gr-n">'+((st.rq||'').trim()?'No one matches what you typed.':'No one yet.')+'</div>')+'</div>';
   }
-  function gForm(){ if(!gList().length){ plOpen=false; return ''; } return planForm(gList().length,'g-clear','g-save',gLater(),gs.busy,gs.emsg); }
+  function gForm(){ if(!gList().length){ plOpen=false; pOn=false; return ''; } if(!pOn) return addBtn(); return planForm(gList().length,'g-clear','g-save',gLater(),gs.busy,gs.emsg); }
   // one person of the list: Notes, Admin and Lifetime rows open the editor; Users rows also have a tick box
   function row(r){
     var isT=/^_/.test(r.email);
@@ -731,6 +735,7 @@
     else if(a==='pl'){ st.pick=true; st.pl=b.dataset.v; st.tn=PG; paint(); if(tmode()==='all') loadAll('trials'); }
     else if(a==='pp-pick'){ read(); st.draft.pp=!st.draft.pp; paint(); }
     else if(a==='pp-set'){ read(); st.draft.plan=b.dataset.v; st.draft.pp=false; paint(); }
+    else if(a==='plan-open'){ pOn=true; paint(); setTimeout(function(){ var e=host.querySelector('.du-sl'); if(e&&e.scrollIntoView) e.scrollIntoView({block:'nearest',behavior:'smooth'}); },0); }
     else if(a==='plan-pick'){ plOpen=!plOpen; paint(); }
     else if(a==='plan-set'){ plOpen=false; if(st.ef.plan!==b.dataset.v) st.ef.plan=b.dataset.v; paint(); }
     else if(a==='fm'){ st.selAll=false; st.pick=true; var v=b.dataset.v; if(v===st.fm) v=''; st.fm=v; st.tn=PG; st.sel={}; st.rq=''; if(v!=='plan'){ st.uf='all'; st.pl=''; st.gro=false; st.bko=false; st.sbo=false; st.xo=false; st.dlo=false; st.xb=''; } if(v!=='email'){ st.tq=''; st.trows=null; st.tbusy=false; st.terr=''; } if(v!=='date'){ st.df=''; st.dt=''; st.dall={rows:[],busy:false,more:false,err:''}; } paint(); if(tmode()==='all') loadAll('trials'); }
