@@ -7,7 +7,7 @@
   // Notes and Admin come from the same list but are refreshed separately: `only` is 'n' (Notes), 'a' (Admin) or empty (both)
   function keepNotes(rows,only){ try{ var t=Date.now(); if(only!=='a'){ st.nc=rows.filter(function(r){ return /^_/.test(r.email); }); st.nat=t; } if(only!=='n'){ st.ac=rows.filter(function(r){ return !/^_/.test(r.email)&&r.admin; }); st.aat=t; } localStorage.setItem(NK,JSON.stringify({rows:st.nc||[],adm:st.ac||[],at:st.nat||0,aat:st.aat||0})); }catch(e){} }
   function atTxt(t){ if(!t) return ''; var d=new Date(t); return (d.toDateString()===new Date().toDateString()?'':d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})+', ')+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',hour12:false}); }
-  function keep(){ try{ if(st.dash&&st.adj&&!st.dstale) localStorage.setItem(SK,JSON.stringify({dash:{trials:st.dash.trials,running:st.dash.running,ending:st.dash.ending,subs:st.dash.subs,subsEnding:st.dash.subsEnding,deleted:st.dash.deleted,admins:st.dash.admins,blocked:st.dash.blocked,adminEm:st.dash.adminEm,blockedEm:st.dash.blockedEm,subsRows:st.dash.subsRows,at:st.dash.at||Date.now(),ok:true},adj:st.adj,gc:st.rows?st.rows.filter(function(r){ return !/^_/.test(r.email); }).length:st.gc})); }catch(e){} }
+  function keep(){ try{ if(st.dash&&st.adj&&!st.dstale) localStorage.setItem(SK,JSON.stringify({dash:{trials:st.dash.trials,running:st.dash.running,subs:st.dash.subs,subsGone:st.dash.subsGone,deleted:st.dash.deleted,admins:st.dash.admins,blocked:st.dash.blocked,adminEm:st.dash.adminEm,blockedEm:st.dash.blockedEm,subsRows:st.dash.subsRows,at:st.dash.at||Date.now(),ok:true},adj:st.adj,gc:st.rows?st.rows.filter(function(r){ return !/^_/.test(r.email); }).length:st.gc})); }catch(e){} }
   function fresh(){ var o=fresh0(); try{ var k=JSON.parse(localStorage.getItem(SK)||'null'); if(k&&k.dash&&k.dash.ok){ o.dash=k.dash; o.adj=k.adj||null; o.gc=k.gc==null?null:+k.gc; } }catch(e){}
     try{ var n=JSON.parse(localStorage.getItem(NK)||'null'); if(n&&Array.isArray(n.rows)){ o.nc=n.rows; o.ac=Array.isArray(n.adm)?n.adm:null; o.nat=n.at||0; o.aat=n.aat||n.at||0; } }catch(e){}
     return o; }
@@ -108,36 +108,37 @@
     var a=api(); if(st.dbusy) st.again=true; else if(a&&a.adminStats){ st.dstale=true; loadStats(); }
     st.adj=null; load(!soft,0,note);
   }
-  // each person is counted in one box only: Admin first, then Deactivated, Subscribed and Grants; what is left are the free trials (the Dashboard numbers are the server counts, less the people placed in another box)
+  // each person is counted in one box only: Admin first, then Deactivated, Subscribed, Grants and Subscription ended; what is left are the free trials (running or ended) (the Dashboard numbers are the server counts, less the people placed in another box)
   function loadAdj(){
     var a=api(); if(!a||!a.trialsByEmails||!st.rows||!st.dash||st.dstale||st.adj||st.adjBusy) return;
-    var d=st.dash, low=function(x){ return String(x||'').toLowerCase(); }, A={}, B={}, S={}, G={}, nA=0, nB=0, nS=0, nG=0, sEnd=0, now0=Date.now();
+    var d=st.dash, low=function(x){ return String(x||'').toLowerCase(); }, A={}, B={}, S={}, G={}, E={}, nA=0, nB=0, nS=0, nG=0, nE=0;
     (d.adminEm||[]).forEach(function(e){ if(!A[e]){ A[e]=1; nA++; } });
     st.rows.forEach(function(r){ var e=low(r.email); if(/^_/.test(e)) return; if(r.admin&&!A[e]){ A[e]=1; nA++; } });
     (d.blockedEm||[]).forEach(function(e){ if(!A[e]&&!B[e]){ B[e]=1; nB++; } });
-    (d.subsRows||[]).forEach(function(r){ var e=r.e; if(!A[e]&&!B[e]&&!S[e]){ S[e]=1; nS++; if(r.x>now0&&r.x<=now0+7*DAYMS) sEnd++; } });
+    (d.subsRows||[]).forEach(function(r){ var e=r.e; if(!A[e]&&!B[e]&&!S[e]){ S[e]=1; nS++; } });
     st.rows.forEach(function(r){ var e=low(r.email); if(/^_/.test(e)||A[e]||B[e]||S[e]||G[e]) return; G[e]=1; nG++; });
-    var em=Object.keys(A).concat(Object.keys(B),Object.keys(S),Object.keys(G));
-    var ok=d.adminEm!=null&&d.blockedEm!=null&&d.subsRows!=null;   // the lists came with the numbers
-    function base(){ return {running:0,ending:0,A:ok?nA:null,B:ok?nB:null,S:ok?nS:null,G:ok?nG:null,sEnd:ok?sEnd:null}; }
+    (d.subsGone||[]).forEach(function(r){ var e=r.e; if(!A[e]&&!B[e]&&!S[e]&&!G[e]&&!E[e]){ E[e]=1; nE++; } });   // once subscribed, the plan has ended
+    var em=Object.keys(A).concat(Object.keys(B),Object.keys(S),Object.keys(G),Object.keys(E));
+    var ok=d.adminEm!=null&&d.blockedEm!=null&&d.subsRows!=null, okE=ok&&d.subsGone!=null;   // the lists came with the numbers
+    function base(){ return {running:0,withDoc:0,seRun:0,seEnd:0,A:ok?nA:null,B:ok?nB:null,S:ok?nS:null,G:ok?nG:null,E:okE?nE:null}; }
     if(!em.length){ st.adj=base(); paint(); return; }
     st.adjBusy=true;
-    function fin(r){ st.adjBusy=false; var now=Date.now(), o=base(); ((r&&r.rows)||[]).forEach(function(t){ if(t.name) st.nm[t.email]=t.name; if(t.start) st.ts[t.email]=t.start; if(!ok) return; var e=effEnd(t); if(e>now){ o.running++; if(e<=now+7*DAYMS) o.ending++; } }); st.adj=o; keep(); paint(); }
+    function fin(r){ st.adjBusy=false; var now=Date.now(), o=base(); ((r&&r.rows)||[]).forEach(function(t){ if(t.name) st.nm[t.email]=t.name; if(t.start) st.ts[t.email]=t.start; if(!ok) return; var k=low(t.email), on=effEnd(t)>now; if(E[k]){ if(on) o.seRun++; else o.seEnd++; } else { o.withDoc++; if(on) o.running++; } }); st.adj=o; keep(); paint(); }
     try{ a.trialsByEmails(em).then(fin,function(){ st.adjBusy=false; }); }catch(x){ st.adjBusy=false; }
   }
   function top(){
-    var d=st.dash, adj=st.adj||{running:0,ending:0}, g=st.rows?st.rows.filter(function(r){ return !/^_/.test(r.email); }).length:st.gc;
+    var d=st.dash, g=st.rows?st.rows.filter(function(r){ return !/^_/.test(r.email); }).length:st.gc;
     var at=d&&d.at?atTxt(d.at):'';
     var m=function(l,v,c,bg,w){ return '<div class="du-m dm'+(w?' du-mw':'')+'" style="--dc:'+c+';--db:'+bg+'"><span>'+l+'</span><b>'+v+'</b></div>'; };
     // the numbers change only when the new ones are complete (counts AND the grant adjustment): while a refresh is running the last complete numbers stay, so nothing shows a raw number first and then jumps
-    if(d&&st.adj&&!st.dstale){ var J=st.adj; st.last={run:Math.max(0,d.running-J.running),en:Math.max(0,d.ending-J.ending),subs:J.S!=null?J.S:d.subs,subsEnding:J.sEnd!=null?J.sEnd:d.subsEnding,del:d.deleted,adm:J.A!=null?J.A:d.admins,blk:J.B!=null?J.B:d.blocked,gr:J.G,trials:d.trials,at:d.at}; }
+    if(d&&st.adj&&!st.dstale){ var J=st.adj; var rn=Math.max(0,d.running-J.running); st.last={run:rn,te:J.E!=null&&J.withDoc!=null?Math.max(0,d.trials-J.withDoc-J.seEnd-rn):null,subs:J.S!=null?J.S:d.subs,se:J.E!=null?Math.max(0,J.E-J.seRun):null,del:d.deleted,adm:J.A!=null?J.A:d.admins,blk:J.B!=null?J.B:d.blocked,gr:J.G,trials:d.trials,at:d.at}; }
     var L=st.last||null;
     if(L) at=atTxt(L.at);
-    var run=L?L.run:null, en=L?L.en:null;
+    var run=L?L.run:null;
     var h='<div class="du-d"><div class="du-dh">Dashboard<small>'+(st.dbusy?'Loading…':(at?'Last updated '+esc(at):''))+'<button type="button" class="du-rf'+(st.dbusy?' spin':'')+'" data-a="ds-rf" aria-label="Refresh the numbers" title="Refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.7-6"/><path d="M20 4v5h-5"/></svg></button></small></div>'
       +(st.derr?'<div class="gr-e">'+esc(st.derr)+'</div>':'')
-      +'<div class="du-g2 dg">'+m('Trials',num(run),'#13806c','#e3f4ef')+m('Trial ends in 7 days',num(en),'#13806c','#e3f4ef')
-      +m('Subscribed',num(L&&L.subs),'#2f6fb5','#e1ecf9')+m('Subscription ends in 7 days',num(L&&L.subsEnding),'#2f6fb5','#e1ecf9')
+      +'<div class="du-g2 dg">'+m('Trials',num(run),'#13806c','#e3f4ef')+m('Trial ended',num(L&&L.te),'#13806c','#e3f4ef')
+      +m('Subscribed',num(L&&L.subs),'#2f6fb5','#e1ecf9')+m('Subscription ended',num(L&&L.se),'#2f6fb5','#e1ecf9')
       +m('Admin',(L&&L.adm!=null)?num(L.adm):'\u2013','#7a5bb5','#eee8f8')+m('Grants',(L&&L.gr!=null)?num(L.gr):((st.rows||g!=null)?num(g):'\u2013'),'#5d8f1a','#e9f3d8')+m('Deactivated',(L&&L.blk!=null)?num(L.blk):'\u2013','#a8483d','#f9e6e3')+m('Deleted',(L&&L.del!=null)?num(L.del):'\u2013','#b26a00','#fdf0d5')+m('Total users',L?num(L.trials):'\u2013','#0e8fb0','#dff2f8',1)+'</div><div class="du-pr"><button type="button" class="du-pp" data-a="fb-open" aria-label="Open Firebase console"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17L7 4l3 5 2-4 7 12-7 3z" fill="#ffca28"/><path d="M5 17L7 4l3 5 2-4 7 12-7 3z" fill="#f57c00" clip-path="inset(54% 0 0 0)"/></svg>FIREBASE</button><button type="button" class="du-pp" data-a="play-open" aria-label="Open Play statistics"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="4,2 4,22 13,12" fill="#2196f3"/><polygon points="4,2 13,12 14.6,8.1" fill="#34c759"/><polygon points="14.6,8.1 13,12 14.6,15.9 21,12" fill="#ffd21f"/><polygon points="4,22 13,12 14.6,15.9" fill="#ff4b55"/></svg>PLAY STATISTICS</button></div></div>';
     return h;
   }
