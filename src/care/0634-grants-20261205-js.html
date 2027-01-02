@@ -134,7 +134,7 @@
     for(var i=2026;i<=Math.max(cy,2026);i++) ys+='<button type="button" class="du-pch'+(i===y?' on':'')+'" data-a="pf-y" data-v="'+i+'">'+i+'</button>';
     ms='<button type="button" class="du-pch'+(mo<0?' on':'')+'" data-a="pf-m" data-v="-1">All</button>';
     MON.forEach(function(n,k){ var fut=y===cy&&k>cm; ms+='<button type="button" class="du-pch'+(mo===k?' on':'')+'"'+(fut?' disabled':'')+' data-a="pf-m" data-v="'+k+'">'+n+'</button>'; });
-    return '<div class="du-fp"><div class="du-fpl">Year</div><div class="du-fpy">'+ys+'</div><div class="du-fpl">Month</div><div class="du-fpm">'+ms+'</div><div class="du-fpb"><button type="button" class="du-pgo" data-a="pf-go"'+(st.pPbusy?' disabled':'')+'>Submit</button><button type="button" class="du-pcl" data-a="pf-live">Clear</button></div></div>';
+    return '<div class="du-fp"><div class="du-fpl">Year</div><div class="du-fpy">'+ys+'</div><div class="du-fpl">Month</div><div class="du-fpm">'+ms+'</div><div class="du-fpb"><button type="button" class="du-pgo" data-a="pf-go"'+(st.pPbusy?' disabled':'')+'>Submit</button><button type="button" class="du-pcl" data-a="pf-close">Cancel</button></div></div>';
   }
   function runPeriod(){
     var a=api(); if(!a||!a.adminPeriod||st.pPbusy) return; var cy=new Date().getFullYear(), y=st.pFy||cy, mo=st.pFm==null?-1:st.pFm; st.pPbusy=true; st.pPerr=''; paint();
@@ -151,7 +151,7 @@
     var L=st.last||null;
     if(L) at=atTxt(L.at);
     var run=L?L.run:null;
-    var h='<div class="du-d"><div class="du-dh">Dashboard<small>'+(st.pPbusy?'Loading…':(P?'<button type="button" class="du-pc" data-a="pf-live" aria-label="Back to the live numbers">'+esc(perTxt(P))+'<i aria-hidden="true">×</i></button>':(st.dbusy?'Loading…':(at?'Last updated '+esc(at):''))))+'<button type="button" class="du-fl'+(st.pFo||P?' on':'')+'" data-a="pf-open" aria-label="Filter by year and month" title="Filter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16l-6 7.5V19l-4-2v-4.5z"/></svg></button><button type="button" class="du-rf'+(st.dbusy?' spin':'')+'" data-a="ds-rf" aria-label="Refresh the numbers" title="Refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.7-6"/><path d="M20 4v5h-5"/></svg></button></small></div>'
+    var h='<div class="du-d"><div class="du-dh">Dashboard'+'<button type="button" class="du-fl'+(st.pFo||P?' on':'')+'" data-a="pf-open" aria-label="Filter by year and month" title="Filter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16l-6 7.5V19l-4-2v-4.5z"/></svg></button><small>'+(st.pPbusy?'Loading…':(P?'<button type="button" class="du-pc" data-a="pf-live" aria-label="Back to the live numbers">'+esc(perTxt(P))+'<i aria-hidden="true">×</i></button>':(st.dbusy?'Loading…':(at?'Last updated '+esc(at):''))))+'<button type="button" class="du-rf'+(st.dbusy?' spin':'')+'" data-a="ds-rf" aria-label="Refresh the numbers" title="Refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.7-6"/><path d="M20 4v5h-5"/></svg></button></small></div>'
       +(st.derr?'<div class="gr-e">'+esc(st.derr)+'</div>':'')+(st.pPerr?'<div class="gr-e">'+esc(st.pPerr)+'</div>':'')+(st.pFo?perPanel():'')
       +'<div class="du-g2 dg">'+(P?m('Trials','\u2013','#13806c','#e3f4ef',0,1)+m('Trial ended',num(P.trialEnded),'#13806c','#e3f4ef')
       +m('Subscribed','\u2013','#2f6fb5','#e1ecf9',0,1)+m('Subscription ended',num(P.subEnded),'#2f6fb5','#e1ecf9')
@@ -453,9 +453,9 @@
   function addBtn(){ return '<button type="button" class="du-addp" data-a="plan-open">'+PLUS+'Add a plan</button>'; }
   function startLater(){ var sm=dms(st.ef.start,false); if(!sm||sm<=dms(dstr(Date.now()),false)) return false; return Object.keys(st.sel).some(function(k){ var g=grantOf(st.sel[k].email); return g&&!/^_/.test(g.email); }); }
   // the "Give a plan" panel, for the ticked people of Users (st.sel) and of Grants (gs.sel)
-  function planForm(n,clr,sv,later,busy,msg){
+  function planForm(n,sv,later,busy,msg){
     var f=st.ef;
-    return '<div class="du-sl"><b>Give a plan</b><span class="du-sn">'+n+(n===1?' person':' people')+'</span><button type="button" data-a="'+clr+'">Clear</button></div>'
+    return '<div class="du-sl"><b>Give a plan</b><span class="du-sn">'+n+(n===1?' person':' people')+'</span></div>'
       +'<div class="gr-ed du-fm"><div class="du-plwrap"><label><span class="fz">Plan</span><button type="button" class="du-plsel'+(plOpen?' open':'')+'" data-a="plan-pick" aria-haspopup="listbox" aria-expanded="'+plOpen+'"><span>'+esc(PLN[f.plan]||'Trial')+'</span></button></label>'
       +(plOpen?'<div class="du-plist" role="listbox">'+['guest','trial','premium'].map(function(v){ return '<button type="button" role="option" class="du-pli'+(f.plan===v?' on':'')+'" aria-selected="'+(f.plan===v)+'" data-a="plan-set" data-v="'+v+'">'+PLN[v]+'</button>'; }).join('')+'</div>':'')+'</div>'
       +'<label class="du-dy"><span class="fz">Days (optional)</span><input type="number" min="1" max="36500" inputmode="numeric" data-f="ed" placeholder="from the start" title="Counted from the start date" value="'+esc(f.days)+'"></label>'
@@ -463,12 +463,12 @@
       +'<div class="gr-2"><label><span class="fz">Starts</span><input type="date" data-f="es" min="'+dstr(Date.now())+'" value="'+esc(f.start||'')+'"> </label><label><span class="fz">Ends</span><input type="date" data-f="ee" min="'+esc(f.start&&f.start>dstr(Date.now())?f.start:dstr(Date.now()))+'" value="'+esc(f.end)+'"></label></div>'
       +(later?'<div class="gr-hint">Some selected people already have a plan row. It is replaced now, and the new plan starts on the Starts date.</div>':'')
       +(msg?'<div class="gr-m">'+esc(msg)+'</div>':'')
-      +'<div class="gr-bt"><button type="button" class="gr-b pri" data-a="'+sv+'"'+(busy?' disabled':'')+'>'+(busy?'Saving\u2026':'Save for '+n)+'</button></div></div>';
+      +'<div class="gr-bt"><button type="button" class="gr-b pri" data-a="'+sv+'"'+(busy?' disabled':'')+'>'+(busy?'Saving\u2026':'Save for '+n)+'</button><button type="button" class="gr-b" data-a="plan-cancel">Cancel</button></div></div>';
   }
   function tForm(){
     var n=Object.keys(st.sel).length; if(!n){ plOpen=false; pOn=false; return ''; }
     if(!pOn) return addBtn();
-    return planForm(n,'sel-clear','ext-save',startLater(),st.ebusy,st.emsg);
+    return planForm(n,'ext-save',startLater(),st.ebusy,st.emsg);
   }
   function cb(act,on,lab,n){ return '<button type="button" role="checkbox" aria-checked="'+on+'" class="du-cb'+(on?' on':'')+'" data-a="'+act+'"><i>'+(on?'\u2713':'')+'</i><span>'+lab+'</span>'+(n!=null?'<small>'+n+'</small>':'')+'</button>'; }
   function filterBar(){
@@ -591,7 +591,7 @@
     return rh(rows.length,'gr-rf',st.rf===true,st.rf===true,'Grants')+sbox+gSumHtml()+'<div class="du-rl">'+gBar(rows)+gCfHtml()+gUndoHtml()
       +(rows.length?rows.map(row).join(''):'<div class="gr-n">'+((st.rq||'').trim()?'No one matches what you typed.':'No one yet.')+'</div>')+'</div>';
   }
-  function gForm(){ if(!gList().length){ plOpen=false; pOn=false; return ''; } if(!pOn) return addBtn(); return planForm(gList().length,'g-clear','g-save',gLater(),gs.busy,gs.emsg); }
+  function gForm(){ if(!gList().length){ plOpen=false; pOn=false; return ''; } if(!pOn) return addBtn(); return planForm(gList().length,'g-save',gLater(),gs.busy,gs.emsg); }
   // one person of the list: Notes, Admin and Lifetime rows open the editor; Users rows also have a tick box
   function row(r){
     var isT=/^_/.test(r.email);
@@ -754,10 +754,12 @@
     else if(a==='pl'){ st.pick=true; st.pl=b.dataset.v; st.tn=PG; paint(); if(tmode()==='all') loadAll('trials'); }
     else if(a==='pp-pick'){ read(); st.draft.pp=!st.draft.pp; paint(); }
     else if(a==='pp-set'){ read(); st.draft.plan=b.dataset.v; st.draft.pp=false; paint(); }
+    else if(a==='plan-cancel'){ pOn=false; plOpen=false; paint(); }
     else if(a==='pf-open'){ st.pFo=!st.pFo; paint(); }
     else if(a==='pf-y'){ st.pFy=+b.getAttribute('data-v'); var n=new Date(); if(st.pFy===n.getFullYear()&&st.pFm>n.getMonth()) st.pFm=-1; paint(); }
     else if(a==='pf-m'){ st.pFm=+b.getAttribute('data-v'); paint(); }
     else if(a==='pf-go'){ runPeriod(); }
+    else if(a==='pf-close'){ st.pFo=false; paint(); }
     else if(a==='pf-live'){ st.pPer=null; st.pFo=false; st.pPerr=''; paint(); }
     else if(a==='plan-open'){ pOn=true; paint(); setTimeout(function(){ var e=host.querySelector('.du-sl'); if(e&&e.scrollIntoView) e.scrollIntoView({block:'nearest',behavior:'smooth'}); },0); }
     else if(a==='plan-pick'){ plOpen=!plOpen; paint(); }
@@ -778,7 +780,6 @@
     else if(a==='sel-all'){ st.cf=null;
       if(selList().length){ clearSel(); }   // ticked: the checkbox clears the selection
       else { var rr=qRows(curRows().filter(function(x){ return pickOk(x)&&ufTest(x); })); rr.forEach(function(x){ st.sel[x.uid]=x; }); st.selAll=false; st.emsg=''; paint(); } }
-    else if(a==='sel-clear'){ clearSel(); }
     else if(a==='sk'){ var kv=b.dataset.v; if(kv===st.sk) st.sd=st.sd==='asc'?'desc':'asc'; else { st.sk=kv; st.sd='asc'; }
       st.sel={}; st.selAll=false; st.cf=null; st.tall={rows:[],busy:false,more:true,err:''}; paint(); loadAll('trials'); }
     else if(a==='sel-every'){ st.selAll=true; selLoaded(); paint(); loadRest(); }
@@ -790,7 +791,6 @@
     else if(a==='ext-save'){ extSave(); }
     else if(a==='g-pick'){ var ge=b.dataset.e, gr=(st.rows||[]).filter(function(x){ return x.email===ge; })[0]; if(gr&&gPickable(gr)){ if(gs.sel[ge]) delete gs.sel[ge]; else gs.sel[ge]=gr; gs.cf=null; gs.emsg=''; paint(); } }
     else if(a==='g-sel-all'){ gs.cf=null; gs.emsg=''; if(gList().length) gs.sel={}; else gShown().forEach(function(x){ gs.sel[x.email]=x; }); paint(); }
-    else if(a==='g-clear'){ gs.sel={}; gs.cf=null; gs.emsg=''; paint(); }
     else if(a==='g-del'){ gDelAsk(); }
     else if(a==='g-cf-no'){ gs.cf=null; paint(); }
     else if(a==='g-cf-yes'){ gDelStart(); }
